@@ -30,7 +30,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
   const highlightIdx = targetTileIdx ?? 1;
   const patternDisplay = rule.shortLabel || pattern;
-  const [litTarget, setLitTarget] = useState<'rule' | 'vowel' | 'whole' | number | null>(null);
+  const [litTarget, setLitTarget] = useState<'rule' | 'vowel' | 'keyword' | 'whole' | number | null>(null);
   const [ready, setReady] = useState(false);
 
   const playSequence = (includeRuleLine: boolean) => {
@@ -55,8 +55,8 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       }
       steps.push({ snd: patternDisplay, on: () => setLitTarget('vowel') });
       steps.push({ id: 'rule.asIn', text: 'as in' });
-      steps.push({ word: rule.word });
-      steps.push({ pause: 240 });
+      steps.push({ word: rule.word, on: () => setLitTarget('keyword') });
+      steps.push({ pause: 550 });
     }
 
     const isSilentEPattern = /^[aiou]_e$/.test(String(pattern));
@@ -164,7 +164,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
               <button
                 type="button"
                 onClick={() => ready && sound.speakWord(rule.word)}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 hover:border-cyan-400 cursor-pointer"
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 transition-colors cursor-pointer ${
+                  litTarget === 'keyword'
+                    ? 'border-amber-300 bg-amber-500/20'
+                    : 'border-slate-700 bg-slate-800 hover:border-cyan-400'
+                }`}
               >
                 <span className="text-xs font-medium text-slate-400">Key word</span>
                 <span className="flex gap-1">

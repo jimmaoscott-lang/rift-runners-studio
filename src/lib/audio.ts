@@ -208,8 +208,10 @@ class SoundManager {
   private async playManifestEntry(
     manifest: Manifest,
     baseDir: string,
-    entry: ManifestEntry
+    entry: ManifestEntry,
+    token?: number
   ): Promise<boolean> {
+    if (token !== undefined && token !== this.seqToken) return false;
     if (typeof entry === 'string') {
       return this.playUrl(`${baseDir}/${entry}`);
     }
@@ -218,10 +220,12 @@ class SoundManager {
     const spriteUrl = manifest.sprite;
     if (!spriteUrl) return false;
     const buf = await this.loadSpriteBuffer(spriteUrl);
+    if (token !== undefined && token !== this.seqToken) return false;
     const ctx = this.getCtx();
     if (!buf || !ctx) return false;
     if (ctx.state === 'suspended') {
       await ctx.resume().catch(() => {});
+      if (token !== undefined && token !== this.seqToken) return false;
     }
     const [startSec, durSec] = entry;
     const safeStart = Math.max(0, Math.min(startSec, Math.max(0, buf.duration - 0.02)));
@@ -455,7 +459,7 @@ class SoundManager {
     const key = lang === 'en' ? word.toLowerCase() : word;
     const rel = map[key] || map[word];
     if (rel) {
-      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel);
+      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
     } else if (lang === 'en') {
       const spoken = this.wordFallbackText(word);
       const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -525,7 +529,7 @@ class SoundManager {
             : rawKey;
         const rel = this.wordManifest.en[`snd:${key}`];
         if (rel) {
-          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel);
+          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
         } else {
           const spoken = this.phonemeFallbackText(key);
           const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -551,7 +555,7 @@ class SoundManager {
       const wordKey = word.toLowerCase();
       const wordRel = this.wordManifest.en[wordKey] || this.wordManifest.en[word];
       if (wordRel) {
-        await this.playManifestEntry(this.wordManifest, '/assets/audio/words', wordRel);
+        await this.playManifestEntry(this.wordManifest, '/assets/audio/words', wordRel, myToken);
       } else {
         const spoken = this.wordFallbackText(word);
         const cacheId = `word-${wordKey.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -609,7 +613,7 @@ class SoundManager {
       rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
     const rel = this.wordManifest.en[`snd:${key}`];
     if (rel) {
-      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel);
+      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
     } else {
       const spoken = this.phonemeFallbackText(key);
       const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -625,6 +629,7 @@ class SoundManager {
   async speakUI(id: string, fallbackText?: string, lang: 'en' | 'es' = 'en'): Promise<void> {
     await this.init();
     this.stopSpeaking();
+    const myToken = this.seqToken;
     const map = lang === 'es' ? this.uiManifest.es || {} : this.uiManifest.en || {};
 
     // Dynamic wave announcements use pre-recorded studio clips ("Wave" + number, "Final wave", "Wave cleared")
@@ -643,24 +648,23 @@ class SoundManager {
 
     if (id === 'battle.finalWave') {
       if (map['hud.finalWave']) {
-        await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map['hud.finalWave']);
+        await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map['hud.finalWave'], myToken);
         return;
       }
     }
 
     if (id.startsWith('battle.waveClear')) {
       if (map['hud.waveCleared']) {
-        await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map['hud.waveCleared']);
+        await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map['hud.waveCleared'], myToken);
         return;
       }
     }
 
     const rel = map[id];
     if (rel) {
-      await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel);
+      await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel, myToken);
     } else if (fallbackText) {
       if (lang === 'en' && id.startsWith('rule.')) {
-        const myToken = this.seqToken;
         const cacheId = `rule-${id.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
         await this.playNeuralOrFallback(
           cacheId,
@@ -707,7 +711,7 @@ class SoundManager {
           rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
         const rel = this.wordManifest.en[`snd:${key}`];
         if (rel) {
-          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel);
+          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
         } else {
           const spoken = this.phonemeFallbackText(key);
           const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -722,7 +726,7 @@ class SoundManager {
         const key = step.word.toLowerCase();
         const rel = this.wordManifest.en[key];
         if (rel) {
-          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel);
+          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
         } else {
           const spoken = this.wordFallbackText(step.word);
           const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -736,7 +740,7 @@ class SoundManager {
       } else if (step.id) {
         const rel = this.uiManifest.en[step.id];
         if (rel) {
-          await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel);
+          await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel, myToken);
         } else if (step.text) {
           const cacheId = `rule-${step.id.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
           await this.playNeuralOrFallback(

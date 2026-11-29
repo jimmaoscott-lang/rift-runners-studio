@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-29: Removed `cognate: true` from `chat` (charlar) and `pin` (alfiler) in `src/data/ellSpanish.ts`.
+
 ## 2026-11-29 (S-23): Lab robot buys during waves, tries Rail openings, spends leftover crystals
 
 ### Completed
