@@ -13,18 +13,22 @@ import {
 import { BotSearchReport, runBalanceBot } from './bot';
 import {
   classifyTargetCell,
+  DEFAULT_LAB_ROBOT_MODE,
   DifficultyTarget,
+  EXPERT_CEILING,
+  ExpertCeiling,
+  getDefaultW1L1Targets,
   isTargetCell,
   LAB_ACCURACIES,
   LAB_WORD_ROLL_SEEDS,
   LabCellResult,
+  LabRobotMode,
   LabWorkerMessage,
   LevelLabResult,
   RedCellSuggestion,
   SUGGEST_MAX_BALANCE,
   SUGGEST_MIN_BALANCE,
   TARGET_ACCURACY_BY_DIFF,
-  W1_L1_DEFAULT_TARGETS,
   W1L1Targets,
 } from './labTypes';
 import { ReadingAccuracy, SimDials } from './sim';
@@ -103,6 +107,8 @@ function probeSuggestionForRedCell(
   cell: LabCellResult,
   baseSeed: number,
   targets: W1L1Targets,
+  robotMode: LabRobotMode,
+  expertCeiling?: ExpertCeiling,
   dials?: SimDials
 ): RedCellSuggestion {
   const diff = cell.difficulty;
@@ -135,10 +141,11 @@ function probeSuggestionForRedCell(
       overrideStartCrystals: clampedStart,
       overrideBalanceScale: clampedScale,
       allowFastProbe: true,
+      robotMode,
     });
     const winRate = report.balanceTarget.winRate;
     const anchorPct = report.balanceTarget.anchorPct;
-    const cls = classifyTargetCell(diff, winRate, anchorPct, targets);
+    const cls = classifyTargetCell(diff, winRate, anchorPct, targets, expertCeiling);
     const dist = scoreDistanceFromTarget(winRate, anchorPct, target);
     return {
       startCrystals: clampedStart,
@@ -325,7 +332,8 @@ function buildLabCell(
   difficulty: DifficultyId,
   readingAccuracy: ReadingAccuracy,
   report: BotSearchReport,
-  targets: W1L1Targets
+  targets: W1L1Targets,
+  expertCeiling?: ExpertCeiling
 ): LabCellResult {
   const target = isTargetCell(difficulty, readingAccuracy);
   const classification = target
@@ -333,7 +341,8 @@ function buildLabCell(
         difficulty,
         report.balanceTarget.winRate,
         report.balanceTarget.anchorPct,
-        targets
+        targets,
+        expertCeiling
       )
     : undefined;
 
@@ -371,6 +380,7 @@ function buildLabCell(
 export interface RunBalanceLabOptions {
   runId: number;
   levelIds: LevelId[];
+  robotMode?: LabRobotMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
   emit?: (msg: LabWorkerMessage) => void;
@@ -383,7 +393,14 @@ export interface RunBalanceLabOutput {
 }
 
 export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutput {
-  const { runId, levelIds, dialsByDifficulty, seed = 101, emit } = options;
+  const {
+    runId,
+    levelIds,
+    robotMode = DEFAULT_LAB_ROBOT_MODE,
+    dialsByDifficulty,
+    seed = 101,
+    emit,
+  } = options;
   const send = (msg: LabWorkerMessage) => {
     if (emit) emit(msg);
   };
@@ -394,6 +411,8 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
   );
   const needsLiveCalibration = hasCustomDials || seed !== 101;
   const includesW1L1 = levelIds.includes('w1-l1');
+  const activeExpertCeiling: ExpertCeiling | undefined =
+    robotMode === 'mr_scott' ? EXPERT_CEILING : undefined;
 
   const cellsPerLevel = DIFFICULTY_ORDER.length * LAB_ACCURACIES.length;
   const extraCalibCells = needsLiveCalibration
@@ -407,7 +426,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
   );
   let completedBaseUnits = 0;
 
-  let activeTargets: W1L1Targets = { ...W1_L1_DEFAULT_TARGETS };
+  let activeTargets: W1L1Targets = getDefaultW1L1Targets(robotMode);
   const cachedW1L1Reports = new Map<string, BotSearchReport>();
 
   if (needsLiveCalibration) {
@@ -441,6 +460,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
         useHeroPowers: true,
         seed: cellSeed,
         dials: dialsByDifficulty?.[difficulty],
+        robotMode,
         onProgress: (completedPlans, totalPlans) => {
           const clamped = Math.min(
             PLANS_PER_CELL,
@@ -533,6 +553,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
             useHeroPowers: true,
             seed: cellSeed,
             dials: diffDials,
+            robotMode,
             onProgress: (completedPlans, totalPlans) => {
               const clamped = Math.min(
                 PLANS_PER_CELL,
@@ -561,7 +582,8 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           difficulty,
           readingAccuracy,
           report,
-          activeTargets
+          activeTargets,
+          activeExpertCeiling
         );
 
         if (!levelResult.cells[difficulty]) {
@@ -619,6 +641,8 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           redCell,
           seed + levelOrderIdx * 2003 + ri * 311,
           activeTargets,
+          robotMode,
+          activeExpertCeiling,
           dialsByDifficulty?.[redCell.difficulty]
         );
         suggestions.push(suggestion);

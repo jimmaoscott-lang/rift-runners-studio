@@ -7,12 +7,14 @@ import {
   CreatureType,
   DEFENDERS,
   DefenderType,
+  DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
   LevelConfig,
   LevelId,
   LEVELS,
 } from '../data/level1';
+import { LabRobotMode } from './labTypes';
 import {
   DEFENDER_FIELD_LIMITS,
   ReadingAccuracy,
@@ -42,6 +44,14 @@ export interface PlacementSpot {
   padId?: string;
   /** Number of path samples covered within ~7.5 world units (higher = better choke). */
   coverage: number;
+  /** Optional Rail-range (8.6 world units) path sample count (used by Mr. Scott robot). */
+  railCoverage?: number;
+  /** Optional number of distinct trail passes inside Rail range (2+ = double-pass choke). */
+  railPasses?: number;
+  /** Optional exact-spot role tag for Mr. Scott's W3-L1 / W3-L2 layout. */
+  exactRole?: 'rail' | 'archer' | 'gravity' | 'tesla';
+  /** Optional index within exactRole spots. */
+  exactIndex?: number;
 }
 
 export interface EvaluatedPlan {
@@ -49,6 +59,7 @@ export interface EvaluatedPlan {
   result: SimResult;
   score: number;
   origin: 'random' | 'refined';
+  saveHeroPowers?: boolean;
 }
 
 export interface MostLeakedInfo {
@@ -102,6 +113,8 @@ export interface BotSearchInput {
   overrideBalanceScale?: number;
   /** Allow smaller plan counts strictly for fast suggestion-verification probes. */
   allowFastProbe?: boolean;
+  /** Robot strategy mode: 'mr_scott' (new S-23 robot) or 'current' (legacy parity). Default: 'current'. */
+  robotMode?: LabRobotMode;
   /** Optional progress callback invoked periodically as plans finish evaluating. */
   onProgress?: (completedPlans: number, totalPlans: number) => void;
 }
@@ -264,6 +277,42 @@ class PathSampler {
       if (dx * dx + dy * dy <= r2) count += 1;
     }
     return count;
+  }
+
+  measureRailCoverage(x: number, y: number): { railCoverage: number; railPasses: number } {
+    const r2 = (8.6 * RANGE_UNIT_PX) ** 2;
+    let railCoverage = 0;
+    let passes = 0;
+    let inSegment = false;
+    let outGap = 0;
+    let segSamples = 0;
+
+    for (let i = 0; i < this.samples.length; i++) {
+      const dx = this.samples[i].x - x;
+      const dy = this.samples[i].y - y;
+      const inside = dx * dx + dy * dy <= r2;
+      if (inside) {
+        railCoverage += 1;
+        if (!inSegment) {
+          if (passes === 0 || outGap >= 10) {
+            passes += 1;
+          }
+          inSegment = true;
+          segSamples = 1;
+        } else {
+          segSamples += 1;
+        }
+        outGap = 0;
+      } else {
+        if (inSegment && segSamples < 3 && passes > 0) {
+          // Ignore tiny 1-2 sample grazing clips
+          passes -= 1;
+        }
+        inSegment = false;
+        outGap += 1;
+      }
+    }
+    return { railCoverage, railPasses: Math.max(0, passes) };
   }
 }
 
@@ -537,6 +586,79 @@ export function samplePlacementSpots(levelId: LevelId, targetCount = 50): Placem
   return combined.slice(0, 60);
 }
 
+const MR_SCOTT_W3_EXACT_SPOTS: Array<{
+  role: 'rail' | 'archer' | 'gravity' | 'tesla';
+  kind: 'tower' | 'trail';
+  u: number;
+  v: number;
+  index: number;
+}> = [
+  // Rails
+  { role: 'rail', kind: 'tower', u: 0.371, v: 0.429, index: 0 },
+  { role: 'rail', kind: 'tower', u: 0.535, v: 0.372, index: 1 },
+  { role: 'rail', kind: 'tower', u: 0.313, v: 0.29, index: 2 },
+  { role: 'rail', kind: 'tower', u: 0.173, v: 0.403, index: 3 },
+  { role: 'rail', kind: 'tower', u: 0.624, v: 0.385, index: 4 },
+  // Archers
+  { role: 'archer', kind: 'tower', u: 0.624, v: 0.618, index: 0 },
+  { role: 'archer', kind: 'tower', u: 0.733, v: 0.668, index: 1 },
+  // Snares
+  { role: 'gravity', kind: 'trail', u: 0.453, v: 0.309, index: 0 },
+  { role: 'gravity', kind: 'trail', u: 0.641, v: 0.221, index: 1 },
+  // Tesla
+  { role: 'tesla', kind: 'tower', u: 0.696, v: 0.661, index: 0 },
+];
+
+function augmentSpotsForMrScott(
+  level: LevelConfig,
+  baseSpots: PlacementSpot[]
+): PlacementSpot[] {
+  const path = new PathSampler(level.pathUv);
+  const riverPath = level.riverUv.length >= 2 ? new PathSampler(level.riverUv) : null;
+  const coverRadius = 7.5 * RANGE_UNIT_PX;
+
+  const augmented: PlacementSpot[] = baseSpots.map((s) => {
+    if (s.kind !== 'tower') return { ...s };
+    const rc = path.measureRailCoverage(s.x, s.y);
+    return {
+      ...s,
+      railCoverage: rc.railCoverage,
+      railPasses: rc.railPasses,
+    };
+  });
+
+  if (level.freePlacement && (level.id === 'w3-l1' || level.id === 'w3-l2')) {
+    for (const exact of MR_SCOTT_W3_EXACT_SPOTS) {
+      const wx = exact.u * MAP_W;
+      const wy = exact.v * MAP_H;
+      const check = isLegalFreeSpot(level, path, riverPath, wx, wy, exact.kind);
+      if (!check.valid) continue;
+      const rc =
+        exact.kind === 'tower' ? path.measureRailCoverage(check.x, check.y) : undefined;
+      augmented.push({
+        id: `scott-${exact.role}-${exact.index + 1}`,
+        kind: exact.kind,
+        u: check.x / MAP_W,
+        v: check.y / MAP_H,
+        x: check.x,
+        y: check.y,
+        pathS: check.pathS,
+        coverage: path.countCoveredSamples(
+          check.x,
+          check.y,
+          exact.kind === 'trail' ? 2.5 * RANGE_UNIT_PX : coverRadius
+        ),
+        railCoverage: rc?.railCoverage,
+        railPasses: rc?.railPasses,
+        exactRole: exact.role,
+        exactIndex: exact.index,
+      });
+    }
+  }
+
+  return augmented;
+}
+
 // --- 4. Plan Scoring (win first, then Anchor health left) ---
 
 export function scorePlan(result: SimResult): number {
@@ -559,6 +681,10 @@ interface InternalTowerGene {
   spec: 'a' | 'b' | null;
   specWave: number | null;
   targetMode: TargetPriority;
+  buildOrder?: number;
+  lv2Order?: number;
+  lv3Order?: number;
+  specOrder?: number;
 }
 
 function canPlaceAtSpot(
@@ -614,19 +740,35 @@ function normalizeGeneTiming(gene: InternalTowerGene, maxPlanWave: number): void
   }
 }
 
-function genesToTowerPlan(genes: InternalTowerGene[], freePlacement: boolean): TowerPlanItem[] {
+function genesToTowerPlan(
+  genes: InternalTowerGene[],
+  freePlacement: boolean,
+  preservePlanOrder = false
+): TowerPlanItem[] {
   return genes.map((g, idx) => {
     const upgrades: TowerUpgradeStep[] = [];
     if (g.lv2Wave !== null) {
-      upgrades.push({ level: 2, buyBeforeWave: g.lv2Wave });
+      upgrades.push(
+        preservePlanOrder && g.lv2Order !== undefined
+          ? { level: 2, buyBeforeWave: g.lv2Wave, order: g.lv2Order }
+          : { level: 2, buyBeforeWave: g.lv2Wave }
+      );
     }
     if (g.lv3Wave !== null) {
-      upgrades.push({ level: 3, buyBeforeWave: g.lv3Wave });
+      upgrades.push(
+        preservePlanOrder && g.lv3Order !== undefined
+          ? { level: 3, buyBeforeWave: g.lv3Wave, order: g.lv3Order }
+          : { level: 3, buyBeforeWave: g.lv3Wave }
+      );
     }
     if (g.spec !== null && g.specWave !== null) {
-      upgrades.push({ spec: g.spec, buyBeforeWave: g.specWave });
+      upgrades.push(
+        preservePlanOrder && g.specOrder !== undefined
+          ? { spec: g.spec, buyBeforeWave: g.specWave, order: g.specOrder }
+          : { spec: g.spec, buyBeforeWave: g.specWave }
+      );
     }
-    return {
+    const item: TowerPlanItem = {
       id: `bot-${idx + 1}`,
       type: g.type,
       position: !freePlacement && g.spot.padId ? g.spot.padId : { u: g.spot.u, v: g.spot.v },
@@ -634,6 +776,10 @@ function genesToTowerPlan(genes: InternalTowerGene[], freePlacement: boolean): T
       upgrades: upgrades.length > 0 ? upgrades : undefined,
       targetMode: g.targetMode,
     };
+    if (preservePlanOrder && g.buildOrder !== undefined) {
+      item.order = g.buildOrder;
+    }
+    return item;
   });
 }
 
@@ -831,12 +977,41 @@ function chooseSmartSpec(
   return rng() < 0.5 ? 'a' : 'b';
 }
 
+function computeWaveShardsEstimate(
+  level: LevelConfig,
+  waveNum: number,
+  difficulty: DifficultyId,
+  dials?: SimDials
+): number {
+  const waveDef = level.waves[Math.min(Math.max(0, waveNum - 1), level.waves.length - 1)];
+  const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
+  const countPct = dials?.countPct ?? 100;
+  let totalShards = 0;
+
+  for (const grp of waveDef.groups) {
+    const cfg = CREATURES[grp.type];
+    if (!cfg) continue;
+    const count = cfg.isBoss
+      ? grp.count
+      : Math.max(1, Math.round((grp.count * diffCfg.countMult * countPct) / 100));
+    totalShards += count * cfg.shards;
+    if (cfg.splitsInto) {
+      const childCfg = CREATURES[cfg.splitsInto.type];
+      if (childCfg) {
+        totalShards += count * cfg.splitsInto.count * childCfg.shards;
+      }
+    }
+  }
+  return totalShards;
+}
+
 function estimateCumulativeBudgetAtWave(
   level: LevelConfig,
   accuracy: number,
   waveNum: number,
   readMode: 'speak' | 'tap',
-  startCrystalsOverride?: number
+  startCrystalsOverride?: number,
+  shardBudgetCtx?: { difficulty: DifficultyId; dials?: SimDials }
 ): number {
   const realCleanPay = readMode === 'speak' ? FORGE_CONFIG.speak : FORGE_CONFIG.real;
   const realHelpPay = Math.round(FORGE_CONFIG.real * FORGE_CONFIG.helpShare);
@@ -852,8 +1027,18 @@ function estimateCumulativeBudgetAtWave(
       Math.pow(waveAcc, FORGE_CONFIG.megaPips) * (FORGE_CONFIG.mega / FORGE_CONFIG.megaPips);
     total += level.waveEvery * (perWord + megaBonus);
     if (w > 0) {
-      // Previous wave bonus + kill crystals estimate
-      total += 15 + w * 5 + 75;
+      if (shardBudgetCtx) {
+        const prevWaveShards = computeWaveShardsEstimate(
+          level,
+          w,
+          shardBudgetCtx.difficulty,
+          shardBudgetCtx.dials
+        );
+        total += 15 + w * 5 + 0.9 * prevWaveShards;
+      } else {
+        // Legacy Current mode: flat 75 kill crystals estimate
+        total += 15 + w * 5 + 75;
+      }
     }
   }
   if (waveNum >= 4) {
@@ -1190,16 +1375,723 @@ function generateRandomGenes(
   return genes;
 }
 
+function computePlannedSpentUpToWave(genes: InternalTowerGene[], wave: number): number {
+  let spent = 0;
+  for (const g of genes) {
+    const cfg = DEFENDERS[g.type];
+    if (g.buyBeforeWave <= wave) spent += cfg.cost;
+    if (g.lv2Wave !== null && g.lv2Wave <= wave) spent += cfg.up[0];
+    if (g.lv3Wave !== null && g.lv3Wave <= wave) spent += cfg.up[1];
+    if (g.spec !== null && g.specWave !== null && g.specWave <= wave) {
+      spent += cfg.spec[g.spec].cost;
+    }
+  }
+  return spent;
+}
+
+function generateRandomGenesMrScott(
+  rng: () => number,
+  level: LevelConfig,
+  towerSpots: PlacementSpot[],
+  trailSpots: PlacementSpot[],
+  accuracy: number,
+  maxPlanWave: number,
+  readMode: 'speak' | 'tap',
+  difficulty: DifficultyId,
+  dials?: SimDials,
+  startCrystalsOverride?: number
+): { genes: InternalTowerGene[]; saveHeroPowers: boolean } {
+  const availableTowers = level.defenders.filter((t) => DEFENDERS[t].kind === 'tower');
+  const allAvailable = level.defenders;
+  const hasRail = allAvailable.includes('rail');
+  const hasArcher = allAvailable.includes('archer');
+  const hasGravity = allAvailable.includes('gravity');
+  const hasTesla = allAvailable.includes('tesla');
+  const planHorizon = Math.max(2, Math.min(maxPlanWave, level.waves.length));
+  const shardBudgetCtx = { difficulty, dials };
+
+  const levelThreats: WaveThreatProfile[] = [];
+  for (let w = 1; w <= planHorizon; w++) {
+    levelThreats.push(analyzeWaveThreats(level, w));
+  }
+
+  // Choose 1 or 2 high-coverage choke anchors for clustered placement (70% of plans; more open exploration for first towers)
+  const useKillbox = rng() < 0.7;
+  const allSpotsSorted = [...towerSpots, ...trailSpots].sort((a, b) => b.coverage - a.coverage);
+  const topAnchorCutoff = Math.max(1, Math.ceil(allSpotsSorted.length * 0.45));
+  const anchor1 = allSpotsSorted[Math.floor(rng() * topAnchorCutoff)] || allSpotsSorted[0];
+  let anchor2: PlacementSpot | null = null;
+  if (useKillbox && rng() < 0.42 && allSpotsSorted.length > 4) {
+    const farCandidates = allSpotsSorted
+      .slice(0, Math.max(4, Math.ceil(allSpotsSorted.length * 0.75)))
+      .filter((s) => Math.hypot(s.x - anchor1.x, s.y - anchor1.y) > 180);
+    if (farCandidates.length > 0) {
+      anchor2 = pick(rng, farCandidates);
+    }
+  }
+
+  const genes: InternalTowerGene[] = [];
+  let actionSeq = 1;
+  const nextSeq = () => actionSeq++;
+
+  // Raise maxTowers by 4 in each style: 12, 14, 16
+  const archetypeRoll = rng();
+  const maxTowers = Math.min(
+    towerSpots.length + trailSpots.length,
+    archetypeRoll < 0.35 ? 12 : archetypeRoll < 0.78 ? 14 : 16
+  );
+
+  const pickSpot = (kind: 'tower' | 'trail'): PlacementSpot | null => {
+    const pool = (kind === 'trail' ? trailSpots : towerSpots).filter((s) =>
+      canPlaceAtSpot(s, genes)
+    );
+    if (pool.length === 0) return null;
+
+    if (useKillbox && anchor1) {
+      const targetAnchor = anchor2 && rng() < 0.3 ? anchor2 : anchor1;
+      const byNear = [...pool].sort((a, b) => {
+        const da = Math.hypot(a.x - targetAnchor.x, a.y - targetAnchor.y) - a.coverage * 2.4;
+        const db = Math.hypot(b.x - targetAnchor.x, b.y - targetAnchor.y) - b.coverage * 2.4;
+        return da - db;
+      });
+      const cutoff = Math.max(1, Math.min(byNear.length, randInt(rng, 2, 5)));
+      return byNear[Math.floor(rng() * cutoff)];
+    }
+
+    if (rng() < 0.65) {
+      const ranked = [...pool].sort((a, b) => b.coverage - a.coverage);
+      const cutoff = Math.max(1, Math.ceil(ranked.length * 0.5));
+      return ranked[Math.floor(rng() * cutoff)];
+    }
+    return pick(rng, pool);
+  };
+
+  // Diverse opening tower spot picker (tries many spots so Wave 1 placement sensitivity is explored)
+  const pickDiverseRailSpot = (preferEarlyTwoPass: boolean): PlacementSpot | null => {
+    const legal = towerSpots.filter((s) => canPlaceAtSpot(s, genes));
+    if (legal.length === 0) return null;
+
+    if (preferEarlyTwoPass) {
+      const early = legal.filter((s) => s.pathS <= 0.45);
+      const pool = early.length > 0 ? early : legal;
+      const ranked = [...pool].sort((a, b) => {
+        const passDiff = ((b.railPasses ?? 0) >= 2 ? 1 : 0) - ((a.railPasses ?? 0) >= 2 ? 1 : 0);
+        if (passDiff !== 0) return passDiff;
+        const covDiff = (b.railCoverage ?? b.coverage) - (a.railCoverage ?? a.coverage);
+        if (Math.abs(covDiff) > 4) return covDiff;
+        return a.pathS - b.pathS;
+      });
+      const cutoff = Math.max(1, Math.min(ranked.length, randInt(rng, 2, Math.min(8, ranked.length))));
+      return ranked[Math.floor(rng() * cutoff)];
+    }
+
+    const modeRoll = rng();
+    if (modeRoll < 0.35) {
+      const early = legal.filter((s) => s.pathS <= 0.55);
+      const pool = early.length > 0 ? early : legal;
+      const ranked = [...pool].sort(
+        (a, b) =>
+          ((b.railPasses ?? 0) >= 2 ? 1 : 0) - ((a.railPasses ?? 0) >= 2 ? 1 : 0) ||
+          (b.railCoverage ?? b.coverage) - (a.railCoverage ?? a.coverage)
+      );
+      const cutoff = Math.max(1, Math.min(ranked.length, Math.ceil(ranked.length * 0.5)));
+      return ranked[Math.floor(rng() * cutoff)];
+    }
+    if (modeRoll < 0.7) {
+      const ranked = [...legal].sort(
+        (a, b) => (b.railCoverage ?? b.coverage) - (a.railCoverage ?? a.coverage)
+      );
+      const cutoff = Math.max(1, Math.ceil(ranked.length * 0.6));
+      return ranked[Math.floor(rng() * cutoff)];
+    }
+    return pick(rng, legal);
+  };
+
+  const pickLateAnchorSpot = (): PlacementSpot | null => {
+    const legal = towerSpots.filter((s) => canPlaceAtSpot(s, genes));
+    if (legal.length === 0) return null;
+    const lastQuarter = legal.filter((s) => s.pathS >= 0.75);
+    const pool =
+      lastQuarter.length > 0
+        ? lastQuarter
+        : legal.filter((s) => s.pathS >= 0.6).length > 0
+          ? legal.filter((s) => s.pathS >= 0.6)
+          : legal;
+    const ranked = [...pool].sort((a, b) => b.coverage - a.coverage || b.pathS - a.pathS);
+    const cutoff = Math.max(1, Math.min(ranked.length, Math.min(6, ranked.length)));
+    return ranked[Math.floor(rng() * cutoff)];
+  };
+
+  const pickSnareBetweenRailsSpot = (): PlacementSpot | null => {
+    const legal = trailSpots.filter((s) => s.pathS >= TRAIL_MIN_PROGRESS && canPlaceAtSpot(s, genes));
+    if (legal.length === 0) return null;
+    const railSpots = genes.filter((g) => g.type === 'rail').map((g) => g.spot);
+    if (railSpots.length > 0) {
+      const minS = Math.max(TRAIL_MIN_PROGRESS, Math.min(...railSpots.map((s) => s.pathS)));
+      const maxS = Math.min(0.75, Math.max(minS + 0.15, Math.max(...railSpots.map((s) => s.pathS)) + 0.15));
+      const between = legal.filter((s) => s.pathS >= minS && s.pathS <= maxS);
+      if (between.length > 0) {
+        return pick(rng, between);
+      }
+    }
+    const earlyMid = legal.filter((s) => s.pathS <= 0.65);
+    return pick(rng, earlyMid.length > 0 ? earlyMid : legal);
+  };
+
+  const addTowerAtSpot = (
+    type: DefenderType,
+    spot: PlacementSpot | null,
+    buyBeforeWave: number,
+    opts?: {
+      targetMode?: TargetPriority;
+      lv2Wave?: number | null;
+      lv3Wave?: number | null;
+      spec?: 'a' | 'b' | null;
+      specWave?: number | null;
+      interleaveImmediate?: boolean;
+    }
+  ): InternalTowerGene | null => {
+    if (!spot) return null;
+    if (genes.length >= maxTowers) return null;
+    if (!canAddDefenderType(type, genes)) return null;
+    if (!canPlaceAtSpot(spot, genes)) return null;
+
+    const defaultMode: TargetPriority = type === 'rail' ? 'strong' : 'first';
+    const targetMode =
+      opts?.targetMode ?? (rng() < 0.9 ? defaultMode : pick(rng, ['first', 'strong', 'last'] as const));
+
+    const gene: InternalTowerGene = {
+      type,
+      spot,
+      buyBeforeWave,
+      lv2Wave: opts?.lv2Wave ?? null,
+      lv3Wave: opts?.lv3Wave ?? null,
+      spec: opts?.spec ?? null,
+      specWave: opts?.specWave ?? null,
+      targetMode,
+      buildOrder: nextSeq(),
+    };
+    if (opts?.interleaveImmediate) {
+      if (gene.lv2Wave !== null) gene.lv2Order = nextSeq();
+      if (gene.lv3Wave !== null) gene.lv3Order = nextSeq();
+      if (gene.spec !== null && gene.specWave !== null) gene.specOrder = nextSeq();
+    }
+    normalizeGeneTiming(gene, maxPlanWave);
+    genes.push(gene);
+    return gene;
+  };
+
+  const addTower = (
+    type: DefenderType,
+    buyBeforeWave: number,
+    forcedSpec?: 'a' | 'b'
+  ): InternalTowerGene | null => {
+    const spot =
+      genes.length < 2 && DEFENDERS[type].kind === 'tower' && rng() < 0.55
+        ? pickDiverseRailSpot(false)
+        : pickSpot(DEFENDERS[type].kind);
+    const gene = addTowerAtSpot(type, spot, buyBeforeWave, {
+      spec: forcedSpec ?? null,
+      lv2Wave: forcedSpec ? Math.min(planHorizon, buyBeforeWave + 1) : null,
+      lv3Wave: forcedSpec ? Math.min(planHorizon, buyBeforeWave + 2) : null,
+      specWave: forcedSpec ? Math.min(planHorizon, buyBeforeWave + 3) : null,
+      interleaveImmediate: Boolean(forcedSpec),
+    });
+    return gene;
+  };
+
+  // --- Mr. Scott's Openings (Req 3 & 3c) ---
+  if (hasRail) {
+    const openRoll = rng();
+
+    if (openRoll < 0.2) {
+      // Opening (a) (20%): 1 Rail upgraded straight to Piercing Rail (spec a), target Strong,
+      // plus 1 Archer Tower upgraded as soon as crystals allow.
+      const railSpot = pickDiverseRailSpot(rng() < 0.5);
+      addTowerAtSpot('rail', railSpot, 1, {
+        targetMode: 'strong',
+        lv2Wave: 1,
+        lv3Wave: 1,
+        spec: 'a',
+        specWave: 1,
+        interleaveImmediate: true,
+      });
+      if (hasArcher) {
+        const archerSpot = rng() < 0.55 ? pickLateAnchorSpot() : pickDiverseRailSpot(false);
+        const archerSpec: 'a' | 'b' = rng() < 0.85 ? 'b' : 'a';
+        addTowerAtSpot('archer', archerSpot, 1, {
+          targetMode: 'first',
+          lv2Wave: 1,
+          lv3Wave: rng() < 0.7 ? 1 : 2,
+          spec: archerSpec,
+          specWave: rng() < 0.5 ? 2 : 3,
+          interleaveImmediate: true,
+        });
+      }
+    } else if (openRoll < 0.4) {
+      // Opening (b) (20%): as many Rail Turrets as start crystals + 1 Fluent round can buy (at most 4),
+      // plus 1 Gravity Snare on the trail past the first quarter if crystals are left.
+      const w1Budget = estimateCumulativeBudgetAtWave(
+        level,
+        accuracy,
+        1,
+        readMode,
+        startCrystalsOverride,
+        shardBudgetCtx
+      );
+      const maxAffordableRails = Math.max(1, Math.min(4, Math.floor(w1Budget / DEFENDERS.rail.cost)));
+      const railCount =
+        maxAffordableRails >= 2 && rng() < 0.25 ? maxAffordableRails - 1 : maxAffordableRails;
+      for (let r = 0; r < railCount; r++) {
+        const spot = pickDiverseRailSpot(rng() < 0.55);
+        addTowerAtSpot('rail', spot, 1, { targetMode: 'strong' });
+      }
+      const leftoverW1 = w1Budget - genes.length * DEFENDERS.rail.cost;
+      if (hasGravity && leftoverW1 >= DEFENDERS.gravity.cost) {
+        const snareSpot = pickSnareBetweenRailsSpot();
+        addTowerAtSpot('gravity', snareSpot, 1, { targetMode: 'first' });
+      }
+    } else if (openRoll < 0.65) {
+      // Opening (c) (25%): Mr. Scott's layout (Req 3c)
+      // Rails beside first 45% (two-pass preferred), Volley Archers beside last 25%, Snares between Rails.
+      // On W3-L1 and W3-L2, also try his exact spots.
+      const exactRails = towerSpots
+        .filter((s) => s.exactRole === 'rail')
+        .sort((a, b) => (a.exactIndex ?? 0) - (b.exactIndex ?? 0));
+      const exactArchers = towerSpots
+        .filter((s) => s.exactRole === 'archer')
+        .sort((a, b) => (a.exactIndex ?? 0) - (b.exactIndex ?? 0));
+      const exactSnares = trailSpots
+        .filter((s) => s.exactRole === 'gravity')
+        .sort((a, b) => (a.exactIndex ?? 0) - (b.exactIndex ?? 0));
+      const exactTeslas = towerSpots
+        .filter((s) => s.exactRole === 'tesla')
+        .sort((a, b) => (a.exactIndex ?? 0) - (b.exactIndex ?? 0));
+
+      const useExactSpots = exactRails.length >= 4 && rng() < 0.55;
+
+      if (useExactSpots) {
+        // Test 20 exact build sequence with slight variations for search diversity
+        const jitter = rng() < 0.35;
+        const r1 = addTowerAtSpot('rail', exactRails[0], 1, {
+          targetMode: 'strong',
+          lv2Wave: 1,
+          lv3Wave: 1,
+          spec: 'a',
+          specWave: 1,
+          interleaveImmediate: true,
+        });
+        if (hasArcher && exactArchers[0]) {
+          const a1 = addTowerAtSpot('archer', exactArchers[0], 1, {
+            targetMode: 'first',
+            lv2Wave: 1,
+            lv3Wave: 1,
+            interleaveImmediate: true,
+          });
+          // Rail 2 built right after Archer 1 reaches lv3 (interleaved!)
+          const r2Spot = exactRails[1] ?? pickDiverseRailSpot(true);
+          const r2 = addTowerAtSpot('rail', r2Spot, 2, { targetMode: 'strong' });
+          if (a1) {
+            a1.spec = 'b';
+            a1.specWave = 2;
+            a1.specOrder = nextSeq();
+            normalizeGeneTiming(a1, maxPlanWave);
+          }
+          if (r2) {
+            r2.lv2Wave = 2;
+            r2.lv2Order = nextSeq();
+            r2.lv3Wave = 2;
+            r2.lv3Order = nextSeq();
+            r2.spec = 'a';
+            r2.specWave = 3;
+            r2.specOrder = nextSeq();
+            normalizeGeneTiming(r2, maxPlanWave);
+          }
+        } else if (r1 && exactRails[1]) {
+          addTowerAtSpot('rail', exactRails[1], 2, {
+            targetMode: 'strong',
+            lv2Wave: 2,
+            lv3Wave: 2,
+            spec: 'a',
+            specWave: 3,
+            interleaveImmediate: true,
+          });
+        }
+
+        const r3Spot = jitter && rng() < 0.35 ? pickDiverseRailSpot(true) : exactRails[2] ?? pickDiverseRailSpot(true);
+        addTowerAtSpot('rail', r3Spot, 3, {
+          targetMode: 'strong',
+          lv2Wave: 3,
+          lv3Wave: 3,
+          spec: rng() < 0.7 ? 'b' : 'a',
+          specWave: Math.min(planHorizon, 4),
+          interleaveImmediate: true,
+        });
+
+        if (hasArcher && exactArchers[1]) {
+          addTowerAtSpot('archer', exactArchers[1], Math.min(planHorizon, 3), {
+            targetMode: 'first',
+            lv2Wave: Math.min(planHorizon, 3),
+            lv3Wave: Math.min(planHorizon, 4),
+            spec: 'b',
+            specWave: Math.min(planHorizon, 4),
+            interleaveImmediate: true,
+          });
+        }
+
+        if (exactRails[3]) {
+          addTowerAtSpot('rail', exactRails[3], Math.min(planHorizon, 4), {
+            targetMode: 'strong',
+            lv2Wave: Math.min(planHorizon, 4),
+            lv3Wave: Math.min(planHorizon, 5),
+            spec: 'a',
+            specWave: Math.min(planHorizon, 5),
+            interleaveImmediate: true,
+          });
+        }
+
+        if (hasGravity && exactSnares[0]) {
+          addTowerAtSpot('gravity', exactSnares[0], Math.min(planHorizon, 4), {
+            targetMode: 'first',
+            lv2Wave: Math.min(planHorizon, 5),
+            lv3Wave: Math.min(planHorizon, 5),
+            spec: 'a',
+            specWave: Math.min(planHorizon, 5),
+            interleaveImmediate: true,
+          });
+        }
+
+        if (exactRails[4]) {
+          addTowerAtSpot('rail', exactRails[4], Math.min(planHorizon, 5), {
+            targetMode: 'strong',
+            lv2Wave: Math.min(planHorizon, 5),
+            lv3Wave: Math.min(planHorizon, 6),
+            spec: 'a',
+            specWave: Math.min(planHorizon, 6),
+            interleaveImmediate: true,
+          });
+        }
+
+        if (hasGravity && exactSnares[1]) {
+          addTowerAtSpot('gravity', exactSnares[1], Math.min(planHorizon, 6), {
+            targetMode: 'first',
+            lv2Wave: rng() < 0.5 ? Math.min(planHorizon, 7) : null,
+            interleaveImmediate: true,
+          });
+        }
+
+        if (hasTesla && exactTeslas[0]) {
+          addTowerAtSpot('tesla', exactTeslas[0], Math.min(planHorizon, 6), {
+            targetMode: 'first',
+            lv2Wave: Math.min(planHorizon, 7),
+            lv3Wave: Math.min(planHorizon, 7),
+            spec: rng() < 0.5 ? 'a' : null,
+            specWave: rng() < 0.5 ? Math.min(planHorizon, 7) : null,
+            interleaveImmediate: true,
+          });
+        }
+      } else {
+        // Generalized Mr. Scott layout: Rails beside first 45% (two-pass preferred),
+        // Volley Archers beside last 25%, Snares on trail between Rails.
+        addTowerAtSpot('rail', pickDiverseRailSpot(true), 1, {
+          targetMode: 'strong',
+          lv2Wave: 1,
+          lv3Wave: 1,
+          spec: 'a',
+          specWave: 1,
+          interleaveImmediate: true,
+        });
+        if (hasArcher) {
+          const a1 = addTowerAtSpot('archer', pickLateAnchorSpot(), 1, {
+            targetMode: 'first',
+            lv2Wave: 1,
+            lv3Wave: 1,
+            interleaveImmediate: true,
+          });
+          const r2 = addTowerAtSpot('rail', pickDiverseRailSpot(true), 2, {
+            targetMode: 'strong',
+          });
+          if (a1) {
+            a1.spec = 'b';
+            a1.specWave = 2;
+            a1.specOrder = nextSeq();
+            normalizeGeneTiming(a1, maxPlanWave);
+          }
+          if (r2) {
+            r2.lv2Wave = 2;
+            r2.lv2Order = nextSeq();
+            r2.lv3Wave = 2;
+            r2.lv3Order = nextSeq();
+            r2.spec = 'a';
+            r2.specWave = 3;
+            r2.specOrder = nextSeq();
+            normalizeGeneTiming(r2, maxPlanWave);
+          }
+        }
+        addTowerAtSpot('rail', pickDiverseRailSpot(true), Math.min(planHorizon, 3), {
+          targetMode: 'strong',
+          lv2Wave: Math.min(planHorizon, 3),
+          lv3Wave: Math.min(planHorizon, 3),
+          spec: rng() < 0.65 ? 'b' : 'a',
+          specWave: Math.min(planHorizon, 4),
+          interleaveImmediate: true,
+        });
+        if (hasArcher) {
+          addTowerAtSpot('archer', pickLateAnchorSpot(), Math.min(planHorizon, 3), {
+            targetMode: 'first',
+            lv2Wave: Math.min(planHorizon, 4),
+            lv3Wave: Math.min(planHorizon, 4),
+            spec: 'b',
+            specWave: Math.min(planHorizon, 4),
+            interleaveImmediate: true,
+          });
+        }
+        if (hasGravity) {
+          addTowerAtSpot('gravity', pickSnareBetweenRailsSpot(), Math.min(planHorizon, 4), {
+            targetMode: 'first',
+            lv2Wave: Math.min(planHorizon, 4),
+            lv3Wave: Math.min(planHorizon, 5),
+            spec: 'a',
+            specWave: Math.min(planHorizon, 5),
+            interleaveImmediate: true,
+          });
+        }
+        addTowerAtSpot('rail', pickDiverseRailSpot(true), Math.min(planHorizon, 4), {
+          targetMode: 'strong',
+          lv2Wave: Math.min(planHorizon, 5),
+          lv3Wave: Math.min(planHorizon, 5),
+          spec: 'a',
+          specWave: Math.min(planHorizon, 5),
+          interleaveImmediate: true,
+        });
+        if (planHorizon >= 5) {
+          addTowerAtSpot('rail', pickDiverseRailSpot(true), Math.min(planHorizon, 5), {
+            targetMode: 'strong',
+            lv2Wave: Math.min(planHorizon, 6),
+            lv3Wave: Math.min(planHorizon, 6),
+            spec: 'a',
+            specWave: Math.min(planHorizon, 6),
+            interleaveImmediate: true,
+          });
+        }
+      }
+    }
+  }
+
+  // Walk wave by wave: buy missing counters FIRST, then spend remaining budget (up to 14 steps/wave)
+  for (let w = 1; w <= planHorizon; w++) {
+    const threat = levelThreats[w - 1];
+    const waveBudget = Math.round(
+      estimateCumulativeBudgetAtWave(
+        level,
+        accuracy,
+        w,
+        readMode,
+        startCrystalsOverride,
+        shardBudgetCtx
+      ) *
+        (0.92 + rng() * 0.16)
+    );
+    const waveCreatureTypes = threat.entries.map((e) => e.type);
+
+    const ownedByWave = () => genes.filter((g) => g.buyBeforeWave <= w);
+
+    // 1. Air-capable counter
+    if (threat.hasFlying) {
+      const hasAirAnswer = ownedByWave().some(
+        (g) =>
+          canTowerDamageAir(g.type) &&
+          threat.flyingTypes.some((f) => getTowerResistAgainst(g.type, f) < 0.35)
+      );
+      if (!hasAirAnswer) {
+        const airPool = availableTowers.filter((t) => canTowerDamageAir(t));
+        const chosen = pickWeightedCounterType(rng, airPool, threat.flyingTypes, false);
+        if (chosen) addTower(chosen, w);
+      }
+    }
+
+    // 2. Armor answer
+    if (threat.hasArmored) {
+      const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
+      if (!hasArmorAnswer) {
+        if (allAvailable.includes('rail')) {
+          addTower('rail', w);
+        } else if (allAvailable.includes('gravity')) {
+          addTower('gravity', w, 'a');
+        } else {
+          const dpsPool = availableTowers.filter((t) => t !== 'frost');
+          const chosen = pickWeightedCounterType(rng, dpsPool, threat.armoredTypes, false);
+          if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
+            addTower(chosen, w);
+          }
+        }
+      }
+    }
+
+    // 3. Multi-target tower for swarms
+    if (threat.hasSwarm) {
+      const hasSwarmAnswer = ownedByWave().some(
+        (g) =>
+          isMultiTargetGene(g) &&
+          threat.swarmTypes.some((s) => getTowerResistAgainst(g.type, s) < 0.35)
+      );
+      if (!hasSwarmAnswer) {
+        const multiPool = allAvailable.filter(
+          (t) =>
+            (t === 'tesla' || t === 'ember' || t === 'spike' || t === 'archer') &&
+            canAddDefenderType(t, genes)
+        );
+        const chosen = pickWeightedCounterType(rng, multiPool, threat.swarmTypes, true);
+        if (chosen) {
+          addTower(chosen, w, chosen === 'archer' ? 'b' : undefined);
+        }
+      }
+    }
+
+    // 4. Resistance coverage
+    for (const resCr of threat.resistedTypes) {
+      const hasUnresisted = ownedByWave().some(
+        (g) =>
+          g.type !== 'frost' &&
+          g.type !== 'gravity' &&
+          getTowerResistAgainst(g.type, resCr) <= 0.15
+      );
+      if (!hasUnresisted) {
+        const unresistedPool = allAvailable.filter(
+          (t) =>
+            t !== 'frost' &&
+            t !== 'gravity' &&
+            getTowerResistAgainst(t, resCr) <= 0.15 &&
+            canAddDefenderType(t, genes)
+        );
+        const chosen = pickWeightedCounterType(rng, unresistedPool, [resCr], false);
+        if (chosen) addTower(chosen, w);
+      }
+    }
+
+    // Guarantee at least one opening DPS tower on Wave 1
+    if (w === 1 && genes.length === 0) {
+      const dpsPool = allAvailable.filter((t) => t !== 'frost' && canAddDefenderType(t, genes));
+      const chosen = pickWeightedCounterType(rng, dpsPool, waveCreatureTypes, threat.hasSwarm);
+      if (chosen) addTower(chosen, 1);
+    }
+
+    // 5. Spend remaining wave budget (up to 14 steps per wave)
+    let safety = 0;
+    while (computePlannedSpentUpToWave(genes, w) < waveBudget - 45 && safety < 14) {
+      safety += 1;
+      const upgradeable = ownedByWave().filter((g) => {
+        if (g.lv2Wave === null) return true;
+        if (g.lv3Wave === null) return true;
+        if (g.spec === null && w >= 2) return true;
+        return false;
+      });
+
+      const wantUpgrade =
+        upgradeable.length > 0 &&
+        (w >= 2
+          ? rng() < (archetypeRoll < 0.35 ? 0.76 : archetypeRoll < 0.78 ? 0.6 : 0.45)
+          : genes.length >= 2 && rng() < 0.45);
+
+      if (wantUpgrade) {
+        const rankedUp = [...upgradeable].sort((a, b) => {
+          const ea = getTowerEffectiveness(a.type, waveCreatureTypes, threat.hasSwarm);
+          const eb = getTowerEffectiveness(b.type, waveCreatureTypes, threat.hasSwarm);
+          return eb - ea;
+        });
+        const pickIdx = Math.min(rankedUp.length - 1, Math.floor(rng() * Math.min(3, rankedUp.length)));
+        const g = rankedUp[pickIdx];
+
+        if (g.lv2Wave === null) {
+          g.lv2Wave = w;
+          g.lv2Order = nextSeq();
+        } else if (g.lv3Wave === null) {
+          g.lv3Wave = w;
+          g.lv3Order = nextSeq();
+        } else if (g.spec === null) {
+          g.spec = chooseSmartSpec(rng, g.type, levelThreats);
+          g.specWave = w;
+          g.specOrder = nextSeq();
+        }
+        normalizeGeneTiming(g, maxPlanWave);
+      } else if (genes.length < maxTowers) {
+        const pool = allAvailable.filter((t) => {
+          if (!canAddDefenderType(t, genes)) return false;
+          if (t === 'frost' && threat.highSlowResist) return false;
+          if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
+          if (t === 'spike' && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
+            return false;
+          }
+          return true;
+        });
+        const uncappedAll = allAvailable.filter((t) => canAddDefenderType(t, genes));
+        const effectivePool = pool.length > 0 ? pool : uncappedAll;
+        const includeSupport =
+          genes.length >= 2 &&
+          rng() < 0.28 &&
+          effectivePool.some((t) => t === 'frost' || t === 'gravity' || t === 'golem');
+
+        let chosen: DefenderType | null = null;
+        if (includeSupport) {
+          const supPool = effectivePool.filter(
+            (t) =>
+              (t === 'frost' && !threat.highSlowResist) ||
+              (t === 'gravity' && (!threat.highGravityResist || threat.hasArmored)) ||
+              (t === 'golem' && !threat.entries.every((e) => CREATURES[e.type].flying))
+          );
+          if (supPool.length > 0) chosen = pick(rng, supPool);
+        }
+        if (!chosen) {
+          const dpsPool = effectivePool.filter((t) => t !== 'frost');
+          chosen = pickWeightedCounterType(
+            rng,
+            dpsPool.length > 0 ? dpsPool : effectivePool,
+            waveCreatureTypes,
+            threat.hasSwarm
+          );
+        }
+        if (!chosen) break;
+        const added = addTower(chosen, w);
+        if (!added) break;
+      } else {
+        break;
+      }
+    }
+  }
+
+  // Ensure late-game upgrades/specs exist so excess endgame crystals are always spent
+  for (const g of genes) {
+    if (g.lv2Wave === null && rng() < 0.85) {
+      g.lv2Wave = Math.min(maxPlanWave, g.buyBeforeWave + randInt(rng, 1, 2));
+      g.lv2Order = nextSeq();
+    }
+    if (g.lv2Wave !== null && g.lv3Wave === null && rng() < 0.75) {
+      g.lv3Wave = Math.min(maxPlanWave, g.lv2Wave + randInt(rng, 1, 2));
+      g.lv3Order = nextSeq();
+    }
+    if (g.lv3Wave !== null && g.spec === null && rng() < 0.65) {
+      g.spec = chooseSmartSpec(rng, g.type, levelThreats);
+      g.specWave = Math.min(maxPlanWave, g.lv3Wave + randInt(rng, 0, 2));
+      g.specOrder = nextSeq();
+    }
+    normalizeGeneTiming(g, maxPlanWave);
+  }
+
+  return { genes, saveHeroPowers: rng() < 0.5 };
+}
+
 function mutateGenes(
   rng: () => number,
   parent: InternalTowerGene[],
   level: LevelConfig,
   towerSpots: PlacementSpot[],
   trailSpots: PlacementSpot[],
-  maxPlanWave: number
+  maxPlanWave: number,
+  mrScottMode = false
 ): InternalTowerGene[] {
   const child = cloneGenes(parent);
   if (child.length === 0) return child;
+  const maxAddTowers = mrScottMode ? 18 : 14;
 
   const availableTowers = level.defenders.filter((t) => DEFENDERS[t].kind === 'tower');
   const availableTrails = level.defenders.filter((t) => DEFENDERS[t].kind === 'trail');
@@ -1288,6 +2180,11 @@ function mutateGenes(
         const tmpWave = child[a].buyBeforeWave;
         child[a].buyBeforeWave = child[b].buyBeforeWave;
         child[b].buyBeforeWave = tmpWave;
+        if (mrScottMode) {
+          const tmpOrder = child[a].buildOrder;
+          child[a].buildOrder = child[b].buildOrder;
+          child[b].buildOrder = tmpOrder;
+        }
         [child[a], child[b]] = [child[b], child[a]];
         normalizeGeneTiming(child[a], maxPlanWave);
         normalizeGeneTiming(child[b], maxPlanWave);
@@ -1342,7 +2239,7 @@ function mutateGenes(
         }
         normalizeGeneTiming(g, maxPlanWave);
       }
-    } else if (op < 0.94 && child.length < 14) {
+    } else if (op < 0.94 && child.length < maxAddTowers) {
       // 4. Add one new counter-aligned tower on an unoccupied legal spot
       const buyWave = randInt(rng, 1, Math.min(maxPlanWave, level.waves.length));
       const waveCreatures =
@@ -1441,8 +2338,12 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     Math.max(level.waves.length, level.minWaves) + (playBonusSurge ? level.bonusSurgeWaves : 0) + 2
   );
 
+  const robotMode: LabRobotMode = input.robotMode ?? 'current';
+  const isMrScott = robotMode === 'mr_scott';
+
   // Sample 40 to 60 legal placement spots along the path
-  const spots = samplePlacementSpots(input.levelId, targetSpots);
+  const rawSpots = samplePlacementSpots(input.levelId, targetSpots);
+  const spots = isMrScott ? augmentSpotsForMrScott(level, rawSpots) : rawSpots;
   const towerSpots = spots.filter((s) => s.kind === 'tower');
   const trailSpots = spots.filter((s) => s.kind === 'trail');
 
@@ -1456,13 +2357,19 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   const freePlacement = Boolean(level.freePlacement);
 
   const multiVerifyCount = wordRollSeeds > 1 ? Math.min(6, topK) + 1 : 0;
+  const heroAltVerifyCount = isMrScott && useHeroPowers ? Math.min(3, topK) : 0;
   const totalPlannedEvals =
     randomPlans +
     refineRounds * topK * mutationsPerPlan +
-    multiVerifyCount * Math.max(0, wordRollSeeds - 1);
+    multiVerifyCount * Math.max(0, wordRollSeeds - 1) +
+    heroAltVerifyCount * wordRollSeeds;
   let completedEvals = 0;
 
-  const runSimWithSeed = (plan: TowerPlanItem[], simSeed: number): SimResult =>
+  const runSimWithSeed = (
+    plan: TowerPlanItem[],
+    simSeed: number,
+    saveHeroPowers = false
+  ): SimResult =>
     simulateBattle({
       levelId: input.levelId,
       difficulty: input.difficulty,
@@ -1479,14 +2386,19 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
       overrideStartCrystals: input.overrideStartCrystals,
       overrideBalanceScale: input.overrideBalanceScale,
       useHeroPowers,
+      buyDuringWaves: isMrScott,
+      spendLeftoverCrystals: isMrScott,
+      preservePlanOrder: isMrScott,
+      saveHeroPowersForFinal: isMrScott && saveHeroPowers,
     });
 
   const evaluateGenes = (
     genes: InternalTowerGene[],
-    origin: 'random' | 'refined'
-  ): { genes: InternalTowerGene[]; evalPlan: EvaluatedPlan } => {
-    const plan = genesToTowerPlan(genes, freePlacement);
-    const result = runSimWithSeed(plan, primarySimSeed);
+    origin: 'random' | 'refined',
+    saveHeroPowers = false
+  ): { genes: InternalTowerGene[]; saveHeroPowers: boolean; evalPlan: EvaluatedPlan } => {
+    const plan = genesToTowerPlan(genes, freePlacement, isMrScott);
+    const result = runSimWithSeed(plan, primarySimSeed, saveHeroPowers);
     const score = scorePlan(result);
     completedEvals += 1;
     if (input.onProgress && (completedEvals % 20 === 0 || completedEvals === totalPlannedEvals)) {
@@ -1494,7 +2406,10 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     }
     return {
       genes,
-      evalPlan: { plan, result, score, origin },
+      saveHeroPowers,
+      evalPlan: isMrScott
+        ? { plan, result, score, origin, saveHeroPowers }
+        : { plan, result, score, origin },
     };
   };
 
@@ -1502,19 +2417,42 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   let randomWins = 0;
 
   // Phase 1: Evaluate counter-aware random plans
-  const candidates: Array<{ genes: InternalTowerGene[]; evalPlan: EvaluatedPlan }> = [];
+  const candidates: Array<{
+    genes: InternalTowerGene[];
+    saveHeroPowers: boolean;
+    evalPlan: EvaluatedPlan;
+  }> = [];
   for (let i = 0; i < randomPlans; i++) {
-    const genes = generateRandomGenes(
-      rng,
-      level,
-      towerSpots,
-      trailSpots,
-      input.readingAccuracy,
-      maxPlanWave,
-      readMode,
-      input.overrideStartCrystals
-    );
-    const entry = evaluateGenes(genes, 'random');
+    let genes: InternalTowerGene[];
+    let saveHeroPowers = false;
+    if (isMrScott) {
+      const generated = generateRandomGenesMrScott(
+        rng,
+        level,
+        towerSpots,
+        trailSpots,
+        input.readingAccuracy,
+        maxPlanWave,
+        readMode,
+        input.difficulty,
+        input.dials,
+        input.overrideStartCrystals
+      );
+      genes = generated.genes;
+      saveHeroPowers = generated.saveHeroPowers;
+    } else {
+      genes = generateRandomGenes(
+        rng,
+        level,
+        towerSpots,
+        trailSpots,
+        input.readingAccuracy,
+        maxPlanWave,
+        readMode,
+        input.overrideStartCrystals
+      );
+    }
+    const entry = evaluateGenes(genes, 'random', saveHeroPowers);
     allEvaluated.push(entry.evalPlan);
     if (entry.evalPlan.result.win) randomWins += 1;
     candidates.push(entry);
@@ -1535,9 +2473,12 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
           level,
           towerSpots,
           trailSpots,
-          maxPlanWave
+          maxPlanWave,
+          isMrScott
         );
-        const childEntry = evaluateGenes(mutatedGenes, 'refined');
+        const nextSaveHero =
+          isMrScott && rng() < 0.14 ? !parent.saveHeroPowers : parent.saveHeroPowers;
+        const childEntry = evaluateGenes(mutatedGenes, 'refined', nextSaveHero);
         allEvaluated.push(childEntry.evalPlan);
         refinedCount += 1;
         nextPool.push(childEntry);
@@ -1553,11 +2494,24 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   const good = sortedAsc[p75Idx];
 
   // Phase 3: Evaluate top elite plans + good (75th pct) across all wordRollSeeds (default 5)
-  const evalMultiSeed = (ep: EvaluatedPlan) => {
-    const results: SimResult[] = [ep.result];
-    let scoreSum = ep.score;
+  const evalMultiSeed = (ep: EvaluatedPlan, overrideSaveHero?: boolean) => {
+    const saveHero = overrideSaveHero ?? Boolean(ep.saveHeroPowers);
+    const reusePrimary = overrideSaveHero === undefined || overrideSaveHero === Boolean(ep.saveHeroPowers);
+    const results: SimResult[] = [];
+    let scoreSum = 0;
+
+    if (reusePrimary) {
+      results.push(ep.result);
+      scoreSum += ep.score;
+    } else {
+      const r0 = runSimWithSeed(ep.plan, simSeeds[0], saveHero);
+      results.push(r0);
+      scoreSum += scorePlan(r0);
+      completedEvals += 1;
+    }
+
     for (let s = 1; s < simSeeds.length; s++) {
-      const r = runSimWithSeed(ep.plan, simSeeds[s]);
+      const r = runSimWithSeed(ep.plan, simSeeds[s], saveHero);
       results.push(r);
       scoreSum += scorePlan(r);
       completedEvals += 1;
@@ -1570,8 +2524,17 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     const avgAnchorLeft = results.reduce((acc, r) => acc + r.finalAnchor, 0) / n;
     const avgAnchorPct = level.anchor > 0 ? avgAnchorLeft / level.anchor : 0;
     const avgWavesCleared = results.reduce((acc, r) => acc + r.wavesCleared, 0) / n;
+    const effectiveEp: EvaluatedPlan =
+      reusePrimary
+        ? ep
+        : {
+            ...ep,
+            result: results[0],
+            score: scorePlan(results[0]),
+            saveHeroPowers: saveHero,
+          };
     return {
-      ep,
+      ep: effectiveEp,
       results,
       avgScore: scoreSum / n,
       winRate,
@@ -1583,10 +2546,22 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
 
   const eliteToVerify = elite.slice(0, Math.min(6, elite.length)).map((e) => e.evalPlan);
   let bestOptMulti = evalMultiSeed(eliteToVerify[0] || sortedAsc[sortedAsc.length - 1]);
+  if (isMrScott && useHeroPowers && eliteToVerify[0]) {
+    const alt0 = evalMultiSeed(eliteToVerify[0], !eliteToVerify[0].saveHeroPowers);
+    if (alt0.avgScore > bestOptMulti.avgScore) {
+      bestOptMulti = alt0;
+    }
+  }
   for (let i = 1; i < eliteToVerify.length; i++) {
     const cand = evalMultiSeed(eliteToVerify[i]);
     if (cand.avgScore > bestOptMulti.avgScore) {
       bestOptMulti = cand;
+    }
+    if (isMrScott && useHeroPowers && i < 3) {
+      const alt = evalMultiSeed(eliteToVerify[i], !eliteToVerify[i].saveHeroPowers);
+      if (alt.avgScore > bestOptMulti.avgScore) {
+        bestOptMulti = alt;
+      }
     }
   }
 

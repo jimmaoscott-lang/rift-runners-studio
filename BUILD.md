@@ -30,6 +30,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - At most 2 Golems and 2 Spike Pits; no trail defenders in the first quarter of the trail. (Nov 28)
 - World 3 Level 2 (Stonewatch Pass) teaches silent-e long o (o_e) with a_e and i_e as review locks. Its word list is Claude's and must not change without Claude. (Nov 28)
 - Word clips are recorded in Leda's voice from the exact sounds in docs/word-ipa.json (jimmaoscott-lang/rift-runners). New words get their sounds from Claude first. Run npm run check:audio after any clip change; it must show 0 problem clips. (Nov 29)
+- The Balance Lab robot plays like Mr. Scott: Fluent between waves, buys during waves with kill crystals, spends everything. (Nov 29)
+- W3-L2 Expert as it is now is close to the ceiling for Expert. Do not make Expert harder than this; the Lab uses it as the top of the Expert scale. (Nov 29)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

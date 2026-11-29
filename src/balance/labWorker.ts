@@ -18,6 +18,7 @@ self.onmessage = (event: MessageEvent<LabWorkerRunRequest>) => {
     runBalanceLab({
       runId: req.runId,
       levelIds: req.levelIds,
+      robotMode: req.robotMode,
       dialsByDifficulty: req.dialsByDifficulty,
       seed: req.seed ?? 101,
       emit: post,

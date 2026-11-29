@@ -13,14 +13,18 @@ import {
   DifficultyDials,
 } from '../lib/metrics';
 import {
+  DEFAULT_LAB_ROBOT_MODE,
+  EXPERT_CEILING,
   formatLabResultsPlainText,
+  getDefaultW1L1Targets,
   isTargetCell,
   LAB_ACCURACIES,
+  LAB_ROBOT_LABELS,
   LabCellResult,
+  LabRobotMode,
   LabWorkerMessage,
   LevelLabResult,
   TargetStatus,
-  W1_L1_DEFAULT_TARGETS,
   W1L1Targets,
 } from '../balance/labTypes';
 import { ReadingAccuracy, SimDials } from '../balance/sim';
@@ -76,13 +80,17 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     : playableLevels[0] || 'w1-l1';
 
   const [selection, setSelection] = useState<SelectionValue>(initialSelection);
+  const [robotMode, setRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
+  const [runRobotMode, setRunRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
   const [applyCustomDials, setApplyCustomDials] = useState(false);
   const [running, setRunning] = useState(false);
   const [runLevelIds, setRunLevelIds] = useState<LevelId[]>([]);
   const [resultsByLevel, setResultsByLevel] = useState<
     Partial<Record<LevelId, LevelLabResult>>
   >({});
-  const [targets, setTargets] = useState<W1L1Targets>(W1_L1_DEFAULT_TARGETS);
+  const [targets, setTargets] = useState<W1L1Targets>(() =>
+    getDefaultW1L1Targets(DEFAULT_LAB_ROBOT_MODE)
+  );
   const [progress, setProgress] = useState<{
     completedUnits: number;
     totalUnits: number;
@@ -161,6 +169,8 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     }
 
     setRunLevelIds(targetIds);
+    setRunRobotMode(robotMode);
+    setTargets(getDefaultW1L1Targets(robotMode));
     setResultsByLevel(initialMap);
     setProgress({
       completedUnits: 0,
@@ -275,6 +285,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       type: 'run',
       runId: nextRunId,
       levelIds: targetIds,
+      robotMode,
       dialsByDifficulty,
       seed: 101,
     });
@@ -283,6 +294,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     customDialsActive,
     difficultyDials,
     playableLevels,
+    robotMode,
     selection,
     terminateWorker,
   ]);
@@ -300,7 +312,12 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
   const handleCopyResults = useCallback(async () => {
     if (!hasAnyCell) return;
-    const text = formatLabResultsPlainText(runLevelIds, resultsByLevel, targets);
+    const text = formatLabResultsPlainText(
+      runLevelIds,
+      resultsByLevel,
+      targets,
+      runRobotMode
+    );
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -315,7 +332,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
-  }, [hasAnyCell, resultsByLevel, runLevelIds, targets]);
+  }, [hasAnyCell, resultsByLevel, runLevelIds, runRobotMode, targets]);
 
   const pctRatio =
     progress.totalUnits > 0
@@ -406,6 +423,25 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             </select>
           </label>
 
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <span className="font-medium text-slate-400">Robot</span>
+            <select
+              value={robotMode}
+              disabled={running}
+              onChange={(e) => {
+                const next = e.target.value as LabRobotMode;
+                setRobotMode(next);
+                if (runLevelIds.length === 0) {
+                  setTargets(getDefaultW1L1Targets(next));
+                }
+              }}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+            >
+              <option value="mr_scott">{LAB_ROBOT_LABELS.mr_scott}</option>
+              <option value="current">{LAB_ROBOT_LABELS.current}</option>
+            </select>
+          </label>
+
           {!running ? (
             <button
               type="button"
@@ -469,9 +505,17 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
       {/* W1-L1 Calibrated Targets Strip */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0">
-        <span className="text-[11px] font-semibold tracking-wide text-cyan-300 uppercase">
-          W1-L1 targets
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] font-semibold tracking-wide text-cyan-300 uppercase">
+            W1-L1 targets
+          </span>
+          {(runLevelIds.length > 0 ? runRobotMode : robotMode) === 'mr_scott' && (
+            <span className="font-mono tabular-nums text-[11px] text-rose-300 whitespace-nowrap">
+              Expert ceiling ({EXPERT_CEILING.sourceLevelId.toUpperCase()}):{' '}
+              {fmtPct(EXPERT_CEILING.winRate)} win · {fmtPct(EXPERT_CEILING.anchorPct)} Anchor
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums text-xs text-slate-200">
           {DIFFICULTY_ORDER.map((diff) => {
             const t = targets[diff];

@@ -2,6 +2,30 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-29 (S-23): Lab robot buys during waves, tries Rail openings, spends leftover crystals
+
+### Completed
+- **Headless Simulation Upgrades (`src/balance/sim.ts`)**:
+  - Added opt-in S-23 flags on `SimInput` (`buyDuringWaves`, `spendLeftoverCrystals`, `preservePlanOrder`, `saveHeroPowersForFinal`, all default `false` so legacy `"Current"` mode stays bit-for-bit identical).
+  - **Buying during waves**: Every `0.5s` of wave time, the simulator checks and buys affordable planned builds and upgrades in plan order, including planned items scheduled for the next wave (`buyBeforeWave <= nextWaveNum + 1`).
+  - **Spend leftover crystals**: Before every wave, after planned buys, the simulator repeatedly buys the cheapest affordable upgrade on an owned defender (level 2, level 3, then the plan's chosen specialization or the Lab's smart choice) until nothing is affordable.
+  - **Plan action order & hero power hold**: `buildActionQueue()` keeps each plan's interleaved build/upgrade order within a wave when `preservePlanOrder` is enabled, and `maybeCastHeroPowers()` holds Rally, Meteor, and Freeze until the Final Wave (and Bonus waves) when `saveHeroPowersForFinal` is enabled.
+- **Mr. Scott Robot Search (`src/balance/bot.ts`)**:
+  - Added `robotMode: 'mr_scott' | 'current'`. When `'current'`, every RNG call, spot list, budget estimate, `maxTowers`, spend loop, and action sort stays unchanged.
+  - Added Mr. Scott's opening templates for `'mr_scott'` mode: 20% Opening (a) (Piercing Rail `spec: 'a'` on Strong plus upgraded Archer), 20% Opening (b) (up to 4 Rail Turrets affordable with start crystals plus 1 Fluent round, plus Gravity Snare past the first quarter of the trail), and 25% Opening (c) (Rails beside the first 45% preferring double-pass spots, Volley Archers beside the last 25% near the Anchor, Gravity Snares between the Rails, plus exact W3-L1/W3-L2 coordinates).
+  - Upgraded `estimateCumulativeBudgetAtWave` to use `0.9` times the previous wave's creature shards instead of a flat `75`, raised `maxTowers` to `12 / 14 / 16` (mutation add cap `18`), and raised the per-wave spend loop to `14` steps.
+  - Added `saveHeroPowers` exploration across random plans, mutations, and 5-seed elite verification (testing both immediate cast and Final/Bonus hold and reporting the better).
+- **Robot Switch, W1-L1 Calibration, and Expert Ceiling (`src/balance/labTypes.ts`, `src/balance/labRunner.ts`, `src/balance/labWorker.ts`, `src/components/BalanceLabScreen.tsx`)**:
+  - Added the `"Robot"` setting (`"Plays like Mr. Scott"` default, `"Current"`) to Balance Lab and forwarded `robotMode` through `labWorker.ts` and `runBalanceLab()`.
+  - Measured W1-L1 targets under `"Plays like Mr. Scott"` (Easy `100%W / 100%A`, Normal `100%W / 100%A`, Hard `90%W / 85%A`, Expert `100%W / 95%A`) and verified `"Current"` parity (`W3-L2` Expert at 100% stays `0%W / 0%A`).
+  - Measured `W3-L2` Expert at 100% under `"Plays like Mr. Scott"`: **`100%W / 78%A`** (`Opt 100%W / 100%A`, `Good 100%W / 56%A`, `saveHero: true`), saved as `EXPERT_CEILING` in `src/balance/labTypes.ts`. Any Expert target cell harder than the ceiling is marked red `"Too hard"`, even when W1-L1 targets say otherwise.
+  - Updated Copy results to include `Robot: Plays like Mr. Scott` or `Robot: Current`, the active robot's W1-L1 targets, and the Expert ceiling numbers.
+- **Housekeeping (`BUILD.md`)**:
+  - Added both Nov 29 Balance Lab robot and Expert ceiling decisions to `"Mr. Scott's decisions"`. Left all game engine, Rune Forge, level data, audio, speech, Spanish support, difficulty, and save files untouched.
+
+### Next Up
+1. Sync to GitHub, open Builder Mode -> Balance Lab, run W3-L2 with the default `"Plays like Mr. Scott"` robot, confirm Expert at 100% shows wins and the Copy results text includes the Expert ceiling, and paste the results to Claude.
+
 ## 2026-11-29 (S-22): re-recorded chib, grem, snd:wh, snd:w
 
 ### Completed

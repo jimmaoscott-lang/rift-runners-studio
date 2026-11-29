@@ -33,9 +33,35 @@ export interface DifficultyTarget {
 
 export type W1L1Targets = Record<DifficultyId, DifficultyTarget>;
 
+export type LabRobotMode = 'mr_scott' | 'current';
+
+export const DEFAULT_LAB_ROBOT_MODE: LabRobotMode = 'mr_scott';
+
+export const LAB_ROBOT_LABELS: Record<LabRobotMode, string> = {
+  mr_scott: 'Plays like Mr. Scott',
+  current: 'Current',
+};
+
+export interface ExpertCeiling {
+  sourceLevelId: LevelId;
+  winRate: number;
+  anchorPct: number;
+}
+
+/**
+ * Expert difficulty ceiling measured on W3-L2 Expert at 100% reading accuracy
+ * with the "Plays like Mr. Scott" robot. Any Expert target cell harder than
+ * this ceiling is marked red "Too hard", even when W1-L1 targets say otherwise.
+ */
+export const EXPERT_CEILING: ExpertCeiling = {
+  sourceLevelId: 'w3-l2',
+  winRate: 1,
+  anchorPct: 0.78,
+};
+
 /**
  * Measured W1-L1 paired baseline targets under default difficulty dials,
- * skilled robot (Hero Powers + counter-aware buying), learning reading curve
+ * Current robot (Hero Powers + counter-aware buying), learning reading curve
  * (+5% after each wave, cap 95%; 100% stays 100%), and 5 word-roll seeds per cell.
  * Recomputed live if custom Builder difficulty dials are applied.
  */
@@ -45,6 +71,23 @@ export const W1_L1_DEFAULT_TARGETS: W1L1Targets = {
   hard: { difficulty: 'hard', startAccuracy: 0.8, winRate: 1, anchorPct: 0.95 },
   expert: { difficulty: 'expert', startAccuracy: 1.0, winRate: 1, anchorPct: 1 },
 };
+
+/**
+ * Measured W1-L1 paired baseline targets for the "Plays like Mr. Scott" robot
+ * under default difficulty dials and seed 101.
+ */
+export const W1_L1_MR_SCOTT_TARGETS: W1L1Targets = {
+  easy: { difficulty: 'easy', startAccuracy: 0.4, winRate: 1, anchorPct: 1 },
+  normal: { difficulty: 'normal', startAccuracy: 0.6, winRate: 1, anchorPct: 1 },
+  hard: { difficulty: 'hard', startAccuracy: 0.8, winRate: 0.9, anchorPct: 0.85 },
+  expert: { difficulty: 'expert', startAccuracy: 1.0, winRate: 1, anchorPct: 0.95 },
+};
+
+export function getDefaultW1L1Targets(robotMode: LabRobotMode): W1L1Targets {
+  return robotMode === 'current'
+    ? { ...W1_L1_DEFAULT_TARGETS }
+    : { ...W1_L1_MR_SCOTT_TARGETS };
+}
 
 export type TargetStatus = 'green' | 'yellow' | 'red';
 
@@ -80,8 +123,19 @@ export function classifyTargetCell(
   difficulty: DifficultyId,
   winRate: number,
   anchorPct: number,
-  targets: W1L1Targets = W1_L1_DEFAULT_TARGETS
+  targets: W1L1Targets = W1_L1_DEFAULT_TARGETS,
+  expertCeiling?: ExpertCeiling
 ): TargetClassification {
+  if (difficulty === 'expert' && expertCeiling) {
+    const harderThanCeiling =
+      winRate < expertCeiling.winRate - 0.0001 ||
+      (Math.abs(winRate - expertCeiling.winRate) <= 0.0001 &&
+        anchorPct < expertCeiling.anchorPct - 0.0001);
+    if (harderThanCeiling) {
+      return { status: 'red', reason: 'too_hard', label: 'Too hard' };
+    }
+  }
+
   const target = targets[difficulty];
   const winDiffPts = Math.abs(winRate - target.winRate) * 100;
   const anchorDiffPts = Math.abs(anchorPct - target.anchorPct) * 100;
@@ -178,6 +232,7 @@ export interface LabWorkerRunRequest {
   type: 'run';
   runId: number;
   levelIds: LevelId[];
+  robotMode?: LabRobotMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
 }
@@ -251,13 +306,24 @@ export function formatTargetsSummaryLine(
 export function formatLabResultsPlainText(
   levelIds: LevelId[],
   resultsByLevel: Partial<Record<LevelId, LevelLabResult>>,
-  targets: W1L1Targets = W1_L1_DEFAULT_TARGETS
+  targets: W1L1Targets = W1_L1_DEFAULT_TARGETS,
+  robotMode: LabRobotMode = DEFAULT_LAB_ROBOT_MODE,
+  expertCeiling?: ExpertCeiling
 ): string {
+  const robotLabel = LAB_ROBOT_LABELS[robotMode];
+  const activeCeiling =
+    expertCeiling ?? (robotMode === 'mr_scott' ? EXPERT_CEILING : undefined);
   const lines: string[] = [
     'Rift Runners Balance Lab Results',
-    `Bot: Skilled student (Rally/Meteor/Freeze hero powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
+    `Robot: ${robotLabel}`,
+    `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
     'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
     `W1-L1 targets: ${formatTargetsSummaryLine(targets)}`,
+    ...(activeCeiling
+      ? [
+          `Expert ceiling (${activeCeiling.sourceLevelId.toUpperCase()} @ 100%): ${fmtPct(activeCeiling.winRate)}W / ${fmtPct(activeCeiling.anchorPct)}A (harder Expert cells marked Too hard)`,
+        ]
+      : []),
     'Markers: [G] Within 10 pts of W1-L1, [Y] Within 20 pts, [R] Beyond 20 pts',
     `Suggestion bounds: startCrystals 1x to 2x, balance ${SUGGEST_MIN_BALANCE.toFixed(2)} to ${SUGGEST_MAX_BALANCE.toFixed(2)}`,
     '',

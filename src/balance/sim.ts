@@ -49,6 +49,8 @@ export interface TowerUpgradeStep {
   spec?: 'a' | 'b';
   /** 1-indexed wave number before which to purchase this upgrade. Defaults to the tower's buyBeforeWave. */
   buyBeforeWave?: number;
+  /** Optional explicit action order when preservePlanOrder is enabled. */
+  order?: number;
 }
 
 export interface TowerPlanItem {
@@ -65,6 +67,8 @@ export interface TowerPlanItem {
   targetMode?: TargetPriority;
   /** Optional 1-indexed wave number before which to sell this defender (70% crystal refund). */
   sellBeforeWave?: number;
+  /** Optional explicit action order for the build step when preservePlanOrder is enabled. */
+  order?: number;
 }
 
 export interface SimDials {
@@ -103,6 +107,14 @@ export interface SimInput {
   overrideBalanceScale?: number;
   /** When true, automatically casts charged Hero Powers (Rally, Meteor, Freeze). Default: true. */
   useHeroPowers?: boolean;
+  /** When true, checks every 0.5s during waves to buy affordable planned builds/upgrades (including next wave). Default: false. */
+  buyDuringWaves?: boolean;
+  /** When true, spends leftover crystals before every wave on cheapest affordable upgrades of owned defenders. Default: false. */
+  spendLeftoverCrystals?: boolean;
+  /** When true, keeps each plan's own build/upgrade order within a wave instead of sorting all builds before upgrades. Default: false. */
+  preservePlanOrder?: boolean;
+  /** When true, holds Rally, Meteor, and Freeze until the Final Wave (and Bonus waves). Default: false. */
+  saveHeroPowersForFinal?: boolean;
 }
 
 export interface WaveSnapshot {
@@ -413,6 +425,10 @@ class HeadlessBattleSim {
   private readonly dial: { healthPct: number; speedPct: number; countPct: number; extraWords: number };
   private readonly overrideBalanceScale?: number;
   private readonly useHeroPowers: boolean;
+  private readonly buyDuringWaves: boolean;
+  private readonly spendLeftoverCrystals: boolean;
+  private readonly preservePlanOrder: boolean;
+  private readonly saveHeroPowersForFinal: boolean;
   private readonly rng: () => number;
 
   private readonly path: SmoothPath;
@@ -500,6 +516,10 @@ class HeadlessBattleSim {
     };
     this.overrideBalanceScale = input.overrideBalanceScale;
     this.useHeroPowers = input.useHeroPowers ?? true;
+    this.buyDuringWaves = Boolean(input.buyDuringWaves);
+    this.spendLeftoverCrystals = Boolean(input.spendLeftoverCrystals);
+    this.preservePlanOrder = Boolean(input.preservePlanOrder);
+    this.saveHeroPowersForFinal = Boolean(input.saveHeroPowersForFinal);
     this.rng = createRng(input.seed ?? 1);
 
     this.crystals = input.overrideStartCrystals ?? level.startCrystals;
@@ -547,22 +567,26 @@ class HeadlessBattleSim {
     for (let i = 0; i < this.plan.length; i++) {
       const item = this.plan[i];
       const buildWave = Math.max(1, item.buyBeforeWave ?? 1);
+      const buildOrder =
+        this.preservePlanOrder && item.order !== undefined ? item.order : order++;
       actions.push({
         kind: 'build',
         planIndex: i,
         buyBeforeWave: buildWave,
-        order: order++,
+        order: buildOrder,
       });
 
       if (item.upgrades && item.upgrades.length > 0) {
         for (const up of item.upgrades) {
+          const upOrder =
+            this.preservePlanOrder && up.order !== undefined ? up.order : order++;
           actions.push({
             kind: 'upgrade',
             planIndex: i,
             level: up.level,
             spec: up.spec,
             buyBeforeWave: Math.max(buildWave, up.buyBeforeWave ?? buildWave),
-            order: order++,
+            order: upOrder,
           });
         }
       }
@@ -577,13 +601,23 @@ class HeadlessBattleSim {
       }
     }
 
-    const kindRank = (k: PlanAction['kind']) => (k === 'sell' ? 0 : k === 'build' ? 1 : 2);
-    actions.sort(
-      (a, b) =>
-        a.buyBeforeWave - b.buyBeforeWave ||
-        kindRank(a.kind) - kindRank(b.kind) ||
-        a.order - b.order
-    );
+    if (this.preservePlanOrder) {
+      const sellFirst = (k: PlanAction['kind']) => (k === 'sell' ? 0 : 1);
+      actions.sort(
+        (a, b) =>
+          a.buyBeforeWave - b.buyBeforeWave ||
+          sellFirst(a.kind) - sellFirst(b.kind) ||
+          a.order - b.order
+      );
+    } else {
+      const kindRank = (k: PlanAction['kind']) => (k === 'sell' ? 0 : k === 'build' ? 1 : 2);
+      actions.sort(
+        (a, b) =>
+          a.buyBeforeWave - b.buyBeforeWave ||
+          kindRank(a.kind) - kindRank(b.kind) ||
+          a.order - b.order
+      );
+    }
     this.pendingActions = actions;
   }
 
@@ -922,7 +956,10 @@ class HeadlessBattleSim {
 
   // --- Tower Buying, Upgrading & Selling (CanvasBattleEngine.ts lines 1430-1595) ---
 
-  private executePlanBeforeWave(nextWaveNum: number): {
+  private executePlanBeforeWave(
+    nextWaveNum: number,
+    allowSell = true
+  ): {
     spent: number;
     defendersBuilt: number;
     upgradesBought: number;
@@ -936,6 +973,10 @@ class HeadlessBattleSim {
 
     for (const action of this.pendingActions) {
       if (action.buyBeforeWave > nextWaveNum) {
+        remaining.push(action);
+        continue;
+      }
+      if (!allowSell && action.kind === 'sell') {
         remaining.push(action);
         continue;
       }
@@ -1052,6 +1093,92 @@ class HeadlessBattleSim {
 
     this.pendingActions = remaining;
     return { spent, defendersBuilt, upgradesBought };
+  }
+
+  private chooseDefaultSmartSpec(type: DefenderType): 'a' | 'b' {
+    let anyHeavyArmor = false;
+    let anyBoss = false;
+    let swarmWaves = 0;
+
+    for (const waveDef of this.level.waves) {
+      let totalCount = 0;
+      let maxGroup = 0;
+      for (const grp of waveDef.groups) {
+        const cfg = CREATURES[grp.type];
+        totalCount += grp.count;
+        if (grp.count > maxGroup) maxGroup = grp.count;
+        if ((cfg.armor || 0) >= 0.3) anyHeavyArmor = true;
+        if (cfg.isBoss) anyBoss = true;
+      }
+      if (totalCount >= 7 || maxGroup >= 5) swarmWaves += 1;
+    }
+
+    const swarmy = swarmWaves >= Math.ceil(this.level.waves.length * 0.5);
+    if (type === 'archer') return swarmy ? 'b' : 'a';
+    if (type === 'rail') return 'a';
+    if (type === 'tesla') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
+    if (type === 'gravity') return anyHeavyArmor ? 'a' : 'b';
+    if (type === 'ember') return swarmy ? 'a' : 'b';
+    return 'a';
+  }
+
+  private spendLeftoverCrystalsBeforeWave(): { spent: number; upgradesBought: number } {
+    let spent = 0;
+    let upgradesBought = 0;
+
+    while (this.defenders.length > 0) {
+      let best: {
+        def: DefenderRuntime;
+        tier: 1 | 2 | 3;
+        cost: number;
+        specChoice?: 'a' | 'b';
+      } | null = null;
+
+      for (const def of this.defenders) {
+        const cfg = DEFENDERS[def.type];
+        let tier: 1 | 2 | 3;
+        let cost: number;
+        let specChoice: 'a' | 'b' | undefined;
+
+        if (def.level === 1) {
+          tier = 1;
+          cost = cfg.up[0];
+        } else if (def.level === 2) {
+          tier = 2;
+          cost = cfg.up[1];
+        } else if (def.level === 3 && !def.spec) {
+          tier = 3;
+          const plannedSpec = this.plan[def.planIndex]?.upgrades?.find((u) => u.spec)?.spec;
+          specChoice = plannedSpec ?? this.chooseDefaultSmartSpec(def.type);
+          cost = cfg.spec[specChoice].cost;
+        } else {
+          continue;
+        }
+
+        if (cost > this.crystals) continue;
+
+        if (
+          !best ||
+          cost < best.cost ||
+          (cost === best.cost && tier < best.tier) ||
+          (cost === best.cost && tier === best.tier && def.planIndex < best.def.planIndex)
+        ) {
+          best = { def, tier, cost, specChoice };
+        }
+      }
+
+      if (!best) break;
+
+      if (best.tier === 3 && best.specChoice) {
+        this.specializeDefender(best.def, best.specChoice);
+      } else {
+        this.upgradeDefenderLevel(best.def);
+      }
+      spent += best.cost;
+      upgradesBought += 1;
+    }
+
+    return { spent, upgradesBought };
   }
 
   private placeDefender(
@@ -1395,6 +1522,7 @@ class HeadlessBattleSim {
 
   private maybeCastHeroPowers(): void {
     if (!this.useHeroPowers || this.creatures.length === 0) return;
+    if (this.saveHeroPowersForFinal && !this.finalWave && !this.bonusActive) return;
 
     const rallyReady =
       this.powers.rally >= HERO_POWERS.rally.charge && this.rallyTimer <= 0;
@@ -2116,7 +2244,16 @@ class HeadlessBattleSim {
       const { readingCrystals, lockCrystals } = this.runPreWaveReading();
 
       // 2. Execute tower builds, upgrades & sells scheduled before this wave
-      const { spent, defendersBuilt, upgradesBought } = this.executePlanBeforeWave(nextWaveNum);
+      const preBuy = this.executePlanBeforeWave(nextWaveNum);
+      let waveSpent = preBuy.spent;
+      let waveDefendersBuilt = preBuy.defendersBuilt;
+      let waveUpgradesBought = preBuy.upgradesBought;
+
+      if (this.spendLeftoverCrystals) {
+        const extra = this.spendLeftoverCrystalsBeforeWave();
+        waveSpent += extra.spent;
+        waveUpgradesBought += extra.upgradesBought;
+      }
 
       // 3. Start wave and run fixed-step combat loop until cleared or anchor falls
       this.startNextWave();
@@ -2126,9 +2263,21 @@ class HeadlessBattleSim {
 
       let tickStatus: 'running' | 'wave_cleared' | 'anchor_fell' = 'running';
       let elapsed = 0;
+      let nextMidWaveBuyAt = 0.5;
       while (tickStatus === 'running' && elapsed < this.maxWaveDuration) {
         tickStatus = this.stepWaveTick(this.dt);
         elapsed += this.dt;
+        if (
+          this.buyDuringWaves &&
+          tickStatus === 'running' &&
+          elapsed + 1e-9 >= nextMidWaveBuyAt
+        ) {
+          nextMidWaveBuyAt += 0.5;
+          const mid = this.executePlanBeforeWave(nextWaveNum + 1, false);
+          waveSpent += mid.spent;
+          waveDefendersBuilt += mid.defendersBuilt;
+          waveUpgradesBought += mid.upgradesBought;
+        }
       }
 
       let waveBonusAwarded = 0;
@@ -2223,15 +2372,15 @@ class HeadlessBattleSim {
         crystalsBeforeReading,
         crystalsFromReading: readingCrystals,
         crystalsFromLocks: lockCrystals,
-        crystalsSpent: spent,
+        crystalsSpent: waveSpent,
         crystalsFromKills: this.waveKillCrystals,
         crystalsFromWaveBonus: waveBonusAwarded,
         crystalsAfter: this.crystals,
         kills: this.waveKills,
         durationSec: Math.round(elapsed * 100) / 100,
         locksReady: this.locksReady,
-        defendersBuilt,
-        upgradesBought,
+        defendersBuilt: waveDefendersBuilt,
+        upgradesBought: waveUpgradesBought,
       });
     }
 
