@@ -2,6 +2,23 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-29 (S-21): word sound file rebuilt from word-ipa.json
+
+### Completed
+- **Full Word & Phoneme Rebuild (`public/assets/audio/words/sprite.mp3`, `public/assets/audio/words/manifest.json`)**:
+  - Re-recorded all 512 `"en"` clips (471 words and runes plus 41 isolated `"snd:"` phoneme clips) in Leda's American English voice from the exact IPA in `docs/word-ipa.json` (`jimmaoscott-lang/rift-runners`).
+  - Verified word pronunciations against live Azure Speech and refined stop bursts (`b, c, d, g, k, p, t, ck`), short and long vowels (`a, e, i, o, u, a_e, i_e, o_e`), continuants, and consonant blends (`bl, cl, fr, gr, sp, st, nd, mp`) for clean isolated sounds with zero trailing schwa.
+  - Mastered all 512 `"en"` clips to consistent loudness (words peak at `-3 dB`, `"snd:"` clips peak at `-6 dB`), tight start trim (`<= 0.014s` lead silence), full final-consonant preservation, and `0.13s` silent tails, packed as mono 64 kbps 24 kHz MP3 (`3.53 MB`, `463.23s`).
+  - Preserved all 16 `"es"` Spanish clips and their exact `manifest.json` offsets unchanged (`min correlation = 0.9911`).
+- **Audio Quality Checker (`scripts/check-audio.mjs`, `package.json`)**:
+  - Added `scripts/check-audio.mjs` and wired `"check:audio": "node scripts/check-audio.mjs"` in `package.json`. Checks peak dB (`< -6 dB` word, `< -9 dB` `snd:`), start silence (`> 0.06s`), quiet last `0.05s` (`> -40 dB` below clip peak), exact key parity with `docs/word-ipa.json`, and zero clip overlaps across `"en"` and `"es"`.
+  - Final `npm run check:audio` output: `Checked 512 "en" clips in sprite.mp3 (463.23s, 3.53 MB). Stats: min word peak -4.2 dB | min snd peak -6.9 dB | max start silence 0.014s | worst tail -120.0 dB rel` -> `0 problem clips`.
+- **Housekeeping (`BUILD.md`)**:
+  - Added Mr. Scott's Nov 29 word-clip and `check:audio` decision to `"Mr. Scott's decisions"`. Left `src/`, `"es"` clips, UI sounds, narration (`public/assets/audio/tts-cache/`), word lists, and levels untouched.
+
+### Next Up
+1. Sync to GitHub and spot-check words (`zime`, `gate`, `tape`, `cap`, `zap`, `pan`) and blends (`bl`, `cl`, `fr`, `m`, `r`) on `word-sound-check.html`.
+
 ## 2026-11-28 (S-20): World 3 Level 2, Stonewatch Pass (o_e)
 
 ### Completed
