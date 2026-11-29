@@ -2,6 +2,20 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-12): World 1 balance from the Lab (W1-L2 to W1-L5)
+
+### Completed
+- **World 1 Balance Numbers (`src/data/level1.ts`)**:
+  - Kept `w1-l1` unchanged with no `balance` line.
+  - Set `w1-l2` `balance: { easy: 1.0, normal: 1.0, hard: 0.70, expert: 1.0 }` (`startCrystals: 140` unchanged).
+  - Set `w1-l3` `balance: { easy: 0.40, normal: 0.40, hard: 0.40, expert: 0.40 }` (`startCrystals: 155` unchanged).
+  - Set `w1-l4` `balance: { easy: 0.40, normal: 0.40, hard: 0.44, expert: 0.40 }` (`startCrystals: 205` unchanged).
+  - Updated `w1-l5` `startCrystals` from `255` to `440` and set `balance: { easy: 0.40, normal: 0.40, hard: 0.45, expert: 0.40 }`.
+  - Left all World 2 and World 3 levels, `CREATURES`, `DIFFICULTIES`, difficulty dials, `CanvasBattleEngine.ts`, `src/balance/`, speech checking, voices, Spanish supports, and save data untouched.
+
+### Next Up
+1. Playtest World 1 Levels 2 to 5 (including W1-L3 Hard), then sync to GitHub.
+
 ## 2026-11-28: World 3 Level 1 Per-Level Health Balance Scale
 
 ### Completed
