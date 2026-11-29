@@ -2,6 +2,17 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-15): Cinder Imp slowResist 0.5, no fire resist (matches the W2-L1 briefing)
+
+### Completed
+- **Cinder Imp Resists (`src/data/level1.ts`)**:
+  - Updated `CREATURES.cinderimp.slowResist` from `0.85` to `0.5` and removed `fireResist` (`0.65`), leaving `hp`, `speed`, `anchor`, `shards`, `hit`, and `size` unchanged.
+  - Verified both `src/game/CanvasBattleEngine.ts` and `src/balance/sim.ts` read `CREATURES` directly with zero hardcoded copies of Cinder Imp resist values, so neither file needed edits.
+  - Left all other creatures, waves, levels, balance numbers, briefing text, defenders, words, `src/balance/` logic, speech checking, voices, Spanish supports, and save data untouched.
+
+### Next Up
+1. Play W2-L1 for a minute (Frost Totems visibly slow Cinder Imps and Ember Cannon blasts clear imp packs), sync to GitHub, then run S-16.
+
 ## 2026-11-28 (S-14): World 2 balance 0.25 (W2-L5 Easy 0.15), W2-L4 and W2-L5 start with 440 crystals
 
 ### Completed

@@ -899,8 +899,7 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     shards: 2,
     hit: 8,
     size: 0.96,
-    slowResist: 0.85,
-    fireResist: 0.65,
+    slowResist: 0.5,
   },
   shieldbearer: {
     id: 'shieldbearer',
