@@ -356,6 +356,18 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                     </span>
                     <span className="opacity-60">·</span>
                     <span>{snap.creaturesAlive} left</span>
+                    {!snap.finalWave && !(snap.bonusActive && snap.bonusWave >= snap.bonusTotal) && (
+                      <>
+                        <span className="opacity-60">·</span>
+                        <span className={snap.wordsUntilWave === 0 ? 'text-amber-300 font-extrabold' : 'text-cyan-200'}>
+                          {snap.bonusActive
+                            ? `Bonus ${snap.bonusWave + 1}/${snap.bonusTotal} · ${snap.wordsUntilWave}w`
+                            : nextIsFinal
+                            ? `Final Wave · ${snap.wordsUntilWave}w`
+                            : `W${snap.wave + 1} · ${snap.wordsUntilWave}w`}
+                        </span>
+                      </>
+                    )}
                   </div>
                   {snap.bonusActive && (
                     <button

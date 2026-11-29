@@ -418,6 +418,8 @@ export class BattleEngine {
   private bonusWavesCleared = 0;
   private wordsUntilWave: number;
   private wordsForgedInWait = 0;
+  private wordsBankedInWave = 0;
+  private autoWaveTimer = 0;
   private kills = 0;
   private shards = 0;
   private powersUsed = 0;
@@ -497,6 +499,8 @@ export class BattleEngine {
     this.crystals = level.startCrystals;
     this.anchor = level.anchor;
     this.wordsForgedInWait = 0;
+    this.wordsBankedInWave = 0;
+    this.autoWaveTimer = 0;
     this.wordsUntilWave = this.getWordsPerWave();
     this.path = new SmoothPath(level.pathUv);
     this.riverPath = level.riverUv.length >= 2 ? new SmoothPath(level.riverUv) : null;
@@ -1031,9 +1035,16 @@ export class BattleEngine {
   }
 
   private syncWordsUntilWave() {
-    if (this.phase === 'build' || this.phase === 'between') {
-      const target = this.getWordsPerWave();
-      this.wordsUntilWave = Math.max(1, target - this.wordsForgedInWait);
+    const target = this.getWordsPerWave();
+    if (this.phase === 'wave') {
+      this.wordsBankedInWave = Math.min(this.wordsBankedInWave, target);
+      this.wordsUntilWave = Math.max(0, target - this.wordsBankedInWave);
+    } else if (this.phase === 'build' || this.phase === 'between') {
+      if (this.autoWaveTimer > 0) {
+        this.wordsUntilWave = 0;
+      } else {
+        this.wordsUntilWave = Math.max(1, target - this.wordsForgedInWait);
+      }
     }
   }
 
@@ -1075,6 +1086,8 @@ export class BattleEngine {
     this.finalWave = false;
     this.phase = 'between';
     this.wordsForgedInWait = 0;
+    this.wordsBankedInWave = 0;
+    this.autoWaveTimer = 0;
     this.wordsUntilWave = this.getWordsPerWave();
     sound.sfx('power');
     sound.setMusic('calm');
@@ -1247,23 +1260,31 @@ export class BattleEngine {
     }
 
     if (this.phase === 'build' || this.phase === 'between') {
-      this.wordsForgedInWait += 1;
-      this.wordsUntilWave = Math.max(0, this.wordsUntilWave - 1);
-      if (this.wordsUntilWave === 0) {
-        this.startNextWave();
-      } else if (this.wordsUntilWave === 1) {
-        const nextIsFinal =
-          !this.bonusActive && this.locksReady && this.wave + 1 >= this.level.minWaves;
-        const warnMsg =
-          this.defenders.length === 0
-            ? 'Last word before Wave 1! Place defenders now before you guess.'
-            : this.bonusActive
-            ? `Last word before Bonus Wave ${this.bonusWave + 1}! Build or upgrade towers before you guess.`
-            : nextIsFinal
-            ? 'Last word before the Final Wave! Build or upgrade towers before you guess.'
-            : `Last word before Wave ${this.wave + 1}! Build or upgrade defenders before you guess.`;
-        this.callbacks.onToast(warnMsg);
+      if (this.autoWaveTimer <= 0) {
+        this.wordsForgedInWait += 1;
+        this.wordsUntilWave = Math.max(0, this.wordsUntilWave - 1);
+        if (this.wordsUntilWave === 0) {
+          this.startNextWave();
+        } else if (this.wordsUntilWave === 1) {
+          const nextIsFinal =
+            !this.bonusActive && this.locksReady && this.wave + 1 >= this.level.minWaves;
+          const warnMsg =
+            this.defenders.length === 0
+              ? 'Last word before Wave 1! Place defenders now before you guess.'
+              : this.bonusActive
+              ? `Last word before Bonus Wave ${this.bonusWave + 1}! Build or upgrade towers before you guess.`
+              : nextIsFinal
+              ? 'Last word before the Final Wave! Build or upgrade towers before you guess.'
+              : `Last word before Wave ${this.wave + 1}! Build or upgrade defenders before you guess.`;
+          this.callbacks.onToast(warnMsg);
+        }
       }
+    } else if (this.phase === 'wave') {
+      const target = this.getWordsPerWave();
+      if (this.wordsBankedInWave < target) {
+        this.wordsBankedInWave += 1;
+      }
+      this.wordsUntilWave = Math.max(0, target - this.wordsBankedInWave);
     }
     this.emitSnapshot();
   }
@@ -1299,6 +1320,12 @@ export class BattleEngine {
           ? 'Clear 1 more wave to unlock the Final Wave.'
           : `Clear ${wavesLeft} more waves to reach the Final Wave.`;
       this.callbacks.onToast(`All Rift Locks filled! ${tail}`);
+    }
+
+    if (this.phase === 'wave') {
+      const target = this.getWordsPerWave();
+      this.wordsBankedInWave = Math.min(target, this.wordsBankedInWave + wordCount);
+      this.wordsUntilWave = Math.max(0, target - this.wordsBankedInWave);
     }
 
     this.emitSnapshot();
@@ -1643,6 +1670,9 @@ export class BattleEngine {
     this.phase = 'wave';
     this.waveClock = 0;
     this.spawnQueue = [];
+    this.wordsBankedInWave = 0;
+    this.autoWaveTimer = 0;
+    this.wordsUntilWave = this.getWordsPerWave();
 
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const dial = this.difficultyDials[this.difficulty] || DEFAULT_DIFFICULTY_DIAL_ROW;
@@ -2157,6 +2187,14 @@ export class BattleEngine {
     if (this.rallyTimer > 0) this.rallyTimer = Math.max(0, this.rallyTimer - dt);
     if (this.freezeTimer > 0) this.freezeTimer = Math.max(0, this.freezeTimer - dt);
     if (this.wardenCastTimer > 0) this.wardenCastTimer = Math.max(0, this.wardenCastTimer - dt);
+
+    if (this.phase === 'between' && this.autoWaveTimer > 0 && this.freezeTimer <= 0) {
+      this.autoWaveTimer = Math.max(0, this.autoWaveTimer - dt);
+      if (this.autoWaveTimer === 0) {
+        this.startNextWave();
+        return;
+      }
+    }
 
     // Spawn creatures during active wave
     if (this.phase === 'wave') {
@@ -3204,17 +3242,28 @@ export class BattleEngine {
           this.shards += waveBonus;
           this.spawnFloatingText(this.campPos.x, this.campPos.y - 72, `+${waveBonus} Wave Bonus`, '#38e0ff', 1.25);
           this.phase = 'between';
-          this.wordsForgedInWait = 0;
-          this.wordsUntilWave = this.getWordsPerWave();
+          this.wordsForgedInWait = this.wordsBankedInWave;
+          this.wordsUntilWave = Math.max(0, this.getWordsPerWave() - this.wordsBankedInWave);
+          this.wordsBankedInWave = 0;
           sound.setMusic('calm');
-          this.callbacks.onToast(
-            `Bonus Wave ${this.bonusWave} of ${this.level.bonusSurgeWaves} cleared (+${waveBonus} crystals)! Keep forging or launch the next wave.`,
-            `battle.waveClear.${this.bonusWave}`
-          );
+          if (this.wordsUntilWave === 0) {
+            this.autoWaveTimer = 3;
+            this.callbacks.onToast(
+              `Next wave words already read! Wave ${this.wave + 1} starts in 3 seconds.`
+            );
+          } else {
+            this.autoWaveTimer = 0;
+            this.callbacks.onToast(
+              `Bonus Wave ${this.bonusWave} of ${this.level.bonusSurgeWaves} cleared (+${waveBonus} crystals)! Keep forging or launch the next wave.`,
+              `battle.waveClear.${this.bonusWave}`
+            );
+          }
           this.emitSnapshot();
         }
       } else if (this.finalWave) {
         // Lock in and bank the level win & stars immediately before offering Bonus Surge
+        this.wordsBankedInWave = 0;
+        this.autoWaveTimer = 0;
         const ratio = this.anchor / this.level.anchor;
         this.bankedWin = true;
         this.bankedStars = ratio >= 0.85 ? 3 : ratio >= 0.45 ? 2 : 1;
@@ -3240,16 +3289,25 @@ export class BattleEngine {
         this.shards += waveBonus;
         this.spawnFloatingText(this.campPos.x, this.campPos.y - 72, `+${waveBonus} Wave Bonus`, '#38e0ff', 1.25);
         this.phase = 'between';
-        this.wordsForgedInWait = 0;
-        this.wordsUntilWave = this.getWordsPerWave();
+        this.wordsForgedInWait = this.wordsBankedInWave;
+        this.wordsUntilWave = Math.max(0, this.getWordsPerWave() - this.wordsBankedInWave);
+        this.wordsBankedInWave = 0;
         sound.setMusic('calm');
-        const nextIsFinal = this.locksReady && this.wave + 1 >= this.level.minWaves;
-        this.callbacks.onToast(
-          nextIsFinal
-            ? `Wave ${this.wave} cleared (+${waveBonus} crystals)! All locks filled. Launch the Final Wave when ready.`
-            : `Wave ${this.wave} cleared (+${waveBonus} crystals)! Forge words to fill your locks or start the next wave.`,
-          `battle.waveClear.${this.wave}`
-        );
+        if (this.wordsUntilWave === 0) {
+          this.autoWaveTimer = 3;
+          this.callbacks.onToast(
+            `Next wave words already read! Wave ${this.wave + 1} starts in 3 seconds.`
+          );
+        } else {
+          this.autoWaveTimer = 0;
+          const nextIsFinal = this.locksReady && this.wave + 1 >= this.level.minWaves;
+          this.callbacks.onToast(
+            nextIsFinal
+              ? `Wave ${this.wave} cleared (+${waveBonus} crystals)! All locks filled. Launch the Final Wave when ready.`
+              : `Wave ${this.wave} cleared (+${waveBonus} crystals)! Forge words to fill your locks or start the next wave.`,
+            `battle.waveClear.${this.wave}`
+          );
+        }
         this.emitSnapshot();
       }
     }

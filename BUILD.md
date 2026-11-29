@@ -26,6 +26,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Nov 27: the guided walkthrough tutorial now runs inside Runner Basic Training as students find their skill level, instead of World 1 Level 1. Students may still skip the walkthrough.
 - Nov 28: when a level has more than 6 unlocked defenders, the bottom quick-pick bar automatically shows the 6 most recent weapons, and the Loadout menu shows all remaining weapons ready to select and place with one click (no manual toggling on or off).
 - W3-L1 balance test: per-level health scale Easy 0.58, Normal 0.54, Hard 0.49, Expert 0.43 (formula test, Nov 28).
+- Words read during a wave count toward the next wave; every word still pays in full. A fast reader gets the next wave sooner instead of extra crystals per wave. (Nov 28)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,22 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-17): words read during a wave count toward the next wave (3 second start when already read)
+
+### Completed
+- **In-Wave Word Banking & 3-Second Auto-Start (`src/game/CanvasBattleEngine.ts`)**:
+  - Added `wordsBankedInWave` and `autoWaveTimer` to `CanvasBattleEngine`, reset at battle start, wave start, final wave clear, and `startBonusSurge()`.
+  - During `phase === 'wave'`, words read via `onWordRead()` (and simulated rounds via `onSimulatedRound()` during active waves) bank toward the next wave up to a cap of `getWordsPerWave()` without launching a wave mid-wave and without reducing any crystal, Mega Forge, Hero Power, Rift Lock, or mastery payout.
+  - Across both normal and bonus wave clears into `phase === 'between'`, applied `wordsForgedInWait = wordsBankedInWave` and `wordsUntilWave = Math.max(0, getWordsPerWave() - wordsBankedInWave)`.
+  - When `wordsUntilWave === 0` after wave clear (including before the Final Wave), set `autoWaveTimer = 3` and showed `"Next wave words already read! Wave {n} starts in 3 seconds."`. The timer runs on game time (pauses on pause, miss instruction card `externalHold`, and Time Freeze, and scales with 2x / 0.5x speed) while allowing building, upgrading, and `Send now`.
+- **Active-Wave Countdown Chip (`src/components/BattleHUD.tsx`)**:
+  - Updated the active-wave chip to display the next-wave word countdown (such as `W4 · 5w`, `Final Wave · 3w`, or `Bonus 2/3 · 4w`) counting down live as words are banked during the wave.
+- **Housekeeping (`BUILD.md`)**:
+  - Added the Nov 28 in-wave word banking decision to `"Mr. Scott's decisions"`. Left `src/balance/`, playtest buttons, speech checking, voices, Spanish supports, difficulty dials, and save data untouched.
+
+### Next Up
+1. Play a World 1 level reading during Wave 1 (watch the chip count down and the 3-second Wave 2 start), test reading nothing during a wave, test `Wave 3s` on Expert, and sync to GitHub.
+
 ## 2026-11-28 (S-16): Lab suggestion floor 0.10 (was 0.40)
 
 ### Completed
