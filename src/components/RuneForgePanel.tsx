@@ -771,30 +771,32 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     statsRef.current.misses += 1;
     sound.sfx('soft');
 
-    // Cumulative genuine spoken misses for this sound in the current level
-    const nextPatMisses = (spokenMissCountRef.current[pat] || 0) + 1;
-    spokenMissCountRef.current[pat] = nextPatMisses;
+    // Cumulative genuine spoken misses for this sound in the current level (real words only; runes never open Voice Check)
+    if (cur.kind !== 'rune') {
+      const nextPatMisses = (spokenMissCountRef.current[pat] || 0) + 1;
+      spokenMissCountRef.current[pat] = nextPatMisses;
 
-    const shouldAutoOpenVoiceCheck =
-      nextPatMisses >= 3 && !voiceCheckOfferedRef.current.has(pat);
+      const shouldAutoOpenVoiceCheck =
+        nextPatMisses >= 3 && !voiceCheckOfferedRef.current.has(pat);
 
-    if (nextPatMisses >= 3) {
-      setVoiceCheckOffer({ pattern: pat, word: cur.w });
-    }
-
-    if (shouldAutoOpenVoiceCheck) {
-      voiceCheckOfferedRef.current.add(pat);
-      setShowTiles(true);
-      if (nextTries >= 2) {
-        setRevealed(true);
-        const correctIdx = choices.indexOf(cur.w);
-        if (correctIdx >= 0) setSelectedIdx(correctIdx);
+      if (nextPatMisses >= 3) {
+        setVoiceCheckOffer({ pattern: pat, word: cur.w });
       }
-      setFeedback(
-        `Let's run a quick mic check on ${getPatternRule(pat).label} so Speak Mode fits your voice.`
-      );
-      openVoiceCheck(pat, cur.w);
-      return;
+
+      if (shouldAutoOpenVoiceCheck) {
+        voiceCheckOfferedRef.current.add(pat);
+        setShowTiles(true);
+        if (nextTries >= 2) {
+          setRevealed(true);
+          const correctIdx = choices.indexOf(cur.w);
+          if (correctIdx >= 0) setSelectedIdx(correctIdx);
+        }
+        setFeedback(
+          `Let's run a quick mic check on ${getPatternRule(pat).label} so Speak Mode fits your voice.`
+        );
+        openVoiceCheck(pat, cur.w);
+        return;
+      }
     }
 
     if (nextTries === 1) {

@@ -504,7 +504,7 @@ export const LEVEL1_RUNES: WordEntry[] = [
   { w: 'pid', kind: 'rune', options: ['pad', 'pod'], azureRef: 'pidd' },
   { w: 'yat', kind: 'rune', options: ['yit', 'yut'] },
   { w: 'zim', kind: 'rune', options: ['zam', 'zum'] },
-  { w: 'baf', kind: 'rune', options: ['bif', 'buf'], azureRef: 'baff' },
+  { w: 'baf', kind: 'rune', options: ['bif', 'buf'], azureRef: 'baff', noSpeak: true },
   { w: 'jat', kind: 'rune', options: ['jit', 'jut'] },
   { w: 'kib', kind: 'rune', options: ['kab', 'kub'] },
 ];
@@ -1614,7 +1614,7 @@ export const LEVEL3_RUNES: WordEntry[] = [
   { w: 'teb', kind: 'rune', options: ['tab', 'tib'] },
   { w: 'mib', kind: 'rune', options: ['meb', 'mab'] },
   { w: 'kib', kind: 'rune', options: ['keb', 'kab'] },
-  { w: 'yit', kind: 'rune', options: ['yet', 'yat'] },
+  { w: 'yit', kind: 'rune', options: ['yet', 'yat'], noSpeak: true },
 ];
 
 export const LEVEL3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
@@ -1899,7 +1899,7 @@ export const LEVEL4_REAL_WORDS: WordEntry[] = [
 
 export const LEVEL4_RUNES: WordEntry[] = [
   { w: 'mab', kind: 'rune', options: ['mib', 'mub'] },
-  { w: 'baf', kind: 'rune', options: ['bif', 'buf'] },
+  { w: 'baf', kind: 'rune', options: ['bif', 'buf'], noSpeak: true },
   { w: 'mep', kind: 'rune', options: ['mip', 'map'], azureRef: 'mepp' },
   { w: 'feb', kind: 'rune', options: ['fib', 'fub'] },
   { w: 'mib', kind: 'rune', options: ['mab', 'mub'] },
