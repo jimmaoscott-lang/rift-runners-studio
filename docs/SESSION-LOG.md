@@ -2,6 +2,21 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-29 (S-22): re-recorded chib, grem, snd:wh, snd:w
+
+### Completed
+- **4 Clips Re-Recorded in Leda's Voice (`public/assets/audio/words/sprite.mp3`, `public/assets/audio/words/manifest.json`)**:
+  - `chib` (`/tʃɪb/`): Recorded from a new `"rib, bib, chib"` take so it holds a natural short `i` before a crisp voiced final `b` with zero trailing `"uh"`. Verified by listening directly to the mastered clip and checking live Azure Speech (`acc=100.0`, `tʃ:100, ɪ:100, b:100`; adversarial `chip` drops final `p` to `69` with `best=b:100`).
+  - `grem` (`/gɹɛm/`): Recorded from a new Leda take modeled on the short-e vowel of `"get"`, `"bed"`, `"stem"`, `"them"`, and `"gremlin"`. Verified by listening directly to the mastered clip and checking live Azure Speech (`acc=99.0` from final MP3, `g:100, ɹ:100, ɛ:100, m:98`).
+  - `snd:w` and `snd:wh` (`/w/`): Used one shared fresh take sliced from the pure rounded-lips `/w/` onset of a new Leda `"wet"` (`~0.18s` of sound, cleanly faded before the vowel opens, zero `"ah"` or `"uh"`). Verified by acoustic ZCR profile (`350-450 Hz`) and direct listening playback.
+  - Mastered all 4 clips to S-21 specs (`0.014s` onset, `0.13s` silent tail, `-3 dB` words, `-6 dB` `snd:`) and appended them to the end of `sprite.mp3` (`465.75s`, `3.55 MB`) so all other 508 `"en"` entries and all 16 `"es"` Spanish clips keep their exact timestamps and lengths unchanged. Spot-checked `chip`, `grid`, `when`, and `whip` from the final MP3 (`99-100%` accuracy).
+- **Audio Quality Check**:
+  - Final `npm run check:audio` output: `Checked 512 "en" clips in sprite.mp3 (465.75s, 3.55 MB). Stats: min word peak -5.6 dB | min snd peak -7.6 dB | max start silence 0.014s | worst tail -120.0 dB rel` -> `0 problem clips`.
+  - Left `src/`, `scripts/`, `docs/word-ipa.json`, `"es"` Spanish audio, UI sounds, narration, word lists, and levels untouched.
+
+### Next Up
+1. Sync to GitHub and test `chib`, `grem`, `snd:wh`, `snd:w`, `chip`, `grid`, `when`, and `whip` on `word-sound-check.html`.
+
 ## 2026-11-29 (S-21): word sound file rebuilt from word-ipa.json
 
 ### Completed
