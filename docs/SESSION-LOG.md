@@ -2,6 +2,19 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-13): start crystals bug (cause: no code bug found; every level initializes strictly from its own startCrystals before any word is read) and W1-L2 Normal 0.80
+
+### Completed
+- **Start Crystals Audit (`src/App.tsx`, `src/game/CanvasBattleEngine.ts`, `src/data/level1.ts`, `src/data/placement.ts`, `src/components/BattleHUD.tsx`)**:
+  - Audited every crystal initialization and payout path: `makeInitialSnapshot` (`src/App.tsx`), `CanvasBattleEngine` constructor (`src/game/CanvasBattleEngine.ts`), `getLevelConfigById` (`src/data/placement.ts`), `LEVELS` mapping (`src/data/level1.ts`), `setLocksReady`, and `BattleHUD`.
+  - Confirmed zero code bugs, zero stale level references, zero leftover `w3-l1` overrides, and zero startup crystal bonuses: before any word is read, `w1-l1` starts at `105`, `w1-l5` starts at `440`, and `w3-l1` starts at `520`. Made no code changes for step 1 as instructed.
+- **W1-L2 Normal Balance (`src/data/level1.ts`)**:
+  - Updated `w1-l2` `balance` to `{ easy: 1.0, normal: 0.80, hard: 0.70, expert: 1.0 }`.
+  - Left all other levels, `CREATURES`, `DIFFICULTIES`, difficulty dials, `src/balance/`, speech checking, voices, Spanish supports, and save data untouched.
+
+### Next Up
+1. Check starting crystals on Hard for `w1-l1` (105), `w1-l5` (440), and `w3-l1` (520) before reading any word, playtest `w1-l5` Hard with Fluent, and sync to GitHub.
+
 ## 2026-11-28 (S-12): World 1 balance from the Lab (W1-L2 to W1-L5)
 
 ### Completed

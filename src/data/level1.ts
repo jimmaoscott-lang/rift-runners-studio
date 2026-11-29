@@ -1454,7 +1454,7 @@ export const LEVEL2: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 1.0, normal: 1.0, hard: 0.70, expert: 1.0 },
+  balance: { easy: 1.0, normal: 0.80, hard: 0.70, expert: 1.0 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [
