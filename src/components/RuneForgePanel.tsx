@@ -11,6 +11,9 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
+  CREATURES,
+  DIFFICULTIES,
+  DifficultyId,
   FORGE_CONFIG,
   getPatternRule,
   LevelConfig,
@@ -44,7 +47,7 @@ interface RecentForgeItem {
   amount: number;
 }
 
-export type SimProfileId = 'fluent' | 'steady' | 'guided';
+export type SimProfileId = 'wave3s' | 'fluent' | 'steady' | 'guided';
 
 export interface SimRoundResult {
   profile: SimProfileId;
@@ -95,6 +98,35 @@ interface RuneForgePanelProps {
   onOpenEll: () => void;
 }
 
+const SIM_PATH_UNIT_FACTOR = 0.055;
+
+function estimateAverageWaveSeconds(level: LevelConfig, difficulty: DifficultyId): number {
+  const waves = level.waves;
+  if (!waves || waves.length === 0) return 30;
+  const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
+  let totalSec = 0;
+
+  for (const w of waves) {
+    let t = 0.6;
+    let maxEnd = 0;
+    for (const grp of w.groups) {
+      const startAt = grp.delay !== undefined ? Math.max(0.6, grp.delay) : t;
+      const cfg = CREATURES[grp.type];
+      const count = cfg?.isBoss
+        ? grp.count
+        : Math.max(1, Math.round(grp.count * diffCfg.countMult));
+      const lastSpawn = startAt + Math.max(0, count - 1) * grp.gap;
+      const spd = (cfg?.speed || 1.2) * diffCfg.speedMult;
+      const combatTravelSec = 0.65 / (spd * SIM_PATH_UNIT_FACTOR);
+      maxEnd = Math.max(maxEnd, lastSpawn + combatTravelSec);
+      t = Math.max(t, startAt + count * grp.gap + 0.9);
+    }
+    totalSec += maxEnd;
+  }
+
+  return totalSec / waves.length;
+}
+
 function computeSimRound(
   profile: SimProfileId,
   wordCount: number,
@@ -106,7 +138,7 @@ function computeSimRound(
   const realHelpPay = Math.round(FORGE_CONFIG.real * FORGE_CONFIG.helpShare);
   const runeHelpPay = Math.round(FORGE_CONFIG.rune * FORGE_CONFIG.helpShare);
 
-  if (profile === 'fluent') {
+  if (profile === 'wave3s' || profile === 'fluent') {
     const totalStreak = currentStreak + wordCount;
     const megas = Math.floor(totalStreak / FORGE_CONFIG.megaPips);
     const nextStreak = totalStreak % FORGE_CONFIG.megaPips;
@@ -116,7 +148,7 @@ function computeSimRound(
       megas * FORGE_CONFIG.mega;
     return {
       profile,
-      label: 'Fluent',
+      label: profile === 'wave3s' ? 'Wave 3s' : 'Fluent',
       wordCount,
       crystals,
       cleanCount: wordCount,
@@ -545,13 +577,20 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const effectiveWaveEvery =
     wordsBetweenWaves ?? getWordsBetweenWaves(level.waveEvery, settings.difficulty || 'normal');
 
+  const avgWaveSec = useMemo(
+    () => estimateAverageWaveSeconds(level, settings.difficulty || 'normal'),
+    [level, settings.difficulty]
+  );
+  const wave3sWords = Math.max(1, Math.round(avgWaveSec / 3));
+
   const simPreviews = useMemo(
     () => ({
+      wave3s: computeSimRound('wave3s', wave3sWords, level.runeRate, streak),
       fluent: computeSimRound('fluent', effectiveWaveEvery, level.runeRate, streak),
       steady: computeSimRound('steady', effectiveWaveEvery, level.runeRate, streak),
       guided: computeSimRound('guided', effectiveWaveEvery, level.runeRate, streak),
     }),
-    [effectiveWaveEvery, level.runeRate, streak]
+    [effectiveWaveEvery, level.runeRate, streak, wave3sWords]
   );
 
   const handleSimulate = (profile: SimProfileId) => {
@@ -1259,13 +1298,27 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 Won&apos;t launch wave
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-4 gap-1">
+              <button
+                type="button"
+                disabled={disabled || listening}
+                onClick={() => handleSimulate('wave3s')}
+                title={`Simulate reading 1 clean word every 3s across an average wave (~${Math.round(avgWaveSec)}s = ${wave3sWords} words + Mega Forge): +${simPreviews.wave3s.crystals} crystals`}
+                className="flex flex-col items-center rounded-xl border border-violet-400/55 bg-violet-500/15 px-1 py-1.5 text-center transition-colors hover:border-violet-300 hover:bg-violet-500/25 disabled:opacity-40 cursor-pointer"
+              >
+                <span className="text-[11px] font-extrabold text-violet-200 leading-tight whitespace-nowrap">
+                  Wave 3s
+                </span>
+                <span className="font-tabular text-[11px] font-black text-cyan-200">
+                  +{simPreviews.wave3s.crystals}
+                </span>
+              </button>
               <button
                 type="button"
                 disabled={disabled || listening}
                 onClick={() => handleSimulate('fluent')}
                 title={`Simulate ${effectiveWaveEvery} clean spoken words (all first try + Mega Forge): +${simPreviews.fluent.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer"
+                className="flex flex-col items-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1 py-1.5 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer"
               >
                 <span className="text-[11px] font-extrabold text-emerald-200 leading-tight">
                   Fluent
@@ -1279,7 +1332,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 disabled={disabled || listening}
                 onClick={() => handleSimulate('steady')}
                 title={`Simulate ${effectiveWaveEvery} words (${simPreviews.steady.cleanCount} first try, ${simPreviews.steady.helpCount} with help, ${simPreviews.steady.shownCount} shown): +${simPreviews.steady.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-sky-300 hover:bg-sky-500/25 disabled:opacity-40 cursor-pointer"
+                className="flex flex-col items-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-1 py-1.5 text-center transition-colors hover:border-sky-300 hover:bg-sky-500/25 disabled:opacity-40 cursor-pointer"
               >
                 <span className="text-[11px] font-extrabold text-sky-200 leading-tight">
                   Steady
@@ -1293,7 +1346,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 disabled={disabled || listening}
                 onClick={() => handleSimulate('guided')}
                 title={`Simulate ${effectiveWaveEvery} words (${simPreviews.guided.cleanCount} first try, ${simPreviews.guided.helpCount} with help, ${simPreviews.guided.shownCount} shown): +${simPreviews.guided.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-amber-300 hover:bg-amber-500/25 disabled:opacity-40 cursor-pointer"
+                className="flex flex-col items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-1 py-1.5 text-center transition-colors hover:border-amber-300 hover:bg-amber-500/25 disabled:opacity-40 cursor-pointer"
               >
                 <span className="text-[11px] font-extrabold text-amber-200 leading-tight">
                   Guided

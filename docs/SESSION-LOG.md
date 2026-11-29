@@ -2,6 +2,29 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-14): World 2 balance 0.25 (W2-L5 Easy 0.15), W2-L4 and W2-L5 start with 440 crystals
+
+### Completed
+- **World 2 Balance & Start Crystals (`src/data/level1.ts`)**:
+  - Added `balance: { easy: 0.25, normal: 0.25, hard: 0.25, expert: 0.25 }` to `w2-l1`, `w2-l2`, `w2-l3`, and `w2-l4`.
+  - Added `balance: { easy: 0.15, normal: 0.25, hard: 0.25, expert: 0.25 }` to `w2-l5`.
+  - Updated `startCrystals` to `440` on `w2-l4` (was `265`) and `w2-l5` (was `280`).
+  - Left World 1 and World 3 levels, waves, creatures (including Cinder Imps), defenders, words, `DIFFICULTIES`, dials, `src/balance/`, speech checking, voices, Spanish supports, and save data untouched.
+
+### Next Up
+1. Check `w2-l4` on Hard (440 crystals before reading any word), sync to GitHub, then run S-15 and S-16 in order.
+
+## 2026-11-28: Teacher Mode "Wave 3s" Playtest Simulator Button
+
+### Completed
+- **Wave-Length 3s Reading Simulator (`src/components/RuneForgePanel.tsx`)**:
+  - Added a `Wave 3s` button to the left of `Fluent` inside the Teacher Mode Playtest simulator strip (never shown to students).
+  - Computes each level's average wave duration from its wave spawn schedule and creature speeds (`estimateAverageWaveSeconds`), converts that to `Math.round(avgWaveSec / 3)` clean spoken/rune words (roughly 10 to 12 words depending on level and difficulty), and grants the exact matching crystals, Mega Forge streak progress, Hero Power charges, and Rift Lock progress without launching the next wave.
+  - Kept `Fluent`, `Steady`, and `Guided` unchanged and touched zero game balance numbers, wave data, or student UI.
+
+### Next Up
+1. Try `Wave 3s` in Teacher Mode during playtesting, then sync to GitHub.
+
 ## 2026-11-28 (S-13): start crystals bug (cause: no code bug found; every level initializes strictly from its own startCrystals before any word is read) and W1-L2 Normal 0.80
 
 ### Completed
