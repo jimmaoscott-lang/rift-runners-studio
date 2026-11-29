@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-16): Lab suggestion floor 0.10 (was 0.40)
+
+### Completed
+- **Balance Lab Suggestion Floor (`src/balance/labTypes.ts`)**:
+  - Updated `SUGGEST_MIN_BALANCE` from `0.4` to `0.1`.
+  - Left `SUGGEST_MAX_BALANCE`, the bot, the simulator, targets, results formatting, levels, creatures, and all game code untouched.
+
+### Next Up
+1. Open the Balance Lab in Builder Mode, verify the results header shows `balance 0.10 to 1.20`, run World 2 (or All levels), paste Copy results to Claude, and sync to GitHub.
+
 ## 2026-11-28 (S-15): Cinder Imp slowResist 0.5, no fire resist (matches the W2-L1 briefing)
 
 ### Completed

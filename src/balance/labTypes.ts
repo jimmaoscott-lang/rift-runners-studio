@@ -14,7 +14,7 @@ import { ReadingAccuracy, SimDials } from './sim';
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 
 export const LAB_WORD_ROLL_SEEDS = 5;
-export const SUGGEST_MIN_BALANCE = 0.4;
+export const SUGGEST_MIN_BALANCE = 0.1;
 export const SUGGEST_MAX_BALANCE = 1.2;
 
 export const TARGET_ACCURACY_BY_DIFF: Record<DifficultyId, ReadingAccuracy> = {
