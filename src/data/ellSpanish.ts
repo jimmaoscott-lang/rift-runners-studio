@@ -123,6 +123,11 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'La "e" al final es muda y hace que la "i" diga su nombre en inglés: "ai".',
     bridgeEs: 'Compara "bit" (i corta) con "bite" (i larga /ai/). Practica con "bike", "time" y "kite".',
   },
+  o_e: {
+    labelEs: 'Vocal larga "o_e" (e muda)',
+    tipEs: 'La "e" al final es muda y hace que la "o" diga su nombre en inglés: "ou".',
+    bridgeEs: 'Compara "hop" (o corta) con "hope" (o larga /ou/). Practica con "home", "note" y "rope".',
+  },
 };
 
 export function getSpanishRuleTip(pattern: string): SpanishRuleTip | null {
@@ -299,6 +304,20 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   kite: { es: 'cometa / papalote', enDef: 'A light frame flown in the wind on a long string.' },
   bite: { es: 'morder', enDef: 'To grip or cut into food with your teeth.' },
   ride: { es: 'montar / viajar', enDef: 'To travel on a bike, horse, bus, or train.' },
+  home: { es: 'casa', enDef: 'The place where you live with your family.' },
+  hope: { es: 'esperanza', enDef: 'A feeling of wanting and expecting something good to happen.' },
+  note: { es: 'nota', enDef: 'A short written message, or a single musical sound.', cognate: true },
+  rope: { es: 'cuerda', enDef: 'A strong thick cord made by twisting strands together.' },
+  robe: { es: 'bata', enDef: 'A long loose garment worn over clothes or after a bath.' },
+  code: { es: 'código', enDef: 'A system of words, numbers, or symbols with a special meaning.', cognate: true },
+  zone: { es: 'zona', enDef: 'A specific area set aside for a purpose.', cognate: true },
+  joke: { es: 'chiste', enDef: 'A short funny story or line meant to make people laugh.' },
+  vote: { es: 'votar', enDef: 'To choose a leader or decision by casting a ballot.', cognate: true },
+  pole: { es: 'poste', enDef: 'A long, straight rod of wood or metal.' },
+  stone: { es: 'piedra', enDef: 'A hard solid piece of rock.' },
+  spoke: { es: 'habló', enDef: 'Past tense of speak (said words out loud).' },
+  froze: { es: 'se congeló', enDef: 'Past tense of freeze (turned solid with cold or stopped moving).' },
+  chose: { es: 'eligió', enDef: 'Past tense of choose (picked one option from several).' },
 };
 
 export function getWordGloss(
@@ -703,6 +722,15 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   'w3-l01-def-v1-1': [
     'Los Espectros de Vendaval cruzaron la curva exterior con su impulso de viento.',
     'Consejo: agrupa un Tótem de Escarcha y una Trampa de Gravedad en la curva central.',
+  ],
+  'w3-l02-open-v1-1': [
+    'Paso de la Atalaya de Piedra. Domina la o larga con e muda ("o_e") para sellar el paso.',
+  ],
+  'w3-l02-vic-v1-1': [
+    'El Paso de la Atalaya de Piedra está sellado. Dominaste la o larga ("o_e").',
+  ],
+  'w3-l02-def-v1-1': [
+    'Las criaturas del rift cruzaron el paso. Reagrúpate e inténtalo de nuevo.',
   ],
   'bt-open-v1-1': [
     'Bienvenido al Entrenamiento Básico de Corredores. Veamos qué habilidades ya dominas.',

@@ -2,6 +2,29 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-20): World 3 Level 2, Stonewatch Pass (o_e)
+
+### Completed
+- **Silent-E Long `o` (`o_e`) Rule & Voice Check (`src/data/level1.ts`, `src/components/QuickVoiceCheckModal.tsx`)**:
+  - Added `o_e` to `PATTERN_RULES` (`Long o (o_e)`, `/ō/`, anchor `home`, `rule.magice.v1`).
+  - Added `o_e` to `VOICE_CHECK_PROFILES` (anchor `hope`, contrast `hop`, contrastPattern `o`).
+- **World 3 Level 2: Stonewatch Pass (`src/data/level1.ts`, `src/game/sprites.ts`)**:
+  - Added `W3_L2_REAL_WORDS` (exact 20 words: 14 `o_e` words plus 3 `a_e` and 3 `i_e` review words, with `cognate: true` on `note`, `code`, `zone`, `vote`) and `W3_L2_RUNES` (exact 8 runes: 6 `o_e` plus `bape` and `zime`).
+  - Added `W3_L2_CUTSCENES` (text-only, single beat each for opening, victory, and defeat, reusing W3-L1 images with zero new images or narration audio).
+  - Added `W3_LEVEL2` (`id: 'w3-l2'`, `vowels: ['o_e', 'a_e', 'i_e']`, `runeRate: 0.28`, `startCrystals: 520`, `minWaves: 7`, reusing W3-L1 map, path, waves, defenders, and balance), set `W3_LEVEL1.nextLevelId = 'w3-l2'`, registered `w3-l2` in `LevelId`, `LEVELS`, `LEVEL_ORDER`, `WORLDS.w3.levelIds`, updated `WORLDS.w3.subtitle` to `Silent-E Long Vowels (a_e, i_e, o_e) · Free Placement`, and mapped `w3-l2` in `MAP_URLS`.
+- **Spanish ELL Support (`src/data/ellSpanish.ts`)**:
+  - Added `o_e` to `SPANISH_RULE_TIPS`, all 14 new `o_e` real words to `WORD_GLOSSES`, and the 3 W3-L2 cutscene captions (`w3-l02-open-v1-1`, `w3-l02-vic-v1-1`, `w3-l02-def-v1-1`) to `SPANISH_CUTSCENE_CAPTIONS`.
+- **Leda Word Audio & Pure `snd:o_e` (`public/assets/audio/words/sprite.mp3`, `public/assets/audio/words/manifest.json`)**:
+  - Recorded all 33 missing W3-L2 words, runes, and tap choices plus isolated zero-schwa `snd:o_e` (`/oʊ/`, Azure accuracy 100) in Leda's voice, appended them cleanly to `sprite.mp3` (keeping all existing offsets bit-for-bit intact), and registered all 34 entries in `manifest.json` (`en` count: 478 to 512; 83/83 W3-L2 audio references verified).
+- **Multi-Voice Azure Speech Benchmark (`BUILD.md` section 4, `src/lib/speech.ts` untouched)**:
+  - Tested all 14 `o_e` real words (`home, hope, note, rope, robe, code, zone, joke, vote, pole, stone, spoke, froze, chose`) and all 6 `o_e` runes (`zote, vope, fobe, jome, dobe, tobe`) across 4 voice profiles (standard female Leda, deeper male `-4` semitones, higher teen `+3` semitones, noisy Chromebook mic) via live `/api/speech/check` and `scoreAzureWord`: **80/80 passed** (scores 86 to 100; zero failures).
+  - Tested 9 adversarial short-`o` swaps (`hop->hope`, `not->note`, `rob->robe`, `cod->code`, `vop->vope`, `fob->fobe`, `jom->jome`, `dob->dobe`, `tob->tobe`): **9/9 caught as miss**.
+- **Housekeeping (`BUILD.md`, `docs/DESIGN.md`)**:
+  - Updated `docs/DESIGN.md` section 7 with the `w3-l2` (`Stonewatch Pass`) row and added Mr. Scott's Nov 28 World 3 Level 2 decision to `BUILD.md`. Left `src/lib/speech.ts`, `src/data/placement.ts`, `src/balance/`, the battle engine, other levels, defenders, creatures, costs, difficulty settings, save data, and Builder Mode untouched.
+
+### Next Up
+1. Open World 3 Level 2 (Stonewatch Pass) on the map, test the `o_e` sound rule card, listen to a few new Leda words and runes, try speaking a few `o_e` words and runes in Speak Mode, and sync to GitHub.
+
 ## 2026-11-28 (S-18): limit of 2 Golems and 2 Spike Pits; no trail defenders in first 25 percent of trail
 
 ### Completed

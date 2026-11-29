@@ -28,6 +28,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - W3-L1 balance test: per-level health scale Easy 0.58, Normal 0.54, Hard 0.49, Expert 0.43 (formula test, Nov 28).
 - Words read during a wave count toward the next wave; every word still pays in full. A fast reader gets the next wave sooner instead of extra crystals per wave. (Nov 28)
 - At most 2 Golems and 2 Spike Pits; no trail defenders in the first quarter of the trail. (Nov 28)
+- World 3 Level 2 (Stonewatch Pass) teaches silent-e long o (o_e) with a_e and i_e as review locks. Its word list is Claude's and must not change without Claude. (Nov 28)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -53,6 +53,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w2-l4': '/src/assets/images/map_w2_l4_crucible_bastion_1795713145019.jpg',
   'w2-l5': '/src/assets/images/map_w2_l5_furnace_core_1795713148001.jpg',
   'w3-l1': '/src/assets/images/map_w3_l1_dawnbreak_terrace_1795720704325.jpg',
+  'w3-l2': '/src/assets/images/map_w3_l1_dawnbreak_terrace_1795720704325.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

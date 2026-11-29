@@ -204,6 +204,15 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Let the silent e make the vowel say its long name, "eye", clearly before the final consonant.',
     swapHint: 'Glide the vowel up to its name ("eye") instead of stopping on short "i".',
   },
+  o_e: {
+    label: 'Long o (o_e)',
+    soundTile: 'o_e',
+    anchor: 'hope',
+    contrast: 'hop',
+    contrastPattern: 'o',
+    tip: 'Let the silent e make the vowel say its long name, "oh", and round your lips as you say it.',
+    swapHint: 'Round the vowel into its name ("oh") instead of the short "o" in hop.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

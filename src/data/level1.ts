@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -455,6 +455,14 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     shortLabel: 'i_e',
     show: '/ī/',
     word: 'bike',
+    ruleAudioId: 'rule.magice.v1',
+    ruleLine: 'When a silent e sits at the end, it makes the vowel say its long name.',
+  },
+  o_e: {
+    label: 'Long o (o_e)',
+    shortLabel: 'o_e',
+    show: '/ō/',
+    word: 'home',
     ruleAudioId: 'rule.magice.v1',
     ruleLine: 'When a silent e sits at the end, it makes the vowel say its long name.',
   },
@@ -4113,6 +4121,7 @@ export const W3_LEVEL1: LevelConfig = {
   enemiesSummary: 'Gale Wraiths, Shieldbearers, Cinder Imps, Rift Shriekers, Forge Weavers, and Brutes',
   wordsSummary: 'silent-e long a (a_e) & long i (i_e), plus runes',
   rewardSummary: 'Free Placement unlocked for World 3',
+  nextLevelId: 'w3-l2',
   vowels: ['a_e', 'i_e'],
   defenders: ['archer', 'spike', 'golem', 'frost', 'ember', 'tesla', 'rail', 'gravity'],
   runeRate: 0.25,
@@ -4245,6 +4254,141 @@ export const W3_LEVEL1: LevelConfig = {
   cutscenes: W3_L1_CUTSCENES,
 };
 
+// ---------------------------------------------------------------------------
+// World 3 · Level 2: Stonewatch Pass (Silent-E Long o_e + a_e & i_e review)
+// ---------------------------------------------------------------------------
+export const W3_L2_REAL_WORDS: WordEntry[] = [
+  // Long o (o_e)
+  { w: 'home', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'm', 'e'], targetTileIdx: 1, options: ['hum', 'hike'], es: 'casa' },
+  { w: 'hope', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'p', 'e'], targetTileIdx: 1, options: ['hop', 'hate'], es: 'esperanza' },
+  { w: 'note', kind: 'real', pattern: 'o_e', tiles: ['n', 'o', 't', 'e'], targetTileIdx: 1, options: ['not', 'nine'], es: 'nota', cognate: true },
+  { w: 'rope', kind: 'real', pattern: 'o_e', tiles: ['r', 'o', 'p', 'e'], targetTileIdx: 1, options: ['rap', 'ride'], es: 'cuerda' },
+  { w: 'robe', kind: 'real', pattern: 'o_e', tiles: ['r', 'o', 'b', 'e'], targetTileIdx: 1, options: ['rob', 'rib'], es: 'bata' },
+  { w: 'code', kind: 'real', pattern: 'o_e', tiles: ['c', 'o', 'd', 'e'], targetTileIdx: 1, options: ['cod', 'cake'], es: 'código', cognate: true },
+  { w: 'zone', kind: 'real', pattern: 'o_e', tiles: ['z', 'o', 'n', 'e'], targetTileIdx: 1, options: ['zip', 'zap'], es: 'zona', cognate: true },
+  { w: 'joke', kind: 'real', pattern: 'o_e', tiles: ['j', 'o', 'k', 'e'], targetTileIdx: 1, options: ['jug', 'jab'], es: 'chiste' },
+  { w: 'vote', kind: 'real', pattern: 'o_e', tiles: ['v', 'o', 't', 'e'], targetTileIdx: 1, options: ['vat', 'vet'], es: 'votar', cognate: true },
+  { w: 'pole', kind: 'real', pattern: 'o_e', tiles: ['p', 'o', 'l', 'e'], targetTileIdx: 1, options: ['pot', 'pine'], es: 'poste' },
+  { w: 'stone', kind: 'real', pattern: 'o_e', tiles: ['st', 'o', 'n', 'e'], targetTileIdx: 1, options: ['stun', 'stem'], es: 'piedra' },
+  { w: 'spoke', kind: 'real', pattern: 'o_e', tiles: ['sp', 'o', 'k', 'e'], targetTileIdx: 1, options: ['spun', 'spin'], es: 'habló' },
+  { w: 'froze', kind: 'real', pattern: 'o_e', tiles: ['fr', 'o', 'z', 'e'], targetTileIdx: 1, options: ['frog', 'frill'], es: 'se congeló' },
+  { w: 'chose', kind: 'real', pattern: 'o_e', tiles: ['ch', 'o', 's', 'e'], targetTileIdx: 1, options: ['chop', 'chip'], es: 'eligió' },
+  // Review: Long a (a_e)
+  { w: 'gate', kind: 'real', pattern: 'a_e', tiles: ['g', 'a', 't', 'e'], targetTileIdx: 1, options: ['got', 'get'], es: 'portón' },
+  { w: 'name', kind: 'real', pattern: 'a_e', tiles: ['n', 'a', 'm', 'e'], targetTileIdx: 1, options: ['nine', 'nap'], es: 'nombre' },
+  { w: 'tape', kind: 'real', pattern: 'a_e', tiles: ['t', 'a', 'p', 'e'], targetTileIdx: 1, options: ['tap', 'top'], es: 'cinta' },
+  // Review: Long i (i_e)
+  { w: 'time', kind: 'real', pattern: 'i_e', tiles: ['t', 'i', 'm', 'e'], targetTileIdx: 1, options: ['tame', 'tin'], es: 'tiempo' },
+  { w: 'kite', kind: 'real', pattern: 'i_e', tiles: ['k', 'i', 't', 'e'], targetTileIdx: 1, options: ['kit', 'cat'], es: 'cometa' },
+  { w: 'ride', kind: 'real', pattern: 'i_e', tiles: ['r', 'i', 'd', 'e'], targetTileIdx: 1, options: ['rid', 'red'], es: 'montar' },
+];
+
+export const W3_L2_RUNES: WordEntry[] = [
+  { w: 'zote', kind: 'rune', pattern: 'o_e', tiles: ['z', 'o', 't', 'e'], targetTileIdx: 1, options: ['zot', 'zite'], azureRef: 'zote' },
+  { w: 'vope', kind: 'rune', pattern: 'o_e', tiles: ['v', 'o', 'p', 'e'], targetTileIdx: 1, options: ['vop', 'vipe'], azureRef: 'vope' },
+  { w: 'fobe', kind: 'rune', pattern: 'o_e', tiles: ['f', 'o', 'b', 'e'], targetTileIdx: 1, options: ['fob', 'fibe'], azureRef: 'fobe' },
+  { w: 'jome', kind: 'rune', pattern: 'o_e', tiles: ['j', 'o', 'm', 'e'], targetTileIdx: 1, options: ['jom', 'jime'], azureRef: 'jome' },
+  { w: 'dobe', kind: 'rune', pattern: 'o_e', tiles: ['d', 'o', 'b', 'e'], targetTileIdx: 1, options: ['dob', 'dabe'], azureRef: 'dobe' },
+  { w: 'tobe', kind: 'rune', pattern: 'o_e', tiles: ['t', 'o', 'b', 'e'], targetTileIdx: 1, options: ['tob', 'tibe'], azureRef: 'tobe' },
+  { w: 'bape', kind: 'rune', pattern: 'a_e', tiles: ['b', 'a', 'p', 'e'], targetTileIdx: 1, options: ['bipe', 'bap'], azureRef: 'bape' },
+  { w: 'zime', kind: 'rune', pattern: 'i_e', tiles: ['z', 'i', 'm', 'e'], targetTileIdx: 1, options: ['zame', 'zim'], azureRef: 'zime' },
+];
+
+export const W3_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Stonewatch Pass',
+    subtitle: 'World 3 · Level 2 Opening',
+    beats: [
+      {
+        id: 'w3-l02-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Stonewatch Pass. Master silent-e long o (o_e) to seal the pass.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Stonewatch Pass Sealed',
+    subtitle: 'World 3 · Level 2 Victory',
+    beats: [
+      {
+        id: 'w3-l02-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Stonewatch Pass is sealed. Long o (o_e) mastered.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'Pass Breached',
+    subtitle: 'World 3 · Level 2 Defeat',
+    beats: [
+      {
+        id: 'w3-l02-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['The rift creatures broke through the pass. Regroup and try again.'],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W3_LEVEL2: LevelConfig = {
+  id: 'w3-l2',
+  num: 2,
+  worldId: 'w3',
+  worldName: 'World 3: The Silver Spires',
+  name: 'Stonewatch Pass',
+  headline: 'Hold Stonewatch Pass',
+  description:
+    'Wind-carved stone towers guard the high pass. Hold the road while you master silent-e long o (o_e) and keep your a_e and i_e skills sharp.',
+  enemiesSummary: W3_LEVEL1.enemiesSummary,
+  wordsSummary: 'silent-e long o (o_e), with a_e and i_e review, plus runes',
+  rewardSummary: 'Long o (o_e) sealed',
+  vowels: ['o_e', 'a_e', 'i_e'],
+  defenders: [...W3_LEVEL1.defenders],
+  runeRate: 0.28,
+  startCrystals: 520,
+  waveEvery: W3_LEVEL1.waveEvery,
+  anchor: W3_LEVEL1.anchor,
+  minWaves: 7,
+  bonusSurgeWaves: W3_LEVEL1.bonusSurgeWaves,
+  mastery: { ...W3_LEVEL1.mastery },
+  endless: { ...W3_LEVEL1.endless },
+  finalBoost: W3_LEVEL1.finalBoost,
+  balance: W3_LEVEL1.balance ? { ...W3_LEVEL1.balance } : undefined,
+  hasWalkthrough: false,
+  freePlacement: true,
+  noBuildZones: [],
+  noBuildPolys: W3_LEVEL1.noBuildPolys,
+  backdropImage: W3_LEVEL1.backdropImage,
+  pathUv: W3_LEVEL1.pathUv,
+  riverUv: W3_LEVEL1.riverUv,
+  riftUv: W3_LEVEL1.riftUv,
+  campUv: W3_LEVEL1.campUv,
+  wardenUv: W3_LEVEL1.wardenUv,
+  pads: [],
+  waves: W3_LEVEL1.waves,
+  realWords: W3_L2_REAL_WORDS,
+  runes: W3_L2_RUNES,
+  cutscenes: W3_L2_CUTSCENES,
+};
+
 export const LEVELS: Record<string, LevelConfig> = {
   'w1-l1': LEVEL1,
   'w1-l2': LEVEL2,
@@ -4257,6 +4401,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w2-l4': W2_LEVEL4,
   'w2-l5': W2_LEVEL5,
   'w3-l1': W3_LEVEL1,
+  'w3-l2': W3_LEVEL2,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -4271,6 +4416,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w2-l4',
   'w2-l5',
   'w3-l1',
+  'w3-l2',
 ];
 
 export interface WorldDef {
@@ -4300,8 +4446,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w3',
     num: 3,
     name: 'World 3: The Silver Spires',
-    subtitle: 'Silent-E Long Vowels (a_e, i_e) · Free Placement',
-    levelIds: ['w3-l1'],
+    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e) · Free Placement',
+    levelIds: ['w3-l1', 'w3-l2'],
   },
 };
 
