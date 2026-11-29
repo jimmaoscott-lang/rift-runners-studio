@@ -19,6 +19,7 @@ import {
   DifficultyDials,
   getWordsBetweenWaves,
 } from '../lib/metrics';
+import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS } from '../balance/sim';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
 
 export type CameraPreset = 'tactical' | 'action' | 'rift' | 'camp';
@@ -728,6 +729,27 @@ export class BattleEngine {
     return inside;
   }
 
+  private getDefenderCount(type: DefenderType): number {
+    let count = 0;
+    for (const def of this.defenders) {
+      if (def.type === type) count += 1;
+    }
+    return count;
+  }
+
+  private getDefenderLimitToast(type: DefenderType): string | null {
+    const limit = DEFENDER_FIELD_LIMITS[type];
+    if (limit === undefined) return null;
+    if (this.getDefenderCount(type) < limit) return null;
+    if (type === 'golem') {
+      return 'You can have 2 Stone Golems at a time. Sell one to move it.';
+    }
+    if (type === 'spike') {
+      return 'You can have 2 Spike Pits at a time. Sell one to move it.';
+    }
+    return `You can have ${limit} ${DEFENDERS[type].name}s at a time. Sell one to move it.`;
+  }
+
   private evaluateFreePlacement(
     wx: number,
     wy: number,
@@ -743,6 +765,9 @@ export class BattleEngine {
       const v = py / MAP_H;
       if (nearest.dist > 68) {
         return { x: wx, y: wy, s: nearest.s, valid: false, reason: 'Place on trail', kind: 'trail' };
+      }
+      if (nearest.s < TRAIL_MIN_PROGRESS) {
+        return { x: px, y: py, s: nearest.s, valid: false, reason: 'Too close to Rift', kind: 'trail' };
       }
       if (u < 0.36 && v > 0.81) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Keep HUD clear', kind: 'trail' };
@@ -868,6 +893,17 @@ export class BattleEngine {
     }
 
     this.freePreview = null;
+    if (
+      this.buildSel &&
+      this.hoverPad &&
+      !this.hoverPad.def &&
+      DEFENDERS[this.buildSel].kind === 'trail' &&
+      this.hoverPad.kind === 'trail' &&
+      this.hoverPad.s < TRAIL_MIN_PROGRESS
+    ) {
+      this.canvas.style.cursor = 'not-allowed';
+      return;
+    }
     this.canvas.style.cursor = this.hoverPad ? 'pointer' : 'default';
   };
 
@@ -888,11 +924,22 @@ export class BattleEngine {
 
       if (this.buildSel) {
         const cfg = DEFENDERS[this.buildSel];
+        const limitMsg = this.getDefenderLimitToast(this.buildSel);
+        if (limitMsg) {
+          this.buildSel = null;
+          this.freePreview = null;
+          this.callbacks.onToast(limitMsg);
+          sound.sfx('soft');
+          this.emitSnapshot();
+          return;
+        }
         const check = this.evaluateFreePlacement(pt.x, pt.y, this.buildSel);
         this.freePreview = check;
         if (!check.valid) {
           this.callbacks.onToast(
-            check.reason === 'Place on trail'
+            cfg.kind === 'trail' && check.reason === 'Too close to Rift'
+              ? 'Too close to the Rift. Place it farther down the trail.'
+              : check.reason === 'Place on trail'
               ? `${cfg.name} snaps right onto the trail.`
               : `${check.reason || 'Cannot build here'}. Try another spot.`
           );
@@ -944,12 +991,25 @@ export class BattleEngine {
 
     if (this.buildSel) {
       const cfg = DEFENDERS[this.buildSel];
+      const limitMsg = this.getDefenderLimitToast(this.buildSel);
+      if (limitMsg) {
+        this.buildSel = null;
+        this.callbacks.onToast(limitMsg);
+        sound.sfx('soft');
+        this.emitSnapshot();
+        return;
+      }
       if (cfg.kind !== pad.kind) {
         this.callbacks.onToast(
           cfg.kind === 'tower'
             ? `${cfg.name} goes on a stone pad beside the trail.`
             : `${cfg.name} goes right on a glowing trail spot.`
         );
+        sound.sfx('soft');
+        return;
+      }
+      if (cfg.kind === 'trail' && pad.s < TRAIL_MIN_PROGRESS) {
+        this.callbacks.onToast('Too close to the Rift. Place it farther down the trail.');
         sound.sfx('soft');
         return;
       }
@@ -980,6 +1040,17 @@ export class BattleEngine {
 
   public selectBuild(type: DefenderType | null) {
     this.selectedDef = null;
+    if (type && this.buildSel !== type) {
+      const limitMsg = this.getDefenderLimitToast(type);
+      if (limitMsg) {
+        this.buildSel = null;
+        this.freePreview = null;
+        sound.sfx('soft');
+        this.callbacks.onToast(limitMsg);
+        this.emitSnapshot();
+        return;
+      }
+    }
     this.buildSel = this.buildSel === type ? null : type;
     if (this.buildSel) {
       const cfg = DEFENDERS[this.buildSel];
@@ -1598,6 +1669,20 @@ export class BattleEngine {
 
   private placeDefender(pad: PadRuntime, type: DefenderType) {
     const cfg = DEFENDERS[type];
+    const limitMsg = this.getDefenderLimitToast(type);
+    if (limitMsg) {
+      this.buildSel = null;
+      this.freePreview = null;
+      sound.sfx('soft');
+      this.callbacks.onToast(limitMsg);
+      this.emitSnapshot();
+      return;
+    }
+    if (cfg.kind === 'trail' && pad.s < TRAIL_MIN_PROGRESS) {
+      sound.sfx('soft');
+      this.callbacks.onToast('Too close to the Rift. Place it farther down the trail.');
+      return;
+    }
     this.crystals -= cfg.cost;
     const baseStats = cfg.levels[0];
     const def: DefenderRuntime = {
@@ -3707,15 +3792,29 @@ export class BattleEngine {
     } else if (this.level.freePlacement && this.buildSel) {
       const cfg = DEFENDERS[this.buildSel];
 
-      // Always illuminate the trail immediately when a trail defender is picked
+      // Always illuminate the legal trail (after first 25%) and mark the blocked Rift entrance zone
       if (cfg.kind === 'trail') {
         ctx.save();
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.28)';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const p = this.path.pointAt((TRAIL_MIN_PROGRESS * i) / 14);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
         ctx.strokeStyle = `rgba(56, 224, 255, ${(0.22 + pulse * 0.16).toFixed(2)})`;
         ctx.lineWidth = 18;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        for (let i = 0; i <= 50; i++) {
-          const p = this.path.pointAt(i / 50);
+        const legalSpan = 1 - TRAIL_MIN_PROGRESS;
+        for (let i = 0; i <= 40; i++) {
+          const p = this.path.pointAt(TRAIL_MIN_PROGRESS + (legalSpan * i) / 40);
           if (i === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
@@ -3803,20 +3902,53 @@ export class BattleEngine {
     } else if (this.buildSel && this.hoverPad && !this.hoverPad.def) {
       const cfg = DEFENDERS[this.buildSel];
       const rUnits = cfg.levels[0].range || cfg.levels[0].radius;
-      if (cfg.kind === this.hoverPad.kind && rUnits) {
-        this.drawRangeCircle(
-          ctx,
-          this.hoverPad.x,
-          this.hoverPad.y,
-          rUnits * this.RANGE_UNIT_PX,
-          '#fbbf24'
-        );
+      const isBlockedTrail =
+        cfg.kind === 'trail' && this.hoverPad.kind === 'trail' && this.hoverPad.s < TRAIL_MIN_PROGRESS;
+      if (cfg.kind === this.hoverPad.kind) {
+        if (rUnits) {
+          this.drawRangeCircle(
+            ctx,
+            this.hoverPad.x,
+            this.hoverPad.y,
+            rUnits * this.RANGE_UNIT_PX,
+            isBlockedTrail ? '#fb7185' : '#fbbf24'
+          );
+        } else if (this.buildSel === 'golem') {
+          this.drawRangeCircle(
+            ctx,
+            this.hoverPad.x,
+            this.hoverPad.y,
+            68,
+            isBlockedTrail ? '#fb7185' : '#fbbf24'
+          );
+        }
+        if (isBlockedTrail) {
+          ctx.save();
+          ctx.translate(this.hoverPad.x, this.hoverPad.y);
+          ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+          const label = 'Too close to Rift';
+          const tw = ctx.measureText(label).width;
+          const bw = tw + 18;
+          const bh = 24;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2;
+          this.roundRect(ctx, -bw / 2, 24, bw, bh, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fecdd3';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, 0, 36);
+          ctx.restore();
+        }
       }
     }
 
     for (const pad of this.pads) {
       const isHovered = this.hoverPad === pad;
-      const isValidTarget = !pad.def && wantKind === pad.kind;
+      const isBlockedTrailPad = pad.kind === 'trail' && pad.s < TRAIL_MIN_PROGRESS;
+      const isValidTarget = !pad.def && wantKind === pad.kind && !isBlockedTrailPad;
       const isSelected = Boolean(pad.def && pad.def === this.selectedDef);
 
       // On Free Placement levels, placed defenders sit directly on the open grass/road with a sleek rune rim
@@ -3879,13 +4011,20 @@ export class BattleEngine {
         // Trail spot: recessed rune ring right on the brown dirt path
         const rx = 28;
         const ry = 19;
+        const showBlocked = !pad.def && isBlockedTrailPad && wantKind === 'trail';
         ctx.fillStyle = isValidTarget
           ? 'rgba(56, 224, 255, 0.25)'
+          : showBlocked
+          ? 'rgba(251, 113, 133, 0.24)'
           : 'rgba(120, 74, 38, 0.38)';
         ctx.strokeStyle = isValidTarget
           ? `rgba(251, 191, 36, ${(0.7 + pulse * 0.3).toFixed(2)})`
+          : showBlocked
+          ? isHovered
+            ? '#fb7185'
+            : 'rgba(251, 113, 133, 0.72)'
           : 'rgba(196, 181, 253, 0.65)';
-        ctx.lineWidth = isValidTarget ? 3.5 : 2.2;
+        ctx.lineWidth = isValidTarget || (showBlocked && isHovered) ? 3.5 : 2.2;
         ctx.setLineDash(pad.def ? [] : [8, 6]);
         ctx.beginPath();
         ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);

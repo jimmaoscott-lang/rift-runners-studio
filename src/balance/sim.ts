@@ -26,6 +26,13 @@ const MAP_H = 900;
 const RANGE_UNIT_PX = 26;
 const PATH_UNIT_FACTOR = 0.055; // CanvasBattleEngine.ts line 2171
 
+// Shared trail defender placement rules (used by both CanvasBattleEngine and Balance Lab)
+export const TRAIL_MIN_PROGRESS = 0.25;
+export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
+  golem: 2,
+  spike: 2,
+};
+
 export type TargetPriority = 'first' | 'last' | 'strong';
 export type ReadingAccuracy = 0.4 | 0.6 | 0.8 | 1.0 | number;
 
@@ -625,6 +632,9 @@ class HeadlessBattleSim {
       if (nearest.dist > 68) {
         return { x: wx, y: wy, s: nearest.s, valid: false, reason: 'Place on trail', kind: 'trail' };
       }
+      if (nearest.s < TRAIL_MIN_PROGRESS) {
+        return { x: px, y: py, s: nearest.s, valid: false, reason: 'Too close to Rift', kind: 'trail' };
+      }
       if (u < 0.36 && v > 0.81) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Keep HUD clear', kind: 'trail' };
       }
@@ -717,6 +727,12 @@ class HeadlessBattleSim {
           this.placementWarnings.push(`Pad "${padId}" (${pad.kind}) cannot hold ${item.type} (${cfg.kind}).`);
           return null;
         }
+        if (cfg.kind === 'trail' && pad.s < TRAIL_MIN_PROGRESS) {
+          this.placementWarnings.push(
+            `Pad "${padId}" is in the first ${Math.round(TRAIL_MIN_PROGRESS * 100)}% of the trail (s=${pad.s.toFixed(2)}).`
+          );
+          return null;
+        }
         return pad;
       }
       // On free-placement levels, still allow referencing coordinates from level.pads by id
@@ -739,6 +755,7 @@ class HeadlessBattleSim {
       for (const pad of this.pads) {
         if (pad.def) continue;
         if (this.validatePlacement && pad.kind !== cfg.kind) continue;
+        if (cfg.kind === 'trail' && pad.s < TRAIL_MIN_PROGRESS) continue;
         const d = Math.hypot(pad.x - wx, pad.y - wy);
         if (d < bestDist) {
           bestDist = d;
@@ -773,8 +790,14 @@ class HeadlessBattleSim {
       return dynPad;
     }
 
-    // Unvalidated free placement: still snap trail traps onto path
+    // Unvalidated free placement: still snap trail traps onto path and enforce 25% rule
     const nearest = cfg.kind === 'trail' ? this.path.nearestPoint(wx, wy) : null;
+    if (nearest && nearest.s < TRAIL_MIN_PROGRESS) {
+      this.placementWarnings.push(
+        `Invalid trail placement for ${item.type} in first ${Math.round(TRAIL_MIN_PROGRESS * 100)}% of trail (s=${nearest.s.toFixed(2)}).`
+      );
+      return null;
+    }
     const dynPad: PadRuntime = {
       id: `free-${this.idCounter++}`,
       kind: cfg.kind,
@@ -925,6 +948,16 @@ class HeadlessBattleSim {
 
       if (action.kind === 'build') {
         const cfg = DEFENDERS[item.type];
+        const fieldLimit = DEFENDER_FIELD_LIMITS[item.type];
+        if (fieldLimit !== undefined) {
+          const activeCount = this.defenders.filter((d) => d.type === item.type).length;
+          if (activeCount >= fieldLimit) {
+            this.placementWarnings.push(
+              `Field limit reached for ${item.type} (max ${fieldLimit}).`
+            );
+            continue;
+          }
+        }
         if (this.crystals < cfg.cost) {
           remaining.push(action);
           blockedByBudget = true;

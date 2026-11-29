@@ -14,6 +14,7 @@ import {
   LEVELS,
 } from '../data/level1';
 import {
+  DEFENDER_FIELD_LIMITS,
   ReadingAccuracy,
   SimDials,
   SimResult,
@@ -21,6 +22,7 @@ import {
   TargetPriority,
   TowerPlanItem,
   TowerUpgradeStep,
+  TRAIL_MIN_PROGRESS,
 } from './sim';
 
 const MAP_W = 1600;
@@ -311,6 +313,7 @@ function isLegalFreeSpot(
     const u = px / MAP_W;
     const v = py / MAP_H;
     if (nearest.dist > 68) return { valid: false, x: wx, y: wy, pathS: nearest.s };
+    if (nearest.s < TRAIL_MIN_PROGRESS) return { valid: false, x: px, y: py, pathS: nearest.s };
     if (u < 0.36 && v > 0.81) return { valid: false, x: px, y: py, pathS: nearest.s };
     if (Math.hypot(px - riftPos.x, py - riftPos.y) < 70) return { valid: false, x: px, y: py, pathS: nearest.s };
     if (Math.hypot(px - campPos.x, py - campPos.y) < 76) return { valid: false, x: px, y: py, pathS: nearest.s };
@@ -361,24 +364,26 @@ export function samplePlacementSpots(levelId: LevelId, targetCount = 50): Placem
   const riverPath = level.riverUv.length >= 2 ? new PathSampler(level.riverUv) : null;
   const coverRadius = 7.5 * RANGE_UNIT_PX;
 
-  // Fixed-pad levels: return every pad defined on the level
+  // Fixed-pad levels: return every legal pad defined on the level (skip trail pads in first 25%)
   if (!level.freePlacement) {
-    return level.pads.map((p) => {
-      const x = p.u * MAP_W;
-      const y = p.v * MAP_H;
-      const nearest = path.nearestPoint(x, y);
-      return {
-        id: p.id,
-        kind: p.kind,
-        u: p.u,
-        v: p.v,
-        x,
-        y,
-        pathS: nearest.s,
-        padId: p.id,
-        coverage: path.countCoveredSamples(x, y, coverRadius),
-      };
-    });
+    return level.pads
+      .map((p) => {
+        const x = p.u * MAP_W;
+        const y = p.v * MAP_H;
+        const nearest = path.nearestPoint(x, y);
+        return {
+          id: p.id,
+          kind: p.kind,
+          u: p.u,
+          v: p.v,
+          x,
+          y,
+          pathS: nearest.s,
+          padId: p.id,
+          coverage: path.countCoveredSamples(x, y, coverRadius),
+        };
+      })
+      .filter((spot) => spot.kind !== 'trail' || spot.pathS >= TRAIL_MIN_PROGRESS);
   }
 
   const clampedTarget = Math.max(40, Math.min(60, Math.round(targetCount)));
@@ -423,10 +428,11 @@ export function samplePlacementSpots(levelId: LevelId, targetCount = 50): Placem
     }
   }
 
-  // Sample trail spots evenly along the path
+  // Sample trail spots evenly along the legal portion of the path (after TRAIL_MIN_PROGRESS)
   const trailSteps = 44;
+  const trailSpan = Math.max(0.05, 0.95 - TRAIL_MIN_PROGRESS);
   for (let i = 0; i <= trailSteps; i++) {
-    const s = 0.05 + (0.9 * i) / trailSteps;
+    const s = TRAIL_MIN_PROGRESS + (trailSpan * i) / trailSteps;
     const pt = path.pointAt(s);
     const check = isLegalFreeSpot(level, path, riverPath, pt.x, pt.y, 'trail');
     if (check.valid) {
@@ -570,6 +576,21 @@ function canPlaceAtSpot(
     }
   }
   return true;
+}
+
+function canAddDefenderType(
+  type: DefenderType,
+  existing: InternalTowerGene[],
+  ignoreIndex = -1
+): boolean {
+  const limit = DEFENDER_FIELD_LIMITS[type];
+  if (limit === undefined) return true;
+  let count = 0;
+  for (let i = 0; i < existing.length; i++) {
+    if (i === ignoreIndex) continue;
+    if (existing[i].type === type) count += 1;
+  }
+  return count < limit;
 }
 
 function normalizeGeneTiming(gene: InternalTowerGene, maxPlanWave: number): void {
@@ -943,6 +964,7 @@ function generateRandomGenes(
     forcedSpec?: 'a' | 'b'
   ): InternalTowerGene | null => {
     if (genes.length >= maxTowers) return null;
+    if (!canAddDefenderType(type, genes)) return null;
     const spot = pickSpot(DEFENDERS[type].kind);
     if (!spot) return null;
     const defaultMode: TargetPriority = type === 'rail' ? 'strong' : 'first';
@@ -1022,7 +1044,9 @@ function generateRandomGenes(
       );
       if (!hasSwarmAnswer) {
         const multiPool = allAvailable.filter(
-          (t) => t === 'tesla' || t === 'ember' || t === 'spike' || t === 'archer'
+          (t) =>
+            (t === 'tesla' || t === 'ember' || t === 'spike' || t === 'archer') &&
+            canAddDefenderType(t, genes)
         );
         const chosen = pickWeightedCounterType(rng, multiPool, threat.swarmTypes, true);
         if (chosen) {
@@ -1044,7 +1068,8 @@ function generateRandomGenes(
           (t) =>
             t !== 'frost' &&
             t !== 'gravity' &&
-            getTowerResistAgainst(t, resCr) <= 0.15
+            getTowerResistAgainst(t, resCr) <= 0.15 &&
+            canAddDefenderType(t, genes)
         );
         const chosen = pickWeightedCounterType(rng, unresistedPool, [resCr], false);
         if (chosen) {
@@ -1055,7 +1080,7 @@ function generateRandomGenes(
 
     // Guarantee at least one opening DPS tower on Wave 1 even if Wave 1 has no special traits
     if (w === 1 && genes.length === 0) {
-      const dpsPool = allAvailable.filter((t) => t !== 'frost');
+      const dpsPool = allAvailable.filter((t) => t !== 'frost' && canAddDefenderType(t, genes));
       const chosen = pickWeightedCounterType(rng, dpsPool, waveCreatureTypes, threat.hasSwarm);
       if (chosen) addTower(chosen, 1);
     }
@@ -1104,6 +1129,7 @@ function generateRandomGenes(
       } else if (genes.length < maxTowers) {
         // Add a complementary counter or support tower (avoid slow/gravity if heavily resisted)
         const pool = allAvailable.filter((t) => {
+          if (!canAddDefenderType(t, genes)) return false;
           if (t === 'frost' && threat.highSlowResist) return false;
           if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
           if (t === 'spike' && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
@@ -1111,7 +1137,8 @@ function generateRandomGenes(
           }
           return true;
         });
-        const effectivePool = pool.length > 0 ? pool : allAvailable;
+        const uncappedAll = allAvailable.filter((t) => canAddDefenderType(t, genes));
+        const effectivePool = pool.length > 0 ? pool : uncappedAll;
         const includeSupport =
           genes.length >= 2 &&
           rng() < 0.28 &&
@@ -1196,7 +1223,7 @@ function mutateGenes(
       const idx = Math.floor(rng() * child.length);
       const g = child[idx];
       const sameKindPool = (DEFENDERS[g.type].kind === 'trail' ? availableTrails : availableTowers).filter(
-        (t) => t !== g.type
+        (t) => t !== g.type && canAddDefenderType(t, child, idx)
       );
       if (sameKindPool.length > 0 && rng() < 0.8) {
         const waveCreatures =
@@ -1214,7 +1241,9 @@ function mutateGenes(
       } else {
         // Cross-kind swap with a legal spot of the other kind near current position
         const otherKind = DEFENDERS[g.type].kind === 'trail' ? 'tower' : 'trail';
-        const otherTypes = otherKind === 'trail' ? availableTrails : availableTowers;
+        const otherTypes = (otherKind === 'trail' ? availableTrails : availableTowers).filter((t) =>
+          canAddDefenderType(t, child, idx)
+        );
         const otherSpots = (otherKind === 'trail' ? trailSpots : towerSpots).filter((s) =>
           canPlaceAtSpot(s, child, idx)
         );
@@ -1319,27 +1348,30 @@ function mutateGenes(
       const waveCreatures =
         levelThreats[Math.min(buyWave - 1, levelThreats.length - 1)]?.entries.map((e) => e.type) ||
         allLevelCreatures;
-      const type =
-        pickWeightedCounterType(rng, level.defenders, waveCreatures, false) ||
-        pick(rng, level.defenders);
-      const kind = DEFENDERS[type].kind;
-      const legalSpots = (kind === 'trail' ? trailSpots : towerSpots).filter((s) =>
-        canPlaceAtSpot(s, child)
-      );
-      if (legalSpots.length > 0) {
-        const spot = pick(rng, legalSpots);
-        const gene: InternalTowerGene = {
-          type,
-          spot,
-          buyBeforeWave: buyWave,
-          lv2Wave: rng() < 0.65 ? Math.min(maxPlanWave, buyWave + 1) : null,
-          lv3Wave: null,
-          spec: null,
-          specWave: null,
-          targetMode: type === 'rail' ? 'strong' : 'first',
-        };
-        normalizeGeneTiming(gene, maxPlanWave);
-        child.push(gene);
+      const legalTypes = level.defenders.filter((t) => canAddDefenderType(t, child));
+      if (legalTypes.length > 0) {
+        const type =
+          pickWeightedCounterType(rng, legalTypes, waveCreatures, false) ||
+          pick(rng, legalTypes);
+        const kind = DEFENDERS[type].kind;
+        const legalSpots = (kind === 'trail' ? trailSpots : towerSpots).filter((s) =>
+          canPlaceAtSpot(s, child)
+        );
+        if (legalSpots.length > 0) {
+          const spot = pick(rng, legalSpots);
+          const gene: InternalTowerGene = {
+            type,
+            spot,
+            buyBeforeWave: buyWave,
+            lv2Wave: rng() < 0.65 ? Math.min(maxPlanWave, buyWave + 1) : null,
+            lv3Wave: null,
+            spec: null,
+            specWave: null,
+            targetMode: type === 'rail' ? 'strong' : 'first',
+          };
+          normalizeGeneTiming(gene, maxPlanWave);
+          child.push(gene);
+        }
       }
     } else if (child.length > 3) {
       // 5. Drop one tower to free budget for stronger upgrades

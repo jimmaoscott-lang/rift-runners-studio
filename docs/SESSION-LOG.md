@@ -2,6 +2,26 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-28 (S-18): limit of 2 Golems and 2 Spike Pits; no trail defenders in first 25 percent of trail
+
+### Completed
+- **Shared Trail Defender Rules (`src/balance/sim.ts`)**:
+  - Exported `TRAIL_MIN_PROGRESS = 0.25` and `DEFENDER_FIELD_LIMITS = { golem: 2, spike: 2 }` so the live battle engine and the Balance Lab use the exact same limits.
+  - Enforced the 25 percent trail rule across free placement and fixed trail pads and enforced the 2 Stone Golem / 2 Spike Pit field cap before spending crystals in `executePlanBeforeWave()`.
+- **Balance Lab Bot (`src/balance/bot.ts`)**:
+  - Filtered trail spot sampling (free placement and fixed pads) using `TRAIL_MIN_PROGRESS` so no trail spots occur in the first 25 percent of trail length.
+  - Enforced `DEFENDER_FIELD_LIMITS` across random plan generation, counter-aware buying, and mutation swaps/additions so the robot never builds more than 2 Stone Golems or 2 Spike Pits.
+- **Battlefield Placement & Previews (`src/game/CanvasBattleEngine.ts`)**:
+  - Imported `TRAIL_MIN_PROGRESS` and `DEFENDER_FIELD_LIMITS` from `src/balance/sim.ts`.
+  - Enforced at most 2 Stone Golems (counting upgraded and rebuilding Golems) and at most 2 Spike Pits (counting upgraded Spike Pits) before any crystals are spent across free placement and fixed pads; selling one frees its place.
+  - Added exact limit messages (`"You can have 2 Stone Golems at a time. Sell one to move it."` and `"You can have 2 Spike Pits at a time. Sell one to move it."`).
+  - Blocked Stone Golem, Spike Pit, and Gravity Snare placement in the first 25 percent of trail length from the Rift across free placement and fixed trail pads, updated placement previews to show the blocked zone and invalid spot clearly, and displayed `"Too close to the Rift. Place it farther down the trail."` before spending crystals. Verified every level currently uses `freePlacement: true`, so zero fixed-pad levels lose all legal trail pads.
+- **Housekeeping (`BUILD.md`)**:
+  - Added the Nov 28 trail defender limits decision to `"Mr. Scott's decisions"`. Left costs, damage, health, hold numbers, balance numbers, waves, words, towers, speech, voices, Spanish supports, difficulty settings, and save data untouched.
+
+### Next Up
+1. Place 2 Stone Golems and try placing a third, sell one to verify the slot frees up, test Stone Golem / Spike Pit / Gravity Snare near the Rift entrance, and sync to GitHub.
+
 ## 2026-11-28 (S-17): words read during a wave count toward the next wave (3 second start when already read)
 
 ### Completed
