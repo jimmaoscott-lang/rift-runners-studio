@@ -638,6 +638,10 @@ const SAME: Record<string, string[]> = {
 };
 
 const NASAL = ['m', 'n', 'ŋ'];
+const CONS_PLAIN: Record<string, string> = {
+  b: 'b', d: 'd', f: 'f', g: 'g', h: 'h', j: 'y', k: 'k', l: 'l', m: 'm', n: 'n', p: 'p', s: 's', t: 't',
+  v: 'v', w: 'w', z: 'z', ɹ: 'r', ŋ: 'ng', ʃ: 'sh', tʃ: 'ch', dʒ: 'j', θ: 'th', ð: 'th', ʒ: 'zh',
+};
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
 const LONG_VCE: Record<string, string> = { a: 'eɪ', i: 'aɪ', o: 'oʊ', u: 'u' };
 
@@ -692,6 +696,7 @@ export function scoreAzureWord(
   outcome: 'match' | 'miss' | 'nothing';
   note: string;
   alignmentDrop?: boolean;
+  glitchRedo?: boolean;
   nasalSchwa?: boolean;
   diagnostic: SpeechDiagnostic;
 } {
@@ -790,7 +795,9 @@ export function scoreAzureWord(
     ok = ok.concat(profileForVowel.allowedHeard);
   }
 
-  const bestList = Array.isArray(v.best) ? v.best : [];
+  const rawBest = Array.isArray(v.best) ? v.best : [];
+  const vowelOnlyBest = rawBest.filter((b) => VOWELS.includes(b.p));
+  const bestList = rawBest[0] && !VOWELS.includes(rawBest[0].p) && vowelOnlyBest.length ? vowelOnlyBest : rawBest;
   const top = bestList[0]?.p || null;
   const second = bestList[1] || null;
   const topOK = Boolean(top && ok.includes(top));
@@ -1318,7 +1325,25 @@ export function scoreAzureWord(
     }
   }
 
-  const consPass = avg >= consAvgMin && consEachOK && !digraphSwapMiss;
+  const CONS_SAME: Record<string, string[]> = spanishL1
+    ? { z: ['z', 's'], dʒ: ['dʒ', 'tʃ'], v: ['v', 'b'], b: ['b', 'v'], ð: ['ð', 'd'], d: ['d', 'ð'] }
+    : { z: ['z', 's'], dʒ: ['dʒ', 'tʃ'] };
+  let consSwap: { want: string; heard: string; score: number } | null = null;
+  for (let ci = 0; ci < consPh.length; ci++) {
+    const cp = consPh[ci];
+    if (cp.p === 'ʃ' || cp.p === 'tʃ') continue;
+    const nb = Array.isArray(cp.best) ? cp.best : [];
+    const t1 = nb[0];
+    if (!t1 || VOWELS.includes(t1.p)) continue;
+    const same = CONS_SAME[cp.p] || [cp.p];
+    if (same.includes(t1.p)) continue;
+    const selfInList = nb.find((b) => same.includes(b.p));
+    if ((t1.score || 0) >= 85 && (cp.score || 0) < 60 && !(selfInList && (selfInList.score || 0) >= 60)) {
+      consSwap = { want: cp.p, heard: t1.p, score: Math.round(cp.score || 0) };
+      break;
+    }
+  }
+  const consPass = avg >= consAvgMin && consEachOK && !digraphSwapMiss && !consSwap;
   const wordPass =
     usedSpanishL1 ||
     usedAccommodation ||
@@ -1336,6 +1361,12 @@ export function scoreAzureWord(
     Math.round(vs) <= 30 &&
     maxCons <= 35 &&
     minCons <= 5;
+
+  const tops = ph.map((p) => (Array.isArray(p.best) && p.best[0] ? p.best[0].p : ''));
+  const sameTopEverywhere = ph.length >= 2 && tops[0] !== '' && tops.every((x) => x === tops[0]) && !ph.some((p) => p.p === tops[0]);
+  const simpleWord = /^[a-z]+$/.test(targetCleanLower) && !/(sh|ch|th|wh|ck|ng|qu|ll|ss|ff|zz|ee|oo|ea|ai|oa|e$)/.test(targetCleanLower);
+  const expectedSounds = simpleWord ? targetCleanLower.length + (targetCleanLower.match(/x/g) || []).length : 0;
+  const glitchRedo = (sameTopEverywhere && Math.round(w.accuracy || 0) < 50) || (simpleWord && ph.length < expectedSounds);
 
   const nasalSchwa =
     !isRune &&
@@ -1369,6 +1400,16 @@ export function scoreAzureWord(
       expected: digraphExpected,
       heard: digraphHeard,
       score: digraphScore,
+      usedGrace: graceActive,
+      usedProfile: Boolean(activeProfile || usedSpanishL1),
+      observed: primaryObserved,
+    };
+  } else if (consSwap && vowelPass) {
+    diagnostic = {
+      kind: 'consonant',
+      expected: CONS_PLAIN[consSwap.want] || consSwap.want,
+      heard: CONS_PLAIN[consSwap.heard] || consSwap.heard,
+      score: consSwap.score,
       usedGrace: graceActive,
       usedProfile: Boolean(activeProfile || usedSpanishL1),
       observed: primaryObserved,
@@ -1412,12 +1453,13 @@ export function scoreAzureWord(
     : graceActive
     ? ' [grace]'
     : '';
-  const note = `vowel ${v.p} ${Math.round(vs)}${top ? ` (heard ${top})` : ''}${digraphDetail}, cons ${consSummary || 'n/a'}, word ${Math.round(w.accuracy || 0)}${tag}`;
+  const note = `vowel ${v.p} ${Math.round(vs)}${top ? ` (heard ${top})` : ''}${digraphDetail}${consSwap ? `, swap ${CONS_PLAIN[consSwap.want] || consSwap.want}>${CONS_PLAIN[consSwap.heard] || consSwap.heard}` : ''}, cons ${consSummary || 'n/a'}, word ${Math.round(w.accuracy || 0)}${tag}`;
 
   return {
     outcome: passed ? 'match' : 'miss',
     note,
     alignmentDrop,
+    glitchRedo,
     nasalSchwa,
     diagnostic,
   };
@@ -2110,6 +2152,13 @@ class SpeechVerifier {
               heard: heardText,
               note: `matched s-blend "${spanishSBlendMatch}" [Spanish L1 fit] (${scored.note})`,
               diagnostic: { ...scored.diagnostic, kind: 'pass', usedProfile: true },
+            });
+          } else if (scored.glitchRedo) {
+            finish({
+              outcome: 'again',
+              engine: 'azure',
+              heard: heardText,
+              note: `azure glitch (${scored.note})`,
             });
           } else if (scored.outcome === 'nothing') {
             if (chromeMatched && word.kind !== 'rune') {
