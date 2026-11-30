@@ -13,17 +13,24 @@ import {
   DifficultyDials,
 } from '../lib/metrics';
 import {
+  ANY_PLAN_SUMMARY_LINE,
+  DEFAULT_LAB_GRADE_MODE,
   DEFAULT_LAB_ROBOT_MODE,
   EXPERT_CEILING,
   formatLabResultsPlainText,
+  formatRampTargetDetailLine,
   getDefaultW1L1Targets,
   isTargetCell,
   LAB_ACCURACIES,
+  LAB_GRADE_LABELS,
   LAB_ROBOT_LABELS,
   LabCellResult,
+  LabGradeMode,
   LabRobotMode,
   LabWorkerMessage,
   LevelLabResult,
+  RAMP_SUMMARY_LINE,
+  TARGET_ACCURACY_BY_DIFF,
   TargetStatus,
   W1L1Targets,
 } from '../balance/labTypes';
@@ -82,6 +89,8 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
   const [selection, setSelection] = useState<SelectionValue>(initialSelection);
   const [robotMode, setRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
   const [runRobotMode, setRunRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
+  const [gradeMode, setGradeMode] = useState<LabGradeMode>(DEFAULT_LAB_GRADE_MODE);
+  const [runGradeMode, setRunGradeMode] = useState<LabGradeMode>(DEFAULT_LAB_GRADE_MODE);
   const [applyCustomDials, setApplyCustomDials] = useState(false);
   const [running, setRunning] = useState(false);
   const [runLevelIds, setRunLevelIds] = useState<LevelId[]>([]);
@@ -170,6 +179,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
     setRunLevelIds(targetIds);
     setRunRobotMode(robotMode);
+    setRunGradeMode(gradeMode);
     setTargets(getDefaultW1L1Targets(robotMode));
     setResultsByLevel(initialMap);
     setProgress({
@@ -286,6 +296,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       runId: nextRunId,
       levelIds: targetIds,
       robotMode,
+      gradeMode,
       dialsByDifficulty,
       seed: 101,
     });
@@ -293,6 +304,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     applyCustomDials,
     customDialsActive,
     difficultyDials,
+    gradeMode,
     playableLevels,
     robotMode,
     selection,
@@ -316,7 +328,9 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       runLevelIds,
       resultsByLevel,
       targets,
-      runRobotMode
+      runRobotMode,
+      undefined,
+      runGradeMode
     );
     try {
       await navigator.clipboard.writeText(text);
@@ -332,7 +346,11 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
-  }, [hasAnyCell, resultsByLevel, runLevelIds, runRobotMode, targets]);
+  }, [hasAnyCell, resultsByLevel, runGradeMode, runLevelIds, runRobotMode, targets]);
+
+  const activeGradeMode: LabGradeMode =
+    runLevelIds.length > 0 ? runGradeMode : gradeMode;
+  const isRampMode = activeGradeMode === 'ramp';
 
   const pctRatio =
     progress.totalUnits > 0
@@ -442,6 +460,19 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             </select>
           </label>
 
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <span className="font-medium text-slate-400">Grade against</span>
+            <select
+              value={gradeMode}
+              disabled={running}
+              onChange={(e) => setGradeMode(e.target.value as LabGradeMode)}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+            >
+              <option value="ramp">{LAB_GRADE_LABELS.ramp}</option>
+              <option value="w1_l1">{LAB_GRADE_LABELS.w1_l1}</option>
+            </select>
+          </label>
+
           {!running ? (
             <button
               type="button"
@@ -497,41 +528,58 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
           <span>Learning curve: +5% per wave (cap 95%; 100% stays 100%)</span>
-          <span className="text-emerald-300">Green: within 10 pts of W1-L1</span>
-          <span className="text-amber-300">Yellow: within 20 pts</span>
-          <span className="text-rose-300">Red: beyond 20 pts</span>
+          {isRampMode ? (
+            <>
+              <span className="text-emerald-300">Green: within 5 pts of the ramp</span>
+              <span className="text-amber-300">Yellow: within 10 pts</span>
+              <span className="text-rose-300">Red: beyond 10 pts or wins under 90%</span>
+            </>
+          ) : (
+            <>
+              <span className="text-emerald-300">Green: within 10 pts of W1-L1</span>
+              <span className="text-amber-300">Yellow: within 20 pts</span>
+              <span className="text-rose-300">Red: beyond 20 pts</span>
+            </>
+          )}
         </div>
       </div>
 
-      {/* W1-L1 Calibrated Targets Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] font-semibold tracking-wide text-cyan-300 uppercase">
-            W1-L1 targets
-          </span>
-          {(runLevelIds.length > 0 ? runRobotMode : robotMode) === 'mr_scott' && (
-            <span className="font-mono tabular-nums text-[11px] text-rose-300 whitespace-nowrap">
-              Expert ceiling ({EXPERT_CEILING.sourceLevelId.toUpperCase()}):{' '}
-              {fmtPct(EXPERT_CEILING.winRate)} win · {fmtPct(EXPERT_CEILING.anchorPct)} Anchor
+      {/* Grading Targets Strip */}
+      {isRampMode ? (
+        <div className="flex flex-col gap-1 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0 font-mono text-[11px] text-slate-200">
+          <div>{RAMP_SUMMARY_LINE}</div>
+          <div className="text-slate-300">{ANY_PLAN_SUMMARY_LINE}</div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0">
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-semibold tracking-wide text-cyan-300 uppercase">
+              W1-L1 targets
             </span>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums text-xs text-slate-200">
-          {DIFFICULTY_ORDER.map((diff) => {
-            const t = targets[diff];
-            return (
-              <span key={diff} className="whitespace-nowrap">
-                <span className="text-slate-400">
-                  {DIFFICULTIES[diff].label} ({fmtPct(t.startAccuracy)}):
-                </span>{' '}
-                <strong className="font-semibold text-white">
-                  {fmtPct(t.winRate)} win · {fmtPct(t.anchorPct)} Anchor
-                </strong>
+            {(runLevelIds.length > 0 ? runRobotMode : robotMode) === 'mr_scott' && (
+              <span className="font-mono tabular-nums text-[11px] text-rose-300 whitespace-nowrap">
+                Expert ceiling ({EXPERT_CEILING.sourceLevelId.toUpperCase()}):{' '}
+                {fmtPct(EXPERT_CEILING.winRate)} win · {fmtPct(EXPERT_CEILING.anchorPct)} Anchor
               </span>
-            );
-          })}
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums text-xs text-slate-200">
+            {DIFFICULTY_ORDER.map((diff) => {
+              const t = targets[diff];
+              return (
+                <span key={diff} className="whitespace-nowrap">
+                  <span className="text-slate-400">
+                    {DIFFICULTIES[diff].label} ({fmtPct(t.startAccuracy)}):
+                  </span>{' '}
+                  <strong className="font-semibold text-white">
+                    {fmtPct(t.winRate)} win · {fmtPct(t.anchorPct)} Anchor
+                  </strong>
+                </span>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Progress Strip */}
       {progress.phase !== 'idle' && (
@@ -577,10 +625,10 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               Pick a single level or All levels above and press Run. Each cell runs
               the skilled headless robot (Rally, Meteor, Freeze hero powers plus
               counter-aware buying) across 200 plans, 3 refinement rounds on the top
-              20, and 5 word-roll seeds, then compares each target cell against W1-L1.
-              Red target cells are searched across 1x to 2x startCrystals and 0.40 to
-              1.20 balance, or flagged as Needs wave redesign with the top leaking
-              creature.
+              20, and 5 word-roll seeds, then grades each target cell against{' '}
+              {isRampMode ? 'the difficulty ramp' : 'W1-L1'}. Red target cells are
+              searched across 1x to 2x startCrystals and 0.10 to 1.20 balance, or
+              flagged as Needs wave redesign with the top leaking creature.
             </p>
           </div>
         ) : (
@@ -693,6 +741,22 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                                       </span>
                                     )}
                                   </div>
+                                  {isRampMode && target && (
+                                    <div className="mt-0.5 flex items-baseline justify-between gap-2 font-mono tabular-nums text-[11px]">
+                                      <span className={targetLabelClasses(cell.anyPlanStatus)}>
+                                        Any plan wins: {fmtPct(cell.anyPlanWinRate)}
+                                      </span>
+                                      {cell.anyPlanLabel && (
+                                        <span
+                                          className={`font-semibold whitespace-nowrap ${targetLabelClasses(
+                                            cell.anyPlanStatus
+                                          )}`}
+                                        >
+                                          {cell.anyPlanLabel}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   <div className="mt-1 font-mono tabular-nums text-[11px] text-slate-400">
                                     Opt {fmtPct(cell.optimalWinRate)}W/{fmtPct(cell.optimalAnchorPct)}A
                                     {' · '}
@@ -707,6 +771,21 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                     </tbody>
                   </table>
                 </div>
+
+                {/* Ramp Per-Difficulty Target Lines */}
+                {isRampMode && (
+                  <div className="border-t border-slate-800 bg-[#0d1322] px-4 py-2.5 space-y-1 font-mono tabular-nums text-[11px] text-slate-300">
+                    {DIFFICULTY_ORDER.map((diff) => {
+                      const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+                      const targetCell = res.cells[diff]?.[targetAcc];
+                      return (
+                        <div key={diff}>
+                          {formatRampTargetDetailLine(levelId, diff, targetCell)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Red Target Cell Suggestions */}
                 {res.probingSuggestions && (

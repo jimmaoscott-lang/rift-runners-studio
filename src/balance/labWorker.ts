@@ -19,6 +19,7 @@ self.onmessage = (event: MessageEvent<LabWorkerRunRequest>) => {
       runId: req.runId,
       levelIds: req.levelIds,
       robotMode: req.robotMode,
+      gradeMode: req.gradeMode,
       dialsByDifficulty: req.dialsByDifficulty,
       seed: req.seed ?? 101,
       emit: post,

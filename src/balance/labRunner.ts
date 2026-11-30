@@ -12,16 +12,21 @@ import {
 } from '../data/level1';
 import { BotSearchReport, runBalanceBot } from './bot';
 import {
+  classifyAnyPlanWinRate,
+  classifyRampTargetCell,
   classifyTargetCell,
+  DEFAULT_LAB_GRADE_MODE,
   DEFAULT_LAB_ROBOT_MODE,
   DifficultyTarget,
   EXPERT_CEILING,
   ExpertCeiling,
   getDefaultW1L1Targets,
+  getRampTarget,
   isTargetCell,
   LAB_ACCURACIES,
   LAB_WORD_ROLL_SEEDS,
   LabCellResult,
+  LabGradeMode,
   LabRobotMode,
   LabWorkerMessage,
   LevelLabResult,
@@ -86,6 +91,15 @@ function scoreDistanceFromTarget(
   return 300 + winDiffPts * 2 + anchorDiffPts;
 }
 
+function scoreRampDistanceFromTarget(
+  winRate: number,
+  anchorPct: number,
+  rampTargetPct: number
+): number {
+  const anchorGap = Math.abs(anchorPct * 100 - rampTargetPct);
+  return anchorGap + (winRate < 0.9 - 0.0001 ? 100 : 0);
+}
+
 function buildStartCrystalCandidates(curStart: number): number[] {
   const maxStart = curStart * 2;
   const raw = [
@@ -108,19 +122,28 @@ function probeSuggestionForRedCell(
   baseSeed: number,
   targets: W1L1Targets,
   robotMode: LabRobotMode,
+  gradeMode: LabGradeMode,
   expertCeiling?: ExpertCeiling,
   dials?: SimDials
 ): RedCellSuggestion {
   const diff = cell.difficulty;
   const acc = cell.readingAccuracy;
   const target = targets[diff];
+  const isRamp = gradeMode === 'ramp';
+  const rampTargetPct = isRamp ? getRampTarget(level.id, diff) : 0;
   const curStart = level.startCrystals;
   const maxStart = curStart * 2;
   const curBalance = level.balance?.[diff] ?? 1.0;
 
-  const isEasierThanTarget = (winRate: number, anchorPct: number): boolean =>
-    winRate > target.winRate + 0.0001 ||
-    (Math.abs(winRate - target.winRate) <= 0.0001 && anchorPct > target.anchorPct);
+  const isEasierThanTarget = (winRate: number, anchorPct: number): boolean => {
+    if (isRamp) {
+      return winRate >= 0.9 - 0.0001 && anchorPct * 100 > rampTargetPct;
+    }
+    return (
+      winRate > target.winRate + 0.0001 ||
+      (Math.abs(winRate - target.winRate) <= 0.0001 && anchorPct > target.anchorPct)
+    );
+  };
 
   let stepIdx = 1;
   const evalPoint = (startCrystals: number, scale: number) => {
@@ -145,8 +168,12 @@ function probeSuggestionForRedCell(
     });
     const winRate = report.balanceTarget.winRate;
     const anchorPct = report.balanceTarget.anchorPct;
-    const cls = classifyTargetCell(diff, winRate, anchorPct, targets, expertCeiling);
-    const dist = scoreDistanceFromTarget(winRate, anchorPct, target);
+    const cls = isRamp
+      ? classifyRampTargetCell(level.id, diff, winRate, anchorPct)
+      : classifyTargetCell(diff, winRate, anchorPct, targets, expertCeiling);
+    const dist = isRamp
+      ? scoreRampDistanceFromTarget(winRate, anchorPct, rampTargetPct)
+      : scoreDistanceFromTarget(winRate, anchorPct, target);
     return {
       startCrystals: clampedStart,
       scale: clampedScale,
@@ -194,17 +221,24 @@ function probeSuggestionForRedCell(
       const res = evalPoint(startCrystals, mid);
       consider(res);
 
-      const winDiffPts = Math.abs(res.winRate - target.winRate) * 100;
-      const anchorDiffPts = Math.abs(res.anchorPct - target.anchorPct) * 100;
-      if (res.cls.status === 'green' && winDiffPts <= 5 && anchorDiffPts <= 5) {
-        break;
+      if (isRamp) {
+        const rampDiffPts = Math.abs(res.anchorPct * 100 - rampTargetPct);
+        if (res.cls.status === 'green' && rampDiffPts <= 2.5) {
+          break;
+        }
+      } else {
+        const winDiffPts = Math.abs(res.winRate - target.winRate) * 100;
+        const anchorDiffPts = Math.abs(res.anchorPct - target.anchorPct) * 100;
+        if (res.cls.status === 'green' && winDiffPts <= 5 && anchorDiffPts <= 5) {
+          break;
+        }
       }
 
       if (isEasierThanTarget(res.winRate, res.anchorPct)) {
-        // Easier than W1-L1 -> raise creature health scale
+        // Easier than target -> raise creature health scale
         lo = mid;
       } else {
-        // Harder than W1-L1 -> lower creature health scale
+        // Harder than target -> lower creature health scale
         hi = mid;
       }
     }
@@ -257,9 +291,12 @@ function probeSuggestionForRedCell(
       if (upperScale > SUGGEST_MIN_BALANCE + 0.01) {
         const atUpper = evalPoint(chosenStart, upperScale);
         consider(atUpper);
-        if (
-          !(atUpper.cls.status === 'green' && Math.abs(atUpper.anchorPct - target.anchorPct) * 100 <= 5)
-        ) {
+        const atUpperCloseEnough = isRamp
+          ? atUpper.cls.status === 'green' &&
+            Math.abs(atUpper.anchorPct * 100 - rampTargetPct) <= 2.5
+          : atUpper.cls.status === 'green' &&
+            Math.abs(atUpper.anchorPct - target.anchorPct) * 100 <= 5;
+        if (!atUpperCloseEnough) {
           bisectBalance(chosenStart, SUGGEST_MIN_BALANCE, upperScale, 4);
         }
       }
@@ -320,8 +357,11 @@ function probeSuggestionForRedCell(
     needsWaveRedesign: false,
     mostLeakedCreature: mostLeakedName,
     mostLeakedType,
-    note:
-      bestGreen.startCrystals > curStart
+    note: isRamp
+      ? bestGreen.startCrystals > curStart
+        ? 'Raise starting crystals and adjust balance scale into the ramp.'
+        : 'Adjust balance scale into the ramp.'
+      : bestGreen.startCrystals > curStart
         ? 'Raise starting crystals and adjust balance scale into the W1-L1 green band.'
         : 'Adjust balance scale into the W1-L1 green band.',
   };
@@ -333,21 +373,35 @@ function buildLabCell(
   readingAccuracy: ReadingAccuracy,
   report: BotSearchReport,
   targets: W1L1Targets,
+  gradeMode: LabGradeMode,
   expertCeiling?: ExpertCeiling
 ): LabCellResult {
   const target = isTargetCell(difficulty, readingAccuracy);
+  const isRamp = gradeMode === 'ramp';
   const classification = target
-    ? classifyTargetCell(
-        difficulty,
-        report.balanceTarget.winRate,
-        report.balanceTarget.anchorPct,
-        targets,
-        expertCeiling
-      )
+    ? isRamp
+      ? classifyRampTargetCell(
+          level.id,
+          difficulty,
+          report.balanceTarget.winRate,
+          report.balanceTarget.anchorPct
+        )
+      : classifyTargetCell(
+          difficulty,
+          report.balanceTarget.winRate,
+          report.balanceTarget.anchorPct,
+          targets,
+          expertCeiling
+        )
     : undefined;
+  const anyPlanCls =
+    target && isRamp
+      ? classifyAnyPlanWinRate(level.id, difficulty, report.winRateRandom)
+      : undefined;
+  const rampTargetAnchorPct =
+    target && isRamp ? getRampTarget(level.id, difficulty) : undefined;
 
   const optRes = report.optimal.result;
-  const goodRes = report.good.result;
 
   return {
     levelId: level.id,
@@ -359,6 +413,11 @@ function buildLabCell(
     targetLabel: classification?.label,
     winRate: report.balanceTarget.winRate,
     anchorPct: report.balanceTarget.anchorPct,
+    anyPlanWinRate: report.winRateRandom,
+    anyPlanTargetPct: anyPlanCls?.targetPct,
+    anyPlanStatus: anyPlanCls?.status,
+    anyPlanLabel: anyPlanCls?.label,
+    rampTargetAnchorPct,
     anchorLeft: report.balanceTarget.anchorLeft,
     anchorMax: level.anchor,
     wordRollSeeds: report.wordRollSeeds,
@@ -381,6 +440,7 @@ export interface RunBalanceLabOptions {
   runId: number;
   levelIds: LevelId[];
   robotMode?: LabRobotMode;
+  gradeMode?: LabGradeMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
   emit?: (msg: LabWorkerMessage) => void;
@@ -397,6 +457,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
     runId,
     levelIds,
     robotMode = DEFAULT_LAB_ROBOT_MODE,
+    gradeMode = DEFAULT_LAB_GRADE_MODE,
     dialsByDifficulty,
     seed = 101,
     emit,
@@ -406,13 +467,14 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
   };
 
   const startedAt = performance.now();
+  const isRamp = gradeMode === 'ramp';
   const hasCustomDials = Boolean(
     dialsByDifficulty && Object.keys(dialsByDifficulty).length > 0
   );
-  const needsLiveCalibration = hasCustomDials || seed !== 101;
+  const needsLiveCalibration = !isRamp && (hasCustomDials || seed !== 101);
   const includesW1L1 = levelIds.includes('w1-l1');
   const activeExpertCeiling: ExpertCeiling | undefined =
-    robotMode === 'mr_scott' ? EXPERT_CEILING : undefined;
+    !isRamp && robotMode === 'mr_scott' ? EXPERT_CEILING : undefined;
 
   const cellsPerLevel = DIFFICULTY_ORDER.length * LAB_ACCURACIES.length;
   const extraCalibCells = needsLiveCalibration
@@ -583,6 +645,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           readingAccuracy,
           report,
           activeTargets,
+          gradeMode,
           activeExpertCeiling
         );
 
@@ -642,6 +705,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           seed + levelOrderIdx * 2003 + ri * 311,
           activeTargets,
           robotMode,
+          gradeMode,
           activeExpertCeiling,
           dialsByDifficulty?.[redCell.difficulty]
         );

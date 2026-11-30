@@ -42,6 +42,42 @@ export const LAB_ROBOT_LABELS: Record<LabRobotMode, string> = {
   current: 'Current',
 };
 
+export type LabGradeMode = 'ramp' | 'w1_l1';
+
+export const DEFAULT_LAB_GRADE_MODE: LabGradeMode = 'ramp';
+
+export const LAB_GRADE_LABELS: Record<LabGradeMode, string> = {
+  ramp: 'Ramp',
+  w1_l1: 'W1-L1 (old)',
+};
+
+export const RAMP_SUMMARY_LINE =
+  'Ramp (best plans, Anchor left): Easy 95 | Normal 95, -0.5 per level and per world | Hard 92, -1.5 per level and per world | Expert 86, -1.5 per level and per world, kept 70 to 85';
+
+export const ANY_PLAN_SUMMARY_LINE =
+  'Any plan wins (random plans that win; W1-L1 to W8-L5): Easy 90 to 75% | Normal 60 to 40% | Hard 30 to 15% | Expert 10 to 2%';
+
+export const RAMP_MARKERS_LINE =
+  'Markers: first [G/Y/R] is the ramp (G within 5 pts, Y within 10, R beyond or wins under 90%); second is any plan wins';
+
+export interface AnyPlanWinBand {
+  top: number;
+  bottom: number;
+  greenTolerance: number;
+  yellowTolerance: number;
+}
+
+/**
+ * Per-difficulty "any plan wins" targets (percent of random plans that win),
+ * interpolated linearly from W1-L1 (index 0) to W8-L5 (index 39).
+ */
+export const ANY_PLAN_WIN_TARGETS: Record<DifficultyId, AnyPlanWinBand> = {
+  easy: { top: 90, bottom: 75, greenTolerance: 10, yellowTolerance: 20 },
+  normal: { top: 60, bottom: 40, greenTolerance: 10, yellowTolerance: 20 },
+  hard: { top: 30, bottom: 15, greenTolerance: 10, yellowTolerance: 20 },
+  expert: { top: 10, bottom: 2, greenTolerance: 4, yellowTolerance: 8 },
+};
+
 export interface ExpertCeiling {
   sourceLevelId: LevelId;
   winRate: number;
@@ -106,11 +142,120 @@ export interface TargetClassification {
   label: string;
 }
 
+export interface AnyPlanClassification {
+  status: TargetStatus;
+  label: string;
+  targetPct: number;
+}
+
 export function isTargetCell(
   difficulty: DifficultyId,
   accuracy: ReadingAccuracy
 ): boolean {
   return TARGET_ACCURACY_BY_DIFF[difficulty] === accuracy;
+}
+
+export function getLevelWorldAndNum(levelId: LevelId): {
+  worldNum: number;
+  levelNum: number;
+} {
+  const level = LEVELS[levelId];
+  const match = String(level?.worldId ?? '').match(/^w(\d+)$/i);
+  const worldNum = match ? Number(match[1]) : 1;
+  const levelNum = Math.max(1, level?.num ?? 1);
+  return { worldNum, levelNum };
+}
+
+/**
+ * Returns the best-plan Anchor ramp target in percent for a level and difficulty.
+ */
+export function getRampTarget(
+  levelId: LevelId,
+  difficulty: DifficultyId
+): number {
+  const { worldNum: w, levelNum: n } = getLevelWorldAndNum(levelId);
+  if (difficulty === 'easy') return 95;
+  if (difficulty === 'normal') return 95 - 0.5 * (n - 1) - 0.5 * (w - 1);
+  if (difficulty === 'hard') return 92 - 1.5 * (n - 1) - 1.5 * (w - 1);
+  const rawExpert = 86 - 1.5 * (n - 1) - 1.5 * (w - 1);
+  return Math.max(70, Math.min(85, rawExpert));
+}
+
+/**
+ * Returns the "any plan wins" target in percent for a level and difficulty.
+ */
+export function getAnyPlanWinTarget(
+  levelId: LevelId,
+  difficulty: DifficultyId
+): number {
+  const { worldNum: w, levelNum: n } = getLevelWorldAndNum(levelId);
+  const idx = Math.max(0, Math.min(39, 5 * (w - 1) + (n - 1)));
+  const { top, bottom } = ANY_PLAN_WIN_TARGETS[difficulty];
+  return top - ((top - bottom) * idx) / 39;
+}
+
+/**
+ * Classifies a target cell against the difficulty ramp for that level.
+ * - Red "Too hard" if win rate is under 90%
+ * - Otherwise compares Anchor percent to getRampTarget:
+ *   Green within 5 pts, Yellow within 10 pts, Red beyond 10 pts.
+ */
+export function classifyRampTargetCell(
+  levelId: LevelId,
+  difficulty: DifficultyId,
+  winRate: number,
+  anchorPct: number
+): TargetClassification {
+  if (winRate < 0.9 - 0.0001) {
+    return { status: 'red', reason: 'too_hard', label: 'Too hard' };
+  }
+
+  const targetPct = getRampTarget(levelId, difficulty);
+  const diff = anchorPct * 100 - targetPct;
+  const absDiff = Math.abs(diff);
+
+  if (absDiff <= 5.0001) {
+    return { status: 'green', reason: 'target', label: 'Target' };
+  }
+  if (absDiff <= 10.0001) {
+    return diff < 0
+      ? { status: 'yellow', reason: 'too_hard', label: 'Too hard' }
+      : { status: 'yellow', reason: 'too_easy', label: 'Too easy' };
+  }
+  return diff < 0
+    ? { status: 'red', reason: 'too_hard', label: 'Too hard' }
+    : { status: 'red', reason: 'too_easy', label: 'Too easy' };
+}
+
+/**
+ * Classifies a target cell's "any plan wins" rate against ANY_PLAN_WIN_TARGETS.
+ * Report only; does not affect suggestions.
+ */
+export function classifyAnyPlanWinRate(
+  levelId: LevelId,
+  difficulty: DifficultyId,
+  anyPlanWinRate: number
+): AnyPlanClassification {
+  const targetPct = getAnyPlanWinTarget(levelId, difficulty);
+  const band = ANY_PLAN_WIN_TARGETS[difficulty];
+  const diff = anyPlanWinRate * 100 - targetPct;
+  const absDiff = Math.abs(diff);
+
+  if (absDiff <= band.greenTolerance + 0.0001) {
+    return { status: 'green', label: 'Target', targetPct };
+  }
+  if (absDiff <= band.yellowTolerance + 0.0001) {
+    return {
+      status: 'yellow',
+      label: diff < 0 ? 'Too hard' : 'Too easy',
+      targetPct,
+    };
+  }
+  return {
+    status: 'red',
+    label: diff < 0 ? 'Too hard' : 'Too easy',
+    targetPct,
+  };
 }
 
 /**
@@ -181,6 +326,12 @@ export interface LabCellResult {
   winRate: number;
   /** Average Anchor health fraction (0..1) of good and optimal plans across word-roll seeds. */
   anchorPct: number;
+  /** Share of random plans that win (0..1), from report.winRateRandom. */
+  anyPlanWinRate: number;
+  anyPlanTargetPct?: number;
+  anyPlanStatus?: TargetStatus;
+  anyPlanLabel?: string;
+  rampTargetAnchorPct?: number;
   anchorLeft: number;
   anchorMax: number;
   wordRollSeeds: number;
@@ -233,6 +384,7 @@ export interface LabWorkerRunRequest {
   runId: number;
   levelIds: LevelId[];
   robotMode?: LabRobotMode;
+  gradeMode?: LabGradeMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
 }
@@ -294,6 +446,30 @@ function fmtScale(val: number): string {
   return Number(val.toFixed(2)).toString();
 }
 
+export function statusGradeLetter(status?: TargetStatus): string {
+  if (status === 'green') return 'G';
+  if (status === 'yellow') return 'Y';
+  return 'R';
+}
+
+export function formatRampTargetDetailLine(
+  levelId: LevelId,
+  diff: DifficultyId,
+  cell?: LabCellResult
+): string {
+  const diffName = DIFFICULTIES[diff].label;
+  const rampTarget = getRampTarget(levelId, diff).toFixed(1);
+  const anyTarget = getAnyPlanWinTarget(levelId, diff).toFixed(1);
+  if (!cell) {
+    return `${diffName} target ${rampTarget}% Anchor (...) | any plan wins target ${anyTarget}% (...)`;
+  }
+  const gotAnchor = fmtPct(cell.anchorPct);
+  const rampGrade = statusGradeLetter(cell.targetStatus);
+  const gotAny = fmtPct(cell.anyPlanWinRate);
+  const anyGrade = statusGradeLetter(cell.anyPlanStatus);
+  return `${diffName} target ${rampTarget}% Anchor (got ${gotAnchor}, ${rampGrade}) | any plan wins target ${anyTarget}% (got ${gotAny}, ${anyGrade})`;
+}
+
 export function formatTargetsSummaryLine(
   targets: W1L1Targets = W1_L1_DEFAULT_TARGETS
 ): string {
@@ -308,28 +484,45 @@ export function formatLabResultsPlainText(
   resultsByLevel: Partial<Record<LevelId, LevelLabResult>>,
   targets: W1L1Targets = W1_L1_DEFAULT_TARGETS,
   robotMode: LabRobotMode = DEFAULT_LAB_ROBOT_MODE,
-  expertCeiling?: ExpertCeiling
+  expertCeiling?: ExpertCeiling,
+  gradeMode: LabGradeMode = DEFAULT_LAB_GRADE_MODE
 ): string {
   const robotLabel = LAB_ROBOT_LABELS[robotMode];
-  const activeCeiling =
-    expertCeiling ?? (robotMode === 'mr_scott' ? EXPERT_CEILING : undefined);
-  const lines: string[] = [
-    'Rift Runners Balance Lab Results',
-    `Robot: ${robotLabel}`,
-    `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
-    'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
-    `W1-L1 targets: ${formatTargetsSummaryLine(targets)}`,
-    ...(activeCeiling
-      ? [
-          `Expert ceiling (${activeCeiling.sourceLevelId.toUpperCase()} @ 100%): ${fmtPct(activeCeiling.winRate)}W / ${fmtPct(activeCeiling.anchorPct)}A (harder Expert cells marked Too hard)`,
-        ]
-      : []),
-    'Markers: [G] Within 10 pts of W1-L1, [Y] Within 20 pts, [R] Beyond 20 pts',
-    `Suggestion bounds: startCrystals 1x to 2x, balance ${SUGGEST_MIN_BALANCE.toFixed(2)} to ${SUGGEST_MAX_BALANCE.toFixed(2)}`,
-    '',
-  ];
+  const isRamp = gradeMode === 'ramp';
+  const activeCeiling = isRamp
+    ? undefined
+    : (expertCeiling ?? (robotMode === 'mr_scott' ? EXPERT_CEILING : undefined));
 
-  const colW = 20;
+  const lines: string[] = isRamp
+    ? [
+        'Rift Runners Balance Lab Results',
+        `Robot: ${robotLabel}`,
+        'Grading: Ramp',
+        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
+        'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
+        RAMP_SUMMARY_LINE,
+        ANY_PLAN_SUMMARY_LINE,
+        RAMP_MARKERS_LINE,
+        `Suggestion bounds: startCrystals 1x to 2x, balance ${SUGGEST_MIN_BALANCE.toFixed(2)} to ${SUGGEST_MAX_BALANCE.toFixed(2)}`,
+        '',
+      ]
+    : [
+        'Rift Runners Balance Lab Results',
+        `Robot: ${robotLabel}`,
+        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
+        'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
+        `W1-L1 targets: ${formatTargetsSummaryLine(targets)}`,
+        ...(activeCeiling
+          ? [
+              `Expert ceiling (${activeCeiling.sourceLevelId.toUpperCase()} @ 100%): ${fmtPct(activeCeiling.winRate)}W / ${fmtPct(activeCeiling.anchorPct)}A (harder Expert cells marked Too hard)`,
+            ]
+          : []),
+        'Markers: [G] Within 10 pts of W1-L1, [Y] Within 20 pts, [R] Beyond 20 pts',
+        `Suggestion bounds: startCrystals 1x to 2x, balance ${SUGGEST_MIN_BALANCE.toFixed(2)} to ${SUGGEST_MAX_BALANCE.toFixed(2)}`,
+        '',
+      ];
+
+  const colW = isRamp ? 34 : 20;
   const diffW = 9;
 
   for (const levelId of levelIds) {
@@ -357,17 +550,27 @@ export function formatLabResultsPlainText(
       const cols = LAB_ACCURACIES.map((acc) => {
         const cell = res.cells[diff]?.[acc];
         if (!cell) return padRight('...', colW);
-        const tag = cell.isTarget
-          ? cell.targetStatus === 'green'
-            ? ' [G]'
-            : cell.targetStatus === 'yellow'
-              ? ' [Y]'
-              : ' [R]'
-          : '';
-        const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A${tag}`;
+        if (!cell.isTarget) {
+          return padRight(`${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A`, colW);
+        }
+        const rampTag = `[${statusGradeLetter(cell.targetStatus)}]`;
+        if (isRamp) {
+          const anyTag = `[${statusGradeLetter(cell.anyPlanStatus)}]`;
+          const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag} any ${fmtPct(cell.anyPlanWinRate)} ${anyTag}`;
+          return padRight(text, colW);
+        }
+        const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag}`;
         return padRight(text, colW);
       });
       lines.push(padRight(diffName, diffW) + cols.join(''));
+    }
+
+    if (isRamp) {
+      for (const diff of DIFFICULTY_ORDER) {
+        const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+        const targetCell = res.cells[diff]?.[targetAcc];
+        lines.push(`  ${formatRampTargetDetailLine(levelId, diff, targetCell)}`);
+      }
     }
 
     if (res.suggestions.length > 0) {
