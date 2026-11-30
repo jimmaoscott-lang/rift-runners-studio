@@ -55,7 +55,7 @@ export const RAMP_SUMMARY_LINE =
   'Ramp (best plans, Anchor left): Easy 95 | Normal 95, -0.5 per level and per world | Hard 92, -1.5 per level and per world | Expert 86, -1.5 per level and per world, kept 70 to 85';
 
 export const ANY_PLAN_SUMMARY_LINE =
-  'Any plan wins (random plans that win; W1-L1 to W8-L5): Easy 90 to 75% | Normal 60 to 40% | Hard 30 to 15% | Expert 10 to 2%';
+  'Any plan wins (random plans that win; W1-L1 to W8-L5): Easy 95 to 80% | Normal 65 to 50% | Hard 50 to 36% | Expert 27 to 21% (about 1 to 2, 2 to 3, 3 to 5 and 8 to 12 tries)';
 
 export const RAMP_MARKERS_LINE =
   'Markers: first [G/Y/R] is the ramp (G within 5 pts, Y within 10, R beyond or wins under 90%); second is any plan wins';
@@ -72,10 +72,10 @@ export interface AnyPlanWinBand {
  * interpolated linearly from W1-L1 (index 0) to W8-L5 (index 39).
  */
 export const ANY_PLAN_WIN_TARGETS: Record<DifficultyId, AnyPlanWinBand> = {
-  easy: { top: 90, bottom: 75, greenTolerance: 10, yellowTolerance: 20 },
-  normal: { top: 60, bottom: 40, greenTolerance: 10, yellowTolerance: 20 },
-  hard: { top: 30, bottom: 15, greenTolerance: 10, yellowTolerance: 20 },
-  expert: { top: 10, bottom: 2, greenTolerance: 4, yellowTolerance: 8 },
+  easy: { top: 95, bottom: 80, greenTolerance: 10, yellowTolerance: 20 },
+  normal: { top: 65, bottom: 50, greenTolerance: 10, yellowTolerance: 20 },
+  hard: { top: 50, bottom: 36, greenTolerance: 10, yellowTolerance: 20 },
+  expert: { top: 27, bottom: 21, greenTolerance: 4, yellowTolerance: 8 },
 };
 
 export interface ExpertCeiling {
@@ -355,12 +355,14 @@ export interface RedCellSuggestion {
   currentStatusLabel: string;
   currentWinRate: number;
   currentAnchorPct: number;
+  currentAnyPlanWinRate?: number;
   currentStartCrystals: number;
   currentBalanceScale: number;
   suggestedStartCrystals: number;
   suggestedBalanceScale: number;
   predictedWinRate: number;
   predictedAnchorPct: number;
+  predictedAnyPlanWinRate?: number;
   predictedStatus: TargetStatus;
   predictedLabel: string;
   needsWaveRedesign: boolean;
@@ -594,8 +596,12 @@ export function formatLabResultsPlainText(
             `  ${dName} @ Starts at ${fmtPct(s.readingAccuracy)} (${s.currentStatusLabel}): Needs wave redesign${leakNote}`
           );
         } else {
+          const anyEst =
+            isRamp && s.predictedAnyPlanWinRate !== undefined
+              ? `, any ${fmtPct(s.predictedAnyPlanWinRate)}`
+              : '';
           lines.push(
-            `  ${dName} @ Starts at ${fmtPct(s.readingAccuracy)} (${s.currentStatusLabel}): startCrystals ${s.currentStartCrystals} -> ${s.suggestedStartCrystals}, balance ${s.currentBalanceScale.toFixed(2)} -> ${s.suggestedBalanceScale.toFixed(2)} (est ${fmtPct(s.predictedWinRate)}W / ${fmtPct(s.predictedAnchorPct)}A ${s.predictedLabel})`
+            `  ${dName} @ Starts at ${fmtPct(s.readingAccuracy)} (${s.currentStatusLabel}): startCrystals ${s.currentStartCrystals} -> ${s.suggestedStartCrystals}, balance ${s.currentBalanceScale.toFixed(2)} -> ${s.suggestedBalanceScale.toFixed(2)} (est ${fmtPct(s.predictedWinRate)}W / ${fmtPct(s.predictedAnchorPct)}A${anyEst} ${s.predictedLabel})`
           );
         }
       }

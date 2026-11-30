@@ -12,6 +12,7 @@ import {
 } from '../data/level1';
 import { BotSearchReport, runBalanceBot } from './bot';
 import {
+  ANY_PLAN_WIN_TARGETS,
   classifyAnyPlanWinRate,
   classifyRampTargetCell,
   classifyTargetCell,
@@ -20,6 +21,7 @@ import {
   DifficultyTarget,
   EXPERT_CEILING,
   ExpertCeiling,
+  getAnyPlanWinTarget,
   getDefaultW1L1Targets,
   getRampTarget,
   isTargetCell,
@@ -34,6 +36,7 @@ import {
   SUGGEST_MAX_BALANCE,
   SUGGEST_MIN_BALANCE,
   TARGET_ACCURACY_BY_DIFF,
+  TargetClassification,
   W1L1Targets,
 } from './labTypes';
 import { ReadingAccuracy, SimDials } from './sim';
@@ -91,13 +94,35 @@ function scoreDistanceFromTarget(
   return 300 + winDiffPts * 2 + anchorDiffPts;
 }
 
-function scoreRampDistanceFromTarget(
+function scoreAnyPlanDistanceFromTarget(
   winRate: number,
-  anchorPct: number,
-  rampTargetPct: number
+  anyPlanWinRate: number,
+  anyPlanTargetPct: number
 ): number {
-  const anchorGap = Math.abs(anchorPct * 100 - rampTargetPct);
-  return anchorGap + (winRate < 0.9 - 0.0001 ? 100 : 0);
+  const anyPlanGap = Math.abs(anyPlanWinRate * 100 - anyPlanTargetPct);
+  return anyPlanGap + (winRate < 0.9 - 0.0001 ? 100 : 0);
+}
+
+function classifyAnyPlanProbe(
+  levelId: LevelId,
+  difficulty: DifficultyId,
+  winRate: number,
+  anyPlanWinRate: number
+): TargetClassification {
+  if (winRate < 0.9 - 0.0001) {
+    return { status: 'red', reason: 'too_hard', label: 'Too hard' };
+  }
+  const anyCls = classifyAnyPlanWinRate(levelId, difficulty, anyPlanWinRate);
+  return {
+    status: anyCls.status,
+    reason:
+      anyCls.status === 'green'
+        ? 'target'
+        : anyCls.label === 'Too easy'
+          ? 'too_easy'
+          : 'too_hard',
+    label: anyCls.label,
+  };
 }
 
 function buildStartCrystalCandidates(curStart: number): number[] {
@@ -130,14 +155,19 @@ function probeSuggestionForRedCell(
   const acc = cell.readingAccuracy;
   const target = targets[diff];
   const isRamp = gradeMode === 'ramp';
-  const rampTargetPct = isRamp ? getRampTarget(level.id, diff) : 0;
+  const anyPlanTargetPct = isRamp ? getAnyPlanWinTarget(level.id, diff) : 0;
+  const halfAnyPlanGreenTol = ANY_PLAN_WIN_TARGETS[diff].greenTolerance / 2;
   const curStart = level.startCrystals;
   const maxStart = curStart * 2;
   const curBalance = level.balance?.[diff] ?? 1.0;
 
-  const isEasierThanTarget = (winRate: number, anchorPct: number): boolean => {
+  const isEasierThanTarget = (
+    winRate: number,
+    anchorPct: number,
+    anyPlanWinRate: number
+  ): boolean => {
     if (isRamp) {
-      return winRate >= 0.9 - 0.0001 && anchorPct * 100 > rampTargetPct;
+      return winRate >= 0.9 - 0.0001 && anyPlanWinRate * 100 > anyPlanTargetPct;
     }
     return (
       winRate > target.winRate + 0.0001 ||
@@ -168,17 +198,19 @@ function probeSuggestionForRedCell(
     });
     const winRate = report.balanceTarget.winRate;
     const anchorPct = report.balanceTarget.anchorPct;
+    const anyPlanWinRate = report.winRateRandom;
     const cls = isRamp
-      ? classifyRampTargetCell(level.id, diff, winRate, anchorPct)
+      ? classifyAnyPlanProbe(level.id, diff, winRate, anyPlanWinRate)
       : classifyTargetCell(diff, winRate, anchorPct, targets, expertCeiling);
     const dist = isRamp
-      ? scoreRampDistanceFromTarget(winRate, anchorPct, rampTargetPct)
+      ? scoreAnyPlanDistanceFromTarget(winRate, anyPlanWinRate, anyPlanTargetPct)
       : scoreDistanceFromTarget(winRate, anchorPct, target);
     return {
       startCrystals: clampedStart,
       scale: clampedScale,
       winRate,
       anchorPct,
+      anyPlanWinRate,
       cls,
       dist,
       mostLeaked: report.mostLeakedCreature,
@@ -222,8 +254,8 @@ function probeSuggestionForRedCell(
       consider(res);
 
       if (isRamp) {
-        const rampDiffPts = Math.abs(res.anchorPct * 100 - rampTargetPct);
-        if (res.cls.status === 'green' && rampDiffPts <= 2.5) {
+        const anyPlanDiffPts = Math.abs(res.anyPlanWinRate * 100 - anyPlanTargetPct);
+        if (res.cls.status === 'green' && anyPlanDiffPts <= halfAnyPlanGreenTol) {
           break;
         }
       } else {
@@ -234,7 +266,7 @@ function probeSuggestionForRedCell(
         }
       }
 
-      if (isEasierThanTarget(res.winRate, res.anchorPct)) {
+      if (isEasierThanTarget(res.winRate, res.anchorPct, res.anyPlanWinRate)) {
         // Easier than target -> raise creature health scale
         lo = mid;
       } else {
@@ -244,28 +276,32 @@ function probeSuggestionForRedCell(
     }
   };
 
-  if (cell.targetReason === 'too_easy') {
-    // Search upward within [max(0.40, curBalance), 1.20] keeping startCrystals at curStart
+  const startTooEasy = isRamp
+    ? isEasierThanTarget(cell.winRate, cell.anchorPct, cell.anyPlanWinRate)
+    : cell.targetReason === 'too_easy';
+
+  if (startTooEasy) {
+    // Search upward within [max(0.10, curBalance), 1.20] keeping startCrystals at curStart
     const hiRes = evalPoint(curStart, SUGGEST_MAX_BALANCE);
     consider(hiRes);
     if (
       hiRes.cls.status === 'green' ||
-      !isEasierThanTarget(hiRes.winRate, hiRes.anchorPct)
+      !isEasierThanTarget(hiRes.winRate, hiRes.anchorPct, hiRes.anyPlanWinRate)
     ) {
       bisectBalance(curStart, Math.max(SUGGEST_MIN_BALANCE, curBalance), SUGGEST_MAX_BALANCE, 4);
     }
   } else {
-    // Lost or too hard: check maximum allowed help first (2x startCrystals, 0.40 balance).
-    // If even (2x startCrystals, 0.40) cannot reach green or easier, this cell needs wave redesign.
+    // Lost or too hard: check maximum allowed help first (2x startCrystals, 0.10 balance).
+    // If even (2x startCrystals, 0.10) cannot reach green or easier, this cell needs wave redesign.
     const maxHelpRes = evalPoint(maxStart, SUGGEST_MIN_BALANCE);
     consider(maxHelpRes);
 
     const maxHelpCanReach =
       maxHelpRes.cls.status === 'green' ||
-      isEasierThanTarget(maxHelpRes.winRate, maxHelpRes.anchorPct);
+      isEasierThanTarget(maxHelpRes.winRate, maxHelpRes.anchorPct, maxHelpRes.anyPlanWinRate);
 
     if (maxHelpCanReach) {
-      // Find the smallest startCrystals in [curStart..2x] that can reach green within [0.40..1.20]
+      // Find the smallest startCrystals in [curStart..2x] that can reach green within [0.10..1.20]
       const startSteps = buildStartCrystalCandidates(curStart);
       let chosenStart = maxStart;
 
@@ -278,7 +314,7 @@ function probeSuggestionForRedCell(
         consider(atFloor);
         if (
           atFloor.cls.status === 'green' ||
-          isEasierThanTarget(atFloor.winRate, atFloor.anchorPct)
+          isEasierThanTarget(atFloor.winRate, atFloor.anchorPct, atFloor.anyPlanWinRate)
         ) {
           chosenStart = candStart;
           break;
@@ -293,7 +329,7 @@ function probeSuggestionForRedCell(
         consider(atUpper);
         const atUpperCloseEnough = isRamp
           ? atUpper.cls.status === 'green' &&
-            Math.abs(atUpper.anchorPct * 100 - rampTargetPct) <= 2.5
+            Math.abs(atUpper.anyPlanWinRate * 100 - anyPlanTargetPct) <= halfAnyPlanGreenTol
           : atUpper.cls.status === 'green' &&
             Math.abs(atUpper.anchorPct - target.anchorPct) * 100 <= 5;
         if (!atUpperCloseEnough) {
@@ -315,22 +351,32 @@ function probeSuggestionForRedCell(
     bestOverall?.mostLeaked?.type ||
     undefined;
 
+  const currentStatusLabel = isRamp
+    ? cell.winRate < 0.9 - 0.0001
+      ? 'Too hard'
+      : cell.anyPlanLabel || cell.targetLabel || 'Too hard'
+    : cell.targetLabel || 'Lost';
+
   if (!bestGreen) {
     const fallback = bestOverall;
     return {
       difficulty: diff,
       readingAccuracy: acc,
-      currentStatusLabel: cell.targetLabel || 'Lost',
+      currentStatusLabel,
       currentWinRate: cell.winRate,
       currentAnchorPct: cell.anchorPct,
+      currentAnyPlanWinRate: isRamp ? cell.anyPlanWinRate : undefined,
       currentStartCrystals: curStart,
       currentBalanceScale: curBalance,
       suggestedStartCrystals: curStart,
       suggestedBalanceScale: clampBalance(curBalance),
       predictedWinRate: fallback?.winRate ?? cell.winRate,
       predictedAnchorPct: fallback?.anchorPct ?? cell.anchorPct,
-      predictedStatus: fallback?.cls.status ?? (cell.targetStatus || 'red'),
-      predictedLabel: fallback?.cls.label ?? (cell.targetLabel || 'Lost'),
+      predictedAnyPlanWinRate: isRamp
+        ? (fallback?.anyPlanWinRate ?? cell.anyPlanWinRate)
+        : undefined,
+      predictedStatus: fallback?.cls.status ?? (isRamp ? (cell.anyPlanStatus || 'red') : (cell.targetStatus || 'red')),
+      predictedLabel: fallback?.cls.label ?? currentStatusLabel,
       needsWaveRedesign: true,
       mostLeakedCreature: mostLeakedName,
       mostLeakedType,
@@ -343,15 +389,17 @@ function probeSuggestionForRedCell(
   return {
     difficulty: diff,
     readingAccuracy: acc,
-    currentStatusLabel: cell.targetLabel || 'Lost',
+    currentStatusLabel,
     currentWinRate: cell.winRate,
     currentAnchorPct: cell.anchorPct,
+    currentAnyPlanWinRate: isRamp ? cell.anyPlanWinRate : undefined,
     currentStartCrystals: curStart,
     currentBalanceScale: curBalance,
     suggestedStartCrystals: bestGreen.startCrystals,
     suggestedBalanceScale: bestGreen.scale,
     predictedWinRate: bestGreen.winRate,
     predictedAnchorPct: bestGreen.anchorPct,
+    predictedAnyPlanWinRate: isRamp ? bestGreen.anyPlanWinRate : undefined,
     predictedStatus: bestGreen.cls.status,
     predictedLabel: bestGreen.cls.label,
     needsWaveRedesign: false,
@@ -359,8 +407,8 @@ function probeSuggestionForRedCell(
     mostLeakedType,
     note: isRamp
       ? bestGreen.startCrystals > curStart
-        ? 'Raise starting crystals and adjust balance scale into the ramp.'
-        : 'Adjust balance scale into the ramp.'
+        ? 'Raise starting crystals and adjust balance scale into the any plan wins target.'
+        : 'Adjust balance scale into the any plan wins target.'
       : bestGreen.startCrystals > curStart
         ? 'Raise starting crystals and adjust balance scale into the W1-L1 green band.'
         : 'Adjust balance scale into the W1-L1 green band.',
@@ -662,8 +710,12 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
       }
     }
 
-    // Probe bounded suggestions (startCrystals 1x..2x, balance 0.40..1.20) for red target cells
-    const redCells = targetCells.filter((c) => c.targetStatus === 'red');
+    // Probe bounded suggestions (startCrystals 1x..2x, balance 0.10..1.20)
+    const redCells = targetCells.filter((c) =>
+      isRamp
+        ? c.anyPlanStatus === 'red' || c.winRate < 0.9 - 0.0001
+        : c.targetStatus === 'red'
+    );
     const suggestions: RedCellSuggestion[] = [];
     let recommendedStartCrystals: number | undefined;
     let recommendedBalance: Record<DifficultyId, number> | undefined;

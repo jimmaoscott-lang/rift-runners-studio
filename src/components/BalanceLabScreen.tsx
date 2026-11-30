@@ -826,7 +826,11 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                             </span>
                             <span className="text-[11px] text-rose-300">
                               {s.currentStatusLabel} ({fmtPct(s.currentWinRate)} win,{' '}
-                              {fmtPct(s.currentAnchorPct)} Anchor)
+                              {fmtPct(s.currentAnchorPct)} Anchor
+                              {isRampMode && s.currentAnyPlanWinRate !== undefined
+                                ? `, any ${fmtPct(s.currentAnyPlanWinRate)}`
+                                : ''}
+                              )
                             </span>
                           </div>
                           <div className="flex flex-wrap items-baseline gap-3 font-mono tabular-nums text-[11px]">
@@ -853,7 +857,11 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                                 </span>
                                 <span className={targetLabelClasses(s.predictedStatus)}>
                                   Est {fmtPct(s.predictedWinRate)} win ·{' '}
-                                  {fmtPct(s.predictedAnchorPct)} Anchor ({s.predictedLabel})
+                                  {fmtPct(s.predictedAnchorPct)} Anchor
+                                  {isRampMode && s.predictedAnyPlanWinRate !== undefined
+                                    ? ` · any ${fmtPct(s.predictedAnyPlanWinRate)}`
+                                    : ''}{' '}
+                                  ({s.predictedLabel})
                                 </span>
                               </>
                             )}
