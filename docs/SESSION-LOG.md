@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-30 (S-27): new balance numbers for W1-L1 to W3-L2 from Claude's Lab sweep.
+
 ## 2026-11-29 (S-26): Lab grades on the difficulty ramp; reports any plan wins.
 
 ## 2026-11-29 (S-25): baf and yit tap only; rune misses never open Voice Check.
