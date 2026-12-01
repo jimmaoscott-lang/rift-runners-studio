@@ -771,8 +771,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     statsRef.current.misses += 1;
     sound.sfx('soft');
 
-    // Cumulative genuine spoken misses for this sound in the current level (real words only; runes never open Voice Check)
-    if (cur.kind !== 'rune') {
+    // Cumulative genuine spoken misses for this sound in the current level (real words only; runes and consonant swaps never open Voice Check)
+    if (cur.kind !== 'rune' && res.diagnostic?.kind !== 'consonant') {
       const nextPatMisses = (spokenMissCountRef.current[pat] || 0) + 1;
       spokenMissCountRef.current[pat] = nextPatMisses;
 

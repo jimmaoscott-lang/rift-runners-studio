@@ -197,11 +197,13 @@ export function saveWordVoiceOverride(
 ): WordVoiceOverride | null {
   const key = String(word || '').trim().toLowerCase();
   if (!key) return null;
-  const tokens = normTokens(heardText).filter((t) => t.length >= 2);
+  const tokens = normTokens(heardText).filter((t) => t.length >= 2 && t !== key);
   if (!tokens.length && !heardIpa) return null;
   const store = getWordVoiceStore();
   const prev = store[key];
-  const mergedHeard = Array.from(new Set([...(prev?.acceptedHeard || []), ...tokens]));
+  const mergedHeard = Array.from(
+    new Set([...(prev?.acceptedHeard || []), ...tokens].filter((t) => t !== key))
+  );
   const mergedIpa = Array.from(
     new Set([...(prev?.acceptedHeardIpa || []), ...(heardIpa ? [heardIpa] : [])])
   );
@@ -239,19 +241,26 @@ export function clearAllWordVoiceOverrides(): void {
 export function matchesWordVoiceOverride(
   word: string,
   heardTexts: string[],
-  observedHeardIpa?: string
+  observedHeardIpa?: string,
+  diagnosticKind?: string
 ): string | null {
+  if (diagnosticKind === 'consonant') return null;
+  const key = String(word || '').trim().toLowerCase();
   const ov = getWordVoiceOverride(word);
   if (!ov) return null;
   for (const tx of heardTexts) {
     for (const tok of normTokens(tx)) {
-      if (ov.acceptedHeard.includes(tok)) {
+      if (tok !== key && ov.acceptedHeard.includes(tok)) {
         return tok;
       }
     }
   }
   if (observedHeardIpa && ov.acceptedHeardIpa?.includes(observedHeardIpa)) {
-    return ov.acceptedHeard[0] || ipaToPlainSound(observedHeardIpa) || observedHeardIpa;
+    return (
+      ov.acceptedHeard.find((t) => t !== key) ||
+      ipaToPlainSound(observedHeardIpa) ||
+      observedHeardIpa
+    );
   }
   return null;
 }
@@ -2121,7 +2130,8 @@ class SpeechVerifier {
           const learnedWordMatch = matchesWordVoiceOverride(
             word.w,
             [json.heard || '', ...chromeHeard],
-            scored.diagnostic?.observed?.heardIpa
+            scored.diagnostic?.observed?.heardIpa,
+            scored.diagnostic?.kind
           );
           const spanishSBlendMatch = getSpanishL1Mode()
             ? matchesSpanishSBlendEpenthesis(word.w, [json.heard || '', ...chromeHeard])
