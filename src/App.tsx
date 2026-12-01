@@ -1627,6 +1627,7 @@ export default function App() {
         <RiftIntelModal
           level={activeLevel}
           spanishCaptions={settings.spanishCaptions}
+          readIntelAloud={Boolean(settings.readIntelAloud)}
           onClose={closeIntelModal}
         />
       )}

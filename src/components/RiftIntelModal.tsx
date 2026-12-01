@@ -14,6 +14,7 @@ import { sound } from '../lib/audio';
 interface RiftIntelModalProps {
   level: LevelConfig;
   spanishCaptions: boolean;
+  readIntelAloud?: boolean;
   onClose: () => void;
 }
 
@@ -101,6 +102,7 @@ const TappableCardText: React.FC<{
 export const RiftIntelModal: React.FC<RiftIntelModalProps> = ({
   level,
   spanishCaptions,
+  readIntelAloud = false,
   onClose,
 }) => {
   const [selectedCreature, setSelectedCreature] = useState<CreatureType | null>(null);
@@ -110,7 +112,10 @@ export const RiftIntelModal: React.FC<RiftIntelModalProps> = ({
 
   const creatureIds = useMemo(() => getLevelCreatureOrder(level), [level]);
   const worldNumber = useMemo(() => getLevelWorldNumber(level), [level]);
-  const audioMode = useMemo(() => getIntelAudioMode(worldNumber), [worldNumber]);
+  const audioMode = useMemo(
+    () => (readIntelAloud ? 'full' : getIntelAudioMode(worldNumber)),
+    [readIntelAloud, worldNumber]
+  );
 
   useEffect(() => {
     let alive = true;

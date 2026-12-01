@@ -44,6 +44,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Speak mode fails a short vowel word when Azure's first vowel guess is a different vowel at 95 or higher and the right vowel scores under 80 or is not in its top two, unless the vowel follows j, ch, sh or y. When the right vowel is a close second (90 or higher), it is not called a swap. (Claude, Nov 30, from Mr. Scott's second mic test)
 - Rift Locks start empty every time a level is started or restarted, so the lock bonus can be earned again. (Nov 30)
 - Rift Intel button beside Loadout shows a card for every creature in the level (Dec 1). Card audio follows ARSENAL.md: Read all plus tap a word in Worlds 1 and 2, tap a word only in Worlds 3 and 4, no audio from World 5 on.
+- Teacher setting Read intel cards aloud, off by default, gives full card audio in every world (accommodation).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

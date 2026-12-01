@@ -89,6 +89,7 @@ export interface GameSettings {
   effectsVol: number;
   wardenVoice: WardenVoiceId;
   unlockAllLevels: boolean;
+  readIntelAloud: boolean;
   teacherCode: string;
 }
 
@@ -173,6 +174,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   effectsVol: 8,
   wardenVoice: 'Leda',
   unlockAllLevels: false,
+  readIntelAloud: false,
   teacherCode: 'rift2026',
 };
 
@@ -451,6 +453,7 @@ export function loadProgress(): StoredProgress {
     if (!raw) return defaultProgress();
     const parsed = JSON.parse(raw);
     const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+    mergedSettings.readIntelAloud = Boolean(mergedSettings.readIntelAloud);
     if (
       typeof mergedSettings.teacherCode !== 'string' ||
       !/^[A-Za-z0-9]{4,20}$/.test(mergedSettings.teacherCode)

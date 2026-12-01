@@ -385,6 +385,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               );
             })()}
           </section>
+
+          {/* Teacher Accommodation: Read intel cards aloud */}
+          <section className="space-y-2 rounded-xl border border-rose-400/45 bg-rose-950/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold text-rose-200">
+                  Read intel cards aloud
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  For students with read-aloud on their IEP or EB plan. Intel cards keep Read all and tap-a-word in every world.
+                </p>
+                {settings.spanishCaptions && (
+                  <p className="text-xs text-cyan-200/90 mt-1">
+                    Para estudiantes con lectura en voz alta en su IEP o plan EB. Las tarjetas de Intel mantienen Leer todo y tocar una palabra en todos los mundos.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(settings.readIntelAloud)}
+                aria-label="Read intel cards aloud"
+                onClick={() => update('readIntelAloud', !settings.readIntelAloud)}
+                className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  settings.readIntelAloud
+                    ? 'bg-rose-400 text-slate-950 hover:bg-rose-300'
+                    : 'border border-slate-600 bg-slate-900 text-slate-200 hover:border-rose-400 hover:text-white'
+                }`}
+              >
+                {settings.readIntelAloud ? 'On' : 'Off'}
+              </button>
+            </div>
+          </section>
             </>
           )}
 
