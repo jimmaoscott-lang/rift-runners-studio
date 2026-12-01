@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-11-30 (S-32): Rift Locks reset every time a level starts.
+
 ## 2026-11-30 (S-31): sure wrong vowel check in speech.ts.
 
 ## 2026-11-30 (S-30): word voice fits cannot accept everything; consonant misses skip Voice Check.

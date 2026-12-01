@@ -520,6 +520,9 @@ export default function App() {
     } else {
       placementRunRef.current = null;
       setPlacementRun(null);
+      const resetProgress = clearPatternLocks(progressRef.current, undefined, lv.id);
+      progressRef.current = resetProgress;
+      setProgress(resetProgress);
     }
 
     // Fly-in level start announcement
@@ -623,7 +626,7 @@ export default function App() {
       engine.setLocksReady(false);
     } else {
       const initialLocks = getPatternLocks(
-        progress,
+        progressRef.current,
         lv.vowels,
         lv.mastery.window,
         lv.mastery.need,
