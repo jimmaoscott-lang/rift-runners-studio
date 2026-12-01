@@ -848,14 +848,27 @@ export function scoreAzureWord(
     normTokens(res.heard || '').includes(droppedSilentEWord) &&
     vs < (graceActive ? 74 : 84);
 
+  const vowelCands = bestList.filter((b) => VOWELS.includes(b.p));
+  const targetCand = vowelCands.find((b) => ok.includes(b.p));
+  const targetCandScore = targetCand ? targetCand.score || 0 : 0;
+  const targetRank = targetCand ? vowelCands.indexOf(targetCand) : 99;
+  const prevSound = vi > 0 ? ph[vi - 1].p : '';
+  const palatalBefore = ['dʒ', 'tʃ', 'ʃ', 'j', 'ʒ'].includes(prevSound);
+  const sureOtherVowel =
+    !isRune && !offGuess && topOther && !relaxedShortIOK && !spanishShortIOK && !palatalBefore &&
+    (bestList[0]?.score || 0) >= 95 &&
+    (targetCandScore < 80 || targetRank >= 2);
+  const closeSecond = !isRune && !offGuess && topOther && targetRank === 1 && targetCandScore >= 90;
+
   const vowelPass =
     !heardDroppedSilentE &&
+    !sureOtherVowel &&
     (offGuess
       ? topOK || runeSecondOK || spanishShortIOK
       : spanishShortIOK ||
         (topOK && vs >= 10) ||
         relaxedShortIOK ||
-        (vs >= vowelMin && !(topOther && vs < vowelClearMiss)));
+        (vs >= vowelMin && !(topOther && vs < vowelClearMiss && !closeSecond)));
 
   const consPh = ph.filter((_p, k) => k !== vi);
   const cons = consPh.map((p) => p.score || 0);
