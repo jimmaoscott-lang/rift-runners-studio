@@ -1,0 +1,162 @@
+import { CreatureType, LevelConfig } from './level1';
+
+export interface CreatureIntelEntry {
+  id: CreatureType;
+  does: string;
+  beats: string;
+  esDoes: string;
+  esBeats: string;
+}
+
+export type IntelAudioMode = 'full' | 'word' | 'none';
+
+export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
+  wisp: {
+    id: 'wisp',
+    does: 'It is small and fast. It comes in big packs.',
+    beats: 'Any tower can stop it.',
+    esDoes: 'Es pequeño y rápido. Llega en grupos grandes.',
+    esBeats: 'Cualquier torre lo puede detener.',
+  },
+  thornback: {
+    id: 'thornback',
+    does: 'It is slow but tough. Thorns stop some arrows.',
+    beats: 'Spike Pits and Golems hit it hard.',
+    esDoes: 'Es lento pero fuerte. Sus espinas detienen algunas flechas.',
+    esBeats: 'Los Spike Pits y los Golems le hacen mucho daño.',
+  },
+  bramble: {
+    id: 'bramble',
+    does: 'It runs fast and hits hard. Frost does not slow it much.',
+    beats: 'Use Ember Cannons and Archer Towers.',
+    esDoes: 'Corre rápido y golpea fuerte. El hielo casi no lo frena.',
+    esBeats: 'Usa Ember Cannons y Archer Towers.',
+  },
+  bat: {
+    id: 'bat',
+    does: "It flies over the trail. Spike Pits and Golems can't reach it.",
+    beats: 'Archer Towers shoot it down.',
+    esDoes: 'Vuela sobre el camino. Los Spike Pits y los Golems no lo alcanzan.',
+    esBeats: 'Las Archer Towers lo derriban.',
+  },
+  splitter: {
+    id: 'splitter',
+    does: 'When it falls, it makes two Wisps. Shock does not hurt it much.',
+    beats: 'Ember Cannons burn it and the Wisps.',
+    esDoes: 'Cuando cae, se convierte en dos Wisps. Los rayos casi no le hacen daño.',
+    esBeats: 'Los Ember Cannons lo queman a él y a los Wisps.',
+  },
+  brute: {
+    id: 'brute',
+    does: 'It is big and slow. Bark armor blocks some harm.',
+    beats: 'Hit it hard and often. A Meteor cuts through the bark.',
+    esDoes: 'Es grande y lento. Su armadura de corteza bloquea parte del daño.',
+    esBeats: 'Golpéalo fuerte y seguido. Un Meteor atraviesa la corteza.',
+  },
+  thornking: {
+    id: 'thornking',
+    does: 'The Thornking rules the woods. Bark armor guards it. Frost slows it just a bit.',
+    beats: 'Build a long line of towers. Save a Meteor for the king.',
+    esDoes:
+      'The Thornking gobierna el bosque. Una armadura de corteza lo protege. El hielo lo frena solo un poco.',
+    esBeats: 'Construye una larga fila de torres. Guarda un Meteor para el rey.',
+  },
+  cinderimp: {
+    id: 'cinderimp',
+    does: 'Cinder Imps dash down the trail in fast swarms. Frost only slows them a little.',
+    beats: 'Archer Towers and Tesla Spires catch them quickly.',
+    esDoes: 'Los Cinder Imps corren por el camino en grupos rápidos. El hielo solo los frena un poco.',
+    esBeats: 'Las Archer Towers y las Tesla Spires los atrapan rápido.',
+  },
+  shieldbearer: {
+    id: 'shieldbearer',
+    does: 'Its huge shield blocks half of most tower damage. Arrows barely hurt it.',
+    beats: 'The Rail Turret punches straight through the shield.',
+    esDoes:
+      'Su gran escudo bloquea la mitad del daño de casi todas las torres. Las flechas casi no le hacen daño.',
+    esBeats: 'La Rail Turret atraviesa el escudo.',
+  },
+  shrieker: {
+    id: 'shrieker',
+    does: "Shriekers fly over the trail in armored shells. Spike Pits and Golems can't touch them.",
+    beats: 'Rail Turrets pierce their armor, and Archers help.',
+    esDoes:
+      'Los Shriekers vuelan sobre el camino con caparazones blindados. Los Spike Pits y los Golems no los alcanzan.',
+    esBeats: 'Las Rail Turrets atraviesan su armadura, y los Archers ayudan.',
+  },
+  weaver: {
+    id: 'weaver',
+    does: 'The Weaver heals the creatures around it. It also gives them a short shield. Fire barely burns it.',
+    beats: 'Take out the Weaver first with Rail Turrets.',
+    esDoes:
+      'El Weaver cura a las criaturas a su alrededor. También les da un escudo corto. El fuego casi no lo quema.',
+    esBeats: 'Elimina primero al Weaver con Rail Turrets.',
+  },
+  ironwarden: {
+    id: 'ironwarden',
+    does: 'The Iron Warden rules the Foundry. It shields nearby creatures and calls in Cinder Imps. Fire and frost barely hurt it.',
+    beats: 'Rail Turrets pierce its armor. Keep fast towers ready for the Imps.',
+    esDoes:
+      'The Iron Warden gobierna la Fundición. Protege a las criaturas cercanas y llama a Cinder Imps. El fuego y el hielo casi no le hacen daño.',
+    esBeats: 'Las Rail Turrets atraviesan su armadura. Ten torres rápidas listas para los Imps.',
+  },
+  galewraith: {
+    id: 'galewraith',
+    does: 'The Gale Wraith rides the wind. Every few seconds it dashes ahead in a burst of speed, but cold stops the dash. Shock and gravity barely hurt it.',
+    beats:
+      'Chill it with a Frost Totem, because a cold Wraith cannot dash. Then burn it with Ember Cannons.',
+    esDoes:
+      'The Gale Wraith viaja con el viento. Cada pocos segundos se lanza hacia adelante con mucha velocidad, pero el frío detiene el impulso. Los rayos y la gravedad casi no le hacen daño.',
+    esBeats:
+      'Enfríalo con un Frost Totem, porque un Wraith frío no puede lanzarse. Luego quémalo con Ember Cannons.',
+  },
+};
+
+export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {
+  const entry = (CREATURE_INTEL as Partial<Record<CreatureType, CreatureIntelEntry>>)[type];
+  if (!entry) {
+    console.warn(`[Rift Intel] Missing intel card for creature "${type}".`);
+    return null;
+  }
+  return entry;
+}
+
+export function getLevelWorldNumber(level: LevelConfig): number {
+  const match = /^w(\d+)$/i.exec(level.worldId);
+  if (match) return Math.max(1, Number(match[1]));
+  return 1;
+}
+
+export function getIntelAudioMode(worldNumber: number): IntelAudioMode {
+  if (worldNumber <= 2) return 'full';
+  if (worldNumber <= 4) return 'word';
+  return 'none';
+}
+
+/**
+ * Lists every unique creature type that appears in a level's waves
+ * (covering regular, Final, and Bonus waves) in order of first appearance.
+ */
+export function getLevelCreatureOrder(level: LevelConfig): CreatureType[] {
+  const seen = new Set<CreatureType>();
+  const order: CreatureType[] = [];
+
+  for (const wave of level.waves) {
+    let cursor = 0.6;
+    const timedGroups = wave.groups.map((grp, idx) => {
+      const startAt = grp.delay !== undefined ? Math.max(0.6, grp.delay) : cursor;
+      const endAt = startAt + Math.max(0, grp.count - 1) * grp.gap;
+      cursor = Math.max(cursor, endAt + 0.9);
+      return { type: grp.type, startAt, idx };
+    });
+    timedGroups.sort((a, b) => a.startAt - b.startAt || a.idx - b.idx);
+    for (const grp of timedGroups) {
+      if (!seen.has(grp.type)) {
+        seen.add(grp.type);
+        order.push(grp.type);
+      }
+    }
+  }
+
+  return order;
+}

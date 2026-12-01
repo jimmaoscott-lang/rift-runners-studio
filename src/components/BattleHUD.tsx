@@ -283,7 +283,11 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               const nextIsFinal =
                 !snap.bonusActive && snap.locksReady && snap.wave + 1 >= level.minWaves;
               const isLastWord = snap.wordsUntilWave === 1;
-              if (snap.phase === 'build' || snap.phase === 'between') {
+              const wordsText = `${snap.wordsUntilWave} ${snap.wordsUntilWave === 1 ? 'word' : 'words'}`;
+              const isBetween = snap.phase === 'build' || snap.phase === 'between';
+              const nextWaveNum = snap.wave + 1;
+              const totalWaves = Math.max(snap.totalWaves, isBetween ? nextWaveNum : snap.wave);
+              if (isBetween) {
                 return (
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -307,13 +311,20 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                       }`}
                     >
                       <span className="text-[11px] opacity-95">
-                        {snap.bonusActive
-                          ? `Bonus ${snap.bonusWave + 1}/${snap.bonusTotal} · ${snap.wordsUntilWave}w`
-                          : nextIsFinal
-                          ? `Final Wave · ${snap.wordsUntilWave}w`
-                          : isLastWord
-                          ? `Build first! W${snap.wave + 1} · 1w`
-                          : `W${snap.wave + 1} · ${snap.wordsUntilWave}w`}
+                        {snap.bonusActive ? (
+                          `Bonus ${snap.bonusWave + 1} of ${snap.bonusTotal} · ${wordsText}`
+                        ) : nextIsFinal ? (
+                          `Final Wave · ${wordsText}`
+                        ) : isLastWord ? (
+                          <>
+                            Build first! Wave {nextWaveNum}
+                            <span className="min-[1200px]:hidden">/</span>
+                            <span className="hidden min-[1200px]:inline"> of </span>
+                            {totalWaves} · {wordsText}
+                          </>
+                        ) : (
+                          `Wave ${nextWaveNum} of ${totalWaves} · ${wordsText}`
+                        )}
                       </span>
                       <span
                         className={`font-extrabold ${
@@ -349,10 +360,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   >
                     <span>
                       {snap.bonusActive
-                        ? `Bonus ${snap.bonusWave}/${snap.bonusTotal}`
+                        ? `Bonus ${snap.bonusWave} of ${snap.bonusTotal}`
                         : snap.finalWave
                         ? 'Final Wave'
-                        : `Wave ${snap.wave}`}
+                        : `Wave ${snap.wave} of ${totalWaves}`}
                     </span>
                     <span className="opacity-60">·</span>
                     <span>{snap.creaturesAlive} left</span>
@@ -360,11 +371,18 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                       <>
                         <span className="opacity-60">·</span>
                         <span className={snap.wordsUntilWave === 0 ? 'text-amber-300 font-extrabold' : 'text-cyan-200'}>
-                          {snap.bonusActive
-                            ? `Bonus ${snap.bonusWave + 1}/${snap.bonusTotal} · ${snap.wordsUntilWave}w`
-                            : nextIsFinal
-                            ? `Final Wave · ${snap.wordsUntilWave}w`
-                            : `W${snap.wave + 1} · ${snap.wordsUntilWave}w`}
+                          {snap.bonusActive ? (
+                            <>
+                              <span className="hidden min-[1200px]:inline">
+                                Bonus {snap.bonusWave + 1} of {snap.bonusTotal} ·{' '}
+                              </span>
+                              {wordsText}
+                            </>
+                          ) : nextIsFinal ? (
+                            `Final Wave · ${wordsText}`
+                          ) : (
+                            `Wave ${nextWaveNum} · ${wordsText}`
+                          )}
                         </span>
                       </>
                     )}

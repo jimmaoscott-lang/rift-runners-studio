@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Gem, SlidersHorizontal, X } from 'lucide-react';
+import { Gem, ScanEye, SlidersHorizontal, X } from 'lucide-react';
 import {
   CutsceneId,
   DEFENDERS,
@@ -56,6 +56,7 @@ import {
   SimRoundResult,
 } from './components/RuneForgePanel';
 import { SettingsModal } from './components/SettingsModal';
+import { RiftIntelModal } from './components/RiftIntelModal';
 import { TitleScreen } from './components/TitleScreen';
 
 type SceneMode = 'title' | 'cutscene' | 'battle' | 'results';
@@ -286,6 +287,7 @@ export default function App() {
   const [showHalfSpeedTip, setShowHalfSpeedTip] = useState(false);
   const [ellOpen, setEllOpen] = useState(false);
   const [loadoutOpen, setLoadoutOpen] = useState(false);
+  const [intelOpen, setIntelOpen] = useState(false);
   const [recentDefenders, setRecentDefenders] = useState<DefenderType[]>([]);
   const [placementRun, setPlacementRun] = useState<PlacementRunState | null>(null);
   const [lastPlacementReport, setLastPlacementReport] = useState<PlacementReport | null>(null);
@@ -335,10 +337,10 @@ export default function App() {
 
   const closeEllModal = useCallback(() => {
     setEllOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !loadoutOpen && !balanceLabOpen) {
+    if (state.scene === 'battle' && !state.settingsOpen && !loadoutOpen && !intelOpen && !balanceLabOpen) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, loadoutOpen, balanceLabOpen]);
+  }, [state.scene, state.settingsOpen, loadoutOpen, intelOpen, balanceLabOpen]);
 
   const openBalanceLab = useCallback(() => {
     if (!builderMode) return;
@@ -350,10 +352,10 @@ export default function App() {
 
   const closeBalanceLab = useCallback(() => {
     setBalanceLabOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !loadoutOpen) {
+    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !loadoutOpen && !intelOpen) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen]);
+  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, intelOpen]);
 
   const openLoadoutModal = useCallback(() => {
     sound.sfx('tap');
@@ -365,10 +367,33 @@ export default function App() {
 
   const closeLoadoutModal = useCallback(() => {
     setLoadoutOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !balanceLabOpen) {
+    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !intelOpen && !balanceLabOpen) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, ellOpen, balanceLabOpen]);
+  }, [state.scene, state.settingsOpen, ellOpen, intelOpen, balanceLabOpen]);
+
+  const openIntelModal = useCallback(() => {
+    sound.sfx('tap');
+    if (state.scene === 'battle') {
+      engineRef.current?.setExternalHold(true);
+    }
+    setIntelOpen(true);
+  }, [state.scene]);
+
+  const closeIntelModal = useCallback(() => {
+    sound.stopSpeaking();
+    setIntelOpen(false);
+    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !loadoutOpen && !balanceLabOpen) {
+      engineRef.current?.setExternalHold(false);
+    }
+  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, balanceLabOpen]);
+
+  useEffect(() => {
+    if (state.scene !== 'battle' && intelOpen) {
+      sound.stopSpeaking();
+      setIntelOpen(false);
+    }
+  }, [state.scene, intelOpen]);
 
   // Track most-recently-used defenders so the bottom bar always shows the 6 most recent weapons
   // and Loadout holds all the others ready for one-tap selection.
@@ -396,7 +421,7 @@ export default function App() {
     (id: DefenderType) => {
       setRecentDefenders((prev) => [id, ...prev.filter((d) => d !== id)]);
       setLoadoutOpen(false);
-      if (state.scene === 'battle' && !state.settingsOpen && !ellOpen) {
+      if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !intelOpen && !balanceLabOpen) {
         engineRef.current?.setExternalHold(false);
       }
       if (snap.buildSel !== id) {
@@ -405,7 +430,7 @@ export default function App() {
         sound.sfx('tap');
       }
     },
-    [ellOpen, snap.buildSel, state.scene, state.settingsOpen]
+    [balanceLabOpen, ellOpen, intelOpen, snap.buildSel, state.scene, state.settingsOpen]
   );
 
   const quickPickIds =
@@ -718,6 +743,10 @@ export default function App() {
         if (ev.key === 'Escape') closeLoadoutModal();
         return;
       }
+      if (intelOpen) {
+        if (ev.key === 'Escape') closeIntelModal();
+        return;
+      }
       if (ev.key === 'Escape') {
         if (snap.buildSel || snap.selectedDef) {
           engineRef.current?.clearSelection();
@@ -732,7 +761,17 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state.scene, state.settingsOpen, loadoutOpen, closeLoadoutModal, snap.buildSel, snap.selectedDef, snap.paused]);
+  }, [
+    state.scene,
+    state.settingsOpen,
+    loadoutOpen,
+    closeLoadoutModal,
+    intelOpen,
+    closeIntelModal,
+    snap.buildSel,
+    snap.selectedDef,
+    snap.paused,
+  ]);
 
   const handleSettingsChange = (next: GameSettings) => {
     setProgress((prev) => {
@@ -1322,6 +1361,17 @@ export default function App() {
                     </span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={openIntelModal}
+                  title="See the creatures in this level"
+                  className="flex shrink-0 min-w-[66px] self-stretch flex-col items-center justify-center gap-1 rounded-xl border-2 border-rose-400/75 bg-rose-950/55 px-2.5 py-1.5 text-rose-200 hover:border-rose-300 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ScanEye className="h-4 w-4 text-rose-300" />
+                  <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
+                    Intel
+                  </span>
+                </button>
               </div>
 
               {/* Clean placement guidance on the right side of the bottom bar */}
@@ -1441,7 +1491,7 @@ export default function App() {
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
           onClose={() => {
             dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
-            if (state.scene === 'battle' && !ellOpen && !loadoutOpen && !balanceLabOpen) {
+            if (state.scene === 'battle' && !ellOpen && !loadoutOpen && !intelOpen && !balanceLabOpen) {
               engineRef.current?.setExternalHold(false);
             }
           }}
@@ -1571,6 +1621,14 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {intelOpen && state.scene === 'battle' && (
+        <RiftIntelModal
+          level={activeLevel}
+          spanishCaptions={settings.spanishCaptions}
+          onClose={closeIntelModal}
+        />
       )}
     </div>
   );

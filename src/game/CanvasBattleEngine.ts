@@ -527,6 +527,7 @@ export class BattleEngine {
 
     loadGameSprites()
       .then((bank) => {
+        cachedPortraitSprites = bank;
         if (!this.disposed) {
           this.sprites = bank;
           this.initTerrainMask();
@@ -5108,3 +5109,96 @@ export class BattleEngine {
     this.container.innerHTML = '';
   }
 }
+
+let cachedPortraitSprites: GameSpriteBank | null = null;
+
+/**
+ * Draws a single creature portrait onto a square canvas context using the same
+ * sprites, orientation, boss aura, ground shadow, and fallback colors as the battlefield.
+ */
+export function drawCreaturePortrait(
+  ctx: CanvasRenderingContext2D,
+  type: CreatureType,
+  size: number,
+  sprites?: GameSpriteBank | null
+) {
+  const cfg = CREATURES[type];
+  const bank = sprites ?? cachedPortraitSprites;
+  const sprite = bank?.sprites[type as SpriteKey];
+
+  ctx.save();
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size * 0.5;
+  const footY = size * 0.87;
+  const shadowRx = size * (cfg?.isBoss ? 0.34 : 0.28);
+  const shadowRy = size * (cfg?.isBoss ? 0.085 : 0.065);
+
+  if (cfg?.isBoss) {
+    ctx.strokeStyle =
+      type === 'ironwarden' ? 'rgba(251, 146, 60, 0.85)' : 'rgba(192, 132, 252, 0.85)';
+    ctx.lineWidth = Math.max(2, size * 0.03);
+    ctx.beginPath();
+    ctx.ellipse(cx, footY, shadowRx + size * 0.07, shadowRy + size * 0.03, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle =
+    type === 'bat' || type === 'shrieker'
+      ? 'rgba(35, 18, 60, 0.38)'
+      : type === 'galewraith'
+      ? 'rgba(14, 116, 144, 0.42)'
+      : type === 'wisp'
+      ? 'rgba(107, 33, 168, 0.45)'
+      : type === 'cinderimp' || type === 'ironwarden'
+      ? 'rgba(124, 45, 18, 0.5)'
+      : 'rgba(12, 22, 16, 0.52)';
+  ctx.beginPath();
+  ctx.ellipse(cx, footY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const flyingLift =
+    type === 'bat' || type === 'shrieker'
+      ? size * 0.08
+      : type === 'wisp' || type === 'weaver' || type === 'galewraith'
+      ? size * 0.05
+      : 0;
+
+  if (sprite) {
+    const maxW = size * 0.86;
+    const maxH = size * 0.78;
+    const aspect = sprite.width / Math.max(1, sprite.height);
+    let drawW = maxH * aspect;
+    let drawH = maxH;
+    if (drawW > maxW) {
+      drawW = maxW;
+      drawH = drawW / Math.max(0.01, aspect);
+    }
+
+    ctx.save();
+    ctx.translate(cx, footY - flyingLift);
+    // Cinder Imp source art faces left; mirror so it faces right like other portraits
+    if (type === 'cinderimp') {
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH, drawW, drawH);
+    ctx.restore();
+  } else {
+    ctx.fillStyle =
+      type === 'cinderimp' || type === 'ironwarden'
+        ? '#fb923c'
+        : type === 'galewraith'
+        ? '#67e8f9'
+        : type === 'shieldbearer' || type === 'shrieker' || type === 'weaver'
+        ? '#f59e0b'
+        : type === 'wisp' || type === 'bat'
+        ? '#e879f9'
+        : '#4d7c0f';
+    ctx.beginPath();
+    ctx.arc(cx, size * 0.48 - flyingLift * 0.5, size * (cfg?.isBoss ? 0.28 : 0.22), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
