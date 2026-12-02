@@ -3509,7 +3509,7 @@ export const W2_LEVEL4: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.35, normal: 0.49, hard: 0.30, expert: 0.40 },
+  balance: { easy: 0.35, normal: 0.51, hard: 0.30, expert: 0.40 },
   countScale: { normal: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,
