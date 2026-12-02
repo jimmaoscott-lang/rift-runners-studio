@@ -1470,7 +1470,7 @@ export const LEVEL2: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.60, normal: 0.95, hard: 0.60, expert: 0.90 },
+  balance: { easy: 0.60, normal: 0.95, hard: 0.63, expert: 0.90 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [
@@ -1583,6 +1583,41 @@ export const LEVEL2: LevelConfig = {
       ],
     },
   ],
+  wavesByDifficulty: {
+    hard: [
+      { hp: 1.0, groups: [
+        { type: 'wisp', count: 10, gap: 1.25 },
+        { type: 'thornback', count: 4, gap: 3.1, delay: 6 },
+      ] },
+      { hp: 1.12, groups: [
+        { type: 'bramble', count: 3, gap: 3.1 },
+        { type: 'wisp', count: 12, gap: 0.85, delay: 5 },
+        { type: 'thornback', count: 4, gap: 2.9, delay: 11 },
+      ] },
+      { hp: 1.32, groups: [
+        { type: 'wisp', count: 16, gap: 0.72 },
+        { type: 'bramble', count: 5, gap: 2.5, delay: 4.5 },
+        { type: 'thornback', count: 6, gap: 2.5, delay: 10.5 },
+      ] },
+      { hp: 1.7, groups: [
+        { type: 'bramble', count: 10, gap: 2.15 },
+        { type: 'thornback', count: 10, gap: 2.2, delay: 4 },
+        { type: 'wisp', count: 18, gap: 0.7, delay: 10 },
+      ] },
+      { hp: 2.0, groups: [
+        { type: 'bramble', count: 12, gap: 1.85 },
+        { type: 'wisp', count: 22, gap: 0.62, delay: 4 },
+        { type: 'thornback', count: 11, gap: 1.95, delay: 9.5 },
+        { type: 'bramble', count: 5, gap: 1.0, delay: 20 },
+      ] },
+      { hp: 2.3, groups: [
+        { type: 'bramble', count: 14, gap: 1.7 },
+        { type: 'thornback', count: 13, gap: 1.8, delay: 4 },
+        { type: 'wisp', count: 24, gap: 0.55, delay: 9 },
+        { type: 'bramble', count: 6, gap: 1.0, delay: 20 },
+      ] },
+    ],
+  },
   realWords: LEVEL2_REAL_WORDS,
   runes: LEVEL2_RUNES,
   cutscenes: LEVEL2_CUTSCENES,

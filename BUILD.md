@@ -11,7 +11,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Students may skip the Level 1 walkthrough. (Nov 27)
 - A few crystals per creature kill and a small wave-clear bonus are fine. Reading stays the main income. (Nov 27)
 - A miss lowering a lock's count is fine. (Nov 27)
-- Sync to GitHub after every build. (Nov 27)
+- Sync to GitHub once per batch, after the batch's last prompt. Sync right away only when a prompt says 'Sync now' (prompts that add art or audio, or change many files). Everything in one sync stays under 150 files and 15 MB. (Mr. Scott, Dec 2; replaces 'sync after every build')
 - Cutscene pause: no new cutscene images, narration or story scripts until the rest of the build is finished. All story scripts and cutscenes will be redone as static files as the last step. (Nov 27)
 - Student screens show no test or setup tools; those go behind Teacher Mode. (Nov 27)
 - No student data in either repo, ever. Both repos are public. (Nov 27)
@@ -46,9 +46,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Intel button beside Loadout shows a card for every creature in the level (Dec 1). Card audio follows ARSENAL.md: Read all plus tap a word in Worlds 1 and 2, tap a word only in Worlds 3 and 4, no audio from World 5 on.
 - Teacher setting Read intel cards aloud, off by default, gives full card audio in every world (accommodation).
 - When health alone cannot balance a level on one difficulty, Claude may set countScale (fewer, tougher creatures) for that difficulty. The game and the Balance Lab both read it. (Dec 2, S-40)
-- Dec 2 balance (Claude, S-41): W1-L4 Hard 0.66 with its own Hard waves (S-47); W1-L5 Hard 0.48; W2-L4 Normal 0.51, W2-L5 Normal 0.56 and W3-L2 Normal 0.45, each with countScale 0.77; W3-L1 Normal 0.44. Do not change these without Claude.
+- Dec 2 balance (Claude, S-41): W1-L4 Hard 0.66 with its own Hard waves (S-47); W1-L2 Hard 0.63 with its own Hard waves (S-48); W1-L5 Hard 0.48; W2-L4 Normal 0.51, W2-L5 Normal 0.56 and W3-L2 Normal 0.45, each with countScale 0.77; W3-L1 Normal 0.44. Do not change these without Claude.
 - A level may give one difficulty its own wave list (wavesByDifficulty). It uses only creatures already in the level's main waves, so Intel cards stay right. Claude designs these lists from the Balance Lab. (Claude, Dec 2, S-46)
 - W1-L4 Hard has its own wave list: a light opening so a student without an early Mega Forge can hold, and a Rift Splitter rush at the end of the Final Wave that a planned defense handles. Do not change it without Claude. (Claude, Dec 2, S-47)
+- W1-L2 Hard has its own wave list: lighter Waves 1 to 3, heavier Waves 4 to 6, and a Bramble Stalker rush closing Waves 5 and 6. Do not change it without Claude. (Claude, Dec 2, S-48)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -61,7 +62,7 @@ Build prompts come from docs/STUDIO-PROMPTS.md in jimmaoscott-lang/rift-runners.
    - Extract and verify zero-schwa pure human phoneme clips (Section 5).
    - Run `npm run lint` (`tsc --noEmit`) and `npm run build` (`vite build`).
 4. **After building**: Record shipped work, visual or scoring adjustments, and next steps in `docs/SESSION-LOG.md`, and update `docs/DESIGN.md` and `README.md` status.
-5. **After every build**: Remind Mr. Scott to sync/push to GitHub after every build so each task syncs cleanly.
+5. **After every build**: if the prompt says Sync now, or it is the last prompt of the batch, remind Mr. Scott to sync.
 
 ## 2. Art Direction Lock
 
@@ -165,5 +166,5 @@ Before marking any new phonics target complete, test spoken words against live A
 - **Image and Voice Compression Rule**: Optimize new images before pushing (maps max `1400px` wide, cutscenes max `1280px` wide, sprites max `512px` square) and convert cached `.wav` narrations in `public/assets/audio/tts-cache/` to 64 kbps mono `.mp3`.
 - **Screenshot Cleanup**: Keep `public/assets/aistudio/` in `.gitignore` and delete temporary chat screenshots before pushing.
 - **Secrets Rule**: Never commit API keys or secrets; reference variables only through `.env.example`.
-- **Push Reminder Rule**: Remind Mr. Scott to sync/push to GitHub after every build so each task has a clean recovery point.
+- **Push Reminder Rule**: If the prompt says Sync now, or it is the last prompt of the batch, remind Mr. Scott to sync.
 
