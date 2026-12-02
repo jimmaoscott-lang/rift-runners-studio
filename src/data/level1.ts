@@ -2042,7 +2042,7 @@ export const LEVEL4: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.55, normal: 0.75, hard: 0.63, expert: 0.65 },
+  balance: { easy: 0.55, normal: 0.75, hard: 0.57, expert: 0.65 },
   countScale: { hard: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,

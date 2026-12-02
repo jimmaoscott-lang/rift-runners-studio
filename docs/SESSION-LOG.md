@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-44): W1-L4 Hard balance 0.57.
+
 ## 2026-12-02 (S-43): W2-L4 Normal balance 0.51.
 
 ## 2026-12-02 (S-42): bot crystal estimate and wave length estimate now use countScale.
