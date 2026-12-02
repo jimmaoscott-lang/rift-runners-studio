@@ -1328,6 +1328,7 @@ class HeadlessBattleSim {
     this.waveKillCrystals = 0;
 
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
+    const levelCount = this.level.countScale?.[this.difficulty] ?? 1;
 
     let t = 0.6;
     for (const grp of waveDef.groups) {
@@ -1337,7 +1338,7 @@ class HeadlessBattleSim {
       const baseCount = waveCountMult > 1 ? Math.round(grp.count * waveCountMult) : grp.count;
       const count = isBoss
         ? baseCount
-        : Math.max(1, Math.round((baseCount * diffCfg.countMult * this.dial.countPct) / 100));
+        : Math.max(1, Math.round((baseCount * diffCfg.countMult * levelCount * this.dial.countPct) / 100));
       for (let i = 0; i < count; i++) {
         this.spawnQueue.push({
           type: grp.type,

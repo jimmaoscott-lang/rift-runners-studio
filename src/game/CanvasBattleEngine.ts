@@ -1849,6 +1849,7 @@ export class BattleEngine {
 
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const dial = this.difficultyDials[this.difficulty] || DEFAULT_DIFFICULTY_DIAL_ROW;
+    const levelCount = this.level.countScale?.[this.difficulty] ?? 1;
 
     let t = 0.6;
     for (const grp of waveDef.groups) {
@@ -1858,7 +1859,7 @@ export class BattleEngine {
       const baseCount = waveCountMult > 1 ? Math.round(grp.count * waveCountMult) : grp.count;
       const count = isBoss
         ? baseCount
-        : Math.max(1, Math.round((baseCount * diffCfg.countMult * dial.countPct) / 100));
+        : Math.max(1, Math.round((baseCount * diffCfg.countMult * levelCount * dial.countPct) / 100));
       for (let i = 0; i < count; i++) {
         this.spawnQueue.push({
           type: grp.type,

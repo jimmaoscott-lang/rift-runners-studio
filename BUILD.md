@@ -45,6 +45,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Locks start empty every time a level is started or restarted, so the lock bonus can be earned again. (Nov 30)
 - Rift Intel button beside Loadout shows a card for every creature in the level (Dec 1). Card audio follows ARSENAL.md: Read all plus tap a word in Worlds 1 and 2, tap a word only in Worlds 3 and 4, no audio from World 5 on.
 - Teacher setting Read intel cards aloud, off by default, gives full card audio in every world (accommodation).
+- When health alone cannot balance a level on one difficulty, Claude may set countScale (fewer, tougher creatures) for that difficulty. The game and the Balance Lab both read it. (Dec 2, S-40)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

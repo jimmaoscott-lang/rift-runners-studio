@@ -249,6 +249,8 @@ export interface LevelConfig {
   finalBoost: number;
   // Per-level creature health scale from the balance formula. 1.0 = no change.
   balance?: { easy: number; normal: number; hard: number; expert: number };
+  // Per-level creature count scale for one difficulty. 1.0 = no change. Bosses are never scaled.
+  countScale?: Partial<Record<DifficultyId, number>>;
   hasWalkthrough: boolean;
   isPlacement?: boolean;
   comingSoon?: boolean;
