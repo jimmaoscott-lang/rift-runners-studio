@@ -10,6 +10,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
+  getLevelWaves,
   LevelConfig,
   LevelId,
   LEVELS,
@@ -810,8 +811,13 @@ interface WaveThreatProfile {
   highGravityResist: boolean;
 }
 
-function analyzeWaveThreats(level: LevelConfig, waveNum: number): WaveThreatProfile {
-  const waveDef = level.waves[Math.min(waveNum - 1, level.waves.length - 1)];
+function analyzeWaveThreats(
+  level: LevelConfig,
+  waveNum: number,
+  difficulty: DifficultyId
+): WaveThreatProfile {
+  const levelWaves = getLevelWaves(level, difficulty);
+  const waveDef = levelWaves[Math.min(waveNum - 1, levelWaves.length - 1)];
   const countMap = new Map<CreatureType, number>();
   let totalCount = 0;
   let maxGroupCount = 0;
@@ -983,7 +989,8 @@ function computeWaveShardsEstimate(
   difficulty: DifficultyId,
   dials?: SimDials
 ): number {
-  const waveDef = level.waves[Math.min(Math.max(0, waveNum - 1), level.waves.length - 1)];
+  const levelWaves = getLevelWaves(level, difficulty);
+  const waveDef = levelWaves[Math.min(Math.max(0, waveNum - 1), levelWaves.length - 1)];
   const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
   const levelCount = level.countScale?.[difficulty] ?? 1;
   const countPct = dials?.countPct ?? 100;
@@ -1081,16 +1088,18 @@ function generateRandomGenes(
   accuracy: number,
   maxPlanWave: number,
   readMode: 'speak' | 'tap',
+  difficulty: DifficultyId,
   startCrystalsOverride?: number
 ): InternalTowerGene[] {
   const availableTowers = level.defenders.filter((t) => DEFENDERS[t].kind === 'tower');
   const availableTrails = level.defenders.filter((t) => DEFENDERS[t].kind === 'trail');
   const allAvailable = level.defenders;
-  const planHorizon = Math.max(2, Math.min(maxPlanWave, level.waves.length));
+  const levelWaves = getLevelWaves(level, difficulty);
+  const planHorizon = Math.max(2, Math.min(maxPlanWave, levelWaves.length));
 
   const levelThreats: WaveThreatProfile[] = [];
   for (let w = 1; w <= planHorizon; w++) {
-    levelThreats.push(analyzeWaveThreats(level, w));
+    levelThreats.push(analyzeWaveThreats(level, w, difficulty));
   }
 
   // Choose 1 or 2 high-coverage choke anchors for clustered killbox placement (85% of plans)
@@ -1408,12 +1417,13 @@ function generateRandomGenesMrScott(
   const hasArcher = allAvailable.includes('archer');
   const hasGravity = allAvailable.includes('gravity');
   const hasTesla = allAvailable.includes('tesla');
-  const planHorizon = Math.max(2, Math.min(maxPlanWave, level.waves.length));
+  const levelWaves = getLevelWaves(level, difficulty);
+  const planHorizon = Math.max(2, Math.min(maxPlanWave, levelWaves.length));
   const shardBudgetCtx = { difficulty, dials };
 
   const levelThreats: WaveThreatProfile[] = [];
   for (let w = 1; w <= planHorizon; w++) {
-    levelThreats.push(analyzeWaveThreats(level, w));
+    levelThreats.push(analyzeWaveThreats(level, w, difficulty));
   }
 
   // Choose 1 or 2 high-coverage choke anchors for clustered placement (70% of plans; more open exploration for first towers)
@@ -2088,6 +2098,7 @@ function mutateGenes(
   towerSpots: PlacementSpot[],
   trailSpots: PlacementSpot[],
   maxPlanWave: number,
+  difficulty: DifficultyId,
   mrScottMode = false
 ): InternalTowerGene[] {
   const child = cloneGenes(parent);
@@ -2096,10 +2107,11 @@ function mutateGenes(
 
   const availableTowers = level.defenders.filter((t) => DEFENDERS[t].kind === 'tower');
   const availableTrails = level.defenders.filter((t) => DEFENDERS[t].kind === 'trail');
-  const planHorizon = Math.max(2, Math.min(maxPlanWave, level.waves.length));
+  const levelWaves = getLevelWaves(level, difficulty);
+  const planHorizon = Math.max(2, Math.min(maxPlanWave, levelWaves.length));
   const levelThreats: WaveThreatProfile[] = [];
   for (let w = 1; w <= planHorizon; w++) {
-    levelThreats.push(analyzeWaveThreats(level, w));
+    levelThreats.push(analyzeWaveThreats(level, w, difficulty));
   }
   const allLevelCreatures = Array.from(
     new Set(levelThreats.flatMap((t) => t.entries.map((e) => e.type)))
@@ -2242,7 +2254,7 @@ function mutateGenes(
       }
     } else if (op < 0.94 && child.length < maxAddTowers) {
       // 4. Add one new counter-aligned tower on an unoccupied legal spot
-      const buyWave = randInt(rng, 1, Math.min(maxPlanWave, level.waves.length));
+      const buyWave = randInt(rng, 1, Math.min(maxPlanWave, levelWaves.length));
       const waveCreatures =
         levelThreats[Math.min(buyWave - 1, levelThreats.length - 1)]?.entries.map((e) => e.type) ||
         allLevelCreatures;
@@ -2334,9 +2346,10 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   const readMode = input.readMode ?? 'speak';
   const playBonusSurge = Boolean(input.playBonusSurge);
   const maxWaves = input.maxWaves ?? 25;
+  const levelWaves = getLevelWaves(level, input.difficulty);
   const maxPlanWave = Math.min(
     maxWaves,
-    Math.max(level.waves.length, level.minWaves) + (playBonusSurge ? level.bonusSurgeWaves : 0) + 2
+    Math.max(levelWaves.length, level.minWaves) + (playBonusSurge ? level.bonusSurgeWaves : 0) + 2
   );
 
   const robotMode: LabRobotMode = input.robotMode ?? 'current';
@@ -2450,6 +2463,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
         input.readingAccuracy,
         maxPlanWave,
         readMode,
+        input.difficulty,
         input.overrideStartCrystals
       );
     }
@@ -2475,6 +2489,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
           towerSpots,
           trailSpots,
           maxPlanWave,
+          input.difficulty,
           isMrScott
         );
         const nextSaveHero =

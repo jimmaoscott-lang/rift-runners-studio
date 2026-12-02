@@ -251,6 +251,8 @@ export interface LevelConfig {
   balance?: { easy: number; normal: number; hard: number; expert: number };
   // Per-level creature count scale for one difficulty. 1.0 = no change. Bosses are never scaled.
   countScale?: Partial<Record<DifficultyId, number>>;
+  // Optional wave list for one difficulty. Uses only creature types already in waves. Missing = use waves.
+  wavesByDifficulty?: Partial<Record<DifficultyId, WaveDef[]>>;
   hasWalkthrough: boolean;
   isPlacement?: boolean;
   comingSoon?: boolean;
@@ -268,6 +270,10 @@ export interface LevelConfig {
   realWords: WordEntry[];
   runes: WordEntry[];
   cutscenes: Record<CutsceneId, CutsceneScript>;
+}
+
+export function getLevelWaves(level: LevelConfig, difficulty: DifficultyId): WaveDef[] {
+  return level.wavesByDifficulty?.[difficulty] ?? level.waves;
 }
 
 export const FORGE_CONFIG = {
@@ -2042,8 +2048,7 @@ export const LEVEL4: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.55, normal: 0.75, hard: 0.60, expert: 0.65 },
-  countScale: { hard: 0.77 },
+  balance: { easy: 0.55, normal: 0.75, hard: 0.66, expert: 0.65 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [],
@@ -2148,6 +2153,40 @@ export const LEVEL4: LevelConfig = {
       ],
     },
   ],
+  wavesByDifficulty: {
+    hard: [
+      { hp: 1.0, groups: [
+        { type: 'splitter', count: 2, gap: 3.4 },
+        { type: 'bat', count: 5, gap: 1.1, delay: 5.5 },
+      ] },
+      { hp: 1.05, groups: [
+        { type: 'splitter', count: 3, gap: 2.9 },
+        { type: 'bramble', count: 2, gap: 2.7, delay: 5 },
+        { type: 'bat', count: 5, gap: 0.95, delay: 9.5 },
+      ] },
+      { hp: 1.3, groups: [
+        { type: 'splitter', count: 5, gap: 2.5 },
+        { type: 'bat', count: 10, gap: 0.8, delay: 4.5 },
+        { type: 'bramble', count: 5, gap: 2.3, delay: 10 },
+      ] },
+      { hp: 1.5, groups: [
+        { type: 'splitter', count: 6, gap: 2.2 },
+        { type: 'bramble', count: 6, gap: 2.05, delay: 4.5 },
+        { type: 'bat', count: 11, gap: 0.72, delay: 10 },
+      ] },
+      { hp: 2.0, groups: [
+        { type: 'splitter', count: 10, gap: 1.6 },
+        { type: 'bat', count: 16, gap: 0.65, delay: 4 },
+        { type: 'bramble', count: 9, gap: 1.85, delay: 9.5 },
+      ] },
+      { hp: 2.3, groups: [
+        { type: 'splitter', count: 10, gap: 1.8 },
+        { type: 'bramble', count: 11, gap: 1.75, delay: 3.5 },
+        { type: 'bat', count: 19, gap: 0.6, delay: 9 },
+        { type: 'splitter', count: 6, gap: 1.2, delay: 20 },
+      ] },
+    ],
+  },
   realWords: LEVEL4_REAL_WORDS,
   runes: LEVEL4_RUNES,
   cutscenes: LEVEL4_CUTSCENES,

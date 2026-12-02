@@ -9,6 +9,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
+  getLevelWaves,
   HERO_POWER_ORDER,
   HERO_POWERS,
   HeroPowerId,
@@ -1100,7 +1101,8 @@ class HeadlessBattleSim {
     let anyBoss = false;
     let swarmWaves = 0;
 
-    for (const waveDef of this.level.waves) {
+    const levelWaves = getLevelWaves(this.level, this.difficulty);
+    for (const waveDef of levelWaves) {
       let totalCount = 0;
       let maxGroup = 0;
       for (const grp of waveDef.groups) {
@@ -1113,7 +1115,7 @@ class HeadlessBattleSim {
       if (totalCount >= 7 || maxGroup >= 5) swarmWaves += 1;
     }
 
-    const swarmy = swarmWaves >= Math.ceil(this.level.waves.length * 0.5);
+    const swarmy = swarmWaves >= Math.ceil(levelWaves.length * 0.5);
     if (type === 'archer') return swarmy ? 'b' : 'a';
     if (type === 'rail') return 'a';
     if (type === 'tesla') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
@@ -1298,6 +1300,7 @@ class HeadlessBattleSim {
   private startNextWave() {
     this.wave += 1;
 
+    const levelWaves = getLevelWaves(this.level, this.difficulty);
     let waveDef: WaveDef;
     let hpScale = 1;
     let waveCountMult = 1;
@@ -1306,16 +1309,16 @@ class HeadlessBattleSim {
       this.bonusWave += 1;
       this.finalWave = false;
       const baseIdx = Math.min(
-        this.level.waves.length - 1,
-        Math.max(0, this.level.waves.length - 3 + (this.bonusWave - 1))
+        levelWaves.length - 1,
+        Math.max(0, levelWaves.length - 3 + (this.bonusWave - 1))
       );
-      waveDef = this.level.waves[baseIdx];
+      waveDef = levelWaves[baseIdx];
       hpScale = (waveDef.hp || 1) * (1.2 + this.bonusWave * 0.22);
       waveCountMult = 1 + this.bonusWave * 0.16;
     } else {
-      const waveIdx = Math.min(this.wave - 1, this.level.waves.length - 1);
-      waveDef = this.level.waves[waveIdx];
-      const extraWaves = Math.max(0, this.wave - this.level.waves.length);
+      const waveIdx = Math.min(this.wave - 1, levelWaves.length - 1);
+      waveDef = levelWaves[waveIdx];
+      const extraWaves = Math.max(0, this.wave - levelWaves.length);
       const extraScale = 1 + extraWaves * this.level.endless.hpStep;
       this.finalWave = this.locksReady && this.wave >= this.level.minWaves;
       hpScale = (waveDef.hp || 1) * extraScale * (this.finalWave ? this.level.finalBoost : 1);

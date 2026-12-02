@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-47): W1-L4 Hard wave list, balance 0.66, countScale removed.
+
+## 2026-12-02 (S-46): wavesByDifficulty and getLevelWaves; no level uses it yet.
+
 ## 2026-12-02 (S-45): W1-L4 Hard balance 0.60 (between 0.57 and 0.63; wave redesign later).
 
 ## 2026-12-02 (S-44): W1-L4 Hard balance 0.57.

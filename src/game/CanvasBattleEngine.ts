@@ -7,6 +7,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
+  getLevelWaves,
   HERO_POWERS,
   HeroPowerId,
   LevelConfig,
@@ -1815,6 +1816,7 @@ export class BattleEngine {
   private startNextWave() {
     this.wave += 1;
 
+    const levelWaves = getLevelWaves(this.level, this.difficulty);
     let waveDef: WaveDef;
     let hpScale = 1;
     let waveCountMult = 1;
@@ -1823,16 +1825,16 @@ export class BattleEngine {
       this.bonusWave += 1;
       this.finalWave = false;
       const baseIdx = Math.min(
-        this.level.waves.length - 1,
-        Math.max(0, this.level.waves.length - 3 + (this.bonusWave - 1))
+        levelWaves.length - 1,
+        Math.max(0, levelWaves.length - 3 + (this.bonusWave - 1))
       );
-      waveDef = this.level.waves[baseIdx];
+      waveDef = levelWaves[baseIdx];
       hpScale = (waveDef.hp || 1) * (1.2 + this.bonusWave * 0.22);
       waveCountMult = 1 + this.bonusWave * 0.16;
     } else {
-      const waveIdx = Math.min(this.wave - 1, this.level.waves.length - 1);
-      waveDef = this.level.waves[waveIdx];
-      const extraWaves = Math.max(0, this.wave - this.level.waves.length);
+      const waveIdx = Math.min(this.wave - 1, levelWaves.length - 1);
+      waveDef = levelWaves[waveIdx];
+      const extraWaves = Math.max(0, this.wave - levelWaves.length);
       const extraScale = 1 + extraWaves * this.level.endless.hpStep;
       // Next wave becomes the Final Wave once all locks are filled (with minWaves floor)
       this.finalWave = this.locksReady && this.wave >= this.level.minWaves;
@@ -5166,7 +5168,7 @@ export class BattleEngine {
       anchor: this.anchor,
       anchorMax: this.level.anchor,
       wave: this.wave,
-      totalWaves: this.level.waves.length,
+      totalWaves: getLevelWaves(this.level, this.difficulty).length,
       finalWave: this.finalWave,
       locksReady: this.locksReady,
       milestoneStars: this.bankedStars,

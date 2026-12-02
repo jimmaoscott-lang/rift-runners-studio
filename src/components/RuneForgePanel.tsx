@@ -15,6 +15,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
+  getLevelWaves,
   getPatternRule,
   LevelConfig,
   PatternKey,
@@ -101,7 +102,7 @@ interface RuneForgePanelProps {
 const SIM_PATH_UNIT_FACTOR = 0.055;
 
 function estimateAverageWaveSeconds(level: LevelConfig, difficulty: DifficultyId): number {
-  const waves = level.waves;
+  const waves = getLevelWaves(level, difficulty);
   if (!waves || waves.length === 0) return 30;
   const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
   const levelCount = level.countScale?.[difficulty] ?? 1;
