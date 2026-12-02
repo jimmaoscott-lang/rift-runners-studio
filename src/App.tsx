@@ -748,11 +748,15 @@ export default function App() {
       advanceTutorialTo(tutorialIdx + 1);
     } else if (step.advance === 'archerSelected' && snap.buildSel === 'archer') {
       advanceTutorialTo(tutorialIdx + 1);
-    } else if (
-      step.advance === 'defenderPlaced' &&
-      snap.defendersCount > tutorialBaselineRef.current.defenders
-    ) {
-      advanceTutorialTo(tutorialIdx + 1);
+    } else if (step.advance === 'defenderPlaced') {
+      if (snap.defendersCount > tutorialBaselineRef.current.defenders) {
+        advanceTutorialTo(tutorialIdx + 1);
+      } else if (snap.buildSel !== 'archer') {
+        const archerStepIdx = TUTORIAL_STEPS.findIndex((s) => s.advance === 'archerSelected');
+        if (archerStepIdx >= 0) {
+          advanceTutorialTo(archerStepIdx);
+        }
+      }
     } else if (
       step.advance === 'spikePlacedOrNext' &&
       snap.spikeCount > tutorialBaselineRef.current.spikes

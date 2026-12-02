@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-38): tutorial returns to step 7 if the Archer selection is cancelled.
+
 ## 2026-12-02 (S-37): intel card Read all lines recorded in Leda.
 
 ## 2026-12-01 (S-36): Level 1 spotlight tutorial with Leda voice; Basic Training removed from the student path; Teacher Mode starting level.
