@@ -104,6 +104,7 @@ function estimateAverageWaveSeconds(level: LevelConfig, difficulty: DifficultyId
   const waves = level.waves;
   if (!waves || waves.length === 0) return 30;
   const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
+  const levelCount = level.countScale?.[difficulty] ?? 1;
   let totalSec = 0;
 
   for (const w of waves) {
@@ -114,7 +115,7 @@ function estimateAverageWaveSeconds(level: LevelConfig, difficulty: DifficultyId
       const cfg = CREATURES[grp.type];
       const count = cfg?.isBoss
         ? grp.count
-        : Math.max(1, Math.round(grp.count * diffCfg.countMult));
+        : Math.max(1, Math.round(grp.count * diffCfg.countMult * levelCount));
       const lastSpawn = startAt + Math.max(0, count - 1) * grp.gap;
       const spd = (cfg?.speed || 1.2) * diffCfg.speedMult;
       const combatTravelSec = 0.65 / (spd * SIM_PATH_UNIT_FACTOR);

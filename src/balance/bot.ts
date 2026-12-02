@@ -985,6 +985,7 @@ function computeWaveShardsEstimate(
 ): number {
   const waveDef = level.waves[Math.min(Math.max(0, waveNum - 1), level.waves.length - 1)];
   const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
+  const levelCount = level.countScale?.[difficulty] ?? 1;
   const countPct = dials?.countPct ?? 100;
   let totalShards = 0;
 
@@ -993,7 +994,7 @@ function computeWaveShardsEstimate(
     if (!cfg) continue;
     const count = cfg.isBoss
       ? grp.count
-      : Math.max(1, Math.round((grp.count * diffCfg.countMult * countPct) / 100));
+      : Math.max(1, Math.round((grp.count * diffCfg.countMult * levelCount * countPct) / 100));
     totalShards += count * cfg.shards;
     if (cfg.splitsInto) {
       const childCfg = CREATURES[cfg.splitsInto.type];
