@@ -20,6 +20,7 @@ import {
   getWordsBetweenWaves,
 } from '../lib/metrics';
 import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS } from '../balance/sim';
+import { TutorialBattlefieldTarget } from '../data/tutorial';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
 
 export type CameraPreset = 'tactical' | 'action' | 'rift' | 'camp';
@@ -63,6 +64,7 @@ export interface BattleSnapshot {
   wordsUntilWave: number;
   creaturesAlive: number;
   defendersCount: number;
+  spikeCount: number;
   upgradedCount: number;
   kills: number;
   shards: number;
@@ -429,6 +431,7 @@ export class BattleEngine {
   private rewardedLocks = new Set<string>();
   private paused = false;
   private externalHold = false;
+  private tutorialFreeze = false;
   private speed = 1;
   private difficulty: DifficultyId = 'normal';
   private difficultyDials: DifficultyDials = createDefaultDifficultyDials();
@@ -620,6 +623,83 @@ export class BattleEngine {
       x: wx * this.mapScale + this.mapOffX,
       y: wy * this.mapScale + this.mapOffY,
     };
+  }
+
+  public setTutorialFreeze(val: boolean) {
+    this.tutorialFreeze = val;
+    this.emitSnapshot();
+  }
+
+  public getTutorialTargetRect(name: TutorialBattlefieldTarget): DOMRect | null {
+    const canvasRect = this.canvas.getBoundingClientRect();
+    if (canvasRect.width <= 0 || canvasRect.height <= 0) return null;
+
+    const worldBoxToRect = (wx1: number, wy1: number, wx2: number, wy2: number): DOMRect => {
+      const p1 = this.worldToScreen(wx1, wy1);
+      const p2 = this.worldToScreen(wx2, wy2);
+      const rawLeft = canvasRect.left + Math.min(p1.x, p2.x);
+      const rawTop = canvasRect.top + Math.min(p1.y, p2.y);
+      const rawRight = canvasRect.left + Math.max(p1.x, p2.x);
+      const rawBottom = canvasRect.top + Math.max(p1.y, p2.y);
+      const left = Math.max(canvasRect.left + 4, Math.min(canvasRect.right - 20, rawLeft));
+      const top = Math.max(canvasRect.top + 4, Math.min(canvasRect.bottom - 20, rawTop));
+      const right = Math.max(left + 16, Math.min(canvasRect.right - 4, rawRight));
+      const bottom = Math.max(top + 16, Math.min(canvasRect.bottom - 4, rawBottom));
+      return new DOMRect(left, top, right - left, bottom - top);
+    };
+
+    if (name === 'spawn') {
+      return worldBoxToRect(
+        this.riftPos.x - 108,
+        this.riftPos.y - 92,
+        this.riftPos.x + 150,
+        this.riftPos.y + 82
+      );
+    }
+    if (name === 'anchor') {
+      return worldBoxToRect(
+        this.campPos.x - 86,
+        this.campPos.y - 118,
+        this.campPos.x + 86,
+        this.campPos.y + 20
+      );
+    }
+    if (name === 'anchor-health') {
+      return worldBoxToRect(
+        this.campPos.x - 128,
+        this.campPos.y + 20,
+        this.campPos.x + 128,
+        this.campPos.y + 68
+      );
+    }
+    if (name === 'open-ground') {
+      const cx = this.level.id === 'w1-l1' ? 0.435 * MAP_W : (this.pads.find((p) => p.kind === 'tower')?.x ?? 0.45 * MAP_W);
+      const cy = this.level.id === 'w1-l1' ? 0.405 * MAP_H : (this.pads.find((p) => p.kind === 'tower')?.y ?? 0.4 * MAP_H);
+      return worldBoxToRect(cx - 96, cy - 60, cx + 96, cy + 60);
+    }
+    if (name === 'trail') {
+      const startS = Math.max(TRAIL_MIN_PROGRESS + 0.11, 0.36);
+      const endS = 0.54;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i <= 12; i++) {
+        const s = startS + ((endS - startS) * i) / 12;
+        const pt = this.path.pointAt(s);
+        if (pt.x < minX) minX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+      return worldBoxToRect(minX - 42, minY - 42, maxX + 42, maxY + 42);
+    }
+    if (name === 'placed-archer') {
+      const def = this.defenders.find((d) => d.type === 'archer') || this.defenders[0];
+      if (!def) return null;
+      return worldBoxToRect(def.pad.x - 62, def.pad.y - 78, def.pad.x + 62, def.pad.y + 42);
+    }
+    return null;
   }
 
   private findPadAt(wx: number, wy: number): PadRuntime | null {
@@ -1333,22 +1413,26 @@ export class BattleEngine {
 
     if (this.phase === 'build' || this.phase === 'between') {
       if (this.autoWaveTimer <= 0) {
-        this.wordsForgedInWait += 1;
-        this.wordsUntilWave = Math.max(0, this.wordsUntilWave - 1);
-        if (this.wordsUntilWave === 0) {
-          this.startNextWave();
-        } else if (this.wordsUntilWave === 1) {
-          const nextIsFinal =
-            !this.bonusActive && this.locksReady && this.wave + 1 >= this.level.minWaves;
-          const warnMsg =
-            this.defenders.length === 0
-              ? 'Last word before Wave 1! Place defenders now before you guess.'
-              : this.bonusActive
-              ? `Last word before Bonus Wave ${this.bonusWave + 1}! Build or upgrade towers before you guess.`
-              : nextIsFinal
-              ? 'Last word before the Final Wave! Build or upgrade towers before you guess.'
-              : `Last word before Wave ${this.wave + 1}! Build or upgrade defenders before you guess.`;
-          this.callbacks.onToast(warnMsg);
+        if (this.tutorialFreeze) {
+          this.wordsUntilWave = Math.max(1, this.wordsUntilWave - 1);
+        } else {
+          this.wordsForgedInWait += 1;
+          this.wordsUntilWave = Math.max(0, this.wordsUntilWave - 1);
+          if (this.wordsUntilWave === 0) {
+            this.startNextWave();
+          } else if (this.wordsUntilWave === 1) {
+            const nextIsFinal =
+              !this.bonusActive && this.locksReady && this.wave + 1 >= this.level.minWaves;
+            const warnMsg =
+              this.defenders.length === 0
+                ? 'Last word before Wave 1! Place defenders now before you guess.'
+                : this.bonusActive
+                ? `Last word before Bonus Wave ${this.bonusWave + 1}! Build or upgrade towers before you guess.`
+                : nextIsFinal
+                ? 'Last word before the Final Wave! Build or upgrade towers before you guess.'
+                : `Last word before Wave ${this.wave + 1}! Build or upgrade defenders before you guess.`;
+            this.callbacks.onToast(warnMsg);
+          }
         }
       }
     } else if (this.phase === 'wave') {
@@ -1404,6 +1488,9 @@ export class BattleEngine {
   }
 
   public callWave() {
+    if (this.tutorialFreeze) {
+      this.tutorialFreeze = false;
+    }
     if (this.phase === 'build' || this.phase === 'between') {
       this.startNextWave();
     }
@@ -2255,7 +2342,13 @@ export class BattleEngine {
     this.lastTs = ts;
     this.clock += rawDt;
 
-    if (!this.paused && !this.externalHold && this.phase !== 'done' && this.phase !== 'milestone') {
+    if (
+      !this.paused &&
+      !this.externalHold &&
+      !this.tutorialFreeze &&
+      this.phase !== 'done' &&
+      this.phase !== 'milestone'
+    ) {
       this.stepSimulation(rawDt * this.speed);
     }
 
@@ -5082,6 +5175,7 @@ export class BattleEngine {
       wordsUntilWave: this.wordsUntilWave,
       creaturesAlive: this.creatures.length + this.spawnQueue.length,
       defendersCount: this.defenders.length,
+      spikeCount: this.defenders.filter((d) => d.type === 'spike').length,
       upgradedCount: this.upgradedCount,
       kills: this.kills,
       shards: this.shards,
@@ -5108,6 +5202,13 @@ export class BattleEngine {
     window.removeEventListener('resize', this.handleResize);
     this.container.innerHTML = '';
   }
+}
+
+export function getTutorialTargetRect(
+  engine: BattleEngine | null,
+  name: TutorialBattlefieldTarget
+): DOMRect | null {
+  return engine ? engine.getTutorialTargetRect(name) : null;
 }
 
 let cachedPortraitSprites: GameSpriteBank | null = null;

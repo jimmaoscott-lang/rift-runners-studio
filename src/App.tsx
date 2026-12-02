@@ -29,6 +29,7 @@ import { BattleEngine, BattleSnapshot } from './game/CanvasBattleEngine';
 import { loadGameSprites } from './game/sprites';
 import { sound } from './lib/audio';
 import {
+  applyTeacherStartingLevel,
   buildAccommodationSnapshot,
   clearPatternLocks,
   createDefaultDifficultyDials,
@@ -43,7 +44,8 @@ import {
   StoredProgress,
 } from './lib/metrics';
 import { speech } from './lib/speech';
-import { BattleHUD, WalkthroughInfo, WaveBannerInfo } from './components/BattleHUD';
+import { TUTORIAL_STEPS } from './data/tutorial';
+import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
 import { CutscenePlayer } from './components/CutscenePlayer';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
@@ -57,15 +59,17 @@ import {
 } from './components/RuneForgePanel';
 import { SettingsModal } from './components/SettingsModal';
 import { RiftIntelModal } from './components/RiftIntelModal';
+import { SpotlightTutorial } from './components/SpotlightTutorial';
 import { TitleScreen } from './components/TitleScreen';
 
-type SceneMode = 'title' | 'cutscene' | 'battle' | 'results';
+type SceneMode = 'title' | 'intro' | 'cutscene' | 'battle' | 'results';
 
 interface AppState {
   scene: SceneMode;
   activeLevelId: LevelId;
   activeCutscene: CutsceneId;
   cutsceneReturnTo: 'battle' | 'results' | 'title';
+  introReturnTo: 'battle' | 'title';
   battleKey: number;
   lastResult: BattleEndData | null;
   lastForgeStats: ForgeStats;
@@ -74,9 +78,12 @@ interface AppState {
 
 type AppAction =
   | { type: 'SELECT_LEVEL'; levelId: LevelId }
+  | { type: 'PLAY_INTRO'; levelId?: LevelId; returnTo: 'battle' | 'title' }
+  | { type: 'INTRO_DONE' }
   | { type: 'START_WITH_OPENING' }
   | { type: 'START_LEVEL_WITH_OPENING'; levelId: LevelId }
   | { type: 'START_DIRECT_BATTLE' }
+  | { type: 'START_LEVEL_DIRECT'; levelId: LevelId }
   | { type: 'PREVIEW_CUTSCENE'; id: CutsceneId; returnTo: 'title' | 'results' }
   | { type: 'CUTSCENE_DONE' }
   | { type: 'BATTLE_FINISHED'; result: BattleEndData; forgeStats: ForgeStats }
@@ -97,59 +104,33 @@ const EMPTY_FORGE_STATS: ForgeStats = {
   voiceFitMatches: 0,
 };
 
-const WALKTHROUGH_STEPS: Omit<WalkthroughInfo, 'stepNum' | 'totalSteps' | 'isLast'>[] = [
-  {
-    title: 'Pick Your First Defender',
-    body: 'Click Archer Tower in the bottom bar (60 crystals).',
-    highlight: 'archer',
-    canManualNext: false,
-  },
-  {
-    title: 'Place Anywhere on Open Ground',
-    body: 'Move across any open grass beside the trail until the ring turns green, then click to build. Right-click cancels.',
-    highlight: 'pad',
-    canManualNext: false,
-  },
-  {
-    title: 'Guard the Trail',
-    body: 'Click Spike Pit below (40 crystals), move onto the glowing trail until it turns green, and click to snap it in place.',
-    highlight: 'spike',
-    canManualNext: true,
-    audioId: 'walk.bt.step3',
-  },
-  {
-    title: 'Forge Words for Crystals',
-    body: 'Look at the Rune Forge on the right. Press SAY IT, or tap sounds 1, 2, 3 and press Forge to earn crystals.',
-    highlight: 'forge',
-    canManualNext: false,
-  },
-  {
-    title: 'Upgrade or Reposition',
-    body: 'Click any defender you placed to check its range, upgrade it to Level 3, or sell it to rebuild somewhere else.',
-    highlight: 'tower',
-    canManualNext: true,
-  },
-  {
-    title: 'Skill Tiers & Hero Powers',
-    body: 'Watch the Skill Tiers at the bottom-left as you read. Each tier you clear opens higher levels to find your starting skill. Use Rally, Meteor, and Freeze on the top bar when charged.',
-    highlight: 'locks',
-    canManualNext: true,
-    audioId: 'walk.bt.step6',
-  },
-  {
-    title: 'Ready for Wave 1',
-    body: 'You are all set! Click Finish to close this guide, then keep forging words or click Send now on the top bar whenever you are ready for Wave 1.',
-    highlight: 'wave',
-    canManualNext: true,
-  },
-];
-
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'SELECT_LEVEL':
       return {
         ...state,
         activeLevelId: action.levelId,
+      };
+    case 'PLAY_INTRO':
+      return {
+        ...state,
+        activeLevelId: action.levelId ?? state.activeLevelId,
+        scene: 'intro',
+        introReturnTo: action.returnTo,
+        settingsOpen: false,
+      };
+    case 'INTRO_DONE':
+      if (state.introReturnTo === 'battle') {
+        return {
+          ...state,
+          scene: 'battle',
+          battleKey: state.battleKey + 1,
+          lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
+        };
+      }
+      return {
+        ...state,
+        scene: 'title',
       };
     case 'START_WITH_OPENING':
       return {
@@ -174,6 +155,15 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         scene: 'battle',
+        battleKey: state.battleKey + 1,
+        lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
+      };
+    case 'START_LEVEL_DIRECT':
+      return {
+        ...state,
+        activeLevelId: action.levelId,
+        scene: 'battle',
+        settingsOpen: false,
         battleKey: state.battleKey + 1,
         lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
       };
@@ -240,6 +230,7 @@ function makeInitialSnapshot(
     wordsUntilWave: getWordsBetweenWaves(level.waveEvery, difficulty, dials),
     creaturesAlive: 0,
     defendersCount: 0,
+    spikeCount: 0,
     upgradedCount: 0,
     kills: 0,
     shards: 0,
@@ -262,6 +253,7 @@ export default function App() {
     activeLevelId: 'w1-l1',
     activeCutscene: 'opening',
     cutsceneReturnTo: 'battle',
+    introReturnTo: 'battle',
     battleKey: 1,
     lastResult: null,
     lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
@@ -276,8 +268,8 @@ export default function App() {
   const [customVideos, setCustomVideos] = useState<Partial<Record<string, string>>>({});
   const [defenderThumbs, setDefenderThumbs] = useState<Partial<Record<DefenderType, string>>>({});
 
-  // Level 1 Guided Walkthrough & Fly-in Wave Announcements
-  const [tutorialIdx, setTutorialIdx] = useState<number | null>(0);
+  // Level 1 Spotlight Tutorial & Fly-in Wave Announcements
+  const [tutorialIdx, setTutorialIdx] = useState<number | null>(null);
   const [forgedCount, setForgedCount] = useState(0);
   const [waveBanner, setWaveBanner] = useState<WaveBannerInfo | null>(null);
   const [lockBonusFlash, setLockBonusFlash] = useState<{
@@ -302,6 +294,12 @@ export default function App() {
   const engineRef = useRef<BattleEngine | null>(null);
   const forgeStatsRef = useRef<ForgeStats>({ ...EMPTY_FORGE_STATS, practice: [] });
   const placementRunRef = useRef<PlacementRunState | null>(null);
+  const replayTutorialRequestedRef = useRef<boolean>(false);
+  const tutorialBaselineRef = useRef<{ forged: number; defenders: number; spikes: number }>({
+    forged: 0,
+    defenders: 0,
+    spikes: 0,
+  });
   const toastTimerRef = useRef<number>(0);
   const bannerTimerRef = useRef<number>(0);
   const lockFlashTimerRef = useRef<number>(0);
@@ -532,7 +530,14 @@ export default function App() {
     setSnap(makeInitialSnapshot(lv, settings.difficulty || 'normal', difficultyDialsRef.current));
     setForgedCount(0);
     setShowHalfSpeedTip(false);
-    setTutorialIdx(lv.hasWalkthrough ? 0 : null);
+
+    const shouldRunTutorial =
+      lv.id === 'w1-l1' &&
+      (replayTutorialRequestedRef.current || !progressRef.current.tutorialDone);
+    replayTutorialRequestedRef.current = false;
+    tutorialBaselineRef.current = { forged: 0, defenders: 0, spikes: 0 };
+    setTutorialIdx(shouldRunTutorial ? 0 : null);
+
     prevWaveRef.current = 0;
     setToast('');
     sound.setMusic('calm');
@@ -550,16 +555,14 @@ export default function App() {
       setProgress(resetProgress);
     }
 
-    // Fly-in level start announcement
-    triggerWaveBanner(
-      lv.isPlacement ? 'RUNNER BASIC TRAINING' : `LEVEL ${lv.num}: ${lv.name.toUpperCase()}`,
-      lv.isPlacement
-        ? 'Clear skill tiers to open your starting level'
-        : lv.hasWalkthrough
-        ? 'Guided Walkthrough · Defend the Rift Anchor'
-        : lv.wordsSummary,
-      'cyan'
-    );
+    // Fly-in level start announcement (skipped while spotlight tutorial opens cleanly on Step 1)
+    if (!shouldRunTutorial) {
+      triggerWaveBanner(
+        lv.isPlacement ? 'RUNNER BASIC TRAINING' : `LEVEL ${lv.num}: ${lv.name.toUpperCase()}`,
+        lv.isPlacement ? 'Clear skill tiers to open your starting level' : lv.wordsSummary,
+        'cyan'
+      );
+    }
 
     const engine = new BattleEngine(canvasMountRef.current, lv, {
       onSnapshot: (nextSnap) => setSnap(nextSnap),
@@ -659,6 +662,7 @@ export default function App() {
       );
       engine.setLocksReady(initialLocks.every((l) => l.done));
     }
+    engine.setTutorialFreeze(shouldRunTutorial);
     engineRef.current = engine;
 
     return () => {
@@ -701,34 +705,72 @@ export default function App() {
     triggerWaveBanner,
   ]);
 
-  // Interactive Level 1 Walkthrough auto-advancement based on real player actions
+  const completeTutorial = useCallback(() => {
+    setTutorialIdx(null);
+    engineRef.current?.setTutorialFreeze(false);
+    if (!progressRef.current.tutorialDone) {
+      const updated: StoredProgress = {
+        ...progressRef.current,
+        tutorialDone: true,
+      };
+      progressRef.current = updated;
+      saveProgress(updated);
+      setProgress(updated);
+    }
+  }, []);
+
+  const advanceTutorialTo = useCallback(
+    (nextIdx: number) => {
+      if (nextIdx >= TUTORIAL_STEPS.length) {
+        completeTutorial();
+        return;
+      }
+      tutorialBaselineRef.current = {
+        forged: forgeStatsRef.current.forged,
+        defenders: snap.defendersCount,
+        spikes: snap.spikeCount,
+      };
+      setTutorialIdx(nextIdx);
+    },
+    [completeTutorial, snap.defendersCount, snap.spikeCount]
+  );
+
+  // Interactive Level 1 Spotlight Tutorial auto-advancement based on real player actions
   useEffect(() => {
     if (state.scene !== 'battle' || tutorialIdx === null) return;
+    const step = TUTORIAL_STEPS[tutorialIdx];
+    if (!step) {
+      completeTutorial();
+      return;
+    }
 
-    if (tutorialIdx === 0 && (snap.buildSel !== null || snap.defendersCount >= 1)) {
-      setTutorialIdx(snap.defendersCount >= 1 ? 2 : 1);
-    } else if (tutorialIdx === 1 && snap.defendersCount >= 1) {
-      // If they still have >= 40 crystals, guide them to place a Spike Pit; otherwise jump straight to Rune Forge
-      setTutorialIdx(snap.crystals >= DEFENDERS.spike.cost ? 2 : 3);
-    } else if (tutorialIdx === 2 && (snap.defendersCount >= 2 || snap.crystals < DEFENDERS.spike.cost)) {
-      setTutorialIdx(3);
-    } else if (tutorialIdx === 3 && forgedCount >= 1) {
-      setTutorialIdx(4);
-    } else if (tutorialIdx === 4 && (snap.selectedDef !== null || snap.upgradedCount >= 1)) {
-      setTutorialIdx(5);
-    } else if (tutorialIdx === 6 && snap.wave >= 1) {
-      setTutorialIdx(null);
+    if (step.advance === 'wordForged' && forgedCount > tutorialBaselineRef.current.forged) {
+      advanceTutorialTo(tutorialIdx + 1);
+    } else if (step.advance === 'archerSelected' && snap.buildSel === 'archer') {
+      advanceTutorialTo(tutorialIdx + 1);
+    } else if (
+      step.advance === 'defenderPlaced' &&
+      snap.defendersCount > tutorialBaselineRef.current.defenders
+    ) {
+      advanceTutorialTo(tutorialIdx + 1);
+    } else if (
+      step.advance === 'spikePlacedOrNext' &&
+      snap.spikeCount > tutorialBaselineRef.current.spikes
+    ) {
+      advanceTutorialTo(tutorialIdx + 1);
+    } else if (step.advance === 'waveSent' && snap.wave >= 1) {
+      completeTutorial();
     }
   }, [
     state.scene,
     tutorialIdx,
+    forgedCount,
     snap.buildSel,
     snap.defendersCount,
-    snap.crystals,
+    snap.spikeCount,
     snap.wave,
-    snap.selectedDef,
-    snap.upgradedCount,
-    forgedCount,
+    advanceTutorialTo,
+    completeTutorial,
   ]);
 
   // Global keyboard shortcuts during battle (Escape, P, S)
@@ -747,6 +789,7 @@ export default function App() {
         if (ev.key === 'Escape') closeIntelModal();
         return;
       }
+      if (tutorialIdx !== null) return;
       if (ev.key === 'Escape') {
         if (snap.buildSel || snap.selectedDef) {
           engineRef.current?.clearSelection();
@@ -768,6 +811,7 @@ export default function App() {
     closeLoadoutModal,
     intelOpen,
     closeIntelModal,
+    tutorialIdx,
     snap.buildSel,
     snap.selectedDef,
     snap.paused,
@@ -837,8 +881,57 @@ export default function App() {
     saveProgress(updated);
     setProgress(updated);
     setLastPlacementReport(null);
-    showToast('Basic Training placement cleared.');
+    showToast('Saved placement cleared.');
   }, [showToast]);
+
+  const handleSelectStartingLevel = useCallback(
+    (levelId: LevelId) => {
+      const updated = applyTeacherStartingLevel(progressRef.current, levelId);
+      progressRef.current = updated;
+      setProgress(updated);
+      const lv = LEVELS[levelId];
+      if (lv) {
+        showToast(`Levels open through ${lv.worldName}, Level ${lv.num}: ${lv.name}.`);
+      }
+    },
+    [showToast]
+  );
+
+  const handleReplayTutorial = useCallback(() => {
+    sound.stopSpeaking();
+    speech.stop();
+    replayTutorialRequestedRef.current = true;
+    dispatch({ type: 'START_LEVEL_DIRECT', levelId: 'w1-l1' });
+  }, []);
+
+  const handleStartLevel = useCallback(
+    (withOpeningCutscene: boolean) => {
+      const targetId = activeLevel.isPlacement ? 'w1-l1' : activeLevel.id;
+      if (targetId === 'w1-l1' && !progressRef.current.introSeen) {
+        dispatch({ type: 'PLAY_INTRO', levelId: 'w1-l1', returnTo: 'battle' });
+        return;
+      }
+      if (withOpeningCutscene) {
+        dispatch({ type: 'START_WITH_OPENING' });
+      } else {
+        dispatch({ type: 'START_DIRECT_BATTLE' });
+      }
+    },
+    [activeLevel.id, activeLevel.isPlacement]
+  );
+
+  const handleIntroComplete = useCallback(() => {
+    if (!progressRef.current.introSeen) {
+      const updated: StoredProgress = {
+        ...progressRef.current,
+        introSeen: true,
+      };
+      progressRef.current = updated;
+      saveProgress(updated);
+      setProgress(updated);
+    }
+    dispatch({ type: 'INTRO_DONE' });
+  }, []);
 
   const handleWordForged = useCallback(
     (pattern: PatternKey, firstTryClean: boolean, stats: ForgeStats) => {
@@ -1065,18 +1158,20 @@ export default function App() {
     setCustomVideos((prev) => ({ ...prev, [key]: url }));
   };
 
-  const activeWalkthrough: WalkthroughInfo | null =
-    activeLevel.hasWalkthrough && tutorialIdx !== null && WALKTHROUGH_STEPS[tutorialIdx]
-      ? {
-          ...WALKTHROUGH_STEPS[tutorialIdx],
-          stepNum: tutorialIdx + 1,
-          totalSteps: WALKTHROUGH_STEPS.length,
-          isLast: tutorialIdx === WALKTHROUGH_STEPS.length - 1,
-        }
-      : null;
+  const activeTutorialStep =
+    state.scene === 'battle' && tutorialIdx !== null ? TUTORIAL_STEPS[tutorialIdx] || null : null;
+
+  const canAdvanceTutorialNext = activeTutorialStep
+    ? activeTutorialStep.advance === 'next' ||
+      (activeTutorialStep.advance === 'spikePlacedOrNext' &&
+        snap.crystals < DEFENDERS.spike.cost) ||
+      (activeTutorialStep.advance === 'popupThenNext' && snap.selectedDef !== null)
+    : false;
 
   const isLastWordBeforeWave =
-    (snap.phase === 'build' || snap.phase === 'between') && snap.wordsUntilWave === 1;
+    tutorialIdx === null &&
+    (snap.phase === 'build' || snap.phase === 'between') &&
+    snap.wordsUntilWave === 1;
 
   const lastWordWarning = isLastWordBeforeWave
     ? (() => {
@@ -1145,12 +1240,10 @@ export default function App() {
           onTurnOffTeacherMode={handleTurnOffTeacherAndBuilderMode}
           onSelectLevel={(levelId) => dispatch({ type: 'SELECT_LEVEL', levelId })}
           onChangeDifficulty={handleChangeDifficulty}
-          onStartBasicTraining={() =>
-            dispatch({ type: 'START_LEVEL_WITH_OPENING', levelId: 'placement' })
-          }
-          onStartWithCutscene={() => dispatch({ type: 'START_WITH_OPENING' })}
-          onStartDirect={() => dispatch({ type: 'START_DIRECT_BATTLE' })}
+          onStartWithCutscene={() => handleStartLevel(true)}
+          onStartDirect={() => handleStartLevel(false)}
           onOpenCutscene={(id) => dispatch({ type: 'PREVIEW_CUTSCENE', id, returnTo: 'title' })}
+          onWatchIntro={() => dispatch({ type: 'PLAY_INTRO', returnTo: 'title' })}
           onOpenSettings={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
           onOpenEll={openEllModal}
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
@@ -1158,23 +1251,22 @@ export default function App() {
         />
       )}
 
-      {state.scene === 'cutscene' &&
-        (activeLevel.isPlacement && state.activeCutscene === 'opening' ? (
-          <IntroVideoPlayer onComplete={() => dispatch({ type: 'CUTSCENE_DONE' })} />
-        ) : (
-          <CutscenePlayer
-            script={activeLevel.cutscenes[state.activeCutscene]}
-            wardenVoice={settings.wardenVoice}
-            customVideoUrl={customVideos[`${activeLevel.id}:${state.activeCutscene}`] || null}
-            reducedMotion={settings.reducedMotion}
-            spanishCaptions={settings.spanishCaptions}
-            teacherMode={teacherMode}
-            onComplete={() => dispatch({ type: 'CUTSCENE_DONE' })}
-            onOpenVoicePicker={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
-            onOpenEll={openEllModal}
-            onUploadCustomVideo={teacherMode ? handleUploadCustomVideo : undefined}
-          />
-        ))}
+      {state.scene === 'intro' && <IntroVideoPlayer onComplete={handleIntroComplete} />}
+
+      {state.scene === 'cutscene' && (
+        <CutscenePlayer
+          script={activeLevel.cutscenes[state.activeCutscene]}
+          wardenVoice={settings.wardenVoice}
+          customVideoUrl={customVideos[`${activeLevel.id}:${state.activeCutscene}`] || null}
+          reducedMotion={settings.reducedMotion}
+          spanishCaptions={settings.spanishCaptions}
+          teacherMode={teacherMode}
+          onComplete={() => dispatch({ type: 'CUTSCENE_DONE' })}
+          onOpenVoicePicker={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
+          onOpenEll={openEllModal}
+          onUploadCustomVideo={teacherMode ? handleUploadCustomVideo : undefined}
+        />
+      )}
 
       {state.scene === 'battle' && (
         <div className="flex h-full w-full flex-col overflow-hidden bg-[#120d26]">
@@ -1199,27 +1291,13 @@ export default function App() {
                 placementRun={placementRun}
                 toast={toast}
                 waveBanner={waveBanner}
-                walkthrough={activeWalkthrough}
+                tutorialActive={tutorialIdx !== null}
                 lockBonusFlash={lockBonusFlash}
                 spanishCaptions={settings.spanishCaptions}
                 teacherMode={teacherMode}
                 builderMode={builderMode}
                 onTurnOffTeacherMode={handleTurnOffTeacherAndBuilderMode}
                 onClearLocks={(pattern) => handleClearLocks(false, pattern)}
-                onWalkthroughNext={() => {
-                  sound.sfx('tap');
-                  setTutorialIdx((prev) =>
-                    prev === null || prev >= WALKTHROUGH_STEPS.length - 1 ? null : prev + 1
-                  );
-                }}
-                onWalkthroughSkip={() => {
-                  sound.sfx('tap');
-                  setTutorialIdx(null);
-                }}
-                onToggleWalkthrough={() => {
-                  sound.sfx('tap');
-                  setTutorialIdx((prev) => (prev === null ? 0 : null));
-                }}
                 onUpgrade={(spec) => engineRef.current?.upgradeSelected(spec)}
                 onSetTargetMode={(mode) => engineRef.current?.setSelectedTargetMode(mode)}
                 onSell={() => engineRef.current?.sellSelected()}
@@ -1242,6 +1320,7 @@ export default function App() {
                   sound.stopSpeaking();
                   speech.stop();
                   speech.releaseMicStream();
+                  setTutorialIdx(null);
                   dispatch({
                     type: 'RETURN_TITLE',
                     levelId: activeLevel.isPlacement
@@ -1261,7 +1340,6 @@ export default function App() {
               placementGuide={placementGuide}
               disabled={snap.phase === 'done' || snap.phase === 'milestone'}
               azureStatus={azureStatus}
-              tutorialHighlight={activeWalkthrough?.highlight === 'forge'}
               lastWordWarning={lastWordWarning}
               teacherMode={teacherMode}
               wordsBetweenWaves={getWordsBetweenWaves(
@@ -1288,81 +1366,80 @@ export default function App() {
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 overflow-x-auto">
-                {visibleDefenders.map((id) => {
-                  const def = DEFENDERS[id];
-                  const active = snap.buildSel === id;
-                  const canAfford = snap.crystals >= def.cost;
-                  const thumb = defenderThumbs[id];
-                  const isGuideTarget =
-                    (activeWalkthrough?.highlight === 'archer' && id === 'archer') ||
-                    (activeWalkthrough?.highlight === 'spike' && id === 'spike');
+                <div data-tut="defender-bar" className="flex items-center gap-2">
+                  {visibleDefenders.map((id) => {
+                    const def = DEFENDERS[id];
+                    const active = snap.buildSel === id;
+                    const canAfford = snap.crystals >= def.cost;
+                    const thumb = defenderThumbs[id];
 
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleSelectQuickPick(id)}
-                      title={
-                        settings.spanishCaptions
-                          ? `${def.name}: ${def.desc} | ${SPANISH_DEFENDERS[id].nameEs}: ${SPANISH_DEFENDERS[id].descEs}`
-                          : `${def.name}: ${def.desc}`
-                      }
-                      className={`group flex shrink-0 items-center gap-2 rounded-xl border-2 px-2.5 py-1 transition-all cursor-pointer ${
-                        active
-                          ? 'border-cyan-300 bg-[#2a2060] shadow-[0_0_14px_rgba(56,224,255,0.45)]'
-                          : isGuideTarget
-                          ? 'border-amber-300 bg-[#2a205c] animate-tutorial-pulse'
-                          : canAfford
-                          ? 'border-purple-400/55 bg-[#1b153b] hover:border-cyan-300/80 hover:bg-[#241c4f]'
-                          : 'border-purple-900/60 bg-[#130f2b] opacity-65 hover:opacity-85'
-                      }`}
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center">
-                        {thumb ? (
-                          <img
-                            src={thumb}
-                            alt={def.name}
-                            className="h-9 w-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform"
-                          />
-                        ) : (
-                          <div className="h-8 w-8 rounded-lg bg-purple-900/60" />
-                        )}
-                      </div>
-                      <div className="flex flex-col items-start text-left leading-tight">
-                        <span className="text-xs font-bold text-white whitespace-nowrap">
-                          {def.name}
-                        </span>
-                        {settings.spanishCaptions && (
-                          <span className="text-[10px] font-medium text-cyan-200/85 whitespace-nowrap">
-                            {SPANISH_DEFENDERS[id].nameEs}
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-tut={id === 'archer' ? 'def-archer' : id === 'spike' ? 'def-spike' : undefined}
+                        onClick={() => handleSelectQuickPick(id)}
+                        title={
+                          settings.spanishCaptions
+                            ? `${def.name}: ${def.desc} | ${SPANISH_DEFENDERS[id].nameEs}: ${SPANISH_DEFENDERS[id].descEs}`
+                            : `${def.name}: ${def.desc}`
+                        }
+                        className={`group flex shrink-0 items-center gap-2 rounded-xl border-2 px-2.5 py-1 transition-all cursor-pointer ${
+                          active
+                            ? 'border-cyan-300 bg-[#2a2060] shadow-[0_0_14px_rgba(56,224,255,0.45)]'
+                            : canAfford
+                            ? 'border-purple-400/55 bg-[#1b153b] hover:border-cyan-300/80 hover:bg-[#241c4f]'
+                            : 'border-purple-900/60 bg-[#130f2b] opacity-65 hover:opacity-85'
+                        }`}
+                      >
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt={def.name}
+                              className="h-9 w-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform"
+                            />
+                          ) : (
+                            <div className="h-8 w-8 rounded-lg bg-purple-900/60" />
+                          )}
+                        </div>
+                        <div className="flex flex-col items-start text-left leading-tight">
+                          <span className="text-xs font-bold text-white whitespace-nowrap">
+                            {def.name}
                           </span>
-                        )}
-                        <span className="mt-0.5 inline-flex items-center gap-1 font-tabular text-[11px] font-extrabold text-cyan-300">
-                          <Gem className="h-3 w-3 text-cyan-300 fill-cyan-300/30" />
-                          {def.cost}
-                        </span>
-                      </div>
+                          {settings.spanishCaptions && (
+                            <span className="text-[10px] font-medium text-cyan-200/85 whitespace-nowrap">
+                              {SPANISH_DEFENDERS[id].nameEs}
+                            </span>
+                          )}
+                          <span className="mt-0.5 inline-flex items-center gap-1 font-tabular text-[11px] font-extrabold text-cyan-300">
+                            <Gem className="h-3 w-3 text-cyan-300 fill-cyan-300/30" />
+                            {def.cost}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {otherDefenders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={openLoadoutModal}
+                      title="Pick from your other unlocked defenders"
+                      className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2.5 py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <SlidersHorizontal className="h-4 w-4 text-amber-300" />
+                      <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
+                        Loadout
+                      </span>
+                      <span className="font-tabular text-[10px] font-bold text-amber-300/90 leading-none">
+                        +{otherDefenders.length} more
+                      </span>
                     </button>
-                  );
-                })}
-                {otherDefenders.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={openLoadoutModal}
-                    title="Pick from your other unlocked defenders"
-                    className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2.5 py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
-                  >
-                    <SlidersHorizontal className="h-4 w-4 text-amber-300" />
-                    <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
-                      Loadout
-                    </span>
-                    <span className="font-tabular text-[10px] font-bold text-amber-300/90 leading-none">
-                      +{otherDefenders.length} more
-                    </span>
-                  </button>
-                )}
+                  )}
+                </div>
                 <button
                   type="button"
+                  data-tut="intel-button"
                   onClick={openIntelModal}
                   title="See the creatures in this level"
                   className="flex shrink-0 min-w-[66px] self-stretch flex-col items-center justify-center gap-1 rounded-xl border-2 border-rose-400/75 bg-rose-950/55 px-2.5 py-1.5 text-rose-200 hover:border-rose-300 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
@@ -1406,6 +1483,31 @@ export default function App() {
               </div>
             </div>
           </footer>
+          {activeTutorialStep && tutorialIdx !== null && (
+            <SpotlightTutorial
+              step={activeTutorialStep}
+              stepIndex={tutorialIdx}
+              totalSteps={TUTORIAL_STEPS.length}
+              engineRef={engineRef}
+              spanishCaptions={settings.spanishCaptions}
+              buildSel={snap.buildSel}
+              hasSelectedDef={snap.selectedDef !== null}
+              canAdvanceNext={canAdvanceTutorialNext}
+              onNext={() => {
+                if (
+                  activeTutorialStep.advance === 'popupThenNext' ||
+                  activeTutorialStep.advance === 'spikePlacedOrNext'
+                ) {
+                  engineRef.current?.clearSelection();
+                }
+                advanceTutorialTo(tutorialIdx + 1);
+              }}
+              onSkipStep={() => {
+                advanceTutorialTo(tutorialIdx + 1);
+              }}
+              onSkipTutorial={completeTutorial}
+            />
+          )}
         </div>
       )}
 
@@ -1487,6 +1589,8 @@ export default function App() {
           onClearActiveLocks={() => handleClearLocks(false)}
           onClearAllLocks={() => handleClearLocks(true)}
           onClearPlacement={handleClearPlacement}
+          onSelectStartingLevel={handleSelectStartingLevel}
+          onReplayTutorial={handleReplayTutorial}
           onOpenEll={openEllModal}
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
           onClose={() => {

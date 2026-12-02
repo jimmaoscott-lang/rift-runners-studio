@@ -467,37 +467,6 @@ export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: 
   },
 };
 
-export const SPANISH_WALKTHROUGH_STEPS: Array<{ titleEs: string; bodyEs: string }> = [
-  {
-    titleEs: 'Elige tu primer defensor',
-    bodyEs: 'Haz clic en Torre de Arqueros en la barra inferior (60 cristales).',
-  },
-  {
-    titleEs: 'Coloca tu torre en terreno abierto',
-    bodyEs: 'Mueve el cursor por cualquier terreno abierto junto al camino hasta que el aro se ponga verde y haz clic para construir. Clic derecho cancela.',
-  },
-  {
-    titleEs: 'Protege el sendero',
-    bodyEs: 'Haz clic en Foso de Púas abajo (40 cristales), muévelo sobre el camino iluminado hasta que se ponga verde y haz clic para colocarlo.',
-  },
-  {
-    titleEs: 'Forja palabras para ganar cristales',
-    bodyEs: 'Mira la Forja de Runas a la derecha. Presiona SAY IT o escucha las opciones 1, 2, 3 y pulsa Forge.',
-  },
-  {
-    titleEs: 'Mejora o reubica defensores',
-    bodyEs: 'Haz clic en cualquier defensor del mapa para ver su alcance, mejorarlo a Nivel 3 o venderlo para construir en otro lugar.',
-  },
-  {
-    titleEs: 'Niveles de Habilidad y Poderes',
-    bodyEs: 'Mira los Niveles de Habilidad abajo a la izquierda mientras lees. Cada nivel que superas abre niveles más altos para encontrar tu punto de partida. Usa Impulso, Meteoro y Congelar arriba.',
-  },
-  {
-    titleEs: 'Listo para la Oleada 1',
-    bodyEs: '¡Todo listo! Pulsa Finish para cerrar esta guía y sigue forjando palabras o haz clic en Send now en la barra superior cuando estés listo para la Oleada 1.',
-  },
-];
-
 export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   'l01-open-v2-1': [
     'Brecha en el Borde Espinoso. Los Espectros y Espinosos avanzan por el sendero.',

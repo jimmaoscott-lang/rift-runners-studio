@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-01 (S-36): Level 1 spotlight tutorial with Leda voice; Basic Training removed from the student path; Teacher Mode starting level.
+
 ## 2026-12-01 (S-35): Teacher setting "Read intel cards aloud" (default off) gives full Rift Intel card audio in every world.
 
 ## 2026-12-01 (S-34): Rift Intel button beside Loadout, with creature cards, battlefield portraits, Spanish captions, and tiered world audio.

@@ -846,6 +846,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   return (
     <>
       <aside
+        data-tut="forge"
         className={`flex h-full w-[316px] xl:w-[344px] shrink-0 flex-col overflow-y-auto border-l-2 bg-[#151030] p-3 text-slate-100 select-none ${
           tutorialHighlight
             ? 'border-amber-300 shadow-[inset_0_0_24px_rgba(251,191,36,0.22)]'
@@ -966,6 +967,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
           </div>
         )}
 
+        {/* Target Word Box + SAY IT + Sound Choices + Forge wrapped for spotlight tutorial Step 6 */}
+        <div data-tut="forge-controls" className="shrink-0">
         {/* Target Word Box (Zero Timers, Compact & Crisp) */}
         <div className="mt-2 flex flex-col items-center justify-center rounded-2xl border-2 border-purple-400/60 bg-[#1c1540] px-3 py-2.5 shadow-inner shrink-0">
           <div className="flex w-full items-center justify-between gap-2">
@@ -1219,6 +1222,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             </button>
           </div>
         )}
+        </div>
 
         {/* Overheat Warning */}
         {heatLeft > 0 && (

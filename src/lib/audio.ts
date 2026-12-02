@@ -36,6 +36,30 @@ class SoundManager {
   private inFlightTts = new Map<string, Promise<{ url: string | null; quotaExceeded: boolean }>>();
   private ttsQuotaUntil = 0;
   private lastFxAt = new Map<string, number>();
+  private wordAudioInFlight = 0;
+  private wordAudioWaiters: Array<() => void> = [];
+  private narrationToken = 0;
+
+  private enterWordAudio(): () => void {
+    this.wordAudioInFlight += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.wordAudioInFlight = Math.max(0, this.wordAudioInFlight - 1);
+      if (this.wordAudioInFlight === 0 && this.wordAudioWaiters.length > 0) {
+        const waiters = this.wordAudioWaiters.splice(0);
+        for (const resolve of waiters) resolve();
+      }
+    };
+  }
+
+  private waitForWordAudio(): Promise<void> {
+    if (this.wordAudioInFlight <= 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.wordAudioWaiters.push(resolve);
+    });
+  }
 
   isTtsInCooldown(): boolean {
     return Date.now() < this.ttsQuotaUntil;
@@ -452,25 +476,30 @@ class SoundManager {
   }
 
   async speakWord(word: string, lang: 'en' | 'es' = 'en'): Promise<void> {
-    await this.init();
-    this.stopSpeaking();
-    const myToken = this.seqToken;
-    const map = lang === 'es' ? this.wordManifest.es || {} : this.wordManifest.en || {};
-    const key = lang === 'en' ? word.toLowerCase() : word;
-    const rel = map[key] || map[word];
-    if (rel) {
-      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
-    } else if (lang === 'en') {
-      const spoken = this.wordFallbackText(word);
-      const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
-      await this.playNeuralOrFallback(
-        cacheId,
-        spoken,
-        'Clear, natural American English reading teacher pronouncing one single word cleanly with a crisp short vowel and clear consonants.',
-        myToken
-      );
-    } else {
-      await this.speakFallback(word, 'es-MX');
+    const release = this.enterWordAudio();
+    try {
+      await this.init();
+      this.stopSpeaking();
+      const myToken = this.seqToken;
+      const map = lang === 'es' ? this.wordManifest.es || {} : this.wordManifest.en || {};
+      const key = lang === 'en' ? word.toLowerCase() : word;
+      const rel = map[key] || map[word];
+      if (rel) {
+        await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+      } else if (lang === 'en') {
+        const spoken = this.wordFallbackText(word);
+        const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
+        await this.playNeuralOrFallback(
+          cacheId,
+          spoken,
+          'Clear, natural American English reading teacher pronouncing one single word cleanly with a crisp short vowel and clear consonants.',
+          myToken
+        );
+      } else {
+        await this.speakFallback(word, 'es-MX');
+      }
+    } finally {
+      release();
     }
   }
 
@@ -498,18 +527,20 @@ class SoundManager {
     tiles?: string[],
     onTileIdx?: (idx: number | null) => void
   ): Promise<void> {
-    await this.init();
-    this.stopSpeaking();
-    const myToken = this.seqToken;
-    const parts = this.splitBlendTiles(word, tiles);
-    const isSilentEVce =
-      parts.length >= 4 &&
-      parts[parts.length - 1].toLowerCase() === 'e' &&
-      /^[aiou]$/.test(parts[parts.length - 3].toLowerCase()) &&
-      !/^[aeiou]$/.test(parts[parts.length - 2].toLowerCase());
-    const vceVowelIdx = isSilentEVce ? parts.length - 3 : -1;
-
+    const release = this.enterWordAudio();
+    let myToken = 0;
     try {
+      await this.init();
+      this.stopSpeaking();
+      myToken = this.seqToken;
+      const parts = this.splitBlendTiles(word, tiles);
+      const isSilentEVce =
+        parts.length >= 4 &&
+        parts[parts.length - 1].toLowerCase() === 'e' &&
+        /^[aiou]$/.test(parts[parts.length - 3].toLowerCase()) &&
+        !/^[aeiou]$/.test(parts[parts.length - 2].toLowerCase());
+      const vceVowelIdx = isSilentEVce ? parts.length - 3 : -1;
+
       for (let i = 0; i < parts.length; i++) {
         if (myToken !== this.seqToken) return;
         if (isSilentEVce && i === parts.length - 1) continue;
@@ -570,6 +601,7 @@ class SoundManager {
       if (myToken === this.seqToken) {
         onTileIdx?.(null);
       }
+      release();
     }
   }
 
@@ -605,24 +637,29 @@ class SoundManager {
   }
 
   async speakPhoneme(letter: string): Promise<void> {
-    await this.init();
-    this.stopSpeaking();
-    const myToken = this.seqToken;
-    const rawKey = letter.toLowerCase();
-    const key =
-      rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
-    const rel = this.wordManifest.en[`snd:${key}`];
-    if (rel) {
-      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
-    } else {
-      const spoken = this.phonemeFallbackText(key);
-      const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
-      await this.playNeuralOrFallback(
-        cacheId,
-        spoken,
-        'Phonics teacher pronouncing only one isolated English speech sound clearly and crisply, with no extra words.',
-        myToken
-      );
+    const release = this.enterWordAudio();
+    try {
+      await this.init();
+      this.stopSpeaking();
+      const myToken = this.seqToken;
+      const rawKey = letter.toLowerCase();
+      const key =
+        rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
+      const rel = this.wordManifest.en[`snd:${key}`];
+      if (rel) {
+        await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+      } else {
+        const spoken = this.phonemeFallbackText(key);
+        const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
+        await this.playNeuralOrFallback(
+          cacheId,
+          spoken,
+          'Phonics teacher pronouncing only one isolated English speech sound clearly and crisply, with no extra words.',
+          myToken
+        );
+      }
+    } finally {
+      release();
     }
   }
 
@@ -886,13 +923,37 @@ class SoundManager {
   }
 
   async speakNarration(id: string, text: string): Promise<boolean> {
-    // Check static pre-generated clip first; avoid spending Gemini TTS quota on ephemeral HUD readouts
-    const staticUrl = await this.checkStaticTtsCache(id, this.wardenVoice);
+    const myNarration = ++this.narrationToken;
+    if (this.voiceGain() <= 0.001) return false;
+
+    // Word and phoneme audio always wins: wait until any active word audio ends
+    if (this.wordAudioInFlight > 0) {
+      await this.waitForWordAudio();
+      if (myNarration !== this.narrationToken || this.wordAudioInFlight > 0) {
+        return false;
+      }
+    }
+
+    // Check static pre-generated clip first (active voice, then Leda fallback) so cached tutorial clips always play
+    const staticUrl =
+      (await this.checkStaticTtsCache(id, this.wardenVoice)) ||
+      (this.wardenVoice !== 'Leda' ? await this.checkStaticTtsCache(id, 'Leda') : null);
+
+    if (myNarration !== this.narrationToken || this.wordAudioInFlight > 0) {
+      return false;
+    }
+
     if (staticUrl) {
       this.stopSpeaking();
+      const mySeq = this.seqToken;
       const played = await this.playUrl(staticUrl);
-      if (played) return true;
+      if (played || mySeq !== this.seqToken) return played;
     }
+
+    if (myNarration !== this.narrationToken || this.wordAudioInFlight > 0) {
+      return false;
+    }
+
     await this.speakFallback(text);
     return true;
   }

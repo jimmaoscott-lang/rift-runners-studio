@@ -20,6 +20,7 @@ import {
   DIFFICULTY_ORDER,
   getPatternRule,
   LevelConfig,
+  LevelId,
   LEVEL_ORDER,
   LEVELS,
   PatternKey,
@@ -62,6 +63,8 @@ interface SettingsModalProps {
   onClearActiveLocks: () => void;
   onClearAllLocks: () => void;
   onClearPlacement?: () => void;
+  onSelectStartingLevel: (levelId: LevelId) => void;
+  onReplayTutorial: () => void;
   onOpenEll: () => void;
   onOpenBalanceLab?: () => void;
   onClose: () => void;
@@ -85,6 +88,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClearActiveLocks,
   onClearAllLocks,
   onClearPlacement,
+  onSelectStartingLevel,
+  onReplayTutorial,
   onOpenEll,
   onOpenBalanceLab,
   onClose,
@@ -330,15 +335,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {locksNote && <p className="text-xs font-medium text-rose-200">{locksNote}</p>}
           </section>
 
-          {/* Teacher Level Access & Basic Training Placement */}
+          {/* Teacher Level Access & Starting Level */}
           <section className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-emerald-200">
-                  Teacher Level Access &amp; Placement
+                  Teacher Level Access
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Unlock All Levels lets a teacher jump into any shipped stage without clearing Basic Training or earlier levels first.
+                  Open every level up to a chosen starting level, or open all shipped levels at once.
                 </p>
               </div>
               <button
@@ -354,33 +359,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
-            {progress.placement && (() => {
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-500/25 pt-3">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="teacher-starting-level" className="text-xs font-bold text-white">
+                  Starting level
+                </label>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Opens every level up to and including the chosen level. Picking an earlier level never locks a level that is already open.
+                </p>
+              </div>
+              <select
+                id="teacher-starting-level"
+                value={progress.teacherStartLevel || 'w1-l1'}
+                onChange={(e) => {
+                  sound.sfx('tap');
+                  onSelectStartingLevel(e.target.value as LevelId);
+                }}
+                className="rounded-lg border border-emerald-400/60 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-cyan-300 focus:outline-none cursor-pointer"
+              >
+                {LEVEL_ORDER.map((lvId) => {
+                  const lv = LEVELS[lvId];
+                  return (
+                    <option key={lvId} value={lvId}>
+                      {lv.worldName}, Level {lv.num}: {lv.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {progress.placement && onClearPlacement && (() => {
               const recLv = LEVELS[progress.placement.recommendedLevelId] || LEVELS['w1-l1'];
               return (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-500/25 pt-2.5 text-xs">
-                  <div className="text-slate-200">
-                    <span className="font-semibold text-emerald-300">Saved Basic Training: </span>
+                  <div className="text-slate-300">
+                    <span className="font-semibold text-emerald-300">Saved earlier placement: </span>
                     <span>
                       {recLv.worldName}, Level {recLv.num}: {recLv.name}
                     </span>
-                    <span className="text-slate-400"> · </span>
-                    <span className="font-tabular text-cyan-200">
-                      {progress.placement.unlockedLevelIds.length} of {LEVEL_ORDER.length} levels open
-                    </span>
                   </div>
-                  {onClearPlacement && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClearPlacement();
-                        setLocksNote('Basic Training placement cleared. Levels returned to campaign lock state.');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-rose-400 hover:text-white cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Reset Placement
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearPlacement();
+                      setLocksNote('Saved placement cleared.');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-rose-400 hover:text-white cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset Placement
+                  </button>
                 </div>
               );
             })()}
@@ -628,6 +656,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 {settings.reducedMotion ? 'On' : 'Off'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <div>
+                <div className="text-sm font-medium text-white">Level 1 Tutorial</div>
+                <div className="text-xs text-slate-400">
+                  Restart World 1, Level 1 with the step-by-step spotlight guide.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.sfx('select');
+                  onReplayTutorial();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-400/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/25 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Replay tutorial</span>
               </button>
             </div>
           </section>

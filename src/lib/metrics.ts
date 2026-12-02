@@ -153,6 +153,10 @@ export interface StoredProgress {
   levelStars: Record<string, number>;
   levelWins: Record<string, number>;
   placement?: PlacementReport | null;
+  tutorialDone?: boolean;
+  introSeen?: boolean;
+  teacherStartLevel?: LevelId;
+  teacherUnlockedLevels?: LevelId[];
   battles: BattleRecord[];
 }
 
@@ -345,7 +349,7 @@ export function formatPlacementTeacherNote(params: {
 }
 
 export function getUnlockedLevelIds(progress: StoredProgress): Set<LevelId> {
-  const unlocked = new Set<LevelId>(['placement', 'w1-l1']);
+  const unlocked = new Set<LevelId>(['w1-l1']);
   if (progress.settings.unlockAllLevels) {
     for (const id of LEVEL_ORDER) unlocked.add(id);
     return unlocked;
@@ -353,7 +357,13 @@ export function getUnlockedLevelIds(progress: StoredProgress): Set<LevelId> {
 
   if (progress.placement?.unlockedLevelIds) {
     for (const id of progress.placement.unlockedLevelIds) {
-      unlocked.add(id);
+      if (id !== 'placement') unlocked.add(id);
+    }
+  }
+
+  if (progress.teacherUnlockedLevels) {
+    for (const id of progress.teacherUnlockedLevels) {
+      if (id !== 'placement') unlocked.add(id);
     }
   }
 
@@ -371,6 +381,23 @@ export function getUnlockedLevelIds(progress: StoredProgress): Set<LevelId> {
   }
 
   return unlocked;
+}
+
+export function applyTeacherStartingLevel(
+  progress: StoredProgress,
+  targetLevelId: LevelId
+): StoredProgress {
+  const idx = LEVEL_ORDER.indexOf(targetLevelId);
+  const toOpen = idx >= 0 ? LEVEL_ORDER.slice(0, idx + 1) : (['w1-l1'] as LevelId[]);
+  const merged = new Set<LevelId>(progress.teacherUnlockedLevels || []);
+  for (const id of toOpen) merged.add(id);
+  const next: StoredProgress = {
+    ...progress,
+    teacherStartLevel: idx >= 0 ? targetLevelId : 'w1-l1',
+    teacherUnlockedLevels: Array.from(merged),
+  };
+  saveProgress(next);
+  return next;
 }
 
 export function formatOverallTeacherNote(params: {
@@ -443,6 +470,10 @@ function defaultProgress(): StoredProgress {
     levelStars: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
     levelWins: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
     placement: null,
+    tutorialDone: false,
+    introSeen: false,
+    teacherStartLevel: 'w1-l1',
+    teacherUnlockedLevels: [],
     battles: [],
   };
 }
@@ -559,6 +590,17 @@ export function loadProgress(): StoredProgress {
         parsed.placement && typeof parsed.placement === 'object'
           ? (parsed.placement as PlacementReport)
           : null,
+      tutorialDone: Boolean(parsed.tutorialDone),
+      introSeen: Boolean(parsed.introSeen),
+      teacherStartLevel:
+        typeof parsed.teacherStartLevel === 'string' && LEVEL_ORDER.includes(parsed.teacherStartLevel as LevelId)
+          ? (parsed.teacherStartLevel as LevelId)
+          : 'w1-l1',
+      teacherUnlockedLevels: Array.isArray(parsed.teacherUnlockedLevels)
+        ? parsed.teacherUnlockedLevels.filter(
+            (id: unknown): id is LevelId => typeof id === 'string' && LEVEL_ORDER.includes(id as LevelId)
+          )
+        : [],
       battles: parsedBattles,
     };
   } catch {

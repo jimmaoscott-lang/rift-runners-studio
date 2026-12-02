@@ -1,12 +1,10 @@
 import React from 'react';
 import {
   Check,
-  ChevronRight,
   Crosshair,
   FastForward,
   Flame,
   Gem,
-  HelpCircle,
   Lock,
   Pause,
   Play,
@@ -25,7 +23,6 @@ import {
 import {
   SPANISH_DEFENDERS,
   SPANISH_HERO_POWERS,
-  SPANISH_WALKTHROUGH_STEPS,
 } from '../data/ellSpanish';
 import {
   DEFENDERS,
@@ -43,17 +40,6 @@ import { BattleSnapshot, TargetPriority } from '../game/CanvasBattleEngine';
 import { sound } from '../lib/audio';
 import { PatternLockStatus } from '../lib/metrics';
 
-export interface WalkthroughInfo {
-  stepNum: number;
-  totalSteps: number;
-  title: string;
-  body: string;
-  highlight: 'archer' | 'pad' | 'spike' | 'forge' | 'wave' | 'tower' | 'locks';
-  canManualNext: boolean;
-  isLast: boolean;
-  audioId?: string;
-}
-
 export interface WaveBannerInfo {
   id: number;
   title: string;
@@ -68,15 +54,12 @@ interface BattleHUDProps {
   placementRun?: PlacementRunState | null;
   toast: string;
   waveBanner: WaveBannerInfo | null;
-  walkthrough: WalkthroughInfo | null;
+  tutorialActive?: boolean;
   lockBonusFlash?: { patterns: PatternKey[]; amount: number } | null;
   spanishCaptions?: boolean;
   teacherMode?: boolean;
   builderMode?: boolean;
   onTurnOffTeacherMode?: () => void;
-  onWalkthroughNext: () => void;
-  onWalkthroughSkip: () => void;
-  onToggleWalkthrough: () => void;
   onClearLocks: (pattern?: PatternKey) => void;
   onUpgrade: (spec?: 'a' | 'b') => void;
   onSetTargetMode: (mode: TargetPriority) => void;
@@ -163,15 +146,12 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   placementRun = null,
   toast,
   waveBanner,
-  walkthrough,
+  tutorialActive = false,
   lockBonusFlash = null,
   spanishCaptions = false,
   teacherMode = false,
   builderMode = false,
   onTurnOffTeacherMode,
-  onWalkthroughNext,
-  onWalkthroughSkip,
-  onToggleWalkthrough,
   onClearLocks,
   onUpgrade,
   onSetTargetMode,
@@ -193,17 +173,15 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       ? selectedDefCfg.up[snap.selectedDef.level - 1]
       : null;
 
-  const highlightWave = walkthrough?.highlight === 'wave';
-  const highlightLocks = walkthrough?.highlight === 'locks';
-
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden select-none">
-      {/* Top HUD Column: Top Bar + Walkthrough / Toast flowing cleanly below with zero overlap */}
+      {/* Top HUD Column: Top Bar + Toast flowing cleanly below with zero overlap */}
       <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex flex-col gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5">
           <div className="flex flex-wrap items-center gap-1 min-w-0">
             {/* Crystals */}
             <div
+              data-tut="crystals"
               title="Rune Crystals"
               className="flex h-8 items-center gap-1 rounded-xl border-2 border-purple-400/65 bg-[#171232]/94 px-1.5 min-[1200px]:px-2 font-tabular text-xs min-[1200px]:text-sm font-extrabold text-white shadow-md shrink-0"
             >
@@ -213,9 +191,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 
             {/* Hero Powers moved cleanly onto the single top bar */}
             <div
-              className={`flex items-center gap-1 rounded-xl shrink-0 ${
-                highlightLocks ? 'animate-tutorial-pulse ring-2 ring-amber-300' : ''
-              }`}
+              data-tut="hero-powers"
+              className="flex items-center gap-1 rounded-xl shrink-0"
             >
               {HERO_POWER_ORDER.map((pid) => {
                 const p = HERO_POWERS[pid];
@@ -292,6 +269,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
+                      data-tut="wave-button"
                       onClick={onStartWave}
                       title={
                         isLastWord
@@ -299,9 +277,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                           : 'Click to launch the next wave now'
                       }
                       className={`flex h-8 min-w-8 items-center gap-1 min-[1200px]:gap-1.5 rounded-xl border-2 px-2 min-[1200px]:px-2.5 font-tabular text-[11px] min-[1200px]:text-xs font-bold shadow-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        highlightWave
-                          ? 'border-amber-300 bg-[#2d1e68] text-white animate-tutorial-pulse'
-                          : isLastWord
+                        isLastWord
                           ? 'border-amber-300 bg-[#3a2210]/95 text-amber-100 hover:border-amber-200 hover:bg-[#4c2c13] animate-tutorial-pulse'
                           : snap.bonusActive
                           ? 'border-cyan-400/80 bg-[#122645]/95 text-cyan-100 hover:border-cyan-300 hover:bg-[#19355d]'
@@ -457,22 +433,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               <span>{snap.speed}x</span>
             </button>
 
-            {level.hasWalkthrough && (
-              <button
-                type="button"
-                onClick={onToggleWalkthrough}
-                aria-label="Toggle Walkthrough Guide"
-                title={walkthrough ? 'Hide Walkthrough' : 'Show Walkthrough Guide'}
-                className={`flex h-8 w-8 items-center justify-center rounded-xl border-2 shadow-md transition-colors cursor-pointer shrink-0 ${
-                  walkthrough
-                    ? 'border-amber-300 bg-amber-400/20 text-amber-200'
-                    : 'border-purple-400/60 bg-[#171232]/92 text-slate-200 hover:border-amber-300 hover:text-amber-200'
-                }`}
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-            )}
-
             <button
               type="button"
               onClick={onOpenSettings}
@@ -515,85 +475,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
           )}
         </div>
 
-        {/* Interactive Level 1 Walkthrough Banner (slim, voiced, non-blocking) */}
-        {walkthrough && (
-          <div className="pointer-events-auto mx-auto w-[min(92%,540px)]">
-            <div className="flex items-center gap-2.5 rounded-xl border-2 border-amber-300/85 bg-[#191238]/96 px-3 py-2 shadow-2xl">
-              <button
-                type="button"
-                onClick={() =>
-                  sound.speakUI(
-                    walkthrough.audioId || `walk.step${walkthrough.stepNum}`,
-                    `${walkthrough.title}. ${walkthrough.body}`
-                  )
-                }
-                title="Hear this step"
-                aria-label="Hear tutorial step"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/60 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25 cursor-pointer"
-              >
-                <Volume2 className="h-4 w-4" />
-              </button>
-
-              <div className="min-w-0 flex-1 leading-snug">
-                <div className="flex items-center gap-2 text-[11px] font-extrabold text-amber-300 uppercase tracking-wide">
-                  <span>
-                    Step {walkthrough.stepNum} of {walkthrough.totalSteps}
-                  </span>
-                  <span className="text-purple-400" aria-hidden="true">·</span>
-                  <span className="text-white normal-case tracking-normal truncate">
-                    {walkthrough.title}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-purple-100">{walkthrough.body}</p>
-                {spanishCaptions && SPANISH_WALKTHROUGH_STEPS[walkthrough.stepNum - 1] && (() => {
-                  const esStep = SPANISH_WALKTHROUGH_STEPS[walkthrough.stepNum - 1];
-                  return (
-                    <div className="mt-1 flex items-start gap-1.5 border-t border-amber-300/25 pt-1 text-[11px] font-medium text-cyan-200/95">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          sound.speakFallback(`${esStep.titleEs}. ${esStep.bodyEs}`, 'es-MX')
-                        }
-                        title="Escuchar este paso en español"
-                        aria-label="Escuchar este paso en español"
-                        className="mt-0.5 text-cyan-300 hover:text-white cursor-pointer shrink-0"
-                      >
-                        <Volume2 className="h-3.5 w-3.5" />
-                      </button>
-                      <span>
-                        <strong className="text-cyan-100">{esStep.titleEs}:</strong> {esStep.bodyEs}
-                      </span>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                {walkthrough.canManualNext && (
-                  <button
-                    type="button"
-                    onClick={onWalkthroughNext}
-                    className="inline-flex items-center gap-0.5 rounded-lg bg-amber-400 px-2.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer whitespace-nowrap"
-                  >
-                    <span>{walkthrough.isLast ? 'Finish' : 'Next'}</span>
-                    {!walkthrough.isLast && <ChevronRight className="h-3.5 w-3.5" />}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={onWalkthroughSkip}
-                  title="Skip walkthrough"
-                  className="rounded-lg border border-purple-500/50 bg-[#251c4f] px-2 py-1.5 text-[11px] font-semibold text-purple-200 hover:text-white hover:border-purple-300 cursor-pointer whitespace-nowrap"
-                >
-                  Skip
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Subtle Toast Banner (hidden when walkthrough or defender popover is open so they never stack) */}
-        {toast && !walkthrough && !snap.selectedDef && (
+        {/* Subtle Toast Banner (hidden while spotlight tutorial or defender popover is open so they never stack) */}
+        {toast && !tutorialActive && !snap.selectedDef && (
           <div className="pointer-events-auto mx-auto hidden md:flex max-w-md items-center gap-2 rounded-xl border border-cyan-400/50 bg-[#14102e]/92 px-3 py-1 text-xs font-medium text-cyan-100 shadow-lg">
             <button
               type="button"
@@ -660,11 +543,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       {/* Compact Bottom-Left Bar: Placement Skill Ladder in Basic Training, or Rift Locks in Campaign */}
       {level.isPlacement && placementRun ? (
         <div
-          className={`pointer-events-auto absolute bottom-2 left-2 z-20 flex max-w-[calc(100%-16px)] items-center gap-1.5 overflow-x-auto rounded-xl border-2 bg-[#121a2d]/95 px-2.5 py-1.5 shadow-xl transition-all ${
-            highlightLocks
-              ? 'border-amber-300 animate-tutorial-pulse'
-              : 'border-emerald-400/70'
-          }`}
+          data-tut="locks"
+          className="pointer-events-auto absolute bottom-2 left-2 z-20 flex max-w-[calc(100%-16px)] items-center gap-1.5 overflow-x-auto rounded-xl border-2 border-emerald-400/70 bg-[#121a2d]/95 px-2.5 py-1.5 shadow-xl transition-all"
         >
           <div className="flex flex-col items-center justify-center gap-0.5 pr-1.5 border-r border-emerald-500/35 text-[9px] font-extrabold tracking-wider text-emerald-200 uppercase shrink-0">
             <Sparkles className="h-3 w-3 text-emerald-300" />
@@ -705,11 +585,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
         </div>
       ) : (
         <div
+          data-tut="locks"
           className={`pointer-events-auto absolute bottom-2 left-2 z-20 flex items-center gap-2 rounded-xl border-2 bg-[#161030]/94 px-2.5 py-1.5 shadow-xl transition-all ${
             lockBonusFlash
               ? 'border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.55)]'
-              : highlightLocks
-              ? 'border-amber-300 animate-tutorial-pulse'
               : 'border-purple-500/75'
           }`}
         >
@@ -856,6 +735,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             };
         return (
           <div
+            data-tut="defender-popup"
             style={popoverStyle}
             className={`pointer-events-auto absolute z-40 ${
               isSpecialtyPicker ? 'w-72 -translate-y-1/2 max-h-[calc(100%-84px)]' : 'w-64 max-h-[calc(100%-64px)]'
