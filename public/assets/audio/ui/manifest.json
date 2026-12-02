@@ -244,6 +244,58 @@
     "walk.bt.step6": [
       295.034,
       15.4
+    ],
+    "intel-wisp": [
+      311.041,
+      6.886
+    ],
+    "intel-thornback": [
+      318.191,
+      8.528
+    ],
+    "intel-bramble": [
+      327.01,
+      9.119
+    ],
+    "intel-bat": [
+      336.498,
+      7.725
+    ],
+    "intel-splitter": [
+      344.588,
+      9.906
+    ],
+    "intel-brute": [
+      354.806,
+      10.572
+    ],
+    "intel-thornking": [
+      365.653,
+      14.472
+    ],
+    "intel-cinderimp": [
+      380.803,
+      11.452
+    ],
+    "intel-shieldbearer": [
+      392.788,
+      10.433
+    ],
+    "intel-shrieker": [
+      403.532,
+      10.842
+    ],
+    "intel-weaver": [
+      414.662,
+      11.943
+    ],
+    "intel-ironwarden": [
+      428.043,
+      17.068
+    ],
+    "intel-galewraith": [
+      445.585,
+      21.797
     ]
   },
   "es": {
