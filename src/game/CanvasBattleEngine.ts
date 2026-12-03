@@ -457,6 +457,7 @@ export class BattleEngine {
   private powers: Record<HeroPowerId, number> = { rally: 0, meteor: 0, freeze: 0 };
   private rallyTimer = 0;
   private freezeTimer = 0;
+  private frostproofShown = false;
   private wardenCastTimer = 0;
   private shakeTimer = 0;
   private shakeStrength = 0;
@@ -1647,7 +1648,7 @@ export class BattleEngine {
         fillAlpha: 0.16,
       });
       for (const cr of this.creatures) {
-        if (!cr.alive) continue;
+        if (!cr.alive || CREATURES[cr.type].frostproof) continue;
         cr.freezeTimer = Math.max(cr.freezeTimer, this.freezeTimer);
         this.spawnBurst(cr.x, cr.y - 12, '#7dd3fc', 8);
       }
@@ -2142,9 +2143,9 @@ export class BattleEngine {
           ? '#f59e0b'
           : cr.type === 'ironwarden'
           ? '#fb923c'
-          : cr.type === 'splitter'
+          : cr.type === 'splitter' || cr.type === 'rimehound'
           ? '#38e0ff'
-          : cr.type === 'thornking' || cr.type === 'shellback'
+          : cr.type === 'thornking' || cr.type === 'shellback' || cr.type === 'wyvern'
           ? '#c084fc'
           : cr.type === 'cragtroll'
           ? '#84cc16'
@@ -2474,7 +2475,8 @@ export class BattleEngine {
     const pathUnitFactor = 0.055; // maps level1 speed (~1.05..1.9) cleanly to ~11-18s traverse across S-curve
     for (const cr of this.creatures) {
       if (!cr.alive) continue;
-      cr.animPhase += dt * (cr.type === 'wisp' ? 7 : cr.type === 'cinderimp' ? 12 : 8.5);
+      cr.animPhase +=
+        dt * (cr.type === 'wisp' ? 7 : cr.type === 'cinderimp' ? 12 : cr.type === 'rimehound' ? 11 : 8.5);
       if (cr.hitFlash > 0) cr.hitFlash = Math.max(0, cr.hitFlash - dt);
 
       if (cr.slowTimer > 0) {
@@ -2752,6 +2754,8 @@ export class BattleEngine {
           cr.type === 'cinderimp' ||
           cr.type === 'bat' ||
           cr.type === 'shrieker' ||
+          cr.type === 'wyvern' ||
+          cr.type === 'rimehound' ||
           cr.type === 'weaver' ||
           cr.type === 'bramble' ||
           cr.type === 'splitter' ||
@@ -2772,11 +2776,11 @@ export class BattleEngine {
           x: cr.x + (Math.random() - 0.5) * (cr.type === 'thornking' || cr.type === 'ironwarden' ? 34 : 12),
           y:
             cr.y -
-            (cr.type === 'bat' || cr.type === 'shrieker'
+            (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
               ? 42
               : cr.type === 'weaver'
               ? 36
-              : cr.type === 'cinderimp'
+              : cr.type === 'cinderimp' || cr.type === 'rimehound'
               ? 18
               : 24),
           vx: (Math.random() - 0.5) * 18,
@@ -2787,6 +2791,10 @@ export class BattleEngine {
               ? Math.random() < 0.5
                 ? '#fb923c'
                 : '#fde047'
+              : cr.type === 'rimehound'
+              ? Math.random() < 0.5
+                ? '#bae6fd'
+                : '#67e8f9'
               : cr.type === 'weaver'
               ? Math.random() < 0.5
                 ? '#fbbf24'
@@ -3491,11 +3499,19 @@ export class BattleEngine {
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
-            slowedAny = true;
-            const resist = CREATURES[cr.type].slowResist || 0;
-            const mult = 1 - (st.slow || 0.35) * (1 - resist);
-            if (mult < cr.slowMult) cr.slowMult = mult;
-            cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            const crCfg = CREATURES[cr.type];
+            if (crCfg.frostproof) {
+              if (!this.frostproofShown) {
+                this.frostproofShown = true;
+                this.spawnFloatingText(cr.x, cr.y - 58, 'Frostproof!', '#bae6fd', 0.92);
+              }
+            } else {
+              slowedAny = true;
+              const resist = crCfg.slowResist || 0;
+              const mult = 1 - (st.slow || 0.35) * (1 - resist);
+              if (mult < cr.slowMult) cr.slowMult = mult;
+              cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            }
             if (st.dps) {
               this.damageCreature(cr, st.dps * rateBoost * dt, {
                 damageType: 'frost',
@@ -3520,13 +3536,17 @@ export class BattleEngine {
           def.freezeCd -= dt * rateBoost;
           if (def.freezeCd <= 0) {
             const victims = this.creatures.filter(
-              (c) => c.alive && Math.hypot(c.x - def.pad.x, c.y - def.pad.y) <= rangePx
+              (c) =>
+                c.alive &&
+                !CREATURES[c.type].frostproof &&
+                Math.hypot(c.x - def.pad.x, c.y - def.pad.y) <= rangePx
             );
             if (victims.length > 0) {
               def.freezeCd = st.freezeEvery;
               def.recoil = 0.5;
               for (const v of victims) {
                 const vCfg = CREATURES[v.type];
+                if (vCfg.frostproof) continue;
                 const slowRes = vCfg.slowResist || 0;
                 if (slowRes >= 0.75) {
                   if (v.resistTextCd <= 0) {
@@ -4800,9 +4820,9 @@ export class BattleEngine {
         ? 35
         : cr.type === 'shieldbearer'
         ? 34
-        : cr.type === 'weaver'
+        : cr.type === 'weaver' || cr.type === 'wyvern'
         ? 28
-        : cr.type === 'galewraith'
+        : cr.type === 'galewraith' || cr.type === 'rimehound'
         ? 26
         : cr.type === 'shrieker'
         ? 26
@@ -4850,9 +4870,9 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? 'rgba(35, 18, 60, 0.28)'
-        : cr.type === 'galewraith'
+        : cr.type === 'galewraith' || cr.type === 'rimehound'
         ? 'rgba(14, 116, 144, 0.35)'
         : cr.type === 'wisp'
         ? 'rgba(107, 33, 168, 0.4)'
@@ -4865,7 +4885,7 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? -22
         : cr.type === 'weaver' || cr.type === 'galewraith'
         ? -12
@@ -4874,6 +4894,8 @@ export class BattleEngine {
       ? -26 + Math.sin(cr.animPhase * 1.7) * 7
       : cr.type === 'shrieker'
       ? -28 + Math.sin(cr.animPhase * 1.35) * 8
+      : cr.type === 'wyvern'
+      ? -28 + Math.sin(cr.animPhase * 1.3) * 8
       : cr.type === 'galewraith'
       ? -14 + Math.sin(cr.animPhase * 1.4) * 6
       : cr.type === 'weaver'
@@ -4882,6 +4904,8 @@ export class BattleEngine {
       ? -12 + Math.sin(cr.animPhase) * 6
       : cr.type === 'cinderimp'
       ? -Math.abs(Math.sin(cr.animPhase)) * 9
+      : cr.type === 'rimehound'
+      ? -Math.abs(Math.sin(cr.animPhase * 1.15)) * 8
       : cr.type === 'splitter'
       ? -4 + Math.sin(cr.animPhase * 1.1) * 4
       : cr.type === 'thornking' || cr.type === 'ironwarden'
@@ -4896,7 +4920,7 @@ export class BattleEngine {
       ? 0
       : cr.type === 'galewraith' && cr.dashTimer > 0
       ? (facingLeft ? -0.18 : 0.18)
-      : cr.type === 'bat' || cr.type === 'shrieker'
+      : cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
       ? Math.sin(cr.animPhase * 0.9) * 0.09
       : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'galewraith'
       ? Math.sin(cr.animPhase * 0.6) * 0.06
@@ -4921,7 +4945,7 @@ export class BattleEngine {
         ? 96
         : cr.type === 'shieldbearer'
         ? 90
-        : cr.type === 'weaver'
+        : cr.type === 'weaver' || cr.type === 'wyvern'
         ? 88
         : cr.type === 'shellback'
         ? 86
@@ -4933,6 +4957,8 @@ export class BattleEngine {
         ? 80
         : cr.type === 'thornback'
         ? 74
+        : cr.type === 'rimehound'
+        ? 72
         : cr.type === 'bat'
         ? 66
         : cr.type === 'cinderimp'
@@ -4954,7 +4980,7 @@ export class BattleEngine {
         ctx.filter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
       } else if (cr.corrodeTimer > 0) {
         ctx.filter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
-      } else if (isSlowed) {
+      } else if (isSlowed && !cfg.frostproof) {
         ctx.filter = 'hue-rotate(115deg) brightness(1.12)';
       } else if (cr.type === 'galewraith' && cr.dashTimer > 0) {
         ctx.filter = 'brightness(1.28) saturate(1.35)';
@@ -4967,9 +4993,9 @@ export class BattleEngine {
       ctx.fillStyle =
         cr.type === 'cinderimp' || cr.type === 'ironwarden'
           ? '#fb923c'
-          : cr.type === 'galewraith'
+          : cr.type === 'galewraith' || cr.type === 'rimehound'
           ? '#67e8f9'
-          : cr.type === 'shellback'
+          : cr.type === 'shellback' || cr.type === 'wyvern'
           ? '#7e22ce'
           : cr.type === 'cragtroll'
           ? '#65a30d'
@@ -5053,7 +5079,7 @@ export class BattleEngine {
       ? 84
       : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback'
       ? 60
-      : cr.type === 'shrieker' || cr.type === 'weaver'
+      : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
       : cr.type === 'wisp' || cr.type === 'bat'
       ? 44
@@ -5062,7 +5088,7 @@ export class BattleEngine {
     const barY =
       -drawH -
       12 +
-      (cr.type === 'bat' || cr.type === 'shrieker'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver'
         ? -10
@@ -5809,9 +5835,9 @@ export function drawCreaturePortrait(
   }
 
   ctx.fillStyle =
-    type === 'bat' || type === 'shrieker'
+    type === 'bat' || type === 'shrieker' || type === 'wyvern'
       ? 'rgba(35, 18, 60, 0.38)'
-      : type === 'galewraith'
+      : type === 'galewraith' || type === 'rimehound'
       ? 'rgba(14, 116, 144, 0.42)'
       : type === 'wisp'
       ? 'rgba(107, 33, 168, 0.45)'
@@ -5823,7 +5849,7 @@ export function drawCreaturePortrait(
   ctx.fill();
 
   const flyingLift =
-    type === 'bat' || type === 'shrieker'
+    type === 'bat' || type === 'shrieker' || type === 'wyvern'
       ? size * 0.08
       : type === 'wisp' || type === 'weaver' || type === 'galewraith'
       ? size * 0.05
@@ -5852,9 +5878,9 @@ export function drawCreaturePortrait(
     ctx.fillStyle =
       type === 'cinderimp' || type === 'ironwarden'
         ? '#fb923c'
-        : type === 'galewraith'
+        : type === 'galewraith' || type === 'rimehound'
         ? '#67e8f9'
-        : type === 'shellback'
+        : type === 'shellback' || type === 'wyvern'
         ? '#7e22ce'
         : type === 'cragtroll'
         ? '#65a30d'

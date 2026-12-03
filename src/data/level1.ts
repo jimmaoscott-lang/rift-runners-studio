@@ -151,7 +151,9 @@ export type CreatureType =
   | 'ironwarden'
   | 'galewraith'
   | 'cragtroll'
-  | 'shellback';
+  | 'shellback'
+  | 'rimehound'
+  | 'wyvern';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -164,6 +166,7 @@ export interface CreatureDef {
   size: number;
   flying?: boolean;
   isBoss?: boolean;
+  frostproof?: boolean;
   slowResist?: number;
   gravityResist?: number;
   armor?: number;
@@ -1108,6 +1111,30 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     fireResist: 0.4,
     electricResist: 0.3,
     slowResist: 0.3,
+    gravityResist: 0.6,
+  },
+  rimehound: {
+    id: 'rimehound',
+    name: 'Rime Hound',
+    hp: 80,
+    speed: 2.4,
+    anchor: 1,
+    shards: 3,
+    hit: 8,
+    size: 0.9,
+    frostproof: true,
+  },
+  wyvern: {
+    id: 'wyvern',
+    name: 'Spire Wyvern',
+    hp: 150,
+    speed: 1.35,
+    anchor: 2,
+    shards: 6,
+    hit: 14,
+    size: 1.15,
+    flying: true,
+    armor: 0.3,
     gravityResist: 0.6,
   },
 };

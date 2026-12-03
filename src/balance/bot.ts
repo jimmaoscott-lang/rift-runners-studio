@@ -809,10 +809,16 @@ interface WaveThreatProfile {
   regenTypes: CreatureType[];
   hasSwarm: boolean;
   swarmTypes: CreatureType[];
+  hasFastPack: boolean;
+  fastPackTypes: CreatureType[];
   hasBoss: boolean;
   resistedTypes: CreatureType[];
   highSlowResist: boolean;
   highGravityResist: boolean;
+  mostlyFrostproof: boolean;
+  frostproofCount: number;
+  frostproofWeight: number;
+  totalWeight: number;
 }
 
 function analyzeWaveThreats(
@@ -842,10 +848,14 @@ function analyzeWaveThreats(
   const heavyArmorTypes: CreatureType[] = [];
   const regenTypes: CreatureType[] = [];
   const swarmTypes: CreatureType[] = [];
+  const fastPackTypes: CreatureType[] = [];
   const resistedTypes: CreatureType[] = [];
   let hasBoss = false;
   let slowResWeight = 0;
   let gravResWeight = 0;
+  let frostproofCount = 0;
+  let frostproofWeight = 0;
+  let fastPackCount = 0;
   let totalWeight = 0;
 
   for (const { type, count } of entries) {
@@ -854,18 +864,27 @@ function analyzeWaveThreats(
     totalWeight += weight;
     slowResWeight += weight * (cfg.slowResist || 0);
     gravResWeight += weight * (cfg.gravityResist || 0);
+    if (cfg.frostproof) {
+      frostproofCount += count;
+      frostproofWeight += weight;
+    }
 
     if (cfg.flying) flyingTypes.push(type);
     if ((cfg.armor || 0) >= 0.2) armoredTypes.push(type);
     if ((cfg.armor || 0) >= 0.5) heavyArmorTypes.push(type);
     if ((cfg.regen || 0) > 0) regenTypes.push(type);
     if (cfg.isBoss) hasBoss = true;
+    if (cfg.speed >= 2.0) {
+      fastPackTypes.push(type);
+      fastPackCount += count;
+    }
     if (
       count >= 5 ||
       type === 'wisp' ||
       type === 'bat' ||
       type === 'cinderimp' ||
-      type === 'splitter'
+      type === 'splitter' ||
+      type === 'rimehound'
     ) {
       swarmTypes.push(type);
     }
@@ -881,6 +900,10 @@ function analyzeWaveThreats(
   }
 
   const hasSwarm = totalCount >= 7 || maxGroupCount >= 5 || swarmTypes.length > 0;
+  const hasFastPack = fastPackCount >= 3;
+  const mostlyFrostproof =
+    (totalCount > 0 && frostproofCount / totalCount >= 0.5) ||
+    (totalWeight > 0 && frostproofWeight / totalWeight >= 0.5);
   return {
     wave: waveNum,
     entries,
@@ -895,11 +918,34 @@ function analyzeWaveThreats(
     regenTypes,
     hasSwarm,
     swarmTypes: swarmTypes.length > 0 ? swarmTypes : entries.map((e) => e.type),
+    hasFastPack,
+    fastPackTypes,
     hasBoss,
     resistedTypes,
     highSlowResist: totalWeight > 0 && slowResWeight / totalWeight >= 0.45,
     highGravityResist: totalWeight > 0 && gravResWeight / totalWeight >= 0.55,
+    mostlyFrostproof,
+    frostproofCount,
+    frostproofWeight,
+    totalWeight,
   };
+}
+
+function isLevelMostlyFrostproof(levelThreats: WaveThreatProfile[]): boolean {
+  let fpCount = 0;
+  let totCount = 0;
+  let fpWeight = 0;
+  let totWeight = 0;
+  for (const t of levelThreats) {
+    fpCount += t.frostproofCount;
+    totCount += t.totalCount;
+    fpWeight += t.frostproofWeight;
+    totWeight += t.totalWeight;
+  }
+  return (
+    (totCount > 0 && fpCount / totCount >= 0.5) ||
+    (totWeight > 0 && fpWeight / totWeight >= 0.5)
+  );
 }
 
 function canTowerDamageAir(type: DefenderType): boolean {
@@ -912,7 +958,8 @@ function getTowerResistAgainst(type: DefenderType, creature: CreatureType): numb
   if (type === 'ember') return cfg.fireResist || 0;
   if (type === 'tesla') return cfg.electricResist || 0;
   if (type === 'archer') return cfg.arrowResist || 0;
-  if (type === 'frost' || type === 'foam') return cfg.slowResist || 0;
+  if (type === 'frost') return cfg.frostproof ? 1 : (cfg.slowResist || 0);
+  if (type === 'foam') return cfg.slowResist || 0;
   if (type === 'gravity') return Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.5);
   return 0; // rail, acid (ground), spike, golem have no elemental type resist
 }
@@ -942,6 +989,7 @@ function getTowerEffectiveness(
       if (type === 'tesla' || type === 'ember' || type === 'spike') eff *= 1.35;
       else if (type === 'archer') eff *= 1.1; // Volley specB
     }
+    if (cfg.speed >= 2.0 && (type === 'foam' || type === 'golem' || type === 'tesla')) eff *= 1.35;
     if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
     if (armor >= 0.5 && (type === 'rail' || type === 'acid')) eff *= 1.25;
     if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid' || type === 'foam')) eff *= 1.45;
@@ -1311,6 +1359,26 @@ function generateRandomGenes(
       }
     }
 
+    // 3b. Fast pack answer (speed >= 2.0): Fire Foam, Stone Golem, or Tesla Spire
+    if (threat.hasFastPack) {
+      const hasFastAnswer = ownedByWave().some(
+        (g) =>
+          (g.type === 'foam' || g.type === 'golem' || g.type === 'tesla') &&
+          threat.fastPackTypes.some((ft) => getTowerResistAgainst(g.type, ft) < 0.35)
+      );
+      if (!hasFastAnswer) {
+        const fastPool = allAvailable.filter(
+          (t) =>
+            (t === 'foam' || t === 'golem' || t === 'tesla') &&
+            canAddDefenderType(t, genes)
+        );
+        if (fastPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, fastPool, threat.fastPackTypes, true);
+          if (chosen) addTower(chosen, w);
+        }
+      }
+    }
+
     // 4. Resistance coverage: ensure at least one owned DPS tower is NOT resisted by each resisted creature
     for (const resCr of threat.resistedTypes) {
       const hasUnresisted = ownedByWave().some(
@@ -1387,10 +1455,13 @@ function generateRandomGenes(
         }
         normalizeGeneTiming(g, maxPlanWave);
       } else if (genes.length < maxTowers) {
-        // Add a complementary counter or support tower (avoid slow/gravity if heavily resisted)
+        // Add a complementary counter or support tower (avoid slow/gravity if heavily resisted or frostproof)
+        const frostUseless =
+          threat.highSlowResist || threat.mostlyFrostproof || isLevelMostlyFrostproof(levelThreats);
         const pool = allAvailable.filter((t) => {
           if (!canAddDefenderType(t, genes)) return false;
-          if ((t === 'frost' || (t === 'foam' && !threat.hasRegen)) && threat.highSlowResist) return false;
+          if (t === 'frost' && frostUseless) return false;
+          if (t === 'foam' && !threat.hasRegen && threat.highSlowResist) return false;
           if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
           if ((t === 'spike' || t === 'foam') && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
             return false;
@@ -1402,13 +1473,19 @@ function generateRandomGenes(
         const includeSupport =
           genes.length >= 2 &&
           rng() < 0.28 &&
-          effectivePool.some((t) => t === 'frost' || t === 'foam' || t === 'gravity' || t === 'golem');
+          effectivePool.some(
+            (t) =>
+              (t === 'frost' && !frostUseless) ||
+              t === 'foam' ||
+              t === 'gravity' ||
+              t === 'golem'
+          );
 
         let chosen: DefenderType | null = null;
         if (includeSupport) {
           const supPool = effectivePool.filter(
             (t) =>
-              (t === 'frost' && !threat.highSlowResist) ||
+              (t === 'frost' && !frostUseless) ||
               (t === 'foam' && !threat.highSlowResist && !threat.entries.every((e) => CREATURES[e.type].flying)) ||
               (t === 'gravity' && (!threat.highGravityResist || threat.hasArmored)) ||
               (t === 'golem' && !threat.entries.every((e) => CREATURES[e.type].flying))
@@ -2055,6 +2132,26 @@ function generateRandomGenesMrScott(
       }
     }
 
+    // 3b. Fast pack answer (speed >= 2.0): Fire Foam, Stone Golem, or Tesla Spire
+    if (threat.hasFastPack) {
+      const hasFastAnswer = ownedByWave().some(
+        (g) =>
+          (g.type === 'foam' || g.type === 'golem' || g.type === 'tesla') &&
+          threat.fastPackTypes.some((ft) => getTowerResistAgainst(g.type, ft) < 0.35)
+      );
+      if (!hasFastAnswer) {
+        const fastPool = allAvailable.filter(
+          (t) =>
+            (t === 'foam' || t === 'golem' || t === 'tesla') &&
+            canAddDefenderType(t, genes)
+        );
+        if (fastPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, fastPool, threat.fastPackTypes, true);
+          if (chosen) addTower(chosen, w);
+        }
+      }
+    }
+
     // 4. Resistance coverage
     for (const resCr of threat.resistedTypes) {
       const hasUnresisted = ownedByWave().some(
@@ -2126,9 +2223,12 @@ function generateRandomGenesMrScott(
         }
         normalizeGeneTiming(g, maxPlanWave);
       } else if (genes.length < maxTowers) {
+        const frostUseless =
+          threat.highSlowResist || threat.mostlyFrostproof || isLevelMostlyFrostproof(levelThreats);
         const pool = allAvailable.filter((t) => {
           if (!canAddDefenderType(t, genes)) return false;
-          if ((t === 'frost' || (t === 'foam' && !threat.hasRegen)) && threat.highSlowResist) return false;
+          if (t === 'frost' && frostUseless) return false;
+          if (t === 'foam' && !threat.hasRegen && threat.highSlowResist) return false;
           if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
           if ((t === 'spike' || t === 'foam') && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
             return false;
@@ -2140,13 +2240,19 @@ function generateRandomGenesMrScott(
         const includeSupport =
           genes.length >= 2 &&
           rng() < 0.28 &&
-          effectivePool.some((t) => t === 'frost' || t === 'foam' || t === 'gravity' || t === 'golem');
+          effectivePool.some(
+            (t) =>
+              (t === 'frost' && !frostUseless) ||
+              t === 'foam' ||
+              t === 'gravity' ||
+              t === 'golem'
+          );
 
         let chosen: DefenderType | null = null;
         if (includeSupport) {
           const supPool = effectivePool.filter(
             (t) =>
-              (t === 'frost' && !threat.highSlowResist) ||
+              (t === 'frost' && !frostUseless) ||
               (t === 'foam' && !threat.highSlowResist && !threat.entries.every((e) => CREATURES[e.type].flying)) ||
               (t === 'gravity' && (!threat.highGravityResist || threat.hasArmored)) ||
               (t === 'golem' && !threat.entries.every((e) => CREATURES[e.type].flying))

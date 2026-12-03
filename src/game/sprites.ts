@@ -27,6 +27,8 @@ export type SpriteKey =
   | 'galewraith'
   | 'cragtroll'
   | 'shellback'
+  | 'rimehound'
+  | 'wyvern'
   | 'warden';
 
 export interface SpriteAsset {
@@ -87,6 +89,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   galewraith: '/src/assets/images/sprite_gale_wraith_1795720707207.jpg',
   cragtroll: '/src/assets/images/sprite_crag_troll_1796267020232.jpg',
   shellback: '/src/assets/images/sprite_granite_shellback_1796267020985.jpg',
+  rimehound: '/src/assets/images/sprite_rime_hound_1796328151556.jpg',
+  wyvern: '/src/assets/images/sprite_spire_wyvern_1796328151220.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

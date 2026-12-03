@@ -1547,7 +1547,7 @@ class HeadlessBattleSim {
     } else if (id === 'freeze') {
       this.freezeTimer = cfg.time || 5;
       for (const cr of this.creatures) {
-        if (!cr.alive) continue;
+        if (!cr.alive || CREATURES[cr.type].frostproof) continue;
         cr.freezeTimer = Math.max(cr.freezeTimer, this.freezeTimer);
       }
     }
@@ -2282,10 +2282,13 @@ class HeadlessBattleSim {
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
-            const resist = CREATURES[cr.type].slowResist || 0;
-            const mult = 1 - (st.slow || 0.35) * (1 - resist);
-            if (mult < cr.slowMult) cr.slowMult = mult;
-            cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            const crCfg = CREATURES[cr.type];
+            if (!crCfg.frostproof) {
+              const resist = crCfg.slowResist || 0;
+              const mult = 1 - (st.slow || 0.35) * (1 - resist);
+              if (mult < cr.slowMult) cr.slowMult = mult;
+              cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            }
             if (st.dps) {
               this.damageCreature(cr, st.dps * rateBoost * dt, {
                 damageType: 'frost',
@@ -2298,12 +2301,16 @@ class HeadlessBattleSim {
           def.freezeCd -= dt * rateBoost;
           if (def.freezeCd <= 0) {
             const victims = this.creatures.filter(
-              (c) => c.alive && Math.hypot(c.x - def.pad.x, c.y - def.pad.y) <= rangePx
+              (c) =>
+                c.alive &&
+                !CREATURES[c.type].frostproof &&
+                Math.hypot(c.x - def.pad.x, c.y - def.pad.y) <= rangePx
             );
             if (victims.length > 0) {
               def.freezeCd = st.freezeEvery;
               for (const v of victims) {
                 const vCfg = CREATURES[v.type];
+                if (vCfg.frostproof) continue;
                 const slowRes = vCfg.slowResist || 0;
                 if (slowRes >= 0.75) continue;
                 if (v.freezeImmuneTimer > 0) continue;
