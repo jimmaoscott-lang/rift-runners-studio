@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-63): battlefield labels stay inside the visible map.
+
+## 2026-12-03 (S-62): Loadout and Intel stay on screen on small Chromebook windows.
+
 ## 2026-12-03 (S-61): Rift label moves below the Rift when the Rift is near the top edge.
 
 ## 2026-12-03 (S-60): defender button pictures come from ALL_DEFENDER_ORDER (Acid Sprayer picture fixed).

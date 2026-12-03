@@ -1435,8 +1435,8 @@ export default function App() {
             }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <div data-tut="defender-bar" className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <div data-tut="defender-bar" className="flex min-w-0 items-center gap-1.5 xl:gap-2 overflow-x-auto">
                   {visibleDefenders.map((id) => {
                     const def = DEFENDERS[id];
                     const active = snap.buildSel === id;
@@ -1454,7 +1454,7 @@ export default function App() {
                             ? `${def.name}: ${def.desc} | ${SPANISH_DEFENDERS[id].nameEs}: ${SPANISH_DEFENDERS[id].descEs}`
                             : `${def.name}: ${def.desc}`
                         }
-                        className={`group flex shrink-0 items-center gap-2 rounded-xl border-2 px-2.5 py-1 transition-all cursor-pointer ${
+                        className={`group flex shrink-0 items-center gap-1 xl:gap-2 rounded-xl border-2 px-1.5 xl:px-2.5 py-1 transition-all cursor-pointer ${
                           active
                             ? 'border-cyan-300 bg-[#2a2060] shadow-[0_0_14px_rgba(56,224,255,0.45)]'
                             : canAfford
@@ -1490,23 +1490,23 @@ export default function App() {
                       </button>
                     );
                   })}
-                  {otherDefenders.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={openLoadoutModal}
-                      title="Pick from your other unlocked defenders"
-                      className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2.5 py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <SlidersHorizontal className="h-4 w-4 text-amber-300" />
-                      <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
-                        Loadout
-                      </span>
-                      <span className="font-tabular text-[10px] font-bold text-amber-300/90 leading-none">
-                        +{otherDefenders.length} more
-                      </span>
-                    </button>
-                  )}
                 </div>
+                {otherDefenders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={openLoadoutModal}
+                    title="Pick from your other unlocked defenders"
+                    className="flex shrink-0 self-stretch flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2.5 py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <SlidersHorizontal className="h-4 w-4 text-amber-300" />
+                    <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
+                      Loadout
+                    </span>
+                    <span className="font-tabular text-[10px] font-bold text-amber-300/90 leading-none">
+                      +{otherDefenders.length} more
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   data-tut="intel-button"
@@ -1522,7 +1522,7 @@ export default function App() {
               </div>
 
               {/* Clean placement guidance on the right side of the bottom bar */}
-              <div className="hidden lg:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
+              <div className="hidden xl:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
                 <span className={`font-bold ${isLastWordBeforeWave && !snap.buildSel ? 'text-amber-300' : 'text-white'}`}>
                   {snap.buildSel
                     ? `Placing ${DEFENDERS[snap.buildSel].name}`

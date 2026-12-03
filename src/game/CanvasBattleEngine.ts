@@ -5443,18 +5443,21 @@ export class BattleEngine {
     ctx.font = '700 18px Lexend, system-ui, sans-serif';
     const w = ctx.measureText(text).width + 32;
     const h = 34;
+    const minX = this.screenToWorld(0, 0).x + w / 2 + 8;
+    const maxX = this.screenToWorld(this.viewW, 0).x - w / 2 - 8;
+    const x = minX <= maxX ? Math.max(minX, Math.min(maxX, cx)) : (minX + maxX) * 0.5;
 
     ctx.fillStyle = 'rgba(18, 14, 40, 0.9)';
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = 2.5;
-    this.roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 17);
+    this.roundRect(ctx, x - w / 2, cy - h / 2, w, h, 17);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = textColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, cx, cy + 1);
+    ctx.fillText(text, x, cy + 1);
     ctx.restore();
   }
 
