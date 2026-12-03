@@ -50,7 +50,7 @@ export interface OverlayLabel {
 }
 
 export interface BattleSnapshot {
-  phase: 'build' | 'wave' | 'between' | 'milestone' | 'done';
+  phase: 'build' | 'wave' | 'between' | 'victory' | 'milestone' | 'done';
   crystals: number;
   anchor: number;
   anchorMax: number;
@@ -59,6 +59,7 @@ export interface BattleSnapshot {
   finalWave: boolean;
   locksReady: boolean;
   milestoneStars: number;
+  victoryReady: boolean;
   bonusActive: boolean;
   bonusWave: number;
   bonusTotal: number;
@@ -409,7 +410,7 @@ export class BattleEngine {
   private mapOffY = 0;
 
   // Gameplay state
-  private phase: 'build' | 'wave' | 'between' | 'milestone' | 'done' = 'build';
+  private phase: 'build' | 'wave' | 'between' | 'victory' | 'milestone' | 'done' = 'build';
   private crystals: number;
   private anchor: number;
   private wave = 0;
@@ -417,6 +418,9 @@ export class BattleEngine {
   private bankedWin = false;
   private bankedStars = 0;
   private bankedAnchor = 0;
+  private victoryHoldTimer = 0;
+  private victoryHoldTarget: 'milestone' | 'ready' = 'ready';
+  private victoryReady = false;
   private bonusActive = false;
   private bonusWave = 0;
   private bonusWavesCleared = 0;
@@ -437,6 +441,7 @@ export class BattleEngine {
   private difficulty: DifficultyId = 'normal';
   private difficultyDials: DifficultyDials = createDefaultDifficultyDials();
   private focusMode = false;
+  private reducedMotion = false;
   private cameraPreset: CameraPreset = 'tactical';
 
   private powers: Record<HeroPowerId, number> = { rally: 0, meteor: 0, freeze: 0 };
@@ -990,7 +995,14 @@ export class BattleEngine {
   };
 
   private onPointerDown = (ev: PointerEvent) => {
-    if (ev.button !== 0 || this.phase === 'done' || this.phase === 'milestone') return;
+    if (
+      ev.button !== 0 ||
+      this.phase === 'done' ||
+      this.phase === 'milestone' ||
+      this.phase === 'victory'
+    ) {
+      return;
+    }
     const rect = this.canvas.getBoundingClientRect();
     const pt = this.screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
     const pad = this.findPadAt(pt.x, pt.y);
@@ -1121,6 +1133,7 @@ export class BattleEngine {
   // --- Public API (matches BattleEngine interface in App.tsx) ---
 
   public selectBuild(type: DefenderType | null) {
+    if (this.phase === 'done' || this.phase === 'milestone' || this.phase === 'victory') return;
     this.selectedDef = null;
     if (type && this.buildSel !== type) {
       const limitMsg = this.getDefenderLimitToast(type);
@@ -1181,6 +1194,19 @@ export class BattleEngine {
 
   public setFocusMode(val: boolean) {
     this.focusMode = val;
+  }
+
+  public setReducedMotion(val: boolean) {
+    this.reducedMotion = val;
+  }
+
+  private isCalmMotion(): boolean {
+    return (
+      this.focusMode ||
+      this.reducedMotion ||
+      (typeof window !== 'undefined' &&
+        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
+    );
   }
 
   private getWordsPerWave(): number {
@@ -1489,6 +1515,7 @@ export class BattleEngine {
   }
 
   public callWave() {
+    if (this.phase === 'victory' || this.phase === 'milestone' || this.phase === 'done') return;
     if (this.tutorialFreeze) {
       this.tutorialFreeze = false;
     }
@@ -1537,7 +1564,14 @@ export class BattleEngine {
 
   public castHeroPower(id: HeroPowerId) {
     const cfg = HERO_POWERS[id];
-    if (this.powers[id] < cfg.charge || this.phase === 'done' || this.phase === 'milestone') return;
+    if (
+      this.powers[id] < cfg.charge ||
+      this.phase === 'done' ||
+      this.phase === 'milestone' ||
+      this.phase === 'victory'
+    ) {
+      return;
+    }
 
     this.powers[id] = 0;
     this.powersUsed += 1;
@@ -1615,6 +1649,7 @@ export class BattleEngine {
   }
 
   public upgradeSelected(specChoice?: 'a' | 'b') {
+    if (this.phase === 'done' || this.phase === 'milestone' || this.phase === 'victory') return;
     const def = this.selectedDef;
     if (!def) return;
     const cfg = DEFENDERS[def.type];
@@ -1698,6 +1733,7 @@ export class BattleEngine {
   }
 
   public sellSelected() {
+    if (this.phase === 'done' || this.phase === 'milestone' || this.phase === 'victory') return;
     const def = this.selectedDef;
     if (!def) return;
     const refund = Math.round(def.spent * 0.7);
@@ -2350,9 +2386,27 @@ export class BattleEngine {
       !this.externalHold &&
       !this.tutorialFreeze &&
       this.phase !== 'done' &&
-      this.phase !== 'milestone'
+      this.phase !== 'milestone' &&
+      this.phase !== 'victory'
     ) {
       this.stepSimulation(rawDt * this.speed);
+    }
+
+    if (
+      this.phase === 'victory' &&
+      !this.victoryReady &&
+      !this.paused &&
+      !this.externalHold
+    ) {
+      this.victoryHoldTimer = Math.max(0, this.victoryHoldTimer - rawDt);
+      if (this.victoryHoldTimer === 0) {
+        if (this.victoryHoldTarget === 'milestone') {
+          this.phase = 'milestone';
+        } else {
+          this.victoryReady = true;
+        }
+        this.emitSnapshot();
+      }
     }
 
     this.stepEffects(rawDt);
@@ -3417,7 +3471,11 @@ export class BattleEngine {
       if (this.bonusActive) {
         this.bonusWavesCleared = this.bonusWave;
         if (this.bonusWave >= this.level.bonusSurgeWaves) {
-          this.finishBattle(true, false);
+          const ratio = this.anchor / this.level.anchor;
+          const computedStars = ratio >= 0.85 ? 3 : ratio >= 0.45 ? 2 : 1;
+          this.bankedWin = true;
+          this.bankedStars = Math.max(this.bankedStars, computedStars);
+          this.beginVictoryHold('ready');
         } else {
           const waveBonus = 15 + this.wave * 5;
           this.crystals += waveBonus;
@@ -3443,7 +3501,7 @@ export class BattleEngine {
           this.emitSnapshot();
         }
       } else if (this.finalWave) {
-        // Lock in and bank the level win & stars immediately before offering Bonus Surge
+        // Lock in and bank the level win & stars immediately before victory hold
         this.wordsBankedInWave = 0;
         this.autoWaveTimer = 0;
         const ratio = this.anchor / this.level.anchor;
@@ -3456,14 +3514,9 @@ export class BattleEngine {
           this.crystals += waveBonus;
           this.shards += waveBonus;
           this.spawnFloatingText(this.campPos.x, this.campPos.y - 72, `+${waveBonus} Wave Bonus`, '#38e0ff', 1.25);
-          this.phase = 'milestone';
-          this.selectedDef = null;
-          this.buildSel = null;
-          sound.setMusic('calm');
-          sound.sfx('win');
-          this.emitSnapshot();
+          this.beginVictoryHold('milestone');
         } else {
-          this.finishBattle(true, false);
+          this.beginVictoryHold('ready');
         }
       } else {
         const waveBonus = 15 + this.wave * 5;
@@ -3636,6 +3689,24 @@ export class BattleEngine {
         ft.vy *= 0.96;
       }
     }
+  }
+
+  private beginVictoryHold(target: 'milestone' | 'ready') {
+    this.phase = 'victory';
+    this.victoryHoldTimer = 1.5;
+    this.victoryHoldTarget = target;
+    this.victoryReady = false;
+    this.projectiles = [];
+    this.selectedDef = null;
+    this.buildSel = null;
+    this.freePreview = null;
+    sound.setMusic('calm');
+    sound.sfx('win');
+    if (!this.isCalmMotion()) {
+      this.spawnBurst(this.campPos.x, this.campPos.y - 14, '#fbbf24', 24);
+      this.spawnBurst(this.campPos.x, this.campPos.y - 14, '#38e0ff', 18);
+    }
+    this.emitSnapshot();
   }
 
   private finishBattle(win: boolean, bonusAnchorFell = false) {
@@ -5172,6 +5243,7 @@ export class BattleEngine {
       finalWave: this.finalWave,
       locksReady: this.locksReady,
       milestoneStars: this.bankedStars,
+      victoryReady: this.victoryReady,
       bonusActive: this.bonusActive,
       bonusWave: this.bonusWave,
       bonusTotal: this.level.bonusSurgeWaves,

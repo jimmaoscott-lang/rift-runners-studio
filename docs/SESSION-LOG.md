@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-55): victory finish with a short hold, star celebration and fade into the victory cutscene.
+
 ## 2026-12-02 (S-54): tutorial step 10 says upgrades come later; step 15 points at the Rune Forge and ends with Got it instead of forcing Wave 1.
 
 ## 2026-12-02 (S-53): retuned 8 balance numbers from the Balance Lab (W1-L2 Normal, W1-L3 Normal and Hard, W1-L5 Normal, W2-L1 Hard, W2-L2 Hard, W2-L3 Normal, W2-L5 Hard).

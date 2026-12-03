@@ -140,6 +140,39 @@ body {
   }
 }
 
+@keyframes starPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes victoryFadeOut {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes victoryFadeIn {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .animate-ken-zoom {
   animation: kenBurnsZoom 14s ease-out forwards;
 }
@@ -164,6 +197,18 @@ body {
   animation: tutorialPulseRing 1.5s ease-out infinite;
 }
 
+.animate-star-pop {
+  animation: starPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-victory-fade-out {
+  animation: victoryFadeOut 0.6s ease-in forwards;
+}
+
+.animate-victory-fade-in {
+  animation: victoryFadeIn 0.6s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-zoom,
   .animate-ken-pan,
@@ -171,6 +216,11 @@ body {
   .animate-tutorial-pulse {
     animation: none !important;
     transform: scale(1.02) !important;
+  }
+  .animate-star-pop,
+  .animate-victory-fade-out,
+  .animate-victory-fade-in {
+    animation: none !important;
   }
 }
 
@@ -180,6 +230,12 @@ body {
 .reduced-motion .animate-tutorial-pulse {
   animation: none !important;
   transform: scale(1.02) !important;
+}
+
+.reduced-motion .animate-star-pop,
+.reduced-motion .animate-victory-fade-out,
+.reduced-motion .animate-victory-fade-in {
+  animation: none !important;
 }
 
 /* Custom slim dark scrollbar */

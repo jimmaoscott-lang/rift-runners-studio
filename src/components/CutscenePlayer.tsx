@@ -10,6 +10,7 @@ interface CutscenePlayerProps {
   wardenVoice: string;
   customVideoUrl?: string | null;
   reducedMotion?: boolean;
+  fadeInFromBlack?: boolean;
   spanishCaptions?: boolean;
   teacherMode?: boolean;
   onComplete: () => void;
@@ -23,6 +24,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
   wardenVoice,
   customVideoUrl,
   reducedMotion = false,
+  fadeInFromBlack = false,
   spanishCaptions = false,
   teacherMode = false,
   onComplete,
@@ -414,6 +416,12 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {fadeInFromBlack && !reducedMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 bg-black animate-victory-fade-in"
+        />
       )}
     </div>
   );

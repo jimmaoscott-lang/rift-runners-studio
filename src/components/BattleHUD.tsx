@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   Crosshair,
@@ -57,6 +57,9 @@ interface BattleHUDProps {
   tutorialActive?: boolean;
   lockBonusFlash?: { patterns: PatternKey[]; amount: number } | null;
   spanishCaptions?: boolean;
+  reducedMotion?: boolean;
+  focusMode?: boolean;
+  sealingOut?: boolean;
   teacherMode?: boolean;
   builderMode?: boolean;
   onTurnOffTeacherMode?: () => void;
@@ -139,6 +142,53 @@ const TARGET_PRIORITY_OPTIONS: Array<{ id: TargetPriority; label: string; labelE
   { id: 'strong', label: 'Strong', labelEs: 'Fuerte' },
 ];
 
+const VictoryStarRow: React.FC<{
+  stars: number;
+  calmMotion: boolean;
+  sizeClass?: string;
+}> = ({ stars, calmMotion, sizeClass = 'h-11 w-11' }) => {
+  const [revealed, setRevealed] = useState<number>(() => (calmMotion ? stars : 0));
+
+  useEffect(() => {
+    if (calmMotion) {
+      setRevealed(stars);
+      return;
+    }
+    setRevealed(0);
+    const timers: number[] = [];
+    for (let k = 1; k <= stars; k++) {
+      const t = window.setTimeout(() => {
+        setRevealed(k);
+        sound.sfx('tap');
+      }, 200 + (k - 1) * 450);
+      timers.push(t);
+    }
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [stars, calmMotion]);
+
+  return (
+    <div className="flex items-center justify-center gap-2.5">
+      {[1, 2, 3].map((n) => {
+        const earned = n <= stars && n <= revealed;
+        return (
+          <Star
+            key={n}
+            className={`${sizeClass} ${
+              earned
+                ? `fill-amber-400 text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.55)]${
+                    calmMotion ? '' : ' animate-star-pop'
+                  }`
+                : 'text-slate-700'
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
 export const BattleHUD: React.FC<BattleHUDProps> = ({
   level,
   snap,
@@ -149,6 +199,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   tutorialActive = false,
   lockBonusFlash = null,
   spanishCaptions = false,
+  reducedMotion = false,
+  focusMode = false,
+  sealingOut = false,
   teacherMode = false,
   builderMode = false,
   onTurnOffTeacherMode,
@@ -167,6 +220,14 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   onOpenSettings,
   onExitToTitle,
 }) => {
+  const calmMotion = Boolean(
+    reducedMotion ||
+      focusMode ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
+  const victoryLocked =
+    snap.phase === 'victory' || snap.phase === 'milestone' || snap.phase === 'done';
   const selectedDefCfg = snap.selectedDef ? DEFENDERS[snap.selectedDef.type] : null;
   const nextUpCost =
     snap.selectedDef && selectedDefCfg && snap.selectedDef.level < 3
@@ -218,7 +279,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   <button
                     key={pid}
                     type="button"
-                    disabled={!ready}
+                    disabled={!ready || victoryLocked}
                     onClick={() => onCastPower(pid)}
                     aria-label={`${p.name} (${ready ? 'GO!' : `${cur}/${p.charge}`})`}
                     title={
@@ -227,7 +288,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                         : `${p.name}: ${p.desc} (${cur}/${p.charge})`
                     }
                     className={`flex h-8 min-w-8 flex-col justify-center rounded-xl border-2 px-1.5 transition-all shadow-md shrink-0 ${
-                      ready
+                      ready && !victoryLocked
                         ? `${borderCol} bg-[#2b1d5e]/96 text-white hover:brightness-115 cursor-pointer ring-2 ring-amber-300/70`
                         : `${borderCol} bg-[#171232]/90 text-slate-200 opacity-90 cursor-not-allowed`
                     }`}
@@ -363,12 +424,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                       </>
                     )}
                   </div>
-                  {snap.bonusActive && (
+                  {snap.bonusActive && snap.phase !== 'victory' && snap.phase !== 'done' && (
                     <button
                       type="button"
+                      disabled={sealingOut}
                       onClick={onSealRift}
                       title="Finish level now (your win and stars are already saved)"
-                      className="flex h-8 min-w-8 items-center gap-1 rounded-xl border-2 border-emerald-400/75 bg-emerald-950/85 px-2 min-[1200px]:px-2.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-900/90 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="flex h-8 min-w-8 items-center gap-1 rounded-xl border-2 border-emerald-400/75 bg-emerald-950/85 px-2 min-[1200px]:px-2.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-900/90 hover:text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Finish
                     </button>
@@ -898,20 +960,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       {snap.phase === 'milestone' && (
         <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-[#070a14]/75 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-md rounded-2xl border-2 border-cyan-400/80 bg-[#120d26]/98 p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
-            <div className="flex items-center justify-center gap-1.5">
-              {[1, 2, 3].map((n) => (
-                <Star
-                  key={n}
-                  className={`h-7 w-7 ${
-                    n <= snap.milestoneStars
-                      ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]'
-                      : 'text-slate-700'
-                  }`}
-                />
-              ))}
-            </div>
+            <VictoryStarRow
+              stars={snap.milestoneStars}
+              calmMotion={calmMotion}
+              sizeClass="h-9 w-9"
+            />
 
-            <div className="mt-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <div className="mt-2.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
               Level {level.num}: {level.name}
             </div>
             <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">
@@ -931,8 +986,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             <div className="mt-5 flex flex-col gap-2.5">
               <button
                 type="button"
+                disabled={sealingOut}
                 onClick={onSealRift}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-extrabold text-slate-950 hover:bg-cyan-300 transition-colors cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-extrabold text-slate-950 hover:bg-cyan-300 disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-default"
               >
                 <Shield className="h-4 w-4" />
                 Seal the Rift & Finish Level
@@ -941,8 +997,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               {snap.bonusTotal > 0 && (
                 <button
                   type="button"
+                  disabled={sealingOut}
                   onClick={onStartBonusSurge}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-400/75 bg-amber-500/15 px-4 py-2.5 text-sm font-extrabold text-amber-200 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-400/75 bg-amber-500/15 px-4 py-2.5 text-sm font-extrabold text-amber-200 hover:bg-amber-500/25 hover:text-white disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-default"
                 >
                   <Flame className="h-4 w-4 text-amber-300" />
                   Bonus Surge: Survive +{snap.bonusTotal} Waves
@@ -955,6 +1012,45 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                 Your victory and stars stay saved even if the Anchor falls during Bonus Surge.
               </p>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Victory Finish Celebration Panel (Final Wave without Bonus Surge, or Bonus Surge cleared) */}
+      {snap.phase === 'victory' && snap.victoryReady && (
+        <div
+          data-testid="victory-panel"
+          className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-[#070a14]/75 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-md rounded-2xl border-2 border-cyan-400/80 bg-[#120d26]/98 p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
+            <VictoryStarRow
+              stars={snap.milestoneStars}
+              calmMotion={calmMotion}
+              sizeClass="h-11 w-11"
+            />
+
+            <div className="mt-3 text-xs font-bold uppercase tracking-wider text-cyan-300">
+              Level {level.num}: {level.name}
+            </div>
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">
+              Rift Sealed!
+            </h2>
+            {spanishCaptions && (
+              <div className="mt-1 font-display text-base font-bold text-cyan-200">
+                ¡Grieta sellada!
+              </div>
+            )}
+
+            <div className="mt-6">
+              <button
+                type="button"
+                disabled={sealingOut}
+                onClick={onSealRift}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3.5 text-base font-extrabold text-slate-950 hover:bg-cyan-300 disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-default"
+              >
+                {spanishCaptions ? 'Continue · Continuar' : 'Continue'}
+              </button>
+            </div>
           </div>
         </div>
       )}

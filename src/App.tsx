@@ -225,6 +225,7 @@ function makeInitialSnapshot(
     finalWave: false,
     locksReady: false,
     milestoneStars: 0,
+    victoryReady: false,
     bonusActive: false,
     bonusWave: 0,
     bonusTotal: level.bonusSurgeWaves,
@@ -305,6 +306,10 @@ export default function App() {
   const bannerTimerRef = useRef<number>(0);
   const lockFlashTimerRef = useRef<number>(0);
   const bannerIdRef = useRef<number>(1);
+  const [victoryFadeOut, setVictoryFadeOut] = useState(false);
+  const [victoryCutsceneFadeIn, setVictoryCutsceneFadeIn] = useState(false);
+  const victoryFinishingRef = useRef(false);
+  const victoryFadeTimerRef = useRef<number | null>(null);
   const prevWaveRef = useRef<number>(0);
   const progressRef = useRef<StoredProgress>(progress);
   progressRef.current = progress;
@@ -312,6 +317,32 @@ export default function App() {
   difficultyDialsRef.current = difficultyDials;
 
   const settings = progress.settings;
+
+  const handleSealRift = useCallback(() => {
+    if (victoryFinishingRef.current) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    victoryFinishingRef.current = true;
+    const calm =
+      settings.reducedMotion ||
+      settings.focusMode ||
+      (typeof window !== 'undefined' &&
+        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+    if (calm) {
+      setVictoryCutsceneFadeIn(false);
+      engine.acceptVictoryAndFinish();
+      return;
+    }
+    setVictoryFadeOut(true);
+    setVictoryCutsceneFadeIn(true);
+    if (victoryFadeTimerRef.current !== null) {
+      window.clearTimeout(victoryFadeTimerRef.current);
+    }
+    victoryFadeTimerRef.current = window.setTimeout(() => {
+      victoryFadeTimerRef.current = null;
+      engineRef.current?.acceptVictoryAndFinish();
+    }, 600);
+  }, [settings.reducedMotion, settings.focusMode]);
 
   const handleTurnOffTeacherAndBuilderMode = useCallback(() => {
     setTeacherMode(false);
@@ -484,6 +515,7 @@ export default function App() {
     sound.setWardenVoice(settings.wardenVoice);
     if (engineRef.current) {
       engineRef.current.setFocusMode(settings.focusMode);
+      engineRef.current.setReducedMotion(settings.reducedMotion);
       engineRef.current.setDifficulty(settings.difficulty || 'normal');
     }
   }, [settings]);
@@ -538,6 +570,13 @@ export default function App() {
     replayTutorialRequestedRef.current = false;
     tutorialBaselineRef.current = { forged: 0, defenders: 0, spikes: 0 };
     setTutorialIdx(shouldRunTutorial ? 0 : null);
+    if (victoryFadeTimerRef.current !== null) {
+      window.clearTimeout(victoryFadeTimerRef.current);
+      victoryFadeTimerRef.current = null;
+    }
+    victoryFinishingRef.current = false;
+    setVictoryFadeOut(false);
+    setVictoryCutsceneFadeIn(false);
 
     prevWaveRef.current = 0;
     setToast('');
@@ -646,6 +685,7 @@ export default function App() {
       },
     }, settings.difficulty || 'normal', difficultyDialsRef.current);
     engine.setFocusMode(settings.focusMode);
+    engine.setReducedMotion(settings.reducedMotion);
     engine.setDifficulty(settings.difficulty || 'normal');
     engine.setDifficultyDials(difficultyDialsRef.current);
     if (settings.focusMode) {
@@ -667,6 +707,12 @@ export default function App() {
     engineRef.current = engine;
 
     return () => {
+      if (victoryFadeTimerRef.current !== null) {
+        window.clearTimeout(victoryFadeTimerRef.current);
+        victoryFadeTimerRef.current = null;
+      }
+      victoryFinishingRef.current = false;
+      setVictoryFadeOut(false);
       engine.dispose();
       engineRef.current = null;
     };
@@ -1264,9 +1310,18 @@ export default function App() {
           wardenVoice={settings.wardenVoice}
           customVideoUrl={customVideos[`${activeLevel.id}:${state.activeCutscene}`] || null}
           reducedMotion={settings.reducedMotion}
+          fadeInFromBlack={
+            state.activeCutscene === 'victory' &&
+            victoryCutsceneFadeIn &&
+            !settings.reducedMotion &&
+            !settings.focusMode
+          }
           spanishCaptions={settings.spanishCaptions}
           teacherMode={teacherMode}
-          onComplete={() => dispatch({ type: 'CUTSCENE_DONE' })}
+          onComplete={() => {
+            setVictoryCutsceneFadeIn(false);
+            dispatch({ type: 'CUTSCENE_DONE' });
+          }}
           onOpenVoicePicker={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
           onOpenEll={openEllModal}
           onUploadCustomVideo={teacherMode ? handleUploadCustomVideo : undefined}
@@ -1299,6 +1354,9 @@ export default function App() {
                 tutorialActive={tutorialIdx !== null}
                 lockBonusFlash={lockBonusFlash}
                 spanishCaptions={settings.spanishCaptions}
+                reducedMotion={settings.reducedMotion}
+                focusMode={settings.focusMode}
+                sealingOut={victoryFadeOut}
                 teacherMode={teacherMode}
                 builderMode={builderMode}
                 onTurnOffTeacherMode={handleTurnOffTeacherAndBuilderMode}
@@ -1309,7 +1367,7 @@ export default function App() {
                 onClosePopup={() => engineRef.current?.clearSelection()}
                 onCastPower={(id: HeroPowerId) => engineRef.current?.castHeroPower(id)}
                 onStartWave={() => engineRef.current?.callWave()}
-                onSealRift={() => engineRef.current?.acceptVictoryAndFinish()}
+                onSealRift={handleSealRift}
                 onStartBonusSurge={() => engineRef.current?.startBonusSurge()}
                 onTogglePause={() => engineRef.current?.setPaused(!snap.paused)}
                 onToggleSpeed={() => {
@@ -1322,6 +1380,13 @@ export default function App() {
                   dispatch({ type: 'SET_SETTINGS_OPEN', open: true });
                 }}
                 onExitToTitle={() => {
+                  if (victoryFadeTimerRef.current !== null) {
+                    window.clearTimeout(victoryFadeTimerRef.current);
+                    victoryFadeTimerRef.current = null;
+                  }
+                  victoryFinishingRef.current = false;
+                  setVictoryFadeOut(false);
+                  setVictoryCutsceneFadeIn(false);
                   sound.stopSpeaking();
                   speech.stop();
                   speech.releaseMicStream();
@@ -1343,7 +1408,9 @@ export default function App() {
               settings={settings}
               unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
               placementGuide={placementGuide}
-              disabled={snap.phase === 'done' || snap.phase === 'milestone'}
+              disabled={
+                snap.phase === 'done' || snap.phase === 'milestone' || snap.phase === 'victory'
+              }
               azureStatus={azureStatus}
               lastWordWarning={lastWordWarning}
               teacherMode={teacherMode}
@@ -1511,6 +1578,12 @@ export default function App() {
                 advanceTutorialTo(tutorialIdx + 1);
               }}
               onSkipTutorial={completeTutorial}
+            />
+          )}
+          {victoryFadeOut && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-auto fixed inset-0 z-[60] bg-black animate-victory-fade-out"
             />
           )}
         </div>
