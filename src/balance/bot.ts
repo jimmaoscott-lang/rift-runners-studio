@@ -874,7 +874,7 @@ function analyzeWaveThreats(
     if ((cfg.armor || 0) >= 0.5) heavyArmorTypes.push(type);
     if ((cfg.regen || 0) > 0) regenTypes.push(type);
     if (cfg.isBoss) hasBoss = true;
-    if (cfg.speed >= 2.0) {
+    if (cfg.speed >= 2.0 && cfg.frostproof) {
       fastPackTypes.push(type);
       fastPackCount += count;
     }
@@ -989,7 +989,7 @@ function getTowerEffectiveness(
       if (type === 'tesla' || type === 'ember' || type === 'spike') eff *= 1.35;
       else if (type === 'archer') eff *= 1.1; // Volley specB
     }
-    if (cfg.speed >= 2.0 && (type === 'foam' || type === 'golem' || type === 'tesla')) eff *= 1.35;
+    if (cfg.speed >= 2.0 && cfg.frostproof && (type === 'foam' || type === 'golem' || type === 'tesla')) eff *= 1.35;
     if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
     if (armor >= 0.5 && (type === 'rail' || type === 'acid')) eff *= 1.25;
     if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid' || type === 'foam')) eff *= 1.45;

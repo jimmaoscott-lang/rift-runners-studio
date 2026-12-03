@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-72): Lab fast-pack rule limited to frostproof creatures; older Lab rows back to their tuned values.
+
 ## 2026-12-03 (S-71): Rime Hound and Spire Wyvern added (not in waves yet).
 
 ## 2026-12-03 (S-70): Fire Foam Tower added to Skyreach Bridge.

@@ -1452,7 +1452,7 @@ export default function App() {
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                <div data-tut="defender-bar" className="flex min-w-0 items-center gap-1.5 xl:gap-2 overflow-x-auto">
+                <div data-tut="defender-bar" className="flex min-w-0 items-center gap-1.5 2xl:gap-2 overflow-x-auto">
                   {visibleDefenders.map((id) => {
                     const def = DEFENDERS[id];
                     const active = snap.buildSel === id;
@@ -1470,7 +1470,7 @@ export default function App() {
                             ? `${def.name}: ${def.desc} | ${SPANISH_DEFENDERS[id].nameEs}: ${SPANISH_DEFENDERS[id].descEs}`
                             : `${def.name}: ${def.desc}`
                         }
-                        className={`group flex shrink-0 items-center gap-1 xl:gap-2 rounded-xl border-2 px-1.5 xl:px-2.5 py-1 transition-all cursor-pointer ${
+                        className={`group flex shrink-0 items-center gap-1 2xl:gap-2 rounded-xl border-2 px-1.5 2xl:px-2.5 py-1 transition-all cursor-pointer ${
                           active
                             ? 'border-cyan-300 bg-[#2a2060] shadow-[0_0_14px_rgba(56,224,255,0.45)]'
                             : canAfford
@@ -1538,7 +1538,7 @@ export default function App() {
               </div>
 
               {/* Clean placement guidance on the right side of the bottom bar */}
-              <div className={`${settings.spanishCaptions ? 'hidden 2xl:flex' : 'hidden xl:flex'} flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0`}>
+              <div className="hidden 2xl:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
                 <span className={`font-bold ${isLastWordBeforeWave && !snap.buildSel ? 'text-amber-300' : 'text-white'}`}>
                   {snap.buildSel
                     ? `Placing ${DEFENDERS[snap.buildSel].name}`
