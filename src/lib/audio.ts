@@ -525,7 +525,8 @@ class SoundManager {
   async speakWordSlow(
     word: string,
     tiles?: string[],
-    onTileIdx?: (idx: number | null) => void
+    onTileIdx?: (idx: number | null) => void,
+    vowelSound?: string
   ): Promise<void> {
     const release = this.enterWordAudio();
     let myToken = 0;
@@ -535,9 +536,9 @@ class SoundManager {
       myToken = this.seqToken;
       const parts = this.splitBlendTiles(word, tiles);
       const isSilentEVce =
-        parts.length >= 4 &&
+        parts.length >= 3 &&
         parts[parts.length - 1].toLowerCase() === 'e' &&
-        /^[aiou]$/.test(parts[parts.length - 3].toLowerCase()) &&
+        /^[aeiou]$/.test(parts[parts.length - 3].toLowerCase()) &&
         !/^[aeiou]$/.test(parts[parts.length - 2].toLowerCase());
       const vceVowelIdx = isSilentEVce ? parts.length - 3 : -1;
 
@@ -548,7 +549,7 @@ class SoundManager {
         const rawKey = parts[i].toLowerCase();
         const key =
           isSilentEVce && i === vceVowelIdx
-            ? `${rawKey}_e`
+            ? vowelSound || `${rawKey}_e`
             : rawKey === 'll'
             ? 'l'
             : rawKey === 'ss'
@@ -629,9 +630,11 @@ class SoundManager {
       nd: 'nd',
       mp: 'mp',
       a_e: 'ay',
+      e_e: 'ee',
       i_e: 'eye',
       o_e: 'oh',
-      u_e: 'oo',
+      u_e: 'you',
+      u_e_oo: 'oo',
     };
     return fallbackMap[key] || key;
   }

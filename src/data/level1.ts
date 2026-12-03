@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -67,6 +67,7 @@ export interface WordEntry {
   sayAlso?: string[];
   azureRef?: string;
   noSpeak?: boolean;
+  vowelSound?: string;
 }
 
 export interface DefenderLevelStats {
@@ -299,6 +300,7 @@ export const FORGE_CONFIG = {
 export interface PatternRule {
   label: string;
   shortLabel?: string;
+  sound?: string;
   show: string;
   word: string;
   ruleLine: string;
@@ -475,6 +477,31 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     shortLabel: 'o_e',
     show: '/ō/',
     word: 'home',
+    ruleAudioId: 'rule.magice.v1',
+    ruleLine: 'When a silent e sits at the end, it makes the vowel say its long name.',
+  },
+  u_e: {
+    label: 'Long u (u_e)',
+    shortLabel: 'u_e',
+    show: '/ū/',
+    word: 'cube',
+    ruleAudioId: 'rule.magice.v1',
+    ruleLine: 'When a silent e sits at the end, it makes the vowel say its long name.',
+  },
+  u_e_oo: {
+    label: 'Long u (u_e)',
+    shortLabel: 'u_e',
+    sound: 'u_e_oo',
+    show: '/oo/',
+    word: 'rule',
+    ruleAudioId: 'rule.magice.uoo.v1',
+    ruleLine: 'With a silent e at the end, u can also say oo, like in rule.',
+  },
+  e_e: {
+    label: 'Long e (e_e)',
+    shortLabel: 'e_e',
+    show: '/ē/',
+    word: 'these',
     ruleAudioId: 'rule.magice.v1',
     ruleLine: 'When a silent e sits at the end, it makes the vowel say its long name.',
   },
@@ -4504,6 +4531,7 @@ export const W3_LEVEL2: LevelConfig = {
     'Crag Trolls, Granite Shellbacks, Gale Wraiths, Shieldbearers, Rift Shriekers, Forge Weavers, Cinder Imps, Rift Splitters, and Ironbark Brutes',
   wordsSummary: 'silent-e long o (o_e), with a_e and i_e review, plus runes',
   rewardSummary: 'Long o (o_e) sealed',
+  nextLevelId: 'w3-l3',
   vowels: ['o_e', 'a_e', 'i_e'],
   defenders: [...W3_LEVEL1.defenders, 'acid'],
   runeRate: 0.28,
@@ -4661,6 +4689,122 @@ export const W3_LEVEL2: LevelConfig = {
   cutscenes: W3_L2_CUTSCENES,
 };
 
+// ---------------------------------------------------------------------------
+// World 3 · Level 3: Skyreach Bridge (Silent-E Long u_e & Long e_e + review)
+// ---------------------------------------------------------------------------
+export const W3_L3_REAL_WORDS: WordEntry[] = [
+  // Long u (u_e): /juː/ as in cube
+  { w: 'cube', kind: 'real', pattern: 'u_e', tiles: ['c', 'u', 'b', 'e'], targetTileIdx: 1, options: ['cub', 'cab'], es: 'cubo', cognate: true },
+  { w: 'cute', kind: 'real', pattern: 'u_e', tiles: ['c', 'u', 't', 'e'], targetTileIdx: 1, options: ['cut', 'cat'], es: 'lindo' },
+  { w: 'mule', kind: 'real', pattern: 'u_e', tiles: ['m', 'u', 'l', 'e'], targetTileIdx: 1, options: ['mull', 'made'], es: 'mula', cognate: true },
+  { w: 'mute', kind: 'real', pattern: 'u_e', tiles: ['m', 'u', 't', 'e'], targetTileIdx: 1, options: ['mutt', 'mat'], es: 'silenciar' },
+  { w: 'fuse', kind: 'real', pattern: 'u_e', tiles: ['f', 'u', 's', 'e'], targetTileIdx: 1, options: ['fuzz', 'fan'], es: 'fusible', cognate: true },
+  { w: 'fume', kind: 'real', pattern: 'u_e', tiles: ['f', 'u', 'm', 'e'], targetTileIdx: 1, options: ['fum', 'fin'], es: 'humo' },
+  { w: 'use', kind: 'real', pattern: 'u_e', tiles: ['u', 's', 'e'], targetTileIdx: 0, options: ['up', 'yes'], es: 'usar', cognate: true },
+  // Long u (u_e): /uː/ as in rule
+  { w: 'tube', kind: 'real', pattern: 'u_e', tiles: ['t', 'u', 'b', 'e'], targetTileIdx: 1, options: ['tub', 'tab'], es: 'tubo', cognate: true, vowelSound: 'u_e_oo' },
+  { w: 'tune', kind: 'real', pattern: 'u_e', tiles: ['t', 'u', 'n', 'e'], targetTileIdx: 1, options: ['tone', 'tan'], es: 'melodía', vowelSound: 'u_e_oo' },
+  { w: 'dune', kind: 'real', pattern: 'u_e', tiles: ['d', 'u', 'n', 'e'], targetTileIdx: 1, options: ['den', 'dime'], es: 'duna', cognate: true, vowelSound: 'u_e_oo' },
+  { w: 'rude', kind: 'real', pattern: 'u_e', tiles: ['r', 'u', 'd', 'e'], targetTileIdx: 1, options: ['rod', 'ride'], es: 'grosero', vowelSound: 'u_e_oo' },
+  { w: 'rule', kind: 'real', pattern: 'u_e', tiles: ['r', 'u', 'l', 'e'], targetTileIdx: 1, options: ['role', 'rail'], es: 'regla', vowelSound: 'u_e_oo' },
+  { w: 'dude', kind: 'real', pattern: 'u_e', tiles: ['d', 'u', 'd', 'e'], targetTileIdx: 1, options: ['dud', 'dig'], es: 'tipo', vowelSound: 'u_e_oo' },
+  // Long e (e_e)
+  { w: 'these', kind: 'real', pattern: 'e_e', tiles: ['th', 'e', 's', 'e'], targetTileIdx: 1, options: ['those', 'this'], es: 'estos' },
+  { w: 'theme', kind: 'real', pattern: 'e_e', tiles: ['th', 'e', 'm', 'e'], targetTileIdx: 1, options: ['them', 'thin'], es: 'tema', cognate: true },
+  // Review (no lock): a_e, i_e, o_e copied from W3_L1 and W3_L2
+  { w: 'cake', kind: 'real', pattern: 'a_e', tiles: ['c', 'a', 'k', 'e'], targetTileIdx: 1, options: ['cap', 'bike'], es: 'pastel' },
+  { w: 'bike', kind: 'real', pattern: 'i_e', tiles: ['b', 'i', 'k', 'e'], targetTileIdx: 1, options: ['bake', 'back'], es: 'bicicleta' },
+  { w: 'gate', kind: 'real', pattern: 'a_e', tiles: ['g', 'a', 't', 'e'], targetTileIdx: 1, options: ['got', 'get'], es: 'portón' },
+  { w: 'time', kind: 'real', pattern: 'i_e', tiles: ['t', 'i', 'm', 'e'], targetTileIdx: 1, options: ['tame', 'tin'], es: 'tiempo' },
+  { w: 'hope', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'p', 'e'], targetTileIdx: 1, options: ['hop', 'hate'], es: 'esperanza' },
+  { w: 'stone', kind: 'real', pattern: 'o_e', tiles: ['st', 'o', 'n', 'e'], targetTileIdx: 1, options: ['stun', 'stem'], es: 'piedra' },
+];
+
+export const W3_L3_RUNES: WordEntry[] = [
+  { w: 'pume', kind: 'rune', pattern: 'u_e', tiles: ['p', 'u', 'm', 'e'], targetTileIdx: 1, options: ['pum', 'pime'], azureRef: 'pume' },
+  { w: 'vune', kind: 'rune', pattern: 'u_e', tiles: ['v', 'u', 'n', 'e'], targetTileIdx: 1, options: ['vun', 'vane'], azureRef: 'vune' },
+  { w: 'hube', kind: 'rune', pattern: 'u_e', tiles: ['h', 'u', 'b', 'e'], targetTileIdx: 1, options: ['hub', 'hike'], azureRef: 'hube' },
+  { w: 'rupe', kind: 'rune', pattern: 'u_e', tiles: ['r', 'u', 'p', 'e'], targetTileIdx: 1, options: ['rup', 'ripe'], azureRef: 'rupe', vowelSound: 'u_e_oo', noSpeak: true },
+  { w: 'zede', kind: 'rune', pattern: 'e_e', tiles: ['z', 'e', 'd', 'e'], targetTileIdx: 1, options: ['zed', 'zade'], azureRef: 'zede' },
+  { w: 'kete', kind: 'rune', pattern: 'e_e', tiles: ['k', 'e', 't', 'e'], targetTileIdx: 1, options: ['ket', 'kite'], azureRef: 'kete' },
+  { w: 'vede', kind: 'rune', pattern: 'e_e', tiles: ['v', 'e', 'd', 'e'], targetTileIdx: 1, options: ['ved', 'vade'], azureRef: 'vede', noSpeak: true },
+  { w: 'zeme', kind: 'rune', pattern: 'e_e', tiles: ['z', 'e', 'm', 'e'], targetTileIdx: 1, options: ['zem', 'zome'], azureRef: 'zeme' },
+  { w: 'tepe', kind: 'rune', pattern: 'e_e', tiles: ['t', 'e', 'p', 'e'], targetTileIdx: 1, options: ['tep', 'tape'], azureRef: 'tepe' },
+];
+
+export const W3_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Skyreach Bridge',
+    subtitle: 'World 3 · Level 3 Opening',
+    beats: [
+      {
+        id: 'w3-l03-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Skyreach Bridge. Master silent-e long u (u_e) and long e (e_e) to cross the spires.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Skyreach Bridge Sealed',
+    subtitle: 'World 3 · Level 3 Victory',
+    beats: [
+      {
+        id: 'w3-l03-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Skyreach Bridge is sealed. Long u and long e mastered.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'Bridge Breached',
+    subtitle: 'World 3 · Level 3 Defeat',
+    beats: [
+      {
+        id: 'w3-l03-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['The rift creatures took the bridge. Regroup and try again.'],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W3_LEVEL3: LevelConfig = {
+  ...W3_LEVEL2,
+  id: 'w3-l3',
+  num: 3,
+  name: 'Skyreach Bridge',
+  headline: 'Cross Skyreach Bridge',
+  description:
+    'Rope bridges swing between three stone spires above the clouds. Hold the crossing while you master silent-e long u (u_e) and long e (e_e).',
+  wordsSummary: 'silent-e long u (u_e) and long e (e_e), with a_e, i_e and o_e review, plus runes',
+  rewardSummary: 'Long u and long e sealed',
+  nextLevelId: undefined,
+  vowels: ['u_e', 'e_e'],
+  runeRate: 0.30,
+  minWaves: 7,
+  realWords: W3_L3_REAL_WORDS,
+  runes: W3_L3_RUNES,
+  cutscenes: W3_L3_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -4707,6 +4851,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w2-l5': W2_LEVEL5,
   'w3-l1': W3_LEVEL1,
   'w3-l2': W3_LEVEL2,
+  'w3-l3': W3_LEVEL3,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -4722,6 +4867,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w2-l5',
   'w3-l1',
   'w3-l2',
+  'w3-l3',
 ];
 
 export interface WorldDef {
@@ -4751,8 +4897,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w3',
     num: 3,
     name: 'World 3: The Silver Spires',
-    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e) · Free Placement',
-    levelIds: ['w3-l1', 'w3-l2'],
+    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e, u_e, e_e) · Free Placement',
+    levelIds: ['w3-l1', 'w3-l2', 'w3-l3'],
   },
 };
 

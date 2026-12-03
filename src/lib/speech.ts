@@ -444,6 +444,7 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   i_e: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'æ', 'ɛ', 'ɑ', 'ɔ', 'ʌ', 'eɪ', 'oʊ'] },
   o_e: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'æ', 'ɪ', 'ɛ', 'ʌ', 'eɪ', 'aɪ'] },
   u_e: { base: 52, min: 28, forbiddenSwaps: ['ʌ', 'æ', 'ɪ', 'ɛ', 'ɑ', 'eɪ', 'aɪ'] },
+  e_e: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'ɪ', 'æ', 'eɪ', 'aɪ', 'ɑ', 'ʌ', 'oʊ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -578,7 +579,7 @@ function inferWordPatterns(target: string, explicitPattern?: string): string[] {
   if (blendMatch) keys.add(blendMatch[1]);
   const endBlendMatch = /(nd|mp|nt|nk|ft|lt)$/.exec(t);
   if (endBlendMatch) keys.add(endBlendMatch[1]);
-  const vceMatch = /^[bcdfghjklmnpqrstvwxyz]+([aiou])[bcdfghjklmnpqrstvwxyz]e$/.exec(t);
+  const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
   if (vceMatch && vceMatch[1]) {
     keys.add(`${vceMatch[1]}_e`);
   } else {
@@ -599,6 +600,7 @@ function ipaToPlainSound(ipa?: string | null): string | undefined {
     'ʌ': 'short u',
     'ə': 'short u',
     'eɪ': 'long a',
+    'i': 'long e',
     'aɪ': 'long i',
     'oʊ': 'long o',
     'u': 'long u',
@@ -641,6 +643,7 @@ const SAME: Record<string, string[]> = {
   'ɔ': ['ɔ', 'ɑ'],
   'ʌ': ['ʌ', 'ə'],
   'eɪ': ['eɪ', 'e'],
+  'i': ['i'],
   'aɪ': ['aɪ'],
   'oʊ': ['oʊ', 'o'],
   'u': ['u'],
@@ -652,11 +655,11 @@ const CONS_PLAIN: Record<string, string> = {
   v: 'v', w: 'w', z: 'z', ɹ: 'r', ŋ: 'ng', ʃ: 'sh', tʃ: 'ch', dʒ: 'j', θ: 'th', ð: 'th', ʒ: 'zh',
 };
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
-const LONG_VCE: Record<string, string> = { a: 'eɪ', i: 'aɪ', o: 'oʊ', u: 'u' };
+const LONG_VCE: Record<string, string> = { a: 'eɪ', e: 'i', i: 'aɪ', o: 'oʊ', u: 'u' };
 
 function shortVowel(w: string): string | null {
   const s = String(w || '').toLowerCase();
-  const vce = /^[bcdfghjklmnpqrstvwxyz]+([aiou])[bcdfghjklmnpqrstvwxyz]e$/.exec(s);
+  const vce = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(s);
   if (vce && LONG_VCE[vce[1]]) return LONG_VCE[vce[1]];
   const m = /^[^aeiou]*([aeiou])[^aeiouy]*$/.exec(s);
   return m ? SHORT[m[1]] || null : null;
@@ -673,8 +676,10 @@ function normTokens(s: string): string[] {
 export function acceptsWord(target: string, also?: string[]): string[] {
   const t = String(target).toLowerCase();
   const out = [t, ...(also || []).map((a) => String(a).toLowerCase())];
-  // Gulf Coast pin/pen merger support
+  const isSilentE = /^[bcdfghjklmnpqrstvwxyz]*[aeiou][bcdfghjklmnpqstvxz]e$/.test(t);
+  // Gulf Coast pin/pen merger support (skip silent-e vowels so e.g. "theme" never accepts "thime")
   for (let i = 0; i < t.length - 1; i++) {
+    if (isSilentE && i === t.length - 3) continue;
     if ((t[i] === 'i' || t[i] === 'e') && (t[i + 1] === 'm' || t[i + 1] === 'n')) {
       out.push(t.slice(0, i) + (t[i] === 'i' ? 'e' : 'i') + t.slice(i + 1));
     }
@@ -742,7 +747,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -840,7 +845,7 @@ export function scoreAzureWord(
   // For Silent-E (VCe) words, explicitly reject when Azure transcribed the dropped-e short-vowel word
   // (e.g., "cap" for "cape", "tap" for "tape", "bit" for "bite", "pin" for "pine") unless the long vowel scored strongly.
   const targetCleanLower = String(target || '').toLowerCase();
-  const isVceTarget = /^[bcdfghjklmnpqrstvwxyz]+[aiou][bcdfghjklmnpqrstvwxyz]e$/.test(targetCleanLower);
+  const isVceTarget = /^[bcdfghjklmnpqrstvwxyz]*[aeiou][bcdfghjklmnpqstvxz]e$/.test(targetCleanLower);
   const droppedSilentEWord = isVceTarget ? targetCleanLower.slice(0, -1) : '';
   const heardDroppedSilentE =
     isVceTarget &&

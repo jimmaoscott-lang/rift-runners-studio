@@ -278,6 +278,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [ruleModal, setRuleModal] = useState<{
     word: string;
     pattern: PatternKey;
+    vowelSound?: string;
     tiles?: string[];
     targetTileIdx?: number;
     full: boolean;
@@ -639,7 +640,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setShowTiles(true);
     statsRef.current.slowBlendUsed = (statsRef.current.slowBlendUsed || 0) + 1;
     sound.sfx('tap');
-    void sound.speakWordSlow(cur.w, cur.tiles, setBlendTileIdx);
+    void sound.speakWordSlow(cur.w, cur.tiles, setBlendTileIdx, cur.vowelSound);
   };
 
   const handlePickSound = (idx: number) => {
@@ -657,6 +658,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setRuleModal({
       word: cur.w,
       pattern: p,
+      vowelSound: cur.vowelSound,
       tiles: cur.tiles,
       targetTileIdx: cur.targetTileIdx,
       full: isFull,
@@ -1013,7 +1015,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
               {(() => {
                 const tileArr = cur.tiles || cur.w.split('');
                 const curPat = String(cur.pattern || '');
-                const isSilentEPattern = /^[aiou]_e$/.test(curPat);
+                const isSilentEPattern = /^[aeiou]_e$/.test(curPat);
                 return tileArr.map((tile, idx) => {
                   const isTarget = idx === (cur.targetTileIdx ?? 1);
                   const isSilentE = isSilentEPattern && idx === tileArr.length - 1 && tile.toLowerCase() === 'e';
@@ -1024,7 +1026,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                       type="button"
                       onClick={() =>
                         sound.speakPhoneme(
-                          isSilentEPattern && (isTarget || isSilentE) ? curPat : tile
+                          isSilentEPattern && (isTarget || isSilentE) ? cur.vowelSound || curPat : tile
                         )
                       }
                       title={
@@ -1372,6 +1374,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         <SoundRuleModal
           word={ruleModal.word}
           pattern={ruleModal.pattern}
+          vowelSound={ruleModal.vowelSound}
           tiles={ruleModal.tiles}
           targetTileIdx={ruleModal.targetTileIdx}
           fullRule={ruleModal.full}

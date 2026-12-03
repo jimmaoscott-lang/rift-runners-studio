@@ -117,6 +117,7 @@ const VOWEL_LOCK_STYLES: Record<string, { icon: string; filled: string; btn: str
   i_e: LOCK_STYLE_PALETTE[2],
   o_e: LOCK_STYLE_PALETTE[3],
   u_e: LOCK_STYLE_PALETTE[1],
+  e_e: LOCK_STYLE_PALETTE[0],
   sh: LOCK_STYLE_PALETTE[3],
   ch: LOCK_STYLE_PALETTE[4],
   th: LOCK_STYLE_PALETTE[0],

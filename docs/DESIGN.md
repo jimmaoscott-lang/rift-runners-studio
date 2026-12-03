@@ -80,12 +80,13 @@ Status: **Complete (Levels 1 to 5 Shipped)**
 
 ## 7. World 3: The Silver Spires (Silent-E Long Vowels)
 
-Status: **In Progress (Levels 1 and 2 Shipped)**
+Status: **In Progress (Levels 1 to 3 Shipped)**
 
 | Level | ID | Name | Status | Phonics Focus | Enemies | Unlocks / Notes |
 | :---: | :--- | :--- | :---: | :--- | :--- | :--- |
 | 1 | `w3-l1` | Dawnbreak Terrace | **Shipped** | Silent-E long vowels (`a_e`, `i_e`) + VCe runes | Gale Wraiths (Wind Dash), Shieldbearers, Rift Shriekers, Forge Weavers | Uses **Free Placement** (`freePlacement: true`), now enabled across all campaign levels and Runner Basic Training. Multi-voice Azure Silent-E calibration, Leda audio, painterly cutscenes, and Spanish ELL support active. |
-| 2 | `w3-l2` | Stonewatch Pass | **Shipped** | Silent-E long `o` (`o_e`), with `a_e` and `i_e` review + VCe runes | Gale Wraiths (Wind Dash), Shieldbearers, Cinder Imps, Rift Shriekers, Forge Weavers, Brutes | Free Placement reusing the Dawnbreak Terrace layout with text-only cutscenes during the cutscene pause. Leda `o_e` word bank, pure `snd:o_e` phoneme clip, Voice Check profile, and Spanish ELL support active. |
+| 2 | `w3-l2` | Stonewatch Pass | **Shipped** | Silent-E long `o` (`o_e`), with `a_e` and `i_e` review + VCe runes | Crag Trolls, Granite Shellbacks, Gale Wraiths, Shieldbearers, Cinder Imps, Rift Shriekers, Forge Weavers, Brutes | Free Placement on the Stonewatch Pass switchback map with Acid Sprayer unlocked. Leda `o_e` word bank, pure `snd:o_e` phoneme clip, Voice Check profile, and Spanish ELL support active. |
+| 3 | `w3-l3` | Skyreach Bridge | **Shipped (Words & Clips)** | Silent-E long `u` (`u_e`, both `/yoo/` and `/oo/`) and long `e` (`e_e`), with `a_e`, `i_e`, `o_e` review + VCe runes | Borrows Stonewatch Pass waves and map until its own map, defender, and creatures arrive | Two Rift Locks (`u_e`, `e_e`); 6 review words have no lock. Leda word bank, `snd:u_e`, `snd:u_e_oo`, `snd:e_e`, `rule.magice.uoo.v1`, and Spanish ELL support active; `rupe` and `vede` marked `noSpeak: true` from Azure benchmark. |
 
 ## 8. Runner Basic Training (Adaptive Skill Placement)
 

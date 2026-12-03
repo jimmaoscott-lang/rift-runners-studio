@@ -213,6 +213,24 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Let the silent e make the vowel say its long name, "oh", and round your lips as you say it.',
     swapHint: 'Round the vowel into its name ("oh") instead of the short "o" in hop.',
   },
+  u_e: {
+    label: 'Long u (u_e)',
+    soundTile: 'u_e',
+    anchor: 'cube',
+    contrast: 'cub',
+    contrastPattern: 'u',
+    tip: 'Let the silent e make the u say its long name, "you", or "oo" like in rule. Round your lips.',
+    swapHint: 'Say "you" or "oo" instead of the short "u" in cub.',
+  },
+  e_e: {
+    label: 'Long e (e_e)',
+    soundTile: 'e_e',
+    anchor: 'theme',
+    contrast: 'them',
+    contrastPattern: 'e',
+    tip: 'Let the silent e make the e say its long name, "ee". Smile as you say it.',
+    swapHint: 'Stretch the vowel into "ee" instead of the short "e" in them.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

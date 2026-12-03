@@ -2,6 +2,17 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-65): World 3 Level 3, Skyreach Bridge words (u_e, e_e)
+
+- Added `W3_L3_REAL_WORDS` (15 `u_e`/`e_e` words + 6 `a_e`/`i_e`/`o_e` review words), `W3_L3_RUNES` (9 VCe runes), `W3_L3_CUTSCENES`, and `W3_LEVEL3` (`Skyreach Bridge`, locks `u_e` and `e_e`), temporarily borrowing the Stonewatch Pass map, waves, and balance.
+- Packed 47 new Leda clips into `public/assets/audio/words/sprite.mp3` (losslessly appended with all 657 existing clips unchanged) and `rule.magice.uoo.v1` into `public/assets/audio/ui/sprite.mp3`. `npm run check:audio`: 0 problem clips (704 `en` clips).
+- Multi-voice Azure speech benchmark (4 voice/mic profiles: female, male -4st, teen +3st, noisy Chromebook; `speech.ts` untouched):
+  - **15 real words (`cube, cute, mule, mute, fuse, fume, use, tube, tune, dune, rude, rule, dude, these, theme`)**: 60/60 pass across all 4 profiles (note: one initial transient `azure no-match` on `rule` male passed 2/2 at 100/100 on retest).
+  - **9 runes (`pume, vune, hube, rupe, zede, kete, vede, zeme, tepe`)**: 7 runes (`pume, vune, hube, zede, kete, zeme, tepe`) passed 4/4 (28/28). Two runes failed 0/4 because Azure's dictionary expects a trailing `/i/` syllable (`rupe` -> `ɹ u p i`, `vede` -> `v i d i`); both `rupe` and `vede` are marked `noSpeak: true` (tap only).
+  - **5 adversarial swaps (`cub -> cube`, `cut -> cute`, `tub -> tube`, `them -> theme`, `zed -> zede`)**: 16/20 caught (`cut -> cute`, `tub -> tube`, `them -> theme`, `zed -> zede` all missed 4/4). **`cub -> cube` passed 4/4** (`word` scores 48, 55, 41, 49). Root cause for Claude: Azure returns `'ju'` as a single combined phoneme token on `/ju/` words (`cube, cute, mule, mute, fuse, fume, use, pume, vune, hube`), and `'ju'` is absent from `VOWELS` in `src/lib/speech.ts`, so `scoreAzureWord` hits the `vi < 0` fallback (`word >= 40`) instead of running the vowel and dropped-e checks.
+
+## 2026-12-03 (S-64): silent e long u (two sounds) and long e added to speech checking, rule cards and blends.
+
 ## 2026-12-03 (S-63): battlefield labels stay inside the visible map.
 
 ## 2026-12-03 (S-62): Loadout and Intel stay on screen on small Chromebook windows.

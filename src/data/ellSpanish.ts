@@ -128,6 +128,16 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'La "e" al final es muda y hace que la "o" diga su nombre en inglés: "ou".',
     bridgeEs: 'Compara "hop" (o corta) con "hope" (o larga /ou/). Practica con "home", "note" y "rope".',
   },
+  u_e: {
+    labelEs: 'Vocal larga "u_e" (e muda)',
+    tipEs: 'La "e" al final es muda. La "u" dice su nombre en inglés, "iu", como en "cube", o dice "u", como en "rule".',
+    bridgeEs: 'Compara "cub" (u corta) con "cube" (u larga). Practica con "cute", "tube" y "rule".',
+  },
+  e_e: {
+    labelEs: 'Vocal larga "e_e" (e muda)',
+    tipEs: 'La "e" al final es muda y hace que la primera "e" diga su nombre en inglés: "i", como la "i" de "sí".',
+    bridgeEs: 'Compara "them" (e corta) con "theme" (e larga). Practica con "these" y "theme".',
+  },
 };
 
 export function getSpanishRuleTip(pattern: string): SpanishRuleTip | null {
@@ -318,6 +328,21 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   spoke: { es: 'habló', enDef: 'Past tense of speak (said words out loud).' },
   froze: { es: 'se congeló', enDef: 'Past tense of freeze (turned solid with cold or stopped moving).' },
   chose: { es: 'eligió', enDef: 'Past tense of choose (picked one option from several).' },
+  cube: { es: 'cubo', enDef: 'A solid 3D shape with six equal square faces.', cognate: true },
+  cute: { es: 'lindo', enDef: 'Attractive, sweet, or charming in a small or pleasant way.' },
+  mule: { es: 'mula', enDef: 'A strong work animal that is a cross between a donkey and a horse.', cognate: true },
+  mute: { es: 'silenciar', enDef: 'To turn off sound, or unable to speak.' },
+  fuse: { es: 'fusible', enDef: 'A safety part in a circuit, or a cord that lights a spark.', cognate: true },
+  fume: { es: 'humo', enDef: 'Strong smoke, vapor, or gas given off into the air.' },
+  use: { es: 'usar', enDef: 'To put a tool, skill, or object to work for a purpose.', cognate: true },
+  tube: { es: 'tubo', enDef: 'A long hollow cylinder used to hold or carry something.', cognate: true },
+  tune: { es: 'melodía', enDef: 'A musical melody, or adjusting an instrument to the right pitch.' },
+  dune: { es: 'duna', enDef: 'A hill or ridge of sand shaped by the wind.', cognate: true },
+  rude: { es: 'grosero', enDef: 'Impolite or lacking good manners.' },
+  rule: { es: 'regla', enDef: 'An official guide for what is allowed, or to govern a land.' },
+  dude: { es: 'tipo', enDef: 'An informal friendly word for a person or guy.' },
+  these: { es: 'estos', enDef: 'Plural of this, pointing to things right nearby.' },
+  theme: { es: 'tema', enDef: 'The central message, topic, or main idea of a story or event.', cognate: true },
 };
 
 export function getWordGloss(
@@ -714,6 +739,15 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   ],
   'w3-l02-def-v1-1': [
     'Las criaturas del rift cruzaron el paso. Reagrúpate e inténtalo de nuevo.',
+  ],
+  'w3-l03-open-v1-1': [
+    'Puente del Alcance Celeste. Domina la u larga ("u_e") y la e larga ("e_e") con e muda para cruzar las agujas.',
+  ],
+  'w3-l03-vic-v1-1': [
+    'El Puente del Alcance Celeste está sellado. Dominaste la u larga y la e larga.',
+  ],
+  'w3-l03-def-v1-1': [
+    'Las criaturas del rift tomaron el puente. Reagrúpate e inténtalo de nuevo.',
   ],
   'bt-open-v1-1': [
     'Bienvenido al Entrenamiento Básico de Corredores. Veamos qué habilidades ya dominas.',
