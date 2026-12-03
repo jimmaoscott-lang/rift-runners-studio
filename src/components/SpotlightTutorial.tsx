@@ -476,7 +476,13 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
               }}
               className="inline-flex items-center gap-1 rounded-xl bg-amber-400 px-4 py-2 text-sm font-extrabold text-slate-950 hover:bg-amber-300 transition-colors shadow-md cursor-pointer whitespace-nowrap"
             >
-              <span>Next</span>
+              <span>
+                {stepIndex === totalSteps - 1
+                  ? spanishCaptions
+                    ? 'Entendido'
+                    : 'Got it'
+                  : 'Next'}
+              </span>
               <ChevronRight className="h-4 w-4" />
             </button>
           )}
