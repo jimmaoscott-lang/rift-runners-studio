@@ -2400,7 +2400,7 @@ export const LEVEL5: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.2,
-  balance: { easy: 0.60, normal: 0.70, hard: 0.48, expert: 0.55 },
+  balance: { easy: 0.60, normal: 0.70, hard: 0.48, expert: 0.56 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [],
@@ -2691,7 +2691,7 @@ export const W2_LEVEL1: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.50, normal: 0.60, hard: 0.50, expert: 0.55 },
+  balance: { easy: 0.50, normal: 0.60, hard: 0.50, expert: 0.57 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [],
@@ -2988,7 +2988,7 @@ export const W2_LEVEL2: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.20, normal: 0.45, hard: 0.35, expert: 0.50 },
+  balance: { easy: 0.20, normal: 0.45, hard: 0.35, expert: 0.53 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [],
@@ -3280,7 +3280,7 @@ export const W2_LEVEL3: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.45, normal: 0.50, hard: 0.45, expert: 0.55 },
+  balance: { easy: 0.45, normal: 0.50, hard: 0.45, expert: 0.56 },
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [
@@ -3583,7 +3583,7 @@ export const W2_LEVEL4: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.25,
-  balance: { easy: 0.35, normal: 0.51, hard: 0.30, expert: 0.40 },
+  balance: { easy: 0.35, normal: 0.51, hard: 0.30, expert: 0.39 },
   countScale: { normal: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,
@@ -3906,7 +3906,7 @@ export const W2_LEVEL5: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.2,
-  balance: { easy: 0.40, normal: 0.56, hard: 0.30, expert: 0.35 },
+  balance: { easy: 0.40, normal: 0.56, hard: 0.30, expert: 0.39 },
   countScale: { normal: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,
@@ -4469,6 +4469,39 @@ export const W3_LEVEL2: LevelConfig = {
   runes: W3_L2_RUNES,
   cutscenes: W3_L2_CUTSCENES,
 };
+
+// Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
+W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
+  { hp: 1.0, groups: [
+    { type: 'shieldbearer', count: 5, gap: 3.1 },
+    { type: 'bat', count: 6, gap: 0.95, delay: 5 },
+  ] },
+  ...W2_LEVEL2.waves.slice(1),
+] };
+W2_LEVEL3.wavesByDifficulty = { ...W2_LEVEL3.wavesByDifficulty, expert: [
+  { hp: 1.0, groups: [
+    { type: 'shrieker', count: 6, gap: 2.3 },
+    { type: 'cinderimp', count: 5, gap: 0.78, delay: 10 },
+  ] },
+  ...W2_LEVEL3.waves.slice(1),
+] };
+W2_LEVEL4.wavesByDifficulty = { ...W2_LEVEL4.wavesByDifficulty, expert: [
+  { hp: 1.05, groups: [
+    { type: 'shieldbearer', count: 5, gap: 2.6 },
+    { type: 'weaver', count: 2, gap: 4.2, delay: 3.0 },
+    { type: 'cinderimp', count: 5, gap: 0.78, delay: 10 },
+  ] },
+  ...W2_LEVEL4.waves.slice(1),
+] };
+W2_LEVEL5.wavesByDifficulty = { ...W2_LEVEL5.wavesByDifficulty, expert: [
+  { hp: 1.08, groups: [
+    { type: 'shieldbearer', count: 4, gap: 2.5 },
+    { type: 'weaver', count: 1, gap: 3.8, delay: 3.0 },
+    { type: 'shrieker', count: 5, gap: 1.95, delay: 5.5 },
+    { type: 'cinderimp', count: 4, gap: 0.65, delay: 10 },
+  ] },
+  ...W2_LEVEL5.waves.slice(1),
+] };
 
 export const LEVELS: Record<string, LevelConfig> = {
   'w1-l1': LEVEL1,

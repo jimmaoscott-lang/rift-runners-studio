@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-51): World 2 Expert Wave 1 lists and Expert balance for W2-L2 to W2-L5.
+
+## 2026-12-02 (S-50): W1-L5 Expert 0.56, W2-L1 Expert 0.57.
+
 ## 2026-12-02 (S-49): W1-L3 Expert balance 0.72.
 
 ## 2026-12-02 (S-48): W1-L2 Hard wave list, balance 0.63; sync rule updated.
