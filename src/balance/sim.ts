@@ -227,6 +227,7 @@ interface CreatureRuntime {
   freezeImmuneTimer: number;
   pullImmuneTimer: number;
   armorShredTimer: number;
+  corrodeTimer: number;
   shieldTimer: number;
   abilityCd: number;
   dashTimer: number;
@@ -236,7 +237,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember';
+  kind: 'arrow' | 'ember' | 'acid';
   sx: number;
   sy: number;
   tx: number;
@@ -246,6 +247,7 @@ interface ProjectileRuntime {
   duration: number;
   dmg: number;
   splashRadius?: number;
+  armorShred?: number;
 }
 
 interface SpawnTicket {
@@ -1121,6 +1123,7 @@ class HeadlessBattleSim {
     if (type === 'tesla') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
     if (type === 'gravity') return anyHeavyArmor ? 'a' : 'b';
     if (type === 'ember') return swarmy ? 'a' : 'b';
+    if (type === 'acid') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
     return 'a';
   }
 
@@ -1391,6 +1394,7 @@ class HeadlessBattleSim {
       freezeImmuneTimer: 0,
       pullImmuneTimer: 0,
       armorShredTimer: 0,
+      corrodeTimer: 0,
       shieldTimer: 0,
       abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
@@ -1409,7 +1413,8 @@ class HeadlessBattleSim {
     opts?: {
       armorPierce?: boolean;
       armorShred?: number;
-      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'true';
+      corrode?: number;
+      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
       isDot?: boolean;
     }
   ) {
@@ -1434,8 +1439,9 @@ class HeadlessBattleSim {
       typeResist = cfg.gravityResist || 0;
     }
 
-    const armorFactor = armorActive && !opts?.armorPierce && dType !== 'true' ? 1 - effectiveArmor : 1;
-    const typeFactor = dType !== 'true' ? 1 - typeResist : 1;
+    const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
+    const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
+    const typeFactor = dType !== 'true' && dType !== 'acid' ? 1 - typeResist : 1;
     const totalMult = Math.max(0.22, armorFactor * typeFactor);
     const mitigated = dmg * totalMult;
 
@@ -1449,6 +1455,10 @@ class HeadlessBattleSim {
     if (opts?.armorShred && opts.armorShred > 0) {
       cr.armorShredTimer = Math.max(cr.armorShredTimer, opts.armorShred);
       if (cr.shieldTimer > 0) cr.shieldTimer = 0;
+    }
+
+    if (opts?.corrode && opts.corrode > 0) {
+      cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
     }
 
     if (cr.hp <= 0) {
@@ -1657,6 +1667,9 @@ class HeadlessBattleSim {
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
+      if (cr.corrodeTimer > 0) {
+        cr.corrodeTimer = Math.max(0, cr.corrodeTimer - dt);
+      }
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);
       }
@@ -1855,6 +1868,41 @@ class HeadlessBattleSim {
               ),
               dmg: st.dmg || 22,
               splashRadius: (st.splash || 2.3) * RANGE_UNIT_PX,
+            });
+          }
+        }
+      } else if (def.type === 'acid') {
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 5.0) * RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 1.2);
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'acid',
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(
+                0.28,
+                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
+              ),
+              dmg: st.dmg || 6,
+              splashRadius: st.splash ? st.splash * RANGE_UNIT_PX : undefined,
+              armorShred: st.armorShred || 2.5,
             });
           }
         }
@@ -2191,7 +2239,7 @@ class HeadlessBattleSim {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' ? 14 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' ? 14 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -2201,6 +2249,26 @@ class HeadlessBattleSim {
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
               this.damageCreature(cr, p.dmg, { damageType: 'fire' });
             }
+          }
+        } else if (p.kind === 'acid') {
+          const shredSec = p.armorShred || 2.5;
+          if (p.splashRadius) {
+            for (const cr of this.creatures) {
+              if (!cr.alive || CREATURES[cr.type].flying) continue;
+              if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
+                this.damageCreature(cr, p.dmg, {
+                  damageType: 'acid',
+                  armorShred: shredSec,
+                  corrode: shredSec,
+                });
+              }
+            }
+          } else if (p.target.alive && !CREATURES[p.target.type].flying) {
+            this.damageCreature(p.target, p.dmg, {
+              damageType: 'acid',
+              armorShred: shredSec,
+              corrode: shredSec,
+            });
           }
         } else {
           if (p.target.alive) {

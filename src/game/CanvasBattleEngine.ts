@@ -162,6 +162,7 @@ interface CreatureRuntime {
   freezeImmuneTimer: number;
   pullImmuneTimer: number;
   armorShredTimer: number;
+  corrodeTimer: number;
   shieldTimer: number;
   dotAccum: number;
   resistTextCd: number;
@@ -175,7 +176,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember';
+  kind: 'arrow' | 'ember' | 'acid';
   sx: number;
   sy: number;
   x: number;
@@ -188,6 +189,7 @@ interface ProjectileRuntime {
   arcHeight: number;
   dmg: number;
   splashRadius?: number;
+  armorShred?: number;
   color: string;
 }
 
@@ -1974,6 +1976,7 @@ export class BattleEngine {
       freezeImmuneTimer: 0,
       pullImmuneTimer: 0,
       armorShredTimer: 0,
+      corrodeTimer: 0,
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
@@ -1997,7 +2000,8 @@ export class BattleEngine {
     opts?: {
       armorPierce?: boolean;
       armorShred?: number;
-      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'true';
+      corrode?: number;
+      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
       isDot?: boolean;
     }
   ) {
@@ -2028,11 +2032,12 @@ export class BattleEngine {
       resistLabel = 'GRAV RESIST';
     }
 
-    const armorFactor = armorActive && !opts?.armorPierce && dType !== 'true' ? 1 - effectiveArmor : 1;
-    const typeFactor = dType !== 'true' ? 1 - typeResist : 1;
+    const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
+    const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
+    const typeFactor = dType !== 'true' && dType !== 'acid' ? 1 - typeResist : 1;
     const totalMult = Math.max(0.22, armorFactor * typeFactor);
     const mitigated = dmg * totalMult;
-    const heavilyResisted = typeResist >= 0.4 || (armorActive && !opts?.armorPierce && dType !== 'true');
+    const heavilyResisted = typeResist >= 0.4 || (armorActive && !ignoresArmor);
 
     if (opts?.isDot) {
       cr.hp -= mitigated;
@@ -2066,13 +2071,15 @@ export class BattleEngine {
         this.spawnFloatingText(cr.x, cr.y - 56, resistLabel, '#cbd5e1', 0.78);
       }
 
-      if (armorActive && !opts?.armorPierce && dmg >= 8 && Math.random() < 0.32) {
+      if (armorActive && !ignoresArmor && dmg >= 8 && Math.random() < 0.32) {
         this.spawnBurst(cr.x, cr.y - 26, '#fbbf24', 3);
       }
 
       if (rounded >= 4 || Math.random() < 0.35) {
         const dmgColor =
-          opts?.armorPierce && armorActive
+          dType === 'acid'
+            ? '#84cc16'
+            : opts?.armorPierce && armorActive
             ? '#38e0ff'
             : heavilyResisted
             ? '#94a3b8'
@@ -2094,6 +2101,10 @@ export class BattleEngine {
       if (wasIntact) {
         this.spawnFloatingText(cr.x, cr.y - 68, 'ARMOR CRACKED!', '#38e0ff', 1.05);
       }
+    }
+
+    if (opts?.corrode && opts.corrode > 0) {
+      cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
     }
 
     if (cr.hp <= 0) {
@@ -2455,6 +2466,24 @@ export class BattleEngine {
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
+      if (cr.corrodeTimer > 0) {
+        cr.corrodeTimer = Math.max(0, cr.corrodeTimer - dt);
+        if (!this.isCalmMotion() && Math.random() < dt * 5) {
+          this.pushParticle({
+            x: cr.x + (Math.random() - 0.5) * 20,
+            y: cr.y - 16 - Math.random() * 20,
+            vx: (Math.random() - 0.5) * 10,
+            vy: 24 + Math.random() * 20,
+            r: 2.3 + Math.random() * 1.4,
+            color: '#84cc16',
+            age: 0,
+            life: 0.36 + Math.random() * 0.16,
+            kind: 'dot',
+            gravity: 65,
+            drag: 0.6,
+          });
+        }
+      }
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);
       }
@@ -2805,6 +2834,50 @@ export class BattleEngine {
             this.spawnExplosion(def.pad.x, def.pad.y - 58, 28, 'fire', { shake: 0, light: true });
             this.spawnBurst(def.pad.x, def.pad.y - 56, '#fbbf24', 8);
             sound.sfx('cannonFire', 60);
+          }
+        }
+      } else if (def.type === 'acid') {
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 5.0) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 1.2);
+            def.recoil = 0.62;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'acid',
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              x: def.pad.x,
+              y: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(
+                0.28,
+                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
+              ),
+              arcHeight: st.splash ? 76 : 44,
+              dmg: st.dmg || 6,
+              splashRadius: st.splash ? st.splash * this.RANGE_UNIT_PX : undefined,
+              armorShred: st.armorShred || 2.5,
+              color: def.spec === 'b' ? '#4ade80' : '#84cc16',
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(def.pad.x, def.pad.y - 56, '#84cc16', 6);
+            }
+            sound.sfx('cannonFire', 75);
           }
         }
       } else if (def.type === 'tesla') {
@@ -3384,7 +3457,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' ? 14 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' ? 14 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -3425,6 +3498,68 @@ export class BattleEngine {
             }
           }
           sound.sfx('explosion', 55);
+        } else if (p.kind === 'acid') {
+          const shredSec = p.armorShred || 2.5;
+          if (p.splashRadius) {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 10,
+              r1: p.splashRadius * 1.05,
+              color: '#84cc16',
+              lineWidth: 5.5,
+              age: 0,
+              life: 0.42,
+              fillAlpha: 0.2,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 5,
+              r1: p.splashRadius * 0.62,
+              color: '#bef264',
+              lineWidth: 3.5,
+              age: 0,
+              life: 0.26,
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(p.tx, p.ty, '#84cc16', 12);
+              this.spawnBurst(p.tx, p.ty, '#bef264', 6);
+            }
+            for (const cr of this.creatures) {
+              if (!cr.alive || CREATURES[cr.type].flying) continue;
+              if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
+                this.damageCreature(cr, p.dmg, {
+                  damageType: 'acid',
+                  armorShred: shredSec,
+                  corrode: shredSec,
+                });
+              }
+            }
+          } else {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 5,
+              r1: 28,
+              color: '#4ade80',
+              lineWidth: 4,
+              age: 0,
+              life: 0.24,
+              fillAlpha: 0.22,
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(p.tx, p.ty, '#4ade80', 10);
+            }
+            if (p.target.alive && !CREATURES[p.target.type].flying) {
+              this.damageCreature(p.target, p.dmg, {
+                damageType: 'acid',
+                armorShred: shredSec,
+                corrode: shredSec,
+              });
+            }
+          }
+          sound.sfx('arrowHit', 65);
         } else {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, { damageType: 'arrow' });
@@ -3461,6 +3596,20 @@ export class BattleEngine {
             kind: Math.random() < 0.55 ? 'dot' : 'smoke',
             gravity: -18,
             drag: 1.5,
+          });
+        } else if (p.kind === 'acid' && !this.isCalmMotion() && Math.random() < dt * 28) {
+          this.pushParticle({
+            x: p.x + (Math.random() - 0.5) * 5,
+            y: p.y + (Math.random() - 0.5) * 5,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 10 + Math.random() * 18,
+            r: 2.8 + Math.random() * 2.2,
+            color: Math.random() < 0.6 ? '#84cc16' : '#bef264',
+            age: 0,
+            life: 0.24 + Math.random() * 0.14,
+            kind: 'dot',
+            gravity: 55,
+            drag: 1.0,
           });
         }
       }
@@ -4023,7 +4172,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember'
+            : this.buildSel === 'ember' || this.buildSel === 'acid'
             ? 104
             : this.buildSel === 'frost'
             ? 102
@@ -4341,7 +4490,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember'
+        : def.type === 'ember' || def.type === 'acid'
         ? 104
         : def.type === 'frost'
         ? 102
@@ -4358,7 +4507,10 @@ export class BattleEngine {
 
       ctx.save();
       ctx.translate(0, isFlatTrap ? 14 : 6 + idleBob);
-      if (def.facingLeft && (def.type === 'golem' || def.type === 'rail')) {
+      if (
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail')) ||
+        (!def.facingLeft && def.type === 'acid')
+      ) {
         ctx.scale(-recoilSquash, recoilStretch);
       } else {
         ctx.scale(recoilSquash, recoilStretch);
@@ -4609,6 +4761,8 @@ export class BattleEngine {
         ctx.filter = 'brightness(1.85) saturate(1.4)';
       } else if (isFrozen) {
         ctx.filter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
+      } else if (cr.corrodeTimer > 0) {
+        ctx.filter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
       } else if (isSlowed) {
         ctx.filter = 'hue-rotate(115deg) brightness(1.12)';
       } else if (cr.type === 'galewraith' && cr.dashTimer > 0) {
@@ -4808,6 +4962,34 @@ export class BattleEngine {
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+        continue;
+      }
+
+      if (p.kind === 'acid') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Bright green glowing acid aura
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+        grad.addColorStop(0, '#ecfccb');
+        grad.addColorStop(0.4, '#84cc16');
+        grad.addColorStop(0.75, '#16a34a');
+        grad.addColorStop(1, 'rgba(22, 163, 74, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Acid glob core
+        ctx.fillStyle = p.splashRadius ? '#bef264' : '#86efac';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.splashRadius ? 7.5 : 6.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 

@@ -839,7 +839,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </button>
           </div>
 
-          {['archer', 'ember', 'tesla', 'rail'].includes(snap.selectedDef.type) && (
+          {['archer', 'ember', 'tesla', 'rail', 'acid'].includes(snap.selectedDef.type) && (
             <div className="mt-2 rounded-xl border border-cyan-500/30 bg-slate-950/70 p-1.5">
               <div className="mb-1 flex items-center justify-between px-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
                 <span className="inline-flex items-center gap-1 text-cyan-200">

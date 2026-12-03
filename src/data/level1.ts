@@ -111,7 +111,8 @@ export type DefenderType =
   | 'ember'
   | 'tesla'
   | 'rail'
-  | 'gravity';
+  | 'gravity'
+  | 'acid';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -810,6 +811,36 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  acid: {
+    id: 'acid',
+    name: 'Acid Sprayer',
+    shortName: 'Acid',
+    desc: 'Sprays acid that melts armor for a few seconds, so your other towers hit at full power. Ground creatures only.',
+    kind: 'tower',
+    cost: 115,
+    up: [80, 120],
+    levels: [
+      { dmg: 6, range: 5.0, rate: 1.2, splash: 1.6, armorShred: 2.5 },
+      { dmg: 8, range: 5.4, rate: 1.3, splash: 1.8, armorShred: 3.0 },
+      { dmg: 11, range: 5.8, rate: 1.4, splash: 2.0, armorShred: 3.5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Caustic Cloud',
+        desc: 'A wide burst of acid that melts the armor of a whole pack.',
+        cost: 175,
+        stats: { dmg: 12, range: 6.2, rate: 1.4, splash: 2.8, armorShred: 4.0 },
+      },
+      b: {
+        id: 'b',
+        name: 'Melt Jet',
+        desc: "A focused stream that melts one big creature's armor for a long time.",
+        cost: 175,
+        stats: { dmg: 34, range: 6.4, rate: 1.1, armorShred: 6.0 },
+      },
+    },
+  },
 };
 
 export const DEFENDER_ORDER: DefenderType[] = ['archer', 'spike', 'golem', 'frost'];
@@ -822,6 +853,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'tesla',
   'rail',
   'gravity',
+  'acid',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -4441,7 +4473,7 @@ export const W3_LEVEL2: LevelConfig = {
   wordsSummary: 'silent-e long o (o_e), with a_e and i_e review, plus runes',
   rewardSummary: 'Long o (o_e) sealed',
   vowels: ['o_e', 'a_e', 'i_e'],
-  defenders: [...W3_LEVEL1.defenders],
+  defenders: [...W3_LEVEL1.defenders, 'acid'],
   runeRate: 0.28,
   startCrystals: 520,
   waveEvery: W3_LEVEL1.waveEvery,

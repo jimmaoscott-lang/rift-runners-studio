@@ -450,6 +450,20 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  acid: {
+    nameEs: 'Rociador de Ácido',
+    descEs: 'Rocía ácido que derrite la armadura por unos segundos, para que tus otras torres hagan daño completo. Solo criaturas de tierra.',
+    spec: {
+      a: {
+        nameEs: 'Nube Cáustica',
+        descEs: 'Una ráfaga amplia de ácido que derrite la armadura de todo un grupo.',
+      },
+      b: {
+        nameEs: 'Chorro Derretidor',
+        descEs: 'Un chorro concentrado que derrite la armadura de una criatura grande por mucho tiempo.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

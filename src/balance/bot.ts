@@ -896,13 +896,13 @@ function canTowerDamageAir(type: DefenderType): boolean {
 
 function getTowerResistAgainst(type: DefenderType, creature: CreatureType): number {
   const cfg = CREATURES[creature];
-  if (cfg.flying && (type === 'spike' || type === 'golem')) return 1;
+  if (cfg.flying && (type === 'spike' || type === 'golem' || type === 'acid')) return 1;
   if (type === 'ember') return cfg.fireResist || 0;
   if (type === 'tesla') return cfg.electricResist || 0;
   if (type === 'archer') return cfg.arrowResist || 0;
   if (type === 'frost') return cfg.slowResist || 0;
   if (type === 'gravity') return Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.5);
-  return 0; // rail, spike, golem have no elemental type resist
+  return 0; // rail, acid (ground), spike, golem have no elemental type resist
 }
 
 function getTowerEffectiveness(
@@ -922,7 +922,7 @@ function getTowerEffectiveness(
       continue;
     }
     const armor = cfg.armor || 0;
-    const armorFactor = type === 'rail' ? 1 : 1 - armor;
+    const armorFactor = type === 'rail' || type === 'acid' ? 1 : 1 - armor;
     let eff = Math.max(0.22, armorFactor * (1 - resist));
     if (type === 'frost') eff *= 0.45; // support tower, not primary DPS
     if (type === 'gravity') eff *= 0.65;
@@ -930,7 +930,7 @@ function getTowerEffectiveness(
       if (type === 'tesla' || type === 'ember' || type === 'spike') eff *= 1.35;
       else if (type === 'archer') eff *= 1.1; // Volley specB
     }
-    if (armor >= 0.3 && type === 'rail') eff *= 1.45;
+    if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
     if (cfg.flying && canTowerDamageAir(type)) eff *= 1.15;
     sum += eff * w;
     weightSum += w;
@@ -948,7 +948,7 @@ function isMultiTargetGene(g: InternalTowerGene): boolean {
 }
 
 function isArmorAnswerGene(g: InternalTowerGene): boolean {
-  return g.type === 'rail' || (g.type === 'gravity' && g.spec === 'a');
+  return g.type === 'rail' || g.type === 'acid' || (g.type === 'gravity' && g.spec === 'a');
 }
 
 function chooseSmartSpec(
@@ -968,6 +968,10 @@ function chooseSmartSpec(
   if (type === 'rail') {
     if (anyHeavyArmor || anyBoss) return rng() < 0.72 ? 'b' : 'a';
     return rng() < 0.55 ? 'a' : 'b';
+  }
+  if (type === 'acid') {
+    if (anyBoss && !swarmy) return rng() < 0.65 ? 'b' : 'a';
+    return swarmy && rng() < 0.72 ? 'a' : rng() < 0.5 ? 'a' : 'b';
   }
   if (type === 'tesla') {
     if (anyBoss && rng() < 0.45) return 'b';
@@ -1211,16 +1215,20 @@ function generateRandomGenes(
       }
     }
 
-    // 2. Armor answer (Rail Turret or Gravity armorShred) if armored creatures come
+    // 2. Armor answer (Rail Turret, Acid Sprayer, or Gravity armorShred) if armored creatures come
     if (threat.hasArmored) {
       const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
       if (!hasArmorAnswer) {
-        if (allAvailable.includes('rail')) {
-          addTower('rail', w);
+        const armorPool = allAvailable.filter(
+          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (armorPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, armorPool, threat.armoredTypes, false);
+          if (chosen) addTower(chosen, w);
         } else if (allAvailable.includes('gravity')) {
           addTower('gravity', w, 'a');
         } else {
-          // Before Rail/Gravity unlock, ensure at least one unresisted high-DPS tower
+          // Before Rail/Acid/Gravity unlock, ensure at least one unresisted high-DPS tower
           const dpsPool = availableTowers.filter((t) => t !== 'frost');
           const chosen = pickWeightedCounterType(rng, dpsPool, threat.armoredTypes, false);
           if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
@@ -1925,8 +1933,12 @@ function generateRandomGenesMrScott(
     if (threat.hasArmored) {
       const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
       if (!hasArmorAnswer) {
-        if (allAvailable.includes('rail')) {
-          addTower('rail', w);
+        const armorPool = allAvailable.filter(
+          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (armorPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, armorPool, threat.armoredTypes, false);
+          if (chosen) addTower(chosen, w);
         } else if (allAvailable.includes('gravity')) {
           addTower('gravity', w, 'a');
         } else {
