@@ -24,6 +24,8 @@ export type SpriteKey =
   | 'weaver'
   | 'ironwarden'
   | 'galewraith'
+  | 'cragtroll'
+  | 'shellback'
   | 'warden';
 
 export interface SpriteAsset {
@@ -80,6 +82,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   weaver: '/src/assets/images/sprite_forge_weaver_1795713147323.jpg',
   ironwarden: '/src/assets/images/sprite_iron_warden_boss_1795713149232.jpg',
   galewraith: '/src/assets/images/sprite_gale_wraith_1795720707207.jpg',
+  cragtroll: '/src/assets/images/sprite_crag_troll_1796267020232.jpg',
+  shellback: '/src/assets/images/sprite_granite_shellback_1796267020985.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

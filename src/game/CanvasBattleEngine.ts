@@ -163,6 +163,7 @@ interface CreatureRuntime {
   pullImmuneTimer: number;
   armorShredTimer: number;
   corrodeTimer: number;
+  burnTimer: number;
   shieldTimer: number;
   dotAccum: number;
   resistTextCd: number;
@@ -214,7 +215,7 @@ interface Particle {
   age: number;
   life: number;
   glow?: boolean;
-  kind?: 'dot' | 'streak' | 'smoke' | 'shard';
+  kind?: 'dot' | 'streak' | 'smoke' | 'shard' | 'plus';
   gravity?: number;
   drag?: number;
   rot?: number;
@@ -1977,6 +1978,7 @@ export class BattleEngine {
       pullImmuneTimer: 0,
       armorShredTimer: 0,
       corrodeTimer: 0,
+      burnTimer: 0,
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
@@ -2107,6 +2109,10 @@ export class BattleEngine {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
     }
 
+    if (dType === 'fire') {
+      cr.burnTimer = Math.max(cr.burnTimer, 2.0);
+    }
+
     if (cr.hp <= 0) {
       cr.alive = false;
       if (cr.heldBy) {
@@ -2128,8 +2134,10 @@ export class BattleEngine {
           ? '#fb923c'
           : cr.type === 'splitter'
           ? '#38e0ff'
-          : cr.type === 'thornking'
+          : cr.type === 'thornking' || cr.type === 'shellback'
           ? '#c084fc'
+          : cr.type === 'cragtroll'
+          ? '#84cc16'
           : '#a3e635';
       this.spawnBurst(cr.x, cr.y - 12, burstCol, cfg.isBoss ? 36 : 14);
       this.spawnFloatingText(cr.x, cr.y - 52, `+${cr.shards}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -2482,6 +2490,30 @@ export class BattleEngine {
             gravity: 65,
             drag: 0.6,
           });
+        }
+      }
+      if (cr.burnTimer > 0) {
+        cr.burnTimer = Math.max(0, cr.burnTimer - dt);
+      }
+      const crCfg = CREATURES[cr.type];
+      if (crCfg.regen && crCfg.regen > 0 && cr.corrodeTimer <= 0 && cr.burnTimer <= 0) {
+        if (cr.hp < cr.maxHp) {
+          cr.hp = Math.min(cr.maxHp, cr.hp + crCfg.regen * cr.maxHp * dt);
+          if (!this.isCalmMotion() && Math.random() < dt * 5.5) {
+            this.pushParticle({
+              x: cr.x + (Math.random() - 0.5) * 26,
+              y: cr.y - 22 - Math.random() * 24,
+              vx: (Math.random() - 0.5) * 8,
+              vy: -28 - Math.random() * 18,
+              r: 4.4 + Math.random() * 1.4,
+              color: '#4ade80',
+              age: 0,
+              life: 0.62 + Math.random() * 0.2,
+              kind: 'plus',
+              gravity: 0,
+              drag: 0.35,
+            });
+          }
         }
       }
       if (cr.shieldTimer > 0) {
@@ -4615,8 +4647,10 @@ export class BattleEngine {
     const shadowR =
       cr.type === 'thornking' || cr.type === 'ironwarden'
         ? 46
-        : cr.type === 'brute'
+        : cr.type === 'brute' || cr.type === 'shellback'
         ? 36
+        : cr.type === 'cragtroll'
+        ? 35
         : cr.type === 'shieldbearer'
         ? 34
         : cr.type === 'weaver'
@@ -4705,7 +4739,9 @@ export class BattleEngine {
       ? -4 + Math.sin(cr.animPhase * 1.1) * 4
       : cr.type === 'thornking' || cr.type === 'ironwarden'
       ? -Math.abs(Math.sin(cr.animPhase * 0.65)) * 5
-      : cr.type === 'brute' || cr.type === 'shieldbearer'
+      : cr.type === 'shellback'
+      ? -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.5
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll'
       ? -Math.abs(Math.sin(cr.animPhase * 0.72)) * 5
       : -Math.abs(Math.sin(cr.animPhase)) * 7;
 
@@ -4719,7 +4755,11 @@ export class BattleEngine {
       ? Math.sin(cr.animPhase * 0.6) * 0.06
       : cr.type === 'cinderimp'
       ? Math.sin(cr.animPhase) * 0.11
-      : cr.type === 'thornking' || cr.type === 'ironwarden' || cr.type === 'shieldbearer'
+      : cr.type === 'thornking' ||
+        cr.type === 'ironwarden' ||
+        cr.type === 'shieldbearer' ||
+        cr.type === 'cragtroll' ||
+        cr.type === 'shellback'
       ? Math.sin(cr.animPhase * 0.65) * 0.04
       : Math.sin(cr.animPhase) * 0.07;
 
@@ -4730,10 +4770,14 @@ export class BattleEngine {
         ? 124
         : cr.type === 'brute'
         ? 98
+        : cr.type === 'cragtroll'
+        ? 96
         : cr.type === 'shieldbearer'
         ? 90
         : cr.type === 'weaver'
         ? 88
+        : cr.type === 'shellback'
+        ? 86
         : cr.type === 'splitter'
         ? 84
         : cr.type === 'shrieker' || cr.type === 'galewraith'
@@ -4778,6 +4822,10 @@ export class BattleEngine {
           ? '#fb923c'
           : cr.type === 'galewraith'
           ? '#67e8f9'
+          : cr.type === 'shellback'
+          ? '#7e22ce'
+          : cr.type === 'cragtroll'
+          ? '#65a30d'
           : cr.type === 'shieldbearer' || cr.type === 'shrieker' || cr.type === 'weaver'
           ? '#f59e0b'
           : cr.type === 'wisp' || cr.type === 'bat'
@@ -4808,7 +4856,7 @@ export class BattleEngine {
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
-      : cr.type === 'brute' || cr.type === 'shieldbearer'
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver'
       ? 54
@@ -5291,6 +5339,27 @@ export class BattleEngine {
         ctx.lineTo(-s * 0.72, 0);
         ctx.closePath();
         ctx.fill();
+      } else if (p.kind === 'plus') {
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        const s = p.r * (0.7 + 0.35 * alpha);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(10, 28, 16, 0.8)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        ctx.lineTo(s, 0);
+        ctx.moveTo(0, -s);
+        ctx.lineTo(0, s);
+        ctx.stroke();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        ctx.lineTo(s, 0);
+        ctx.moveTo(0, -s);
+        ctx.lineTo(0, s);
+        ctx.stroke();
       } else {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = p.color;
@@ -5547,6 +5616,10 @@ export function drawCreaturePortrait(
         ? '#fb923c'
         : type === 'galewraith'
         ? '#67e8f9'
+        : type === 'shellback'
+        ? '#7e22ce'
+        : type === 'cragtroll'
+        ? '#65a30d'
         : type === 'shieldbearer' || type === 'shrieker' || type === 'weaver'
         ? '#f59e0b'
         : type === 'wisp' || type === 'bat'

@@ -803,6 +803,10 @@ interface WaveThreatProfile {
   flyingTypes: CreatureType[];
   hasArmored: boolean;
   armoredTypes: CreatureType[];
+  hasHeavyArmor: boolean;
+  heavyArmorTypes: CreatureType[];
+  hasRegen: boolean;
+  regenTypes: CreatureType[];
   hasSwarm: boolean;
   swarmTypes: CreatureType[];
   hasBoss: boolean;
@@ -835,6 +839,8 @@ function analyzeWaveThreats(
 
   const flyingTypes: CreatureType[] = [];
   const armoredTypes: CreatureType[] = [];
+  const heavyArmorTypes: CreatureType[] = [];
+  const regenTypes: CreatureType[] = [];
   const swarmTypes: CreatureType[] = [];
   const resistedTypes: CreatureType[] = [];
   let hasBoss = false;
@@ -851,6 +857,8 @@ function analyzeWaveThreats(
 
     if (cfg.flying) flyingTypes.push(type);
     if ((cfg.armor || 0) >= 0.2) armoredTypes.push(type);
+    if ((cfg.armor || 0) >= 0.5) heavyArmorTypes.push(type);
+    if ((cfg.regen || 0) > 0) regenTypes.push(type);
     if (cfg.isBoss) hasBoss = true;
     if (
       count >= 5 ||
@@ -881,6 +889,10 @@ function analyzeWaveThreats(
     flyingTypes,
     hasArmored: armoredTypes.length > 0,
     armoredTypes,
+    hasHeavyArmor: heavyArmorTypes.length > 0,
+    heavyArmorTypes,
+    hasRegen: regenTypes.length > 0,
+    regenTypes,
     hasSwarm,
     swarmTypes: swarmTypes.length > 0 ? swarmTypes : entries.map((e) => e.type),
     hasBoss,
@@ -931,6 +943,8 @@ function getTowerEffectiveness(
       else if (type === 'archer') eff *= 1.1; // Volley specB
     }
     if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
+    if (armor >= 0.5 && (type === 'rail' || type === 'acid')) eff *= 1.25;
+    if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid')) eff *= 1.45;
     if (cfg.flying && canTowerDamageAir(type)) eff *= 1.15;
     sum += eff * w;
     weightSum += w;
@@ -949,6 +963,14 @@ function isMultiTargetGene(g: InternalTowerGene): boolean {
 
 function isArmorAnswerGene(g: InternalTowerGene): boolean {
   return g.type === 'rail' || g.type === 'acid' || (g.type === 'gravity' && g.spec === 'a');
+}
+
+function isHeavyArmorAnswerGene(g: InternalTowerGene): boolean {
+  return g.type === 'rail' || g.type === 'acid';
+}
+
+function isRegenAnswerGene(g: InternalTowerGene): boolean {
+  return g.type === 'ember' || g.type === 'acid';
 }
 
 function chooseSmartSpec(
@@ -1215,7 +1237,19 @@ function generateRandomGenes(
       }
     }
 
-    // 2. Armor answer (Rail Turret, Acid Sprayer, or Gravity armorShred) if armored creatures come
+    // 2. Armor answer (Rail Turret or Acid Sprayer for heavy armor >= 0.5; Gravity armorShred also helps lighter armor)
+    if (threat.hasHeavyArmor) {
+      const hasHeavyAnswer = ownedByWave().some((g) => isHeavyArmorAnswerGene(g));
+      if (!hasHeavyAnswer) {
+        const heavyPool = allAvailable.filter(
+          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (heavyPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, heavyPool, threat.heavyArmorTypes, false);
+          if (chosen) addTower(chosen, w);
+        }
+      }
+    }
     if (threat.hasArmored) {
       const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
       if (!hasArmorAnswer) {
@@ -1234,6 +1268,20 @@ function generateRandomGenes(
           if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
             addTower(chosen, w);
           }
+        }
+      }
+    }
+
+    // 2b. Regen answer (Ember Cannon fire or Acid Sprayer acid stops healing)
+    if (threat.hasRegen) {
+      const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
+      if (!hasRegenAnswer) {
+        const regenPool = allAvailable.filter(
+          (t) => (t === 'ember' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (regenPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
+          if (chosen) addTower(chosen, w);
         }
       }
     }
@@ -1929,7 +1977,19 @@ function generateRandomGenesMrScott(
       }
     }
 
-    // 2. Armor answer
+    // 2. Armor answer (heavy armor >= 0.5 needs Rail or Acid)
+    if (threat.hasHeavyArmor) {
+      const hasHeavyAnswer = ownedByWave().some((g) => isHeavyArmorAnswerGene(g));
+      if (!hasHeavyAnswer) {
+        const heavyPool = allAvailable.filter(
+          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (heavyPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, heavyPool, threat.heavyArmorTypes, false);
+          if (chosen) addTower(chosen, w);
+        }
+      }
+    }
     if (threat.hasArmored) {
       const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
       if (!hasArmorAnswer) {
@@ -1947,6 +2007,20 @@ function generateRandomGenesMrScott(
           if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
             addTower(chosen, w);
           }
+        }
+      }
+    }
+
+    // 2b. Regen answer (Ember Cannon or Acid Sprayer stops regen)
+    if (threat.hasRegen) {
+      const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
+      if (!hasRegenAnswer) {
+        const regenPool = allAvailable.filter(
+          (t) => (t === 'ember' || t === 'acid') && canAddDefenderType(t, genes)
+        );
+        if (regenPool.length > 0) {
+          const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
+          if (chosen) addTower(chosen, w);
         }
       }
     }

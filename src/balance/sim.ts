@@ -228,6 +228,7 @@ interface CreatureRuntime {
   pullImmuneTimer: number;
   armorShredTimer: number;
   corrodeTimer: number;
+  burnTimer: number;
   shieldTimer: number;
   abilityCd: number;
   dashTimer: number;
@@ -1395,6 +1396,7 @@ class HeadlessBattleSim {
       pullImmuneTimer: 0,
       armorShredTimer: 0,
       corrodeTimer: 0,
+      burnTimer: 0,
       shieldTimer: 0,
       abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
@@ -1459,6 +1461,10 @@ class HeadlessBattleSim {
 
     if (opts?.corrode && opts.corrode > 0) {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
+    }
+
+    if (dType === 'fire') {
+      cr.burnTimer = Math.max(cr.burnTimer, 2.0);
     }
 
     if (cr.hp <= 0) {
@@ -1669,6 +1675,15 @@ class HeadlessBattleSim {
       }
       if (cr.corrodeTimer > 0) {
         cr.corrodeTimer = Math.max(0, cr.corrodeTimer - dt);
+      }
+      if (cr.burnTimer > 0) {
+        cr.burnTimer = Math.max(0, cr.burnTimer - dt);
+      }
+      const crCfg = CREATURES[cr.type];
+      if (crCfg.regen && crCfg.regen > 0 && cr.corrodeTimer <= 0 && cr.burnTimer <= 0) {
+        if (cr.hp < cr.maxHp) {
+          cr.hp = Math.min(cr.maxHp, cr.hp + crCfg.regen * cr.maxHp * dt);
+        }
       }
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-58): Crag Troll and Granite Shellback added (not in waves yet).
+
 ## 2026-12-02 (S-56b): Lab robot uses the Dawnbreak tower spots on W3-L1 only.
 
 ## 2026-12-02 (S-57): Acid Sprayer added to Stonewatch Pass.

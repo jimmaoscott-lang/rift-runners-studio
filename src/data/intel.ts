@@ -110,6 +110,26 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esBeats:
       'Enfríalo con un Frost Totem, porque un Wraith frío no puede lanzarse. Luego quémalo con Ember Cannons.',
   },
+  cragtroll: {
+    id: 'cragtroll',
+    does: 'The Crag Troll heals itself very fast. If you only hit it a little, it will be fine again in a few seconds.',
+    beats:
+      'Fire and acid stop the healing, so spray it with an Acid Sprayer or burn it with an Ember Cannon first.',
+    esDoes:
+      'El Crag Troll se cura muy rápido. Si solo lo golpeas un poco, en unos segundos estará bien otra vez.',
+    esBeats:
+      'El fuego y el ácido detienen la curación, así que rocíalo con un Acid Sprayer o quémalo con un Ember Cannon primero.',
+  },
+  shellback: {
+    id: 'shellback',
+    does: 'This creature wears a thick stone shell. Arrows, fire and lightning barely scratch it.',
+    beats:
+      'Acid melts the shell, so every tower hits it at full power. A Rail Turret can also punch right through it.',
+    esDoes:
+      'Esta criatura lleva un caparazón grueso de piedra. Las flechas, el fuego y los rayos casi no le hacen daño.',
+    esBeats:
+      'El ácido derrite el caparazón, así que todas las torres le hacen daño completo. Una Rail Turret también lo atraviesa.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

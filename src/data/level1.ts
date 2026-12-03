@@ -144,7 +144,9 @@ export type CreatureType =
   | 'shrieker'
   | 'weaver'
   | 'ironwarden'
-  | 'galewraith';
+  | 'galewraith'
+  | 'cragtroll'
+  | 'shellback';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -163,6 +165,7 @@ export interface CreatureDef {
   fireResist?: number;
   electricResist?: number;
   arrowResist?: number;
+  regen?: number;
   splitsInto?: { type: CreatureType; count: number };
 }
 
@@ -1016,6 +1019,34 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     arrowResist: 0.25,
     electricResist: 0.5,
     gravityResist: 0.9,
+  },
+  cragtroll: {
+    id: 'cragtroll',
+    name: 'Crag Troll',
+    hp: 210,
+    speed: 1.0,
+    anchor: 3,
+    shards: 6,
+    hit: 16,
+    size: 1.22,
+    armor: 0.15,
+    slowResist: 0.2,
+    regen: 0.06,
+  },
+  shellback: {
+    id: 'shellback',
+    name: 'Granite Shellback',
+    hp: 240,
+    speed: 0.85,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    armor: 0.6,
+    fireResist: 0.4,
+    electricResist: 0.3,
+    slowResist: 0.3,
+    gravityResist: 0.6,
   },
 };
 
