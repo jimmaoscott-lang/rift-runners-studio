@@ -4803,6 +4803,63 @@ export const W3_LEVEL3: LevelConfig = {
   realWords: W3_L3_REAL_WORDS,
   runes: W3_L3_RUNES,
   cutscenes: W3_L3_CUTSCENES,
+  noBuildZones: [],
+  noBuildPolys: [
+    // Broken stone rift arch and flanking boulders on upper-left spire
+    { points: [[0.075, 0.0], [0.200, 0.0], [0.200, 0.135], [0.160, 0.165], [0.155, 0.195], [0.080, 0.210], [0.075, 0.100]], label: 'Rift arch' },
+    // Clouds along top-left margin outside upper-left spire
+    { points: [[0.0, 0.0], [0.080, 0.0], [0.080, 0.165], [0.052, 0.205], [0.048, 0.255], [0.0, 0.265]], label: 'Top-left clouds' },
+    // Clouds across top edge between upper-left spire and center spire
+    { points: [[0.195, 0.0], [0.650, 0.0], [0.650, 0.082], [0.560, 0.108], [0.502, 0.160], [0.498, 0.205], [0.456, 0.255], [0.422, 0.308], [0.312, 0.262], [0.320, 0.185], [0.290, 0.145], [0.240, 0.110], [0.195, 0.098]], label: 'Upper clouds' },
+    // Clouds along top-right and far-right margin
+    { points: [[0.640, 0.0], [1.0, 0.0], [1.0, 1.0], [0.850, 1.0], [0.862, 0.865], [0.850, 0.825], [0.812, 0.770], [0.765, 0.732], [0.708, 0.718], [0.880, 0.650], [0.892, 0.385], [0.894, 0.285], [0.865, 0.185], [0.815, 0.110], [0.745, 0.078], [0.640, 0.082]], label: 'Right clouds' },
+    // First rope-and-plank bridge and clouds directly around it (trail defenders snap to road; towers blocked)
+    { points: [[0.260, 0.232], [0.428, 0.310], [0.412, 0.382], [0.245, 0.308]], label: 'First rope bridge' },
+    // Left spire cliff face, cloud chasm under Bridge 1, center spire west cliff, and entire bottom-left cloud sea
+    { points: [[0.0, 0.250], [0.055, 0.250], [0.100, 0.300], [0.155, 0.340], [0.200, 0.358], [0.248, 0.332], [0.262, 0.305], [0.408, 0.378], [0.402, 0.405], [0.440, 0.480], [0.500, 0.535], [0.558, 0.565], [0.642, 0.570], [0.642, 0.718], [0.585, 0.730], [0.540, 0.775], [0.510, 0.845], [0.505, 0.885], [0.520, 0.945], [0.550, 1.0], [0.0, 1.0]], label: 'Left cliffs and clouds' },
+    // Center spire south-east cliff face and clouds between center spire and lower spire
+    { points: [[0.696, 0.562], [0.740, 0.550], [0.805, 0.505], [0.858, 0.452], [0.892, 0.380], [0.895, 0.665], [0.770, 0.738], [0.702, 0.720]], label: 'Center spire cliff and clouds' },
+    // Second rope-and-plank bridge and clouds immediately beside it (trail defenders snap to road; towers blocked)
+    { points: [[0.640, 0.556], [0.702, 0.556], [0.702, 0.724], [0.640, 0.724]], label: 'Second rope bridge' },
+    // Lower spire bottom cliff edges
+    { points: [[0.505, 0.930], [0.545, 0.965], [0.620, 0.985], [0.750, 0.985], [0.820, 0.955], [0.860, 0.895], [0.865, 1.0], [0.505, 1.0]], label: 'Lower spire cliff' },
+  ],
+  backdropImage: '/src/assets/images/map_w3_l3_skyreach_bridge_1796326740614.jpg',
+  pathUv: [
+    [0.132, 0.180],
+    [0.165, 0.215],
+    [0.215, 0.232],
+    [0.262, 0.260],
+    [0.295, 0.288],
+    [0.338, 0.318],
+    [0.382, 0.338],
+    [0.415, 0.348],
+    [0.455, 0.352],
+    [0.498, 0.336],
+    [0.528, 0.282],
+    [0.553, 0.218],
+    [0.595, 0.165],
+    [0.655, 0.138],
+    [0.720, 0.145],
+    [0.785, 0.182],
+    [0.831, 0.252],
+    [0.842, 0.322],
+    [0.818, 0.395],
+    [0.768, 0.452],
+    [0.715, 0.482],
+    [0.676, 0.512],
+    [0.671, 0.562],
+    [0.671, 0.615],
+    [0.671, 0.668],
+    [0.671, 0.718],
+    [0.671, 0.785],
+    [0.670, 0.865],
+  ],
+  riverUv: [],
+  riftUv: [0.118, 0.125],
+  campUv: [0.670, 0.890],
+  wardenUv: [0.768, 0.860],
+  pads: [],
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

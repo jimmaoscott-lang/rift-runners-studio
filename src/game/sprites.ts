@@ -57,7 +57,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w2-l5': '/src/assets/images/map_w2_l5_furnace_core_1795713148001.jpg',
   'w3-l1': '/src/assets/images/map_w3_l1_dawnbreak_terrace_1795720704325.jpg',
   'w3-l2': '/src/assets/images/map_w3_l2_stonewatch_pass_1796265861378.jpg',
-  'w3-l3': '/src/assets/images/map_w3_l2_stonewatch_pass_1796265861378.jpg',
+  'w3-l3': '/src/assets/images/map_w3_l3_skyreach_bridge_1796326740614.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

@@ -723,7 +723,11 @@ export function scoreAzureWord(
     };
   }
   const w = res.word;
-  const ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = w.phonemes || [];
+  // Azure sends long u after a y sound (cube, use) as one combined 'ju' sound. Score it as the vowel u.
+  const juToU = (q: string) => (q === 'ju' ? 'u' : q);
+  const ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = (w.phonemes || []).map(
+    (q: any) => ({ ...q, p: juToU(q.p), best: Array.isArray(q.best) ? q.best.map((b: any) => ({ ...b, p: juToU(b.p) })) : q.best })
+  );
   if (w.error === 'Omission' || !ph.length) {
     return {
       outcome: res.heard ? 'miss' : 'nothing',
