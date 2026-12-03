@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-56): Stonewatch Pass has its own switchback map; waves and balance unchanged.
+
 ## 2026-12-02 (S-55): victory finish with a short hold, star celebration and fade into the victory cutscene.
 
 ## 2026-12-02 (S-54): tutorial step 10 says upgrades come later; step 15 points at the Rune Forge and ends with Got it instead of forcing Wave 1.

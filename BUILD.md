@@ -54,6 +54,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Balance Lab plays each random plan once on its own word roll and counts only that result for random plans win, so one lucky or unlucky roll cannot swing it. Ranking, the best plan, the good plan and Anchor stay on the shared roll. (Claude, Dec 2, S-52)
 - Dec 2 retune (Claude, S-53, from the Lab after S-52): W1-L2 Normal 0.87; W1-L3 Normal 0.81 and Hard 0.59; W1-L5 Normal 0.74; W2-L1 Hard 0.45; W2-L2 Hard 0.39; W2-L3 Normal 0.57; W2-L5 Hard 0.33. These replace the older numbers for those cells. Do not change them without Claude.
 - Victory finish (Mr. Scott, Nov 30; Claude, S-55): after the last creature falls the battle holds 1.5 seconds, then shows stars, then fades into the victory cutscene when the student continues. No countdown.
+- Every level has its own map; no reused maps (Mr. Scott, Dec 2). Stonewatch Pass (W3-L2) map: switchbacks down the pass, two hairpins, a gorge and a bridge (S-56). EXPERT_CEILING keeps the old Stonewatch Pass numbers (100% win, 78% Anchor) as the Expert reference.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

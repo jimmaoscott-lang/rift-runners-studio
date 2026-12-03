@@ -4436,7 +4436,7 @@ export const W3_LEVEL2: LevelConfig = {
   name: 'Stonewatch Pass',
   headline: 'Hold Stonewatch Pass',
   description:
-    'Wind-carved stone towers guard the high pass. Hold the road while you master silent-e long o (o_e) and keep your a_e and i_e skills sharp.',
+    'Wind-carved watchtowers guard the switchbacks of Stonewatch Pass. Build inside the hairpin turns to cover two roads at once while you master silent-e long o (o_e) and keep your a_e and i_e skills sharp.',
   enemiesSummary: W3_LEVEL1.enemiesSummary,
   wordsSummary: 'silent-e long o (o_e), with a_e and i_e review, plus runes',
   rewardSummary: 'Long o (o_e) sealed',
@@ -4456,13 +4456,62 @@ export const W3_LEVEL2: LevelConfig = {
   hasWalkthrough: false,
   freePlacement: true,
   noBuildZones: [],
-  noBuildPolys: W3_LEVEL1.noBuildPolys,
-  backdropImage: W3_LEVEL1.backdropImage,
-  pathUv: W3_LEVEL1.pathUv,
-  riverUv: W3_LEVEL1.riverUv,
-  riftUv: W3_LEVEL1.riftUv,
-  campUv: W3_LEVEL1.campUv,
-  wardenUv: W3_LEVEL1.wardenUv,
+  noBuildPolys: [
+    // Top-left sky clouds & cliff drop-off
+    { points: [[0.0, 0.0], [0.43, 0.0], [0.39, 0.14], [0.31, 0.17], [0.24, 0.24], [0.15, 0.30], [0.06, 0.40], [0.0, 0.30]], label: 'Cliff drop' },
+    // Far-left rocky cliff outcrop
+    { points: [[0.0, 0.28], [0.045, 0.37], [0.068, 0.54], [0.045, 0.60], [0.0, 0.60]], label: 'Cliff wall' },
+    // Upper mountain cliff wall along top edge
+    { points: [[0.39, 0.0], [0.68, 0.0], [0.68, 0.14], [0.66, 0.14], [0.56, 0.12], [0.44, 0.15], [0.39, 0.13]], label: 'Mountain cliff' },
+    // Ruined stone watchtower gate housing the Rift & flanking boulders (upper right)
+    { points: [[0.67, 0.0], [0.95, 0.0], [0.95, 0.28], [0.89, 0.28], [0.85, 0.22], [0.76, 0.17], [0.67, 0.16]], label: 'Watchtower gate' },
+    // Far-right cliff wall beside upper gate and outer right hairpin rim
+    { points: [[0.94, 0.0], [1.0, 0.0], [1.0, 0.54], [0.935, 0.54], [0.92, 0.42], [0.935, 0.34], [0.90, 0.28]], label: 'Cliff wall' },
+    // Upper gorge watchtower (north side of the gorge)
+    { points: [[0.606, 0.355], [0.666, 0.355], [0.668, 0.645], [0.604, 0.645]], label: 'Watchtower' },
+    // Lower gorge watchtower (south side of the gorge)
+    { points: [[0.706, 0.455], [0.766, 0.455], [0.766, 0.820], [0.702, 0.820]], label: 'Watchtower' },
+    // Rocky gorge wall & cleft north of the bridge
+    { points: [[0.48, 0.52], [0.55, 0.465], [0.61, 0.460], [0.61, 0.66], [0.54, 0.73], [0.495, 0.69], [0.475, 0.59]], label: 'Gorge wall' },
+    // Misty chasm directly beneath the stone arch bridge
+    { points: [[0.585, 0.79], [0.665, 0.69], [0.71, 0.70], [0.72, 1.0], [0.595, 1.0]], label: 'Chasm' },
+    // Bottom-right cliff drop & clouds
+    { points: [[0.765, 0.66], [0.885, 0.61], [0.94, 0.53], [1.0, 0.48], [1.0, 1.0], [0.715, 1.0], [0.72, 0.81], [0.765, 0.81]], label: 'Cliff drop' },
+    // Bottom-left cliff notch beneath the lower terrace
+    { points: [[0.20, 0.94], [0.255, 0.79], [0.268, 0.84], [0.255, 1.0], [0.20, 1.0]], label: 'Cliff drop' },
+  ],
+  backdropImage: '/src/assets/images/map_w3_l2_stonewatch_pass_1796265861378.jpg',
+  pathUv: [
+    [0.818, 0.175],
+    [0.785, 0.232],
+    [0.720, 0.253],
+    [0.600, 0.232],
+    [0.470, 0.212],
+    [0.365, 0.222],
+    [0.275, 0.270],
+    [0.195, 0.335],
+    [0.135, 0.410],
+    [0.125, 0.485],
+    [0.185, 0.568],
+    [0.265, 0.575],
+    [0.360, 0.525],
+    [0.445, 0.455],
+    [0.540, 0.410],
+    [0.665, 0.385],
+    [0.775, 0.375],
+    [0.865, 0.410],
+    [0.895, 0.495],
+    [0.855, 0.585],
+    [0.770, 0.618],
+    [0.680, 0.655],
+    [0.605, 0.718],
+    [0.538, 0.790],
+    [0.488, 0.845],
+  ],
+  riverUv: [],
+  riftUv: [0.822, 0.115],
+  campUv: [0.464, 0.865],
+  wardenUv: [0.568, 0.888],
   pads: [],
   waves: W3_LEVEL1.waves,
   realWords: W3_L2_REAL_WORDS,
