@@ -152,6 +152,7 @@ export interface StoredProgress {
   seenHalfSpeedTip: boolean;
   levelStars: Record<string, number>;
   levelWins: Record<string, number>;
+  levelDifficultyStars: Record<string, Partial<Record<DifficultyId, number>>>;
   placement?: PlacementReport | null;
   tutorialDone?: boolean;
   introSeen?: boolean;
@@ -469,6 +470,7 @@ function defaultProgress(): StoredProgress {
     seenHalfSpeedTip: false,
     levelStars: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
     levelWins: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
+    levelDifficultyStars: {},
     placement: null,
     tutorialDone: false,
     introSeen: false,
@@ -542,6 +544,43 @@ export function loadProgress(): StoredProgress {
       }
     }
 
+    const validDifficulties: DifficultyId[] = ['easy', 'normal', 'hard', 'expert'];
+    const parsedLevelDifficultyStars: Record<string, Partial<Record<DifficultyId, number>>> = {};
+    if (
+      parsed.levelDifficultyStars &&
+      typeof parsed.levelDifficultyStars === 'object' &&
+      !Array.isArray(parsed.levelDifficultyStars)
+    ) {
+      for (const [lvId, diffMap] of Object.entries(parsed.levelDifficultyStars)) {
+        if (diffMap && typeof diffMap === 'object' && !Array.isArray(diffMap)) {
+          const cleaned: Partial<Record<DifficultyId, number>> = {};
+          for (const diffId of validDifficulties) {
+            const rawVal = (diffMap as Record<string, unknown>)[diffId];
+            if (rawVal === undefined || rawVal === null || rawVal === '') continue;
+            const n = Number(rawVal);
+            if (Number.isFinite(n) && n >= 1 && n <= 3) {
+              cleaned[diffId] = Math.round(n);
+            }
+          }
+          if (Object.keys(cleaned).length > 0) {
+            parsedLevelDifficultyStars[lvId] = cleaned;
+          }
+        }
+      }
+    } else {
+      // One-time migration for older saves: prior level wins count as Easy wins
+      const legacyIds = new Set([...Object.keys(parsedWins), ...Object.keys(parsedStars)]);
+      for (const lvId of legacyIds) {
+        const lvWinCount = parsedWins[lvId] ?? 0;
+        const lvStarCount = parsedStars[lvId] ?? 0;
+        if (lvWinCount > 0 || lvStarCount > 0) {
+          parsedLevelDifficultyStars[lvId] = {
+            easy: Math.max(1, Math.min(3, Math.round(lvStarCount || 1))),
+          };
+        }
+      }
+    }
+
     const parsedLevelPatterns: Record<string, Record<string, PatternHistory>> = {};
     if (parsed.levelPatterns && typeof parsed.levelPatterns === 'object') {
       for (const [lvId, lvMap] of Object.entries(parsed.levelPatterns)) {
@@ -586,6 +625,7 @@ export function loadProgress(): StoredProgress {
       seenHalfSpeedTip: Boolean(parsed.seenHalfSpeedTip),
       levelStars: parsedStars,
       levelWins: parsedWins,
+      levelDifficultyStars: parsedLevelDifficultyStars,
       placement:
         parsed.placement && typeof parsed.placement === 'object'
           ? (parsed.placement as PlacementReport)

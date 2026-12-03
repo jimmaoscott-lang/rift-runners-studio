@@ -627,6 +627,21 @@ export default function App() {
         setProgress((prev) => {
           const prevLevelStars = prev.levelStars?.[lv.id] ?? 0;
           const prevLevelWins = prev.levelWins?.[lv.id] ?? 0;
+          const prevLevelDiffStars = prev.levelDifficultyStars || {};
+          const battleDifficulty = prev.settings.difficulty || 'normal';
+          const nextLevelDifficultyStars =
+            res.win && !lv.isPlacement
+              ? {
+                  ...prevLevelDiffStars,
+                  [lv.id]: {
+                    ...(prevLevelDiffStars[lv.id] || {}),
+                    [battleDifficulty]: Math.max(
+                      prevLevelDiffStars[lv.id]?.[battleDifficulty] ?? 0,
+                      Math.max(1, Math.min(3, Math.round(res.stars || 1)))
+                    ),
+                  },
+                }
+              : prevLevelDiffStars;
           const nextLosses = (prev.losses || 0) + (res.win ? 0 : 1);
           const updated: StoredProgress = {
             ...prev,
@@ -647,6 +662,7 @@ export default function App() {
                   ...prev.levelWins,
                   [lv.id]: prevLevelWins + (res.win ? 1 : 0),
                 },
+            levelDifficultyStars: nextLevelDifficultyStars,
             battles: [
               ...prev.battles,
               {
@@ -1522,7 +1538,7 @@ export default function App() {
               </div>
 
               {/* Clean placement guidance on the right side of the bottom bar */}
-              <div className="hidden xl:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
+              <div className={`${settings.spanishCaptions ? 'hidden 2xl:flex' : 'hidden xl:flex'} flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0`}>
                 <span className={`font-bold ${isLastWordBeforeWave && !snap.buildSel ? 'text-amber-300' : 'text-white'}`}>
                   {snap.buildSel
                     ? `Placing ${DEFENDERS[snap.buildSel].name}`

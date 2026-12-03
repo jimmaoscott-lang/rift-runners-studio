@@ -716,7 +716,7 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
     'Espectros de Vendaval avanzan con ráfagas súbitas de viento por el sendero de montaña.',
   ],
   'w3-l01-open-v1-2': [
-    '¡Colocación Libre desbloqueada! Construye torres en cualquier zona de pasto y trampas en cualquier punto del camino.',
+    'Busca la e muda en la Forja de Runas.',
     'Domina las vocales largas con e muda ("a_e" e "i_e") para sellar la Terraza del Alba.',
   ],
   'w3-l01-vic-v1-1': [

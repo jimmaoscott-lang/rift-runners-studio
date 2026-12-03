@@ -4139,7 +4139,7 @@ export const W2_LEVEL5: LevelConfig = {
 };
 
 W2_LEVEL5.nextLevelId = 'w3-l1';
-W2_LEVEL5.rewardSummary = 'World 3: The Silver Spires + Free Placement unlock';
+W2_LEVEL5.rewardSummary = 'World 3: The Silver Spires Unlocked';
 
 // ---------------------------------------------------------------------------
 // World 3 · Level 1: Dawnbreak Terrace (Silent-E Long a_e & i_e + Free Placement + Gale Wraith)
@@ -4208,12 +4208,12 @@ export const W3_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
         durationMs: 11000,
         speaker: 'The Rift Warden',
         voiceText:
-          'You earned Free Placement here. Set towers anywhere on the open grass and snap road traps anywhere along the stone trail. Watch for silent e in the Rune Forge to lock in long a and long i.',
+          'Watch for silent e in the Rune Forge. It makes the vowel say its long name. Lock in long a and long i to seal Dawnbreak Terrace.',
         captions: [
-          'Free Placement unlocked! Build towers anywhere on open grass and traps anywhere on the road.',
+          'Watch for silent e in the Rune Forge.',
           'Master silent-e long vowels (a_e and i_e) to seal Dawnbreak Terrace.',
         ],
-        voiceStyle: 'Encouraging, energetic mentor unlocking a major new tactical ability.',
+        voiceStyle: 'Encouraging, energetic mentor.',
         accent: 'violet',
       },
     ],
@@ -4267,7 +4267,7 @@ export const W3_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
         durationMs: 9000,
         speaker: 'The Rift Warden',
         voiceText:
-          'Those Gale Wraiths dashed right past our outer bend. With Free Placement, cluster a Frost Totem and Gravity Snare right on the hairpin curve to shut down their wind bursts.',
+          'Those Gale Wraiths dashed right past our outer bend. Cluster a Frost Totem and Gravity Snare right on the hairpin curve to shut down their wind bursts.',
         captions: [
           'The Gale Wraith wind dashes slipped past the terrace defense.',
           'Tip: cluster a Frost Totem and Gravity Snare near the middle bend and try again.',
@@ -4285,12 +4285,12 @@ export const W3_LEVEL1: LevelConfig = {
   worldId: 'w3',
   worldName: 'World 3: The Silver Spires',
   name: 'Dawnbreak Terrace',
-  headline: 'Free Placement at Dawnbreak Terrace',
+  headline: 'Hold Dawnbreak Terrace',
   description:
     'Place towers anywhere on the open alpine terraces and snap trail traps anywhere along the mountain road. Slow down dashing Gale Wraiths while mastering silent-e long vowels (a_e and i_e).',
   enemiesSummary: 'Gale Wraiths, Shieldbearers, Cinder Imps, Rift Shriekers, Forge Weavers, and Brutes',
   wordsSummary: 'silent-e long a (a_e) & long i (i_e), plus runes',
-  rewardSummary: 'Free Placement unlocked for World 3',
+  rewardSummary: 'Stonewatch Pass road opens ahead',
   nextLevelId: 'w3-l2',
   vowels: ['a_e', 'i_e'],
   defenders: ['archer', 'spike', 'golem', 'frost', 'ember', 'tesla', 'rail', 'gravity'],
@@ -4897,7 +4897,7 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w3',
     num: 3,
     name: 'World 3: The Silver Spires',
-    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e, u_e, e_e) · Free Placement',
+    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e, u_e, e_e)',
     levelIds: ['w3-l1', 'w3-l2', 'w3-l3'],
   },
 };

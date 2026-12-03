@@ -350,6 +350,51 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     >
                       {shortSkill}
                     </div>
+                    {isUnlocked && !isUpcoming && (
+                      <div className="mt-2 flex items-center gap-1">
+                        {DIFFICULTY_ORDER.map((diffId) => {
+                          const d = DIFFICULTIES[diffId];
+                          const diffStars =
+                            progress.levelDifficultyStars?.[lv.id]?.[diffId] ?? 0;
+                          const won = diffStars > 0;
+                          const shortCode =
+                            diffId === 'easy'
+                              ? 'E'
+                              : diffId === 'normal'
+                              ? 'N'
+                              : diffId === 'hard'
+                              ? 'H'
+                              : 'EX';
+                          const wonTone =
+                            diffId === 'easy'
+                              ? 'bg-emerald-400 border-emerald-300/80 text-slate-950 shadow-[0_0_8px_rgba(52,211,153,0.45)]'
+                              : diffId === 'normal'
+                              ? 'bg-cyan-400 border-cyan-300/80 text-slate-950 shadow-[0_0_8px_rgba(34,211,238,0.45)]'
+                              : diffId === 'hard'
+                              ? 'bg-amber-400 border-amber-300/80 text-slate-950 shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+                              : 'bg-rose-400 border-rose-300/80 text-slate-950 shadow-[0_0_8px_rgba(251,113,133,0.45)]';
+                          const badgeLabel = won
+                            ? `${d.label}: won, ${diffStars} ${
+                                diffStars === 1 ? 'star' : 'stars'
+                              }`
+                            : `${d.label}: not won yet`;
+                          return (
+                            <span
+                              key={diffId}
+                              title={badgeLabel}
+                              aria-label={badgeLabel}
+                              className={`inline-flex h-4 w-[26px] items-center justify-center rounded border text-[10px] font-extrabold leading-none ${
+                                won
+                                  ? wonTone
+                                  : 'bg-[#151a2e] border-slate-700 text-slate-500'
+                              }`}
+                            >
+                              {shortCode}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
                   </button>
                 );
               })}
@@ -382,10 +427,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Difficulty
             </span>
-            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-700/85 bg-[#0b1122]/92 p-1">
+            <div className="inline-flex flex-nowrap items-center gap-1 rounded-xl border border-slate-700/85 bg-[#0b1122]/92 p-1">
               {DIFFICULTY_ORDER.map((diffId) => {
                 const d = DIFFICULTIES[diffId];
                 const isSelected = activeDiff.id === diffId;
+                const wonOnActive =
+                  (progress.levelDifficultyStars?.[activeLevel.id]?.[diffId] ?? 0) > 0;
                 const activeTone =
                   diffId === 'easy'
                     ? 'bg-emerald-400 text-slate-950'
@@ -394,6 +441,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     : diffId === 'hard'
                     ? 'bg-amber-400 text-slate-950'
                     : 'bg-rose-400 text-slate-950';
+                const wonTextTone =
+                  diffId === 'easy'
+                    ? 'text-emerald-400'
+                    : diffId === 'normal'
+                    ? 'text-cyan-400'
+                    : diffId === 'hard'
+                    ? 'text-amber-400'
+                    : 'text-rose-400';
                 return (
                   <button
                     key={diffId}
@@ -403,13 +458,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       onChangeDifficulty(diffId);
                     }}
                     title={d.desc}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`flex flex-col items-center justify-center rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold leading-tight transition-colors cursor-pointer whitespace-nowrap ${
                       isSelected
                         ? activeTone
                         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                     }`}
                   >
-                    {d.label}
+                    <span>{d.label}</span>
+                    <span
+                      className={`mt-0.5 text-[10px] font-semibold leading-none ${
+                        isSelected
+                          ? wonOnActive
+                            ? 'text-slate-950/90'
+                            : 'text-slate-950/70'
+                          : wonOnActive
+                          ? wonTextTone
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {wonOnActive ? '✓ won' : 'not yet'}
+                    </span>
                   </button>
                 );
               })}

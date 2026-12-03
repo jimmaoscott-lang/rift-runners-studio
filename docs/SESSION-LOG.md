@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-67): wins saved by difficulty; E N H EX badges on level cards and won/not yet under the difficulty buttons.
+
+## 2026-12-03 (S-66): removed leftover Free Placement unlock wording; Spanish bar fits at 1366.
+
 ## 2026-12-03 (S-65): World 3 Level 3, Skyreach Bridge words (u_e, e_e)
 
 - Added `W3_L3_REAL_WORDS` (15 `u_e`/`e_e` words + 6 `a_e`/`i_e`/`o_e` review words), `W3_L3_RUNES` (9 VCe runes), `W3_L3_CUTSCENES`, and `W3_LEVEL3` (`Skyreach Bridge`, locks `u_e` and `e_e`), temporarily borrowing the Stonewatch Pass map, waves, and balance.
