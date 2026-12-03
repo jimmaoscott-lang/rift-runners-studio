@@ -5416,7 +5416,8 @@ export class BattleEngine {
         : this.finalWave
         ? 'The Rift · final wave ready'
         : 'The Rift · quiet';
-    this.drawWorldPill(ctx, this.riftPos.x + 28, this.riftPos.y - 62, riftLabel, '#d946ef', '#fdf4ff');
+    const riftLabelY = this.riftPos.y - 62 < 130 ? this.riftPos.y + 74 : this.riftPos.y - 62;
+    this.drawWorldPill(ctx, this.riftPos.x + 28, riftLabelY, riftLabel, '#d946ef', '#fdf4ff');
 
     // 2. "Rift Anchor 20/20" badge neatly below the Anchor Crystal
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Gem, ScanEye, SlidersHorizontal, X } from 'lucide-react';
 import {
+  ALL_DEFENDER_ORDER,
   CutsceneId,
   DEFENDERS,
   DefenderType,
@@ -529,16 +530,13 @@ export default function App() {
     });
     loadGameSprites()
       .then((bank) => {
-        setDefenderThumbs({
-          archer: bank.sprites.archer.dataUrl,
-          spike: bank.sprites.spike.dataUrl,
-          golem: bank.sprites.golem.dataUrl,
-          frost: bank.sprites.frost.dataUrl,
-          ember: bank.sprites.ember.dataUrl,
-          tesla: bank.sprites.tesla.dataUrl,
-          rail: bank.sprites.rail.dataUrl,
-          gravity: bank.sprites.gravity.dataUrl,
-        });
+        const thumbs: Partial<Record<DefenderType, string>> = {};
+        for (const id of ALL_DEFENDER_ORDER) {
+          if (bank.sprites[id]) {
+            thumbs[id] = bank.sprites[id].dataUrl;
+          }
+        }
+        setDefenderThumbs(thumbs);
       })
       .catch(() => {
         // Fallback thumbnails handled cleanly

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-61): Rift label moves below the Rift when the Rift is near the top edge.
+
+## 2026-12-03 (S-60): defender button pictures come from ALL_DEFENDER_ORDER (Acid Sprayer picture fixed).
+
+## 2026-12-03 (S-59): Stonewatch Pass waves with Crag Trolls and Granite Shellbacks; balance 0.20, 0.44, 0.28, 0.30.
+
 ## 2026-12-02 (S-58): Crag Troll and Granite Shellback added (not in waves yet).
 
 ## 2026-12-02 (S-56b): Lab robot uses the Dawnbreak tower spots on W3-L1 only.
