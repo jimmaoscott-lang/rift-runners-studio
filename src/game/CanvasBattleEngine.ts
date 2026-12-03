@@ -164,6 +164,9 @@ interface CreatureRuntime {
   armorShredTimer: number;
   corrodeTimer: number;
   burnTimer: number;
+  foamTimer: number;
+  foamSlow: number;
+  foamBurnDps: number;
   shieldTimer: number;
   dotAccum: number;
   resistTextCd: number;
@@ -177,7 +180,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam';
   sx: number;
   sy: number;
   x: number;
@@ -191,6 +194,10 @@ interface ProjectileRuntime {
   dmg: number;
   splashRadius?: number;
   armorShred?: number;
+  maxHits?: number;
+  foam?: number;
+  foamSlow?: number;
+  burnDps?: number;
   color: string;
 }
 
@@ -1979,6 +1986,9 @@ export class BattleEngine {
       armorShredTimer: 0,
       corrodeTimer: 0,
       burnTimer: 0,
+      foamTimer: 0,
+      foamSlow: 0,
+      foamBurnDps: 0,
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
@@ -2471,6 +2481,25 @@ export class BattleEngine {
         cr.slowTimer -= dt;
         if (cr.slowTimer <= 0) cr.slowMult = 1;
       }
+      if (cr.foamTimer > 0) {
+        cr.foamTimer = Math.max(0, cr.foamTimer - dt);
+        if (cr.foamTimer <= 0) {
+          cr.foamSlow = 0;
+          cr.foamBurnDps = 0;
+          if (cr.slowTimer <= 0) cr.slowMult = 1;
+        } else {
+          const foamResist = CREATURES[cr.type].slowResist || 0;
+          const foamMult = 1 - cr.foamSlow * (1 - foamResist);
+          if (foamMult < cr.slowMult) cr.slowMult = foamMult;
+          if (cr.foamBurnDps > 0) {
+            this.damageCreature(cr, cr.foamBurnDps * dt, {
+              damageType: 'fire',
+              isDot: true,
+            });
+            if (!cr.alive) continue;
+          }
+        }
+      }
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
@@ -2908,6 +2937,54 @@ export class BattleEngine {
             });
             if (!this.isCalmMotion()) {
               this.spawnBurst(def.pad.x, def.pad.y - 56, '#84cc16', 6);
+            }
+            sound.sfx('cannonFire', 75);
+          }
+        }
+      } else if (def.type === 'foam') {
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 5.4) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.9);
+            def.recoil = 0.62;
+            def.facingLeft = target.x < def.pad.x;
+            const isWildfire = (st.burnDps || 0) > 0;
+            this.projectiles.push({
+              kind: 'foam',
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              x: def.pad.x,
+              y: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(
+                0.28,
+                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
+              ),
+              arcHeight: (st.splash || 1.5) >= 2.5 ? 86 : 72,
+              dmg: st.dmg || 4,
+              splashRadius: (st.splash || 1.5) * this.RANGE_UNIT_PX,
+              maxHits: st.maxHits || 3,
+              foam: st.foam || 2.5,
+              foamSlow: st.slow || 0.45,
+              burnDps: st.burnDps || 0,
+              color: isWildfire ? '#fb923c' : '#fed7aa',
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(def.pad.x, def.pad.y - 56, isWildfire ? '#fb923c' : '#fff7ed', 6);
             }
             sound.sfx('cannonFire', 75);
           }
@@ -3489,7 +3566,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' ? 14 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' ? 14 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -3592,6 +3669,62 @@ export class BattleEngine {
             }
           }
           sound.sfx('arrowHit', 65);
+        } else if (p.kind === 'foam') {
+          const splashR = p.splashRadius || 1.5 * this.RANGE_UNIT_PX;
+          const isWildfire = (p.burnDps || 0) > 0;
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 10,
+            r1: splashR * 1.05,
+            color: isWildfire ? '#fb923c' : '#fdba74',
+            lineWidth: 5.5,
+            age: 0,
+            life: 0.42,
+            fillAlpha: 0.22,
+          });
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 5,
+            r1: splashR * 0.65,
+            color: '#fff7ed',
+            lineWidth: 3.5,
+            age: 0,
+            life: 0.28,
+          });
+          if (!this.isCalmMotion()) {
+            this.spawnBurst(p.tx, p.ty, '#fff7ed', 10);
+            this.spawnBurst(p.tx, p.ty, isWildfire ? '#f97316' : '#fb923c', 7);
+          }
+          const hitList = this.creatures
+            .filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - p.tx, cr.y - p.ty) <= splashR
+            )
+            .sort(
+              (a, b) =>
+                Math.hypot(a.x - p.tx, a.y - p.ty) - Math.hypot(b.x - p.tx, b.y - p.ty)
+            )
+            .slice(0, p.maxHits || 3);
+          for (const cr of hitList) {
+            this.damageCreature(cr, p.dmg, {
+              damageType: isWildfire ? 'fire' : 'physical',
+            });
+            if (!cr.alive) continue;
+            const resist = CREATURES[cr.type].slowResist || 0;
+            const foamDur = (p.foam || 2.5) * (1 - resist * 0.5);
+            cr.foamTimer = Math.max(cr.foamTimer, foamDur);
+            cr.foamSlow = Math.max(cr.foamSlow, p.foamSlow || 0.45);
+            if (isWildfire) {
+              cr.foamBurnDps = Math.max(cr.foamBurnDps, p.burnDps || 0);
+            }
+            const foamMult = 1 - cr.foamSlow * (1 - resist);
+            if (foamMult < cr.slowMult) cr.slowMult = foamMult;
+          }
+          sound.sfx('arrowHit', 65);
         } else {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, { damageType: 'arrow' });
@@ -3641,6 +3774,20 @@ export class BattleEngine {
             life: 0.24 + Math.random() * 0.14,
             kind: 'dot',
             gravity: 55,
+            drag: 1.0,
+          });
+        } else if (p.kind === 'foam' && !this.isCalmMotion() && Math.random() < dt * 24) {
+          this.pushParticle({
+            x: p.x + (Math.random() - 0.5) * 5,
+            y: p.y + (Math.random() - 0.5) * 5,
+            vx: (Math.random() - 0.5) * 16,
+            vy: 8 + Math.random() * 16,
+            r: 3 + Math.random() * 2.4,
+            color: Math.random() < 0.6 ? '#fff7ed' : '#fb923c',
+            age: 0,
+            life: 0.24 + Math.random() * 0.14,
+            kind: 'dot',
+            gravity: 48,
             drag: 1.0,
           });
         }
@@ -4204,7 +4351,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam'
             ? 104
             : this.buildSel === 'frost'
             ? 102
@@ -4522,7 +4669,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember' || def.type === 'acid'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam'
         ? 104
         : def.type === 'frost'
         ? 102
@@ -4541,7 +4688,7 @@ export class BattleEngine {
       ctx.translate(0, isFlatTrap ? 14 : 6 + idleBob);
       if (
         (def.facingLeft && (def.type === 'golem' || def.type === 'rail')) ||
-        (!def.facingLeft && def.type === 'acid')
+        (!def.facingLeft && (def.type === 'acid' || def.type === 'foam'))
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
       } else {
@@ -4853,6 +5000,54 @@ export class BattleEngine {
       ctx.stroke();
     }
 
+    // Sticky white foam blobs while foamed (with small flames for Wildfire Foam)
+    if (cr.foamTimer > 0) {
+      const calm = this.isCalmMotion();
+      const baseY = -drawH * 0.36 + bobY;
+      const foamBlobs: Array<[number, number, number]> = [
+        [-11, baseY + 6, 6.2],
+        [9, baseY + 8, 5.6],
+        [0, baseY - 2, 6.8],
+        [-5, baseY + 12, 4.6],
+      ];
+      ctx.save();
+      ctx.fillStyle = '#fff7ed';
+      ctx.strokeStyle = cr.foamBurnDps > 0 ? '#f97316' : '#fb923c';
+      ctx.lineWidth = 1.6;
+      for (const [bx, by, br] of foamBlobs) {
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (cr.foamBurnDps > 0) {
+        const flicker = calm ? 0 : Math.sin(this.clock * 16 + cr.animPhase) * 1.8;
+        const flames: Array<[number, number, number]> = [
+          [-7, baseY - 1, 7.5],
+          [6, baseY + 1, 6.8],
+          [0, baseY - 7, 8.2],
+        ];
+        for (const [fx, fy, fh] of flames) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(fx - 3.6, fy + 2);
+          ctx.quadraticCurveTo(fx - 2.2, fy - fh * 0.55, fx + flicker * 0.5, fy - fh - flicker * 0.4);
+          ctx.quadraticCurveTo(fx + 2.2, fy - fh * 0.55, fx + 3.6, fy + 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(fx - 1.8, fy + 1.5);
+          ctx.quadraticCurveTo(fx, fy - fh * 0.55, fx + flicker * 0.3, fy - fh * 0.62);
+          ctx.quadraticCurveTo(fx + 1.2, fy - fh * 0.25, fx + 1.8, fy + 1.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
@@ -5040,6 +5235,45 @@ export class BattleEngine {
         ctx.arc(0, 0, p.splashRadius ? 7.5 : 6.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        ctx.restore();
+        continue;
+      }
+
+      if (p.kind === 'foam') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const isBig = (p.splashRadius || 0) >= 75;
+        const isWildfire = (p.burnDps || 0) > 0;
+        const auraR = isBig ? 24 : 18;
+        const coreR = isBig ? 9.5 : 7.2;
+
+        // Warm white-orange foam aura
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, auraR);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.42, isWildfire ? '#fb923c' : '#fed7aa');
+        grad.addColorStop(0.78, isWildfire ? '#ea580c' : '#fb923c');
+        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Frothy white-orange foam glob core
+        ctx.fillStyle = '#fff7ed';
+        ctx.strokeStyle = isWildfire ? '#c2410c' : '#ea580c';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bubbly froth lobes
+        ctx.fillStyle = isWildfire ? '#fdba74' : '#ffedd5';
+        ctx.beginPath();
+        ctx.arc(-coreR * 0.42, -coreR * 0.35, coreR * 0.42, 0, Math.PI * 2);
+        ctx.arc(coreR * 0.4, coreR * 0.25, coreR * 0.36, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.restore();
         continue;

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-70): Fire Foam Tower added to Skyreach Bridge.
+
 ## 2026-12-03 (S-69): Skyreach Bridge has its own three-spire map; waves and balance unchanged.
 
 ## 2026-12-03 (S-68): Azure's combined ju sound is scored as long u; cub for cube now misses. Benchmark skipped; Claude tests with saved and made-up Azure results.

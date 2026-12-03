@@ -908,11 +908,11 @@ function canTowerDamageAir(type: DefenderType): boolean {
 
 function getTowerResistAgainst(type: DefenderType, creature: CreatureType): number {
   const cfg = CREATURES[creature];
-  if (cfg.flying && (type === 'spike' || type === 'golem' || type === 'acid')) return 1;
+  if (cfg.flying && (type === 'spike' || type === 'golem' || type === 'acid' || type === 'foam')) return 1;
   if (type === 'ember') return cfg.fireResist || 0;
   if (type === 'tesla') return cfg.electricResist || 0;
   if (type === 'archer') return cfg.arrowResist || 0;
-  if (type === 'frost') return cfg.slowResist || 0;
+  if (type === 'frost' || type === 'foam') return cfg.slowResist || 0;
   if (type === 'gravity') return Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.5);
   return 0; // rail, acid (ground), spike, golem have no elemental type resist
 }
@@ -936,7 +936,7 @@ function getTowerEffectiveness(
     const armor = cfg.armor || 0;
     const armorFactor = type === 'rail' || type === 'acid' ? 1 : 1 - armor;
     let eff = Math.max(0.22, armorFactor * (1 - resist));
-    if (type === 'frost') eff *= 0.45; // support tower, not primary DPS
+    if (type === 'frost' || type === 'foam') eff *= 0.45; // support tower, not primary DPS
     if (type === 'gravity') eff *= 0.65;
     if (preferMulti) {
       if (type === 'tesla' || type === 'ember' || type === 'spike') eff *= 1.35;
@@ -944,7 +944,7 @@ function getTowerEffectiveness(
     }
     if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
     if (armor >= 0.5 && (type === 'rail' || type === 'acid')) eff *= 1.25;
-    if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid')) eff *= 1.45;
+    if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid' || type === 'foam')) eff *= 1.45;
     if (cfg.flying && canTowerDamageAir(type)) eff *= 1.15;
     sum += eff * w;
     weightSum += w;
@@ -970,7 +970,7 @@ function isHeavyArmorAnswerGene(g: InternalTowerGene): boolean {
 }
 
 function isRegenAnswerGene(g: InternalTowerGene): boolean {
-  return g.type === 'ember' || g.type === 'acid';
+  return g.type === 'ember' || g.type === 'acid' || (g.type === 'foam' && g.spec === 'a');
 }
 
 function chooseSmartSpec(
@@ -982,6 +982,7 @@ function chooseSmartSpec(
     t.armoredTypes.some((c) => (CREATURES[c].armor || 0) >= 0.3)
   );
   const anyBoss = levelThreats.some((t) => t.hasBoss);
+  const anyRegen = levelThreats.some((t) => t.hasRegen);
   const swarmy = levelThreats.filter((t) => t.hasSwarm).length >= Math.ceil(levelThreats.length * 0.5);
 
   if (type === 'archer') {
@@ -994,6 +995,10 @@ function chooseSmartSpec(
   if (type === 'acid') {
     if (anyBoss && !swarmy) return rng() < 0.65 ? 'b' : 'a';
     return swarmy && rng() < 0.72 ? 'a' : rng() < 0.5 ? 'a' : 'b';
+  }
+  if (type === 'foam') {
+    if (anyRegen) return rng() < 0.78 ? 'a' : 'b';
+    return swarmy && rng() < 0.7 ? 'b' : rng() < 0.5 ? 'a' : 'b';
   }
   if (type === 'tesla') {
     if (anyBoss && rng() < 0.45) return 'b';
@@ -1263,7 +1268,7 @@ function generateRandomGenes(
           addTower('gravity', w, 'a');
         } else {
           // Before Rail/Acid/Gravity unlock, ensure at least one unresisted high-DPS tower
-          const dpsPool = availableTowers.filter((t) => t !== 'frost');
+          const dpsPool = availableTowers.filter((t) => t !== 'frost' && t !== 'foam');
           const chosen = pickWeightedCounterType(rng, dpsPool, threat.armoredTypes, false);
           if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
             addTower(chosen, w);
@@ -1272,16 +1277,16 @@ function generateRandomGenes(
       }
     }
 
-    // 2b. Regen answer (Ember Cannon fire or Acid Sprayer acid stops healing)
+    // 2b. Regen answer (Ember Cannon fire, Acid Sprayer acid, or Wildfire Foam stops healing)
     if (threat.hasRegen) {
       const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
       if (!hasRegenAnswer) {
         const regenPool = allAvailable.filter(
-          (t) => (t === 'ember' || t === 'acid') && canAddDefenderType(t, genes)
+          (t) => (t === 'ember' || t === 'acid' || t === 'foam') && canAddDefenderType(t, genes)
         );
         if (regenPool.length > 0) {
           const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
-          if (chosen) addTower(chosen, w);
+          if (chosen) addTower(chosen, w, chosen === 'foam' ? 'a' : undefined);
         }
       }
     }
@@ -1311,6 +1316,7 @@ function generateRandomGenes(
       const hasUnresisted = ownedByWave().some(
         (g) =>
           g.type !== 'frost' &&
+          g.type !== 'foam' &&
           g.type !== 'gravity' &&
           getTowerResistAgainst(g.type, resCr) <= 0.15
       );
@@ -1318,6 +1324,7 @@ function generateRandomGenes(
         const unresistedPool = allAvailable.filter(
           (t) =>
             t !== 'frost' &&
+            t !== 'foam' &&
             t !== 'gravity' &&
             getTowerResistAgainst(t, resCr) <= 0.15 &&
             canAddDefenderType(t, genes)
@@ -1331,7 +1338,9 @@ function generateRandomGenes(
 
     // Guarantee at least one opening DPS tower on Wave 1 even if Wave 1 has no special traits
     if (w === 1 && genes.length === 0) {
-      const dpsPool = allAvailable.filter((t) => t !== 'frost' && canAddDefenderType(t, genes));
+      const dpsPool = allAvailable.filter(
+        (t) => t !== 'frost' && t !== 'foam' && canAddDefenderType(t, genes)
+      );
       const chosen = pickWeightedCounterType(rng, dpsPool, waveCreatureTypes, threat.hasSwarm);
       if (chosen) addTower(chosen, 1);
     }
@@ -1381,9 +1390,9 @@ function generateRandomGenes(
         // Add a complementary counter or support tower (avoid slow/gravity if heavily resisted)
         const pool = allAvailable.filter((t) => {
           if (!canAddDefenderType(t, genes)) return false;
-          if (t === 'frost' && threat.highSlowResist) return false;
+          if ((t === 'frost' || (t === 'foam' && !threat.hasRegen)) && threat.highSlowResist) return false;
           if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
-          if (t === 'spike' && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
+          if ((t === 'spike' || t === 'foam') && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
             return false;
           }
           return true;
@@ -1393,20 +1402,21 @@ function generateRandomGenes(
         const includeSupport =
           genes.length >= 2 &&
           rng() < 0.28 &&
-          effectivePool.some((t) => t === 'frost' || t === 'gravity' || t === 'golem');
+          effectivePool.some((t) => t === 'frost' || t === 'foam' || t === 'gravity' || t === 'golem');
 
         let chosen: DefenderType | null = null;
         if (includeSupport) {
           const supPool = effectivePool.filter(
             (t) =>
               (t === 'frost' && !threat.highSlowResist) ||
+              (t === 'foam' && !threat.highSlowResist && !threat.entries.every((e) => CREATURES[e.type].flying)) ||
               (t === 'gravity' && (!threat.highGravityResist || threat.hasArmored)) ||
               (t === 'golem' && !threat.entries.every((e) => CREATURES[e.type].flying))
           );
           if (supPool.length > 0) chosen = pick(rng, supPool);
         }
         if (!chosen) {
-          const dpsPool = effectivePool.filter((t) => t !== 'frost');
+          const dpsPool = effectivePool.filter((t) => t !== 'frost' && t !== 'foam');
           chosen = pickWeightedCounterType(
             rng,
             dpsPool.length > 0 ? dpsPool : effectivePool,
@@ -2002,7 +2012,7 @@ function generateRandomGenesMrScott(
         } else if (allAvailable.includes('gravity')) {
           addTower('gravity', w, 'a');
         } else {
-          const dpsPool = availableTowers.filter((t) => t !== 'frost');
+          const dpsPool = availableTowers.filter((t) => t !== 'frost' && t !== 'foam');
           const chosen = pickWeightedCounterType(rng, dpsPool, threat.armoredTypes, false);
           if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
             addTower(chosen, w);
@@ -2011,16 +2021,16 @@ function generateRandomGenesMrScott(
       }
     }
 
-    // 2b. Regen answer (Ember Cannon or Acid Sprayer stops regen)
+    // 2b. Regen answer (Ember Cannon, Acid Sprayer, or Wildfire Foam stops regen)
     if (threat.hasRegen) {
       const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
       if (!hasRegenAnswer) {
         const regenPool = allAvailable.filter(
-          (t) => (t === 'ember' || t === 'acid') && canAddDefenderType(t, genes)
+          (t) => (t === 'ember' || t === 'acid' || t === 'foam') && canAddDefenderType(t, genes)
         );
         if (regenPool.length > 0) {
           const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
-          if (chosen) addTower(chosen, w);
+          if (chosen) addTower(chosen, w, chosen === 'foam' ? 'a' : undefined);
         }
       }
     }
@@ -2050,6 +2060,7 @@ function generateRandomGenesMrScott(
       const hasUnresisted = ownedByWave().some(
         (g) =>
           g.type !== 'frost' &&
+          g.type !== 'foam' &&
           g.type !== 'gravity' &&
           getTowerResistAgainst(g.type, resCr) <= 0.15
       );
@@ -2057,6 +2068,7 @@ function generateRandomGenesMrScott(
         const unresistedPool = allAvailable.filter(
           (t) =>
             t !== 'frost' &&
+            t !== 'foam' &&
             t !== 'gravity' &&
             getTowerResistAgainst(t, resCr) <= 0.15 &&
             canAddDefenderType(t, genes)
@@ -2068,7 +2080,9 @@ function generateRandomGenesMrScott(
 
     // Guarantee at least one opening DPS tower on Wave 1
     if (w === 1 && genes.length === 0) {
-      const dpsPool = allAvailable.filter((t) => t !== 'frost' && canAddDefenderType(t, genes));
+      const dpsPool = allAvailable.filter(
+        (t) => t !== 'frost' && t !== 'foam' && canAddDefenderType(t, genes)
+      );
       const chosen = pickWeightedCounterType(rng, dpsPool, waveCreatureTypes, threat.hasSwarm);
       if (chosen) addTower(chosen, 1);
     }
@@ -2114,9 +2128,9 @@ function generateRandomGenesMrScott(
       } else if (genes.length < maxTowers) {
         const pool = allAvailable.filter((t) => {
           if (!canAddDefenderType(t, genes)) return false;
-          if (t === 'frost' && threat.highSlowResist) return false;
+          if ((t === 'frost' || (t === 'foam' && !threat.hasRegen)) && threat.highSlowResist) return false;
           if (t === 'gravity' && threat.highGravityResist && !threat.hasArmored) return false;
-          if (t === 'spike' && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
+          if ((t === 'spike' || t === 'foam') && threat.hasFlying && threat.entries.every((e) => CREATURES[e.type].flying)) {
             return false;
           }
           return true;
@@ -2126,20 +2140,21 @@ function generateRandomGenesMrScott(
         const includeSupport =
           genes.length >= 2 &&
           rng() < 0.28 &&
-          effectivePool.some((t) => t === 'frost' || t === 'gravity' || t === 'golem');
+          effectivePool.some((t) => t === 'frost' || t === 'foam' || t === 'gravity' || t === 'golem');
 
         let chosen: DefenderType | null = null;
         if (includeSupport) {
           const supPool = effectivePool.filter(
             (t) =>
               (t === 'frost' && !threat.highSlowResist) ||
+              (t === 'foam' && !threat.highSlowResist && !threat.entries.every((e) => CREATURES[e.type].flying)) ||
               (t === 'gravity' && (!threat.highGravityResist || threat.hasArmored)) ||
               (t === 'golem' && !threat.entries.every((e) => CREATURES[e.type].flying))
           );
           if (supPool.length > 0) chosen = pick(rng, supPool);
         }
         if (!chosen) {
-          const dpsPool = effectivePool.filter((t) => t !== 'frost');
+          const dpsPool = effectivePool.filter((t) => t !== 'frost' && t !== 'foam');
           chosen = pickWeightedCounterType(
             rng,
             dpsPool.length > 0 ? dpsPool : effectivePool,

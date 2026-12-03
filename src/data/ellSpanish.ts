@@ -489,6 +489,20 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  foam: {
+    nameEs: 'Torre de Espuma de Fuego',
+    descEs: 'Rocía espuma pegajosa que sigue frenando a las criaturas aunque se alejen. Solo criaturas de tierra.',
+    spec: {
+      a: {
+        nameEs: 'Espuma Incendiaria',
+        descEs: 'La espuma se prende fuego. Las criaturas con espuma se queman, y el fuego detiene la curación.',
+      },
+      b: {
+        nameEs: 'Mega Salpicadura',
+        descEs: 'Una bola enorme cubre de espuma a todo un grupo.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

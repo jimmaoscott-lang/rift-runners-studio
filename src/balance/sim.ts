@@ -229,6 +229,9 @@ interface CreatureRuntime {
   armorShredTimer: number;
   corrodeTimer: number;
   burnTimer: number;
+  foamTimer: number;
+  foamSlow: number;
+  foamBurnDps: number;
   shieldTimer: number;
   abilityCd: number;
   dashTimer: number;
@@ -238,7 +241,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam';
   sx: number;
   sy: number;
   tx: number;
@@ -249,6 +252,10 @@ interface ProjectileRuntime {
   dmg: number;
   splashRadius?: number;
   armorShred?: number;
+  maxHits?: number;
+  foam?: number;
+  foamSlow?: number;
+  burnDps?: number;
 }
 
 interface SpawnTicket {
@@ -1102,6 +1109,7 @@ class HeadlessBattleSim {
   private chooseDefaultSmartSpec(type: DefenderType): 'a' | 'b' {
     let anyHeavyArmor = false;
     let anyBoss = false;
+    let anyRegen = false;
     let swarmWaves = 0;
 
     const levelWaves = getLevelWaves(this.level, this.difficulty);
@@ -1114,6 +1122,7 @@ class HeadlessBattleSim {
         if (grp.count > maxGroup) maxGroup = grp.count;
         if ((cfg.armor || 0) >= 0.3) anyHeavyArmor = true;
         if (cfg.isBoss) anyBoss = true;
+        if ((cfg.regen || 0) > 0) anyRegen = true;
       }
       if (totalCount >= 7 || maxGroup >= 5) swarmWaves += 1;
     }
@@ -1125,6 +1134,7 @@ class HeadlessBattleSim {
     if (type === 'gravity') return anyHeavyArmor ? 'a' : 'b';
     if (type === 'ember') return swarmy ? 'a' : 'b';
     if (type === 'acid') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
+    if (type === 'foam') return anyRegen ? 'a' : swarmy ? 'b' : 'a';
     return 'a';
   }
 
@@ -1397,6 +1407,9 @@ class HeadlessBattleSim {
       armorShredTimer: 0,
       corrodeTimer: 0,
       burnTimer: 0,
+      foamTimer: 0,
+      foamSlow: 0,
+      foamBurnDps: 0,
       shieldTimer: 0,
       abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
@@ -1670,6 +1683,25 @@ class HeadlessBattleSim {
         cr.slowTimer -= dt;
         if (cr.slowTimer <= 0) cr.slowMult = 1;
       }
+      if (cr.foamTimer > 0) {
+        cr.foamTimer = Math.max(0, cr.foamTimer - dt);
+        if (cr.foamTimer <= 0) {
+          cr.foamSlow = 0;
+          cr.foamBurnDps = 0;
+          if (cr.slowTimer <= 0) cr.slowMult = 1;
+        } else {
+          const foamResist = CREATURES[cr.type].slowResist || 0;
+          const foamMult = 1 - cr.foamSlow * (1 - foamResist);
+          if (foamMult < cr.slowMult) cr.slowMult = foamMult;
+          if (cr.foamBurnDps > 0) {
+            this.damageCreature(cr, cr.foamBurnDps * dt, {
+              damageType: 'fire',
+              isDot: true,
+            });
+            if (!cr.alive) continue;
+          }
+        }
+      }
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
@@ -1918,6 +1950,44 @@ class HeadlessBattleSim {
               dmg: st.dmg || 6,
               splashRadius: st.splash ? st.splash * RANGE_UNIT_PX : undefined,
               armorShred: st.armorShred || 2.5,
+            });
+          }
+        }
+      } else if (def.type === 'foam') {
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 5.4) * RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.9);
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'foam',
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(
+                0.28,
+                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
+              ),
+              dmg: st.dmg || 4,
+              splashRadius: (st.splash || 1.5) * RANGE_UNIT_PX,
+              maxHits: st.maxHits || 3,
+              foam: st.foam || 2.5,
+              foamSlow: st.slow || 0.45,
+              burnDps: st.burnDps || 0,
             });
           }
         }
@@ -2254,7 +2324,7 @@ class HeadlessBattleSim {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' ? 14 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' ? 14 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -2284,6 +2354,36 @@ class HeadlessBattleSim {
               armorShred: shredSec,
               corrode: shredSec,
             });
+          }
+        } else if (p.kind === 'foam') {
+          const splashR = p.splashRadius || 1.5 * RANGE_UNIT_PX;
+          const isWildfire = (p.burnDps || 0) > 0;
+          const hitList = this.creatures
+            .filter(
+              (cr) =>
+                cr.alive &&
+                !CREATURES[cr.type].flying &&
+                Math.hypot(cr.x - p.tx, cr.y - p.ty) <= splashR
+            )
+            .sort(
+              (a, b) =>
+                Math.hypot(a.x - p.tx, a.y - p.ty) - Math.hypot(b.x - p.tx, b.y - p.ty)
+            )
+            .slice(0, p.maxHits || 3);
+          for (const cr of hitList) {
+            this.damageCreature(cr, p.dmg, {
+              damageType: isWildfire ? 'fire' : 'physical',
+            });
+            if (!cr.alive) continue;
+            const resist = CREATURES[cr.type].slowResist || 0;
+            const foamDur = (p.foam || 2.5) * (1 - resist * 0.5);
+            cr.foamTimer = Math.max(cr.foamTimer, foamDur);
+            cr.foamSlow = Math.max(cr.foamSlow, p.foamSlow || 0.45);
+            if (isWildfire) {
+              cr.foamBurnDps = Math.max(cr.foamBurnDps, p.burnDps || 0);
+            }
+            const foamMult = 1 - cr.foamSlow * (1 - resist);
+            if (foamMult < cr.slowMult) cr.slowMult = foamMult;
           }
         } else {
           if (p.target.alive) {

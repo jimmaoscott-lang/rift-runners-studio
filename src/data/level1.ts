@@ -94,6 +94,9 @@ export interface DefenderLevelStats {
   pullEvery?: number;
   pullStrength?: number;
   hitsAir?: boolean;
+  maxHits?: number;
+  foam?: number;
+  burnDps?: number;
 }
 
 export interface DefenderSpec {
@@ -113,7 +116,8 @@ export type DefenderType =
   | 'tesla'
   | 'rail'
   | 'gravity'
-  | 'acid';
+  | 'acid'
+  | 'foam';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -871,6 +875,36 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  foam: {
+    id: 'foam',
+    name: 'Fire Foam Tower',
+    shortName: 'Foam',
+    desc: 'Sprays sticky foam that keeps slowing creatures even after they walk away. Ground creatures only.',
+    kind: 'tower',
+    cost: 105,
+    up: [70, 110],
+    levels: [
+      { dmg: 4, range: 5.4, rate: 0.9, splash: 1.5, maxHits: 3, foam: 2.5, slow: 0.45 },
+      { dmg: 5, range: 5.8, rate: 0.95, splash: 1.6, maxHits: 3, foam: 3.0, slow: 0.48 },
+      { dmg: 6, range: 6.2, rate: 1.0, splash: 1.7, maxHits: 4, foam: 3.5, slow: 0.5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Wildfire Foam',
+        desc: 'The foam catches fire. Foamed creatures burn, and burning stops healing.',
+        cost: 170,
+        stats: { dmg: 6, range: 6.4, rate: 1.0, splash: 1.8, maxHits: 4, foam: 3.5, slow: 0.5, burnDps: 10 },
+      },
+      b: {
+        id: 'b',
+        name: 'Mega Splatter',
+        desc: 'One huge glob coats a whole crowd in foam.',
+        cost: 170,
+        stats: { dmg: 5, range: 6.6, rate: 0.55, splash: 3.2, maxHits: 12, foam: 3.5, slow: 0.5 },
+      },
+    },
+  },
 };
 
 export const DEFENDER_ORDER: DefenderType[] = ['archer', 'spike', 'golem', 'frost'];
@@ -884,6 +918,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'rail',
   'gravity',
   'acid',
+  'foam',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -4798,6 +4833,7 @@ export const W3_LEVEL3: LevelConfig = {
   rewardSummary: 'Long u and long e sealed',
   nextLevelId: undefined,
   vowels: ['u_e', 'e_e'],
+  defenders: [...W3_LEVEL2.defenders, 'foam'],
   runeRate: 0.30,
   minWaves: 7,
   realWords: W3_L3_REAL_WORDS,

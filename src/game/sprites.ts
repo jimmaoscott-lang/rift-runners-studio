@@ -11,6 +11,7 @@ export type SpriteKey =
   | 'rail'
   | 'gravity'
   | 'acid'
+  | 'foam'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -70,6 +71,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   rail: '/src/assets/images/sprite_rail_turret_1795606909483.jpg',
   gravity: '/src/assets/images/sprite_gravity_snare_1795713153066.jpg',
   acid: '/src/assets/images/sprite_acid_sprayer_1796266374674.jpg',
+  foam: '/src/assets/images/sprite_fire_foam_tower_1796327211965.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
