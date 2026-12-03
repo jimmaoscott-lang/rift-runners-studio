@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-02 (S-52): Balance Lab counts each random plan on its own word roll.
+
 ## 2026-12-02 (S-51): World 2 Expert Wave 1 lists and Expert balance for W2-L2 to W2-L5.
 
 ## 2026-12-02 (S-50): W1-L5 Expert 0.56, W2-L1 Expert 0.57.

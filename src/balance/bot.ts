@@ -2373,7 +2373,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   const multiVerifyCount = wordRollSeeds > 1 ? Math.min(6, topK) + 1 : 0;
   const heroAltVerifyCount = isMrScott && useHeroPowers ? Math.min(3, topK) : 0;
   const totalPlannedEvals =
-    randomPlans +
+    randomPlans * 2 +
     refineRounds * topK * mutationsPerPlan +
     multiVerifyCount * Math.max(0, wordRollSeeds - 1) +
     heroAltVerifyCount * wordRollSeeds;
@@ -2469,7 +2469,13 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     }
     const entry = evaluateGenes(genes, 'random', saveHeroPowers);
     allEvaluated.push(entry.evalPlan);
-    if (entry.evalPlan.result.win) randomWins += 1;
+    // S-52: count this plan's win on its own word roll, so "random plans win"
+    // averages over 200 different rolls instead of one shared roll.
+    // Ranking and refining still use the shared roll above.
+    const ownRollSeed = ((seed * 2654435761 + (i + 1) * 2246822519 + 374761393) >>> 0) || i + 7;
+    const ownRollResult = runSimWithSeed(entry.evalPlan.plan, ownRollSeed, saveHeroPowers);
+    completedEvals += 1;
+    if (ownRollResult.win) randomWins += 1;
     candidates.push(entry);
   }
 

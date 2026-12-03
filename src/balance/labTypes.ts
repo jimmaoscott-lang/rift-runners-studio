@@ -500,7 +500,7 @@ export function formatLabResultsPlainText(
         'Rift Runners Balance Lab Results',
         `Robot: ${robotLabel}`,
         'Grading: Ramp',
-        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
+        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell; each random plan on its own word roll)`,
         'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
         RAMP_SUMMARY_LINE,
         ANY_PLAN_SUMMARY_LINE,
@@ -511,7 +511,7 @@ export function formatLabResultsPlainText(
     : [
         'Rift Runners Balance Lab Results',
         `Robot: ${robotLabel}`,
-        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell)`,
+        `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell; each random plan on its own word roll)`,
         'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
         `W1-L1 targets: ${formatTargetsSummaryLine(targets)}`,
         ...(activeCeiling
