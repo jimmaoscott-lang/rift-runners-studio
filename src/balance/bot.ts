@@ -628,7 +628,7 @@ function augmentSpotsForMrScott(
     };
   });
 
-  if (level.freePlacement && (level.id === 'w3-l1' || level.id === 'w3-l2')) {
+  if (level.freePlacement && level.id === 'w3-l1') {
     for (const exact of MR_SCOTT_W3_EXACT_SPOTS) {
       const wx = exact.u * MAP_W;
       const wy = exact.v * MAP_H;
