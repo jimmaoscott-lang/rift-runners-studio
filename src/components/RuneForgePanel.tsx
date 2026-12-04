@@ -11,11 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  CREATURES,
-  DIFFICULTIES,
-  DifficultyId,
   FORGE_CONFIG,
-  getLevelWaves,
   getPatternRule,
   LevelConfig,
   PatternKey,
@@ -23,7 +19,7 @@ import {
 } from '../data/level1';
 import { getWordGloss } from '../data/ellSpanish';
 import { sound } from '../lib/audio';
-import { countActiveEllSupports, GameSettings, getWordsBetweenWaves } from '../lib/metrics';
+import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
@@ -46,22 +42,6 @@ interface RecentForgeItem {
   word: string;
   how: string;
   amount: number;
-}
-
-export type SimProfileId = 'wave3s' | 'fluent' | 'steady' | 'guided';
-
-export interface SimRoundResult {
-  profile: SimProfileId;
-  label: string;
-  wordCount: number;
-  crystals: number;
-  cleanCount: number;
-  megas: number;
-  nextStreak: number;
-  helpCount: number;
-  shownCount: number;
-  runeCount: number;
-  runeClean: number;
 }
 
 export interface PlacementForgeGuide {
@@ -90,134 +70,11 @@ interface RuneForgePanelProps {
     urgent?: boolean;
   } | null;
   teacherMode?: boolean;
-  wordsBetweenWaves?: number;
   onPay: (amount: number) => void;
   onWordForged: (pattern: PatternKey, firstTryClean: boolean, stats: ForgeStats) => void;
   onMegaForge: () => void;
-  onSimulateRound: (result: SimRoundResult, stats: ForgeStats) => void;
   onRuleHold: (hold: boolean) => void;
   onOpenEll: () => void;
-}
-
-const SIM_PATH_UNIT_FACTOR = 0.055;
-
-function estimateAverageWaveSeconds(level: LevelConfig, difficulty: DifficultyId): number {
-  const waves = getLevelWaves(level, difficulty);
-  if (!waves || waves.length === 0) return 30;
-  const diffCfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
-  const levelCount = level.countScale?.[difficulty] ?? 1;
-  let totalSec = 0;
-
-  for (const w of waves) {
-    let t = 0.6;
-    let maxEnd = 0;
-    for (const grp of w.groups) {
-      const startAt = grp.delay !== undefined ? Math.max(0.6, grp.delay) : t;
-      const cfg = CREATURES[grp.type];
-      const count = cfg?.isBoss
-        ? grp.count
-        : Math.max(1, Math.round(grp.count * diffCfg.countMult * levelCount));
-      const lastSpawn = startAt + Math.max(0, count - 1) * grp.gap;
-      const spd = (cfg?.speed || 1.2) * diffCfg.speedMult;
-      const combatTravelSec = 0.65 / (spd * SIM_PATH_UNIT_FACTOR);
-      maxEnd = Math.max(maxEnd, lastSpawn + combatTravelSec);
-      t = Math.max(t, startAt + count * grp.gap + 0.9);
-    }
-    totalSec += maxEnd;
-  }
-
-  return totalSec / waves.length;
-}
-
-function computeSimRound(
-  profile: SimProfileId,
-  wordCount: number,
-  runeRate: number,
-  currentStreak: number
-): SimRoundResult {
-  const runeCount = Math.round(wordCount * runeRate);
-  const realCount = Math.max(0, wordCount - runeCount);
-  const realHelpPay = Math.round(FORGE_CONFIG.real * FORGE_CONFIG.helpShare);
-  const runeHelpPay = Math.round(FORGE_CONFIG.rune * FORGE_CONFIG.helpShare);
-
-  if (profile === 'wave3s' || profile === 'fluent') {
-    const totalStreak = currentStreak + wordCount;
-    const megas = Math.floor(totalStreak / FORGE_CONFIG.megaPips);
-    const nextStreak = totalStreak % FORGE_CONFIG.megaPips;
-    const crystals =
-      realCount * FORGE_CONFIG.speak +
-      runeCount * FORGE_CONFIG.rune +
-      megas * FORGE_CONFIG.mega;
-    return {
-      profile,
-      label: profile === 'wave3s' ? 'Wave 3s' : 'Fluent',
-      wordCount,
-      crystals,
-      cleanCount: wordCount,
-      megas,
-      nextStreak,
-      helpCount: 0,
-      shownCount: 0,
-      runeCount,
-      runeClean: runeCount,
-    };
-  }
-
-  if (profile === 'steady') {
-    const realClean = Math.round(realCount * 0.6);
-    const realShown = Math.max(1, Math.round(realCount * 0.14));
-    const realHelp = Math.max(0, realCount - realClean - realShown);
-    const runeClean = Math.round(runeCount * 0.6);
-    const runeShown = 0;
-    const runeHelp = Math.max(0, runeCount - runeClean);
-    const crystals =
-      realClean * FORGE_CONFIG.speak +
-      realHelp * realHelpPay +
-      realShown * FORGE_CONFIG.shown +
-      runeClean * FORGE_CONFIG.rune +
-      runeHelp * runeHelpPay +
-      runeShown * FORGE_CONFIG.shown;
-    return {
-      profile,
-      label: 'Steady',
-      wordCount,
-      crystals,
-      cleanCount: realClean + runeClean,
-      megas: 0,
-      nextStreak: 1,
-      helpCount: realHelp + runeHelp,
-      shownCount: realShown + runeShown,
-      runeCount,
-      runeClean,
-    };
-  }
-
-  const realClean = Math.round(realCount * 0.28);
-  const realShown = Math.round(realCount * 0.3);
-  const realHelp = Math.max(0, realCount - realClean - realShown);
-  const runeClean = 0;
-  const runeShown = Math.min(runeCount, 1);
-  const runeHelp = Math.max(0, runeCount - runeShown);
-  const crystals =
-    realClean * FORGE_CONFIG.speak +
-    realHelp * realHelpPay +
-    realShown * FORGE_CONFIG.shown +
-    runeClean * FORGE_CONFIG.rune +
-    runeHelp * runeHelpPay +
-    runeShown * FORGE_CONFIG.shown;
-  return {
-    profile,
-    label: 'Guided',
-    wordCount,
-    crystals,
-    cleanCount: realClean + runeClean,
-    megas: 0,
-    nextStreak: 0,
-    helpCount: realHelp + runeHelp,
-    shownCount: realShown + runeShown,
-    runeCount,
-    runeClean,
-  };
 }
 
 function getWordPattern(entry: WordEntry, fallback: PatternKey): PatternKey {
@@ -245,11 +102,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   tutorialHighlight = false,
   lastWordWarning = null,
   teacherMode = false,
-  wordsBetweenWaves,
   onPay,
   onWordForged,
   onMegaForge,
-  onSimulateRound,
   onRuleHold,
   onOpenEll,
 }) => {
@@ -439,24 +294,35 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const hideTapChoices =
     canUseMic && !revealed && !sessionShowChoices && speakTries < settings.speakFirst;
 
-  const currentPayout = (mode: 'tap' | 'speak') => {
-    if (revealed) return FORGE_CONFIG.shown;
-    const base =
-      cur.kind === 'rune'
-        ? FORGE_CONFIG.rune
-        : mode === 'speak'
-        ? FORGE_CONFIG.speak
-        : FORGE_CONFIG.real;
-    if (tries > 0 || usedHelp) {
-      const refBase = cur.kind === 'rune' ? FORGE_CONFIG.rune : FORGE_CONFIG.real;
-      const share =
-        settings.difficulty === 'expert' && tries === 1 && !usedHelp
-          ? FORGE_CONFIG.expertSecondShare
-          : FORGE_CONFIG.helpShare;
-      return Math.round(refBase * share);
-    }
-    return base;
-  };
+  const calcPayout = useCallback(
+    (
+      mode: 'tap' | 'speak',
+      override?: { tries: number; usedHelp: boolean; revealed: boolean }
+    ) => {
+      const effTries = override ? override.tries : tries;
+      const effHelp = override ? override.usedHelp : usedHelp;
+      const effRevealed = override ? override.revealed : revealed;
+      if (effRevealed) return FORGE_CONFIG.shown;
+      const base =
+        cur.kind === 'rune'
+          ? FORGE_CONFIG.rune
+          : mode === 'speak'
+          ? FORGE_CONFIG.speak
+          : FORGE_CONFIG.real;
+      if (effTries > 0 || effHelp) {
+        const refBase = cur.kind === 'rune' ? FORGE_CONFIG.rune : FORGE_CONFIG.real;
+        const share =
+          settings.difficulty === 'expert' && effTries === 1 && !effHelp
+            ? FORGE_CONFIG.expertSecondShare
+            : FORGE_CONFIG.helpShare;
+        return Math.round(refBase * share);
+      }
+      return base;
+    },
+    [cur.kind, revealed, settings.difficulty, tries, usedHelp]
+  );
+
+  const currentPayout = (mode: 'tap' | 'speak') => calcPayout(mode);
 
   const triggerOverheatIfSpamming = () => {
     const now = performance.now();
@@ -476,9 +342,16 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   };
 
   const completeForge = useCallback(
-    (mode: 'tap' | 'speak', usedVoiceFit = false) => {
-      const firstClean = tries === 0 && !usedHelp && !revealed;
-      let amount = currentPayout(mode);
+    (
+      mode: 'tap' | 'speak',
+      usedVoiceFit = false,
+      override?: { tries: number; usedHelp: boolean; revealed: boolean }
+    ) => {
+      const effTries = override ? override.tries : tries;
+      const effHelp = override ? override.usedHelp : usedHelp;
+      const effRevealed = override ? override.revealed : revealed;
+      const firstClean = effTries === 0 && !effHelp && !effRevealed;
+      let amount = calcPayout(mode, override);
       let mega = false;
       const nextStreak = firstClean ? streak + 1 : 0;
 
@@ -494,7 +367,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       st.forged += 1;
       st.crystals += amount;
       if (firstClean) st.firstTry += 1;
-      if (usedHelp) st.help += 1;
+      if (effHelp) st.help += 1;
       if (usedVoiceFit) st.voiceFitMatches = (st.voiceFitMatches || 0) + 1;
       if (cur.kind === 'rune') {
         st.runes += 1;
@@ -503,19 +376,19 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       if (!firstClean && !st.practice.includes(cur.w)) {
         st.practice.push(cur.w);
       }
-      if (revealed) {
+      if (effRevealed) {
         practiceQueueRef.current.push(cur);
       }
 
-      const howLabel = revealed
+      const howLabel = effRevealed
         ? 'shown'
         : mode === 'speak' && firstClean
         ? 'said it, first try'
         : cur.kind === 'rune' && firstClean
         ? 'rune, first try'
-        : usedHelp
+        : effHelp
         ? 'heard it first'
-        : tries > 0
+        : effTries > 0
         ? 'second try'
         : 'first try';
 
@@ -529,12 +402,12 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         setFeedback(`Mega Forge! Radiant light blasts every rift creature (+${FORGE_CONFIG.mega} crystals).`);
         sound.speakUI('forge.mega', 'Mega Forge! Light blasts the rift creatures.');
         onMegaForge();
-      } else if (revealed) {
+      } else if (effRevealed) {
         sound.sfx('select');
         setFeedback("Forged. You'll see this word again soon.");
-      } else if (tries > 0) {
+      } else if (effTries > 0) {
         sound.sfx('select');
-        const expertHalf = settings.difficulty === 'expert' && tries === 1 && !usedHelp;
+        const expertHalf = settings.difficulty === 'expert' && effTries === 1 && !effHelp;
         setFeedback(
           expertHalf
             ? usedVoiceFit
@@ -544,7 +417,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             ? 'Second try, and it landed (matched your voice profile).'
             : 'Second try, and it landed.'
         );
-      } else if (usedHelp) {
+      } else if (effHelp) {
         sound.sfx('select');
         setFeedback('Forged. Using the speaker is a smart move.');
       } else {
@@ -564,6 +437,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
+      calcPayout,
       cur,
       onMegaForge,
       onPay,
@@ -577,53 +451,26 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     ]
   );
 
-  const effectiveWaveEvery =
-    wordsBetweenWaves ?? getWordsBetweenWaves(level.waveEvery, settings.difficulty || 'normal');
+  const playtestMode: 'speak' | 'tap' = canUseMic ? 'speak' : 'tap';
+  const playtestPayouts = {
+    first: calcPayout(playtestMode, { tries: 0, usedHelp: false, revealed: false }),
+    second: calcPayout(playtestMode, { tries: 1, usedHelp: false, revealed: false }),
+    missed2: calcPayout(playtestMode, { tries: 2, usedHelp: false, revealed: true }),
+  };
 
-  const avgWaveSec = useMemo(
-    () => estimateAverageWaveSeconds(level, settings.difficulty || 'normal'),
-    [level, settings.difficulty]
-  );
-  const wave3sWords = Math.max(1, Math.round(avgWaveSec / 3));
-
-  const simPreviews = useMemo(
-    () => ({
-      wave3s: computeSimRound('wave3s', wave3sWords, level.runeRate, streak),
-      fluent: computeSimRound('fluent', effectiveWaveEvery, level.runeRate, streak),
-      steady: computeSimRound('steady', effectiveWaveEvery, level.runeRate, streak),
-      guided: computeSimRound('guided', effectiveWaveEvery, level.runeRate, streak),
-    }),
-    [effectiveWaveEvery, level.runeRate, streak, wave3sWords]
-  );
-
-  const handleSimulate = (profile: SimProfileId) => {
+  const handlePlaytestWord = (outcome: 'first' | 'second' | 'missed2') => {
     if (disabled || listening) return;
-    const sim = simPreviews[profile];
-    const st = statsRef.current;
-    st.forged += sim.wordCount;
-    st.crystals += sim.crystals;
-    st.firstTry += sim.cleanCount;
-    st.help += sim.helpCount;
-    st.misses += Math.max(0, sim.wordCount - sim.cleanCount);
-    st.runes += sim.runeCount;
-    st.runeFirst += sim.runeClean;
-
-    setStreak(sim.nextStreak);
-    setRecent((prev) =>
-      [
-        {
-          word: `${sim.wordCount}w`,
-          how: `${sim.label} sim`,
-          amount: sim.crystals,
-        },
-        ...prev,
-      ].slice(0, 4)
-    );
-    setFeedback(
-      `${sim.label} ${sim.wordCount}-word round simulated (+${sim.crystals} crystals). Build towers, then start the wave.`
-    );
-    sound.sfx(sim.megas > 0 ? 'mega' : 'hit');
-    onSimulateRound(sim, { ...st, practice: [...st.practice] });
+    if (outcome === 'second') {
+      statsRef.current.misses += Math.max(0, 1 - tries);
+      completeForge(playtestMode, false, { tries: 1, usedHelp: false, revealed: false });
+      return;
+    }
+    if (outcome === 'missed2') {
+      statsRef.current.misses += Math.max(0, 2 - tries);
+      completeForge(playtestMode, false, { tries: 2, usedHelp: false, revealed: true });
+      return;
+    }
+    completeForge(playtestMode, false, { tries: 0, usedHelp: false, revealed: false });
   };
 
   const handleHearWord = () => {
@@ -1296,73 +1143,59 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
           )}
         </div>
 
-        {/* Playtest Economy Simulator (Teacher Mode only) */}
+        {/* Playtest One-Word Buttons (Teacher Mode only) */}
         {teacherMode && (
           <div className="mt-2 pt-2 border-t border-purple-500/35 shrink-0">
             <div className="flex items-center justify-between text-[10px] font-bold text-purple-200/75 mb-1.5">
               <span className="inline-flex items-center gap-1">
                 <FlaskConical className="h-3 w-3 text-cyan-300" />
-                <span>Playtest · {effectiveWaveEvery} words</span>
+                <span>Playtest · one word per press</span>
               </span>
               <span className="text-[9px] font-semibold text-purple-300/60">
                 Won&apos;t launch wave
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 disabled={disabled || listening}
-                onClick={() => handleSimulate('wave3s')}
-                title={`Simulate reading 1 clean word every 3s across an average wave (~${Math.round(avgWaveSec)}s = ${wave3sWords} words + Mega Forge): +${simPreviews.wave3s.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-violet-400/55 bg-violet-500/15 px-1 py-1.5 text-center transition-colors hover:border-violet-300 hover:bg-violet-500/25 disabled:opacity-40 cursor-pointer"
+                onClick={() => handlePlaytestWord('first')}
+                title={`Play this word as 1st try: +${playtestPayouts.first} crystals`}
+                className="flex flex-col items-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer"
               >
-                <span className="text-[11px] font-extrabold text-violet-200 leading-tight whitespace-nowrap">
-                  Wave 3s
+                <span className="text-[11px] font-extrabold text-emerald-200 leading-tight whitespace-nowrap">
+                  1st try
                 </span>
                 <span className="font-tabular text-[11px] font-black text-cyan-200">
-                  +{simPreviews.wave3s.crystals}
+                  +{playtestPayouts.first}
                 </span>
               </button>
               <button
                 type="button"
                 disabled={disabled || listening}
-                onClick={() => handleSimulate('fluent')}
-                title={`Simulate ${effectiveWaveEvery} clean spoken words (all first try + Mega Forge): +${simPreviews.fluent.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1 py-1.5 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer"
+                onClick={() => handlePlaytestWord('second')}
+                title={`Play this word as 2nd try: +${playtestPayouts.second} crystals`}
+                className="flex flex-col items-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-sky-300 hover:bg-sky-500/25 disabled:opacity-40 cursor-pointer"
               >
-                <span className="text-[11px] font-extrabold text-emerald-200 leading-tight">
-                  Fluent
+                <span className="text-[11px] font-extrabold text-sky-200 leading-tight whitespace-nowrap">
+                  2nd try
                 </span>
                 <span className="font-tabular text-[11px] font-black text-cyan-200">
-                  +{simPreviews.fluent.crystals}
+                  +{playtestPayouts.second}
                 </span>
               </button>
               <button
                 type="button"
                 disabled={disabled || listening}
-                onClick={() => handleSimulate('steady')}
-                title={`Simulate ${effectiveWaveEvery} words (${simPreviews.steady.cleanCount} first try, ${simPreviews.steady.helpCount} with help, ${simPreviews.steady.shownCount} shown): +${simPreviews.steady.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-1 py-1.5 text-center transition-colors hover:border-sky-300 hover:bg-sky-500/25 disabled:opacity-40 cursor-pointer"
+                onClick={() => handlePlaytestWord('missed2')}
+                title={`Play this word as 2 misses: +${playtestPayouts.missed2} crystals`}
+                className="flex flex-col items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-1.5 py-1.5 text-center transition-colors hover:border-amber-300 hover:bg-amber-500/25 disabled:opacity-40 cursor-pointer"
               >
-                <span className="text-[11px] font-extrabold text-sky-200 leading-tight">
-                  Steady
+                <span className="text-[11px] font-extrabold text-amber-200 leading-tight whitespace-nowrap">
+                  2 misses
                 </span>
                 <span className="font-tabular text-[11px] font-black text-cyan-200">
-                  +{simPreviews.steady.crystals}
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled={disabled || listening}
-                onClick={() => handleSimulate('guided')}
-                title={`Simulate ${effectiveWaveEvery} words (${simPreviews.guided.cleanCount} first try, ${simPreviews.guided.helpCount} with help, ${simPreviews.guided.shownCount} shown): +${simPreviews.guided.crystals} crystals`}
-                className="flex flex-col items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-1 py-1.5 text-center transition-colors hover:border-amber-300 hover:bg-amber-500/25 disabled:opacity-40 cursor-pointer"
-              >
-                <span className="text-[11px] font-extrabold text-amber-200 leading-tight">
-                  Guided
-                </span>
-                <span className="font-tabular text-[11px] font-black text-cyan-200">
-                  +{simPreviews.guided.crystals}
+                  +{playtestPayouts.missed2}
                 </span>
               </button>
             </div>

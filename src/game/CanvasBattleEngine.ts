@@ -167,6 +167,8 @@ interface CreatureRuntime {
   foamTimer: number;
   foamSlow: number;
   foamBurnDps: number;
+  foamAge: number;
+  foamDropCd: number;
   shieldTimer: number;
   dotAccum: number;
   resistTextCd: number;
@@ -267,6 +269,15 @@ interface CraterDecal {
   age: number;
   life: number;
   glowColor: string;
+}
+
+interface FoamSplatDecal {
+  x: number;
+  y: number;
+  radius: number;
+  age: number;
+  life: number;
+  lobes: Array<{ angle: number; peakR: number; valleyR: number }>;
 }
 
 interface MeteorFX {
@@ -470,6 +481,8 @@ export class BattleEngine {
   private rings: RingEffect[] = [];
   private explosions: ExplosionFX[] = [];
   private craters: CraterDecal[] = [];
+  private foamSplats: FoamSplatDecal[] = [];
+  private foamSkinCache = new Map<CreatureType, HTMLCanvasElement>();
   private floatingTexts: FloatingText[] = [];
   private meteors: MeteorFX[] = [];
   private lightningArcs: LightningArcFX[] = [];
@@ -1990,6 +2003,8 @@ export class BattleEngine {
       foamTimer: 0,
       foamSlow: 0,
       foamBurnDps: 0,
+      foamAge: 0,
+      foamDropCd: 0,
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
@@ -2488,8 +2503,31 @@ export class BattleEngine {
         if (cr.foamTimer <= 0) {
           cr.foamSlow = 0;
           cr.foamBurnDps = 0;
+          cr.foamAge = 0;
+          cr.foamDropCd = 0;
           if (cr.slowTimer <= 0) cr.slowMult = 1;
         } else {
+          cr.foamAge += dt;
+          if (!this.isCalmMotion()) {
+            cr.foamDropCd -= dt;
+            if (cr.foamDropCd <= 0) {
+              cr.foamDropCd = 0.35;
+              const isBoss = Boolean(CREATURES[cr.type].isBoss);
+              const dropH = isBoss ? 110 : 66;
+              this.pushParticle({
+                x: cr.x + (Math.random() - 0.5) * (isBoss ? 38 : 22),
+                y: cr.y - dropH * 0.58,
+                vx: (Math.random() - 0.5) * 10,
+                vy: 42 + Math.random() * 24,
+                r: 2.6 + Math.random() * 1.1,
+                color: '#fff7ed',
+                age: 0,
+                life: 0.42,
+                kind: 'dot',
+                gravity: 160,
+              });
+            }
+          }
           const foamResist = CREATURES[cr.type].slowResist || 0;
           const foamMult = 1 - cr.foamSlow * (1 - foamResist);
           if (foamMult < cr.slowMult) cr.slowMult = foamMult;
@@ -3713,6 +3751,24 @@ export class BattleEngine {
             age: 0,
             life: 0.28,
           });
+          if (this.foamSplats.length >= 18) this.foamSplats.shift();
+          const splatR = splashR * 0.55;
+          const baseRot = Math.random() * Math.PI * 2;
+          const lobes: Array<{ angle: number; peakR: number; valleyR: number }> = [];
+          for (let k = 0; k < 7; k++) {
+            const angle = baseRot + (k / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+            const peakR = splatR * (0.86 + Math.random() * 0.34);
+            const valleyR = splatR * (0.5 + Math.random() * 0.18);
+            lobes.push({ angle, peakR, valleyR });
+          }
+          this.foamSplats.push({
+            x: p.tx,
+            y: p.ty,
+            radius: splatR,
+            age: 0,
+            life: 2.5,
+            lobes,
+          });
           if (!this.isCalmMotion()) {
             this.spawnBurst(p.tx, p.ty, '#fff7ed', 10);
             this.spawnBurst(p.tx, p.ty, isWildfire ? '#f97316' : '#fb923c', 7);
@@ -4011,6 +4067,14 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.foamSplats.length - 1; i >= 0; i--) {
+      const sp = this.foamSplats[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
+        this.foamSplats.splice(i, 1);
+      }
+    }
+
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.age += dt;
@@ -4131,8 +4195,9 @@ export class BattleEngine {
     // 5. Build pads & range preview rings
     this.drawPads(ctx);
 
-    // 6. Ground-level craters & expanding spell rings
+    // 6. Ground-level craters, foam splats & expanding spell rings
     this.drawCraters(ctx);
+    this.drawFoamSplats(ctx);
     this.drawRings(ctx);
 
     // 7. Depth-sorted 2.5D entities (Spike Pits first on ground, then Towers, Golems, Warden, Creatures by Y)
@@ -4883,6 +4948,17 @@ export class BattleEngine {
     ctx.ellipse(0, 3, shadowR, cfg.isBoss ? 15 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    const foamCoat = cr.foamTimer > 0 ? Math.min(1, cr.foamTimer / 1.0) : 0;
+    if (foamCoat > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 * foamCoat;
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, shadowR * 0.9, (cfg.isBoss ? 15 : 10) * 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Animated locomotion by archetype
     const bobY = isFrozen
       ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
@@ -4965,8 +5041,13 @@ export class BattleEngine {
         ? 64
         : 58;
 
+    const drawW = sprite
+      ? drawH * (sprite.width / Math.max(1, sprite.height))
+      : cfg.isBoss
+      ? 64
+      : 40;
+
     if (sprite) {
-      const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
       ctx.save();
       ctx.translate(0, bobY);
       ctx.rotate(tilt);
@@ -4988,6 +5069,14 @@ export class BattleEngine {
 
       ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       ctx.filter = 'none';
+
+      if (foamCoat > 0) {
+        const foamSkin = this.getFoamSkin(cr.type, sprite.canvas);
+        ctx.globalAlpha = 0.62 * foamCoat;
+        ctx.drawImage(foamSkin, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.globalAlpha = 1;
+      }
+
       ctx.restore();
     } else {
       ctx.fillStyle =
@@ -5026,32 +5115,79 @@ export class BattleEngine {
       ctx.stroke();
     }
 
-    // Sticky white foam blobs while foamed (with small flames for Wildfire Foam)
-    if (cr.foamTimer > 0) {
+    // Foam coat (goo cap, growing drips, shine arcs; Wildfire Foam keeps small flames on top)
+    if (foamCoat > 0) {
       const calm = this.isCalmMotion();
-      const baseY = -drawH * 0.36 + bobY;
-      const foamBlobs: Array<[number, number, number]> = [
-        [-11, baseY + 6, 6.2],
-        [9, baseY + 8, 5.6],
-        [0, baseY - 2, 6.8],
-        [-5, baseY + 12, 4.6],
+      const capCircles: Array<[number, number, number]> = [
+        [-0.36 * drawW, -0.63 * drawH + bobY, 0.16 * drawW],
+        [-0.22 * drawW, -0.72 * drawH + bobY, 0.2 * drawW],
+        [-0.07 * drawW, -0.76 * drawH + bobY, 0.22 * drawW],
+        [0.08 * drawW, -0.75 * drawH + bobY, 0.21 * drawW],
+        [0.23 * drawW, -0.7 * drawH + bobY, 0.19 * drawW],
+        [0.36 * drawW, -0.62 * drawH + bobY, 0.16 * drawW],
       ];
+      const dripFrac = calm ? 1 : Math.min(1, cr.foamAge / 1.5);
+      const dripLen = drawH * (0.08 + 0.14 * dripFrac);
+      const dripW = 0.06 * drawW;
+      const dripR = dripW * 0.5;
+      const drips: Array<[number, number]> = [
+        [-0.24 * drawW, -0.57 * drawH + bobY],
+        [-0.01 * drawW, -0.55 * drawH + bobY],
+        [0.22 * drawW, -0.57 * drawH + bobY],
+      ];
+
       ctx.save();
+      ctx.globalAlpha = foamCoat;
+
+      // Drips hanging from lower edge of the cap (stroke pass then fill pass for clean outline)
+      ctx.strokeStyle = '#fdba74';
       ctx.fillStyle = '#fff7ed';
-      ctx.strokeStyle = cr.foamBurnDps > 0 ? '#f97316' : '#fb923c';
-      ctx.lineWidth = 1.6;
-      for (const [bx, by, br] of foamBlobs) {
+      ctx.lineWidth = 2;
+      for (const [dx, dy] of drips) {
         ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.moveTo(dx - dripR, dy);
+        ctx.lineTo(dx - dripR, dy + dripLen - dripR);
+        ctx.arc(dx, dy + dripLen - dripR, dripR, Math.PI, 0, true);
+        ctx.lineTo(dx + dripR, dy);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
+
+      // Lumpy cream goo cap over top 45% of the body: outer orange outline then solid cream fill
+      ctx.strokeStyle = '#fdba74';
+      ctx.lineWidth = 4;
+      for (const [cx, cy, crd] of capCircles) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, crd, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff7ed';
+      for (const [cx, cy, crd] of capCircles) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, crd, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Two small white shine arcs on the cap
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.8, drawW * 0.03);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-0.07 * drawW, -0.76 * drawH + bobY, 0.14 * drawW, -Math.PI * 0.85, -Math.PI * 0.42);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0.23 * drawW, -0.7 * drawH + bobY, 0.11 * drawW, -Math.PI * 0.8, -Math.PI * 0.42);
+      ctx.stroke();
+
+      // Wildfire Foam keeps its small flames on top of the cap
       if (cr.foamBurnDps > 0) {
         const flicker = calm ? 0 : Math.sin(this.clock * 16 + cr.animPhase) * 1.8;
+        const flameY = -0.8 * drawH + bobY;
         const flames: Array<[number, number, number]> = [
-          [-7, baseY - 1, 7.5],
-          [6, baseY + 1, 6.8],
-          [0, baseY - 7, 8.2],
+          [-0.14 * drawW, flameY + 2, 7.5],
+          [0.14 * drawW, flameY + 3, 6.8],
+          [0, flameY - 3, 8.2],
         ];
         for (const [fx, fy, fh] of flames) {
           ctx.fillStyle = '#f97316';
@@ -5473,6 +5609,74 @@ export class BattleEngine {
         ctx.arc(0, 0, c.radius * 0.32, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  private getFoamSkin(type: CreatureType, source: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.foamSkinCache.get(type);
+    if (cached && cached.width === source.width && cached.height === source.height) {
+      return cached;
+    }
+    const off = document.createElement('canvas');
+    off.width = source.width;
+    off.height = source.height;
+    const octx = off.getContext('2d');
+    if (octx) {
+      octx.drawImage(source, 0, 0);
+      octx.globalCompositeOperation = 'source-in';
+      octx.fillStyle = '#fff3dc';
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.globalCompositeOperation = 'source-over';
+    }
+    this.foamSkinCache.set(type, off);
+    return off;
+  }
+
+  private drawFoamSplats(ctx: CanvasRenderingContext2D) {
+    if (!this.foamSplats.length) return;
+    ctx.save();
+    for (const sp of this.foamSplats) {
+      const fade = sp.age > sp.life - 1.0 ? Math.max(0, (sp.life - sp.age) / 1.0) : 1;
+      if (fade <= 0) continue;
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.scale(1, 0.68);
+
+      const pts: Array<{ x: number; y: number }> = [];
+      const n = sp.lobes.length;
+      for (let k = 0; k < n; k++) {
+        const cur = sp.lobes[k];
+        const next = sp.lobes[(k + 1) % n];
+        let dAng = next.angle - cur.angle;
+        if (dAng <= 0) dAng += Math.PI * 2;
+        const midAngle = cur.angle + dAng * 0.5;
+        pts.push({ x: Math.cos(cur.angle) * cur.peakR, y: Math.sin(cur.angle) * cur.peakR });
+        pts.push({ x: Math.cos(midAngle) * cur.valleyR, y: Math.sin(midAngle) * cur.valleyR });
+      }
+
+      ctx.beginPath();
+      const total = pts.length;
+      const startX = (pts[total - 1].x + pts[0].x) * 0.5;
+      const startY = (pts[total - 1].y + pts[0].y) * 0.5;
+      ctx.moveTo(startX, startY);
+      for (let i = 0; i < total; i++) {
+        const p = pts[i];
+        const q = pts[(i + 1) % total];
+        ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
+      }
+      ctx.closePath();
+
+      ctx.globalAlpha = 0.75 * fade;
+      ctx.fillStyle = '#fff7ed';
+      ctx.fill();
+
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
       ctx.restore();
     }
     ctx.restore();

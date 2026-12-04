@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-03 (S-77): playtest row is now 1st try, 2nd try, 2 misses (one word per press).
+
+## 2026-12-03 (S-74): Fire Foam visibly coats creatures and splats the ground (look only).
+
 ## 2026-12-03 (S-73): Skyreach Bridge has its own waves and balance; Rime Hounds and Spire Wyverns in the fight.
 
 ## 2026-12-03 (S-72): Lab fast-pack rule limited to frostproof creatures; older Lab rows back to their tuned values.

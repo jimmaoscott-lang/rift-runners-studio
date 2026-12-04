@@ -57,7 +57,6 @@ import {
   ForgeStats,
   PlacementForgeGuide,
   RuneForgePanel,
-  SimRoundResult,
 } from './components/RuneForgePanel';
 import { SettingsModal } from './components/SettingsModal';
 import { RiftIntelModal } from './components/RiftIntelModal';
@@ -1116,104 +1115,6 @@ export default function App() {
     engineRef.current?.triggerMegaBlast();
   }, []);
 
-  const handleSimulateRound = useCallback(
-    (sim: SimRoundResult, stats: ForgeStats) => {
-      forgeStatsRef.current = stats;
-      setForgedCount(stats.forged);
-      engineRef.current?.grantCrystals(sim.crystals);
-      if (sim.megas > 0 && snap.phase === 'wave') {
-        engineRef.current?.triggerMegaBlast();
-      }
-      const prev = progressRef.current;
-
-      if (activeLevel.isPlacement && placementRunRef.current) {
-        let run = placementRunRef.current;
-        let nextProg = prev;
-        let settledNow = false;
-        const clearedStages: Array<{ label: string; nextOpenedLabel: string }> = [];
-
-        for (let i = 0; i < sim.wordCount; i++) {
-          const wordEntry = getPlacementNextWord(run);
-          const pat = (wordEntry?.pattern || 'a') as PatternKey;
-          const clean = i < sim.cleanCount;
-          nextProg = recordPatternRead(nextProg, pat, clean, activeLevel.id, activeLevel.mastery);
-          const outcome = advancePlacementRun(run, clean);
-          run = outcome.next;
-          if (outcome.justClearedStage) {
-            clearedStages.push({
-              label: outcome.justClearedStage.label,
-              nextOpenedLabel: outcome.justClearedStage.nextOpenedLabel,
-            });
-          }
-          if (outcome.justSettled) {
-            settledNow = true;
-          }
-        }
-
-        progressRef.current = nextProg;
-        setProgress(nextProg);
-        placementRunRef.current = run;
-        setPlacementRun(run);
-
-        for (const cs of clearedStages) {
-          engineRef.current?.triggerPlacementTierClear(
-            cs.label,
-            cs.nextOpenedLabel,
-            PLACEMENT_TIER_BONUS
-          );
-        }
-        if (clearedStages.length > 0 || settledNow) {
-          const report = persistPlacementSnapshot(run);
-          if (settledNow) {
-            setLastPlacementReport(report);
-            const recLv = LEVELS[report.recommendedLevelId] || LEVELS['w1-l1'];
-            showToast(
-              `Starting level ready: ${recLv.worldName}, Level ${recLv.num}: ${recLv.name}! Clear the Final Wave to finish.`
-            );
-          }
-        }
-        engineRef.current?.onSimulatedRound(sim.wordCount, run.settled, []);
-        return;
-      }
-
-      const prevLocks = getPatternLocks(
-        prev,
-        activeLevel.vowels,
-        activeLevel.mastery.window,
-        activeLevel.mastery.need,
-        activeLevel.id
-      );
-      let next = prev;
-      const vowels = activeLevel.vowels;
-      for (let i = 0; i < sim.wordCount; i++) {
-        const pattern = vowels[i % vowels.length];
-        const clean = i < sim.cleanCount;
-        next = recordPatternRead(next, pattern, clean, activeLevel.id, activeLevel.mastery);
-      }
-      const nextLocks = getPatternLocks(
-        next,
-        activeLevel.vowels,
-        activeLevel.mastery.window,
-        activeLevel.mastery.need,
-        activeLevel.id
-      );
-      const newlyLocked = nextLocks.filter(
-        (nl) => nl.done && !prevLocks.find((pl) => pl.vowel === nl.vowel)?.done
-      );
-      progressRef.current = next;
-      setProgress(next);
-      if (newlyLocked.length > 0) {
-        flashLockBonus(newlyLocked.map((lk) => lk.vowel));
-      }
-      engineRef.current?.onSimulatedRound(
-        sim.wordCount,
-        nextLocks.every((l) => l.done),
-        newlyLocked.map((lk) => ({ vowel: lk.vowel, label: lk.label }))
-      );
-    },
-    [activeLevel, flashLockBonus, persistPlacementSnapshot, showToast, snap.phase]
-  );
-
   const handleRuleHold = useCallback((hold: boolean) => {
     engineRef.current?.setExternalHold(hold);
   }, []);
@@ -1428,15 +1329,9 @@ export default function App() {
               azureStatus={azureStatus}
               lastWordWarning={lastWordWarning}
               teacherMode={teacherMode}
-              wordsBetweenWaves={getWordsBetweenWaves(
-                activeLevel.waveEvery,
-                settings.difficulty || 'normal',
-                difficultyDials
-              )}
               onPay={handlePayCrystals}
               onWordForged={handleWordForged}
               onMegaForge={handleMegaForge}
-              onSimulateRound={handleSimulateRound}
               onRuleHold={handleRuleHold}
               onOpenEll={openEllModal}
             />
