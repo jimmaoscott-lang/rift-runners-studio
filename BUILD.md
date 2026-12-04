@@ -70,6 +70,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Teacher Mode playtest row (S-77, Mr. Scott, Dec 3): three one-word buttons, 1st try, 2nd try and 2 misses, run through the real word code. They replace Wave 3s, Fluent, Steady and Guided.
 - Fire Foam Tower is now the Rift Crystal Launcher (Mr. Scott, Dec 3, S-78): same code name 'foam' and the same numbers; crystals grow on ground creatures and weigh them down; Ember Crystals burn 2 seconds after the crystals grow; Crystal Bloom covers a crowd. S-74 and S-75 are replaced.
 - Rail Turret field limit 3 (Mr. Scott, Dec 4, S-79): replaces the S-76 Rail trial, which is cancelled. Game and Balance Lab share DEFENDER_FIELD_LIMITS. Level health is not changed here; Claude retunes every level once after the Lab robot is fixed.
+- Any prompt that changes how the Lab robot plans, buys, places or measures raises LAB_ROBOT_VERSION. Numbers from different robot versions are never compared.
+- Lab robot fix plan step 2 (Dec 4, S-80 and S-81): new Lab measures are report lines only until Claude's one retune pass (step 7).
+- Lab random plans win carries an error bar; the Lab adds seeds (up to 8) when a band edge is inside it (S-81).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

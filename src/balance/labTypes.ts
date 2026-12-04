@@ -11,6 +11,8 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 
+export const LAB_ROBOT_VERSION = 'v2.1 (S-81, Dec 4 2026)';
+
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 
 export const LAB_WORD_ROLL_SEEDS = 5;
@@ -259,6 +261,37 @@ export function classifyAnyPlanWinRate(
 }
 
 /**
+ * Computes the 2-sigma error bar on "random plans win" in whole percentage points
+ * (minimum 1 point), given win fraction p and total random plans counted n.
+ */
+export function computeAnyPlanErrorBarPts(p: number, n: number): number {
+  if (n <= 0) return 1;
+  const clampedP = Math.max(0, Math.min(1, p));
+  const rawPts = 2 * Math.sqrt((clampedP * (1 - clampedP)) / n) * 100;
+  return Math.max(1, Math.round(rawPts));
+}
+
+/**
+ * Returns true if either edge of the difficulty's green "any plan wins" band
+ * (target - greenTolerance or target + greenTolerance) lies inside [p - bar, p + bar].
+ */
+export function isBandEdgeInsideErrorBar(
+  levelId: LevelId,
+  difficulty: DifficultyId,
+  anyPlanWinRate: number,
+  errorBarPts: number
+): boolean {
+  const targetPct = getAnyPlanWinTarget(levelId, difficulty);
+  const greenTol = ANY_PLAN_WIN_TARGETS[difficulty].greenTolerance;
+  const lowerEdge = targetPct - greenTol;
+  const upperEdge = targetPct + greenTol;
+  const pPct = anyPlanWinRate * 100;
+  const lo = pPct - errorBarPts;
+  const hi = pPct + errorBarPts;
+  return (lowerEdge >= lo && lowerEdge <= hi) || (upperEdge >= lo && upperEdge <= hi);
+}
+
+/**
  * Classifies a target diagonal cell against the W1-L1 baseline for that difficulty.
  * - Green: within 10 percentage points of W1-L1 on BOTH win rate and Anchor
  * - Yellow: within 20 percentage points of W1-L1 on BOTH win rate and Anchor
@@ -314,6 +347,46 @@ export function classifyTargetCell(
   return { status: 'red', reason: 'too_easy', label: 'Too easy' };
 }
 
+export interface LostWaveCount {
+  waveLabel: string;
+  count: number;
+}
+
+export interface FreshRollPlanStats {
+  winRate: number;
+  anchorPct: number;
+  anchorLostByWave: number[];
+  lostCount: number;
+  lostByWave: LostWaveCount[];
+  avgFinalCrystals: number;
+  avgTotalWavesRun: number;
+  towerCount: number;
+}
+
+export interface TargetCellExtras {
+  freshRollCount: number;
+  bestFresh: FreshRollPlanStats;
+  goodFirstTryFresh: FreshRollPlanStats;
+  killSharePct: number;
+  breakEvenHealthLabel: string;
+  breakEvenHealthRatio: number | null;
+  randomWonCount: number;
+  randomTotalCount: number;
+  randomAvgWavesToWin: number | null;
+  randomMaxWavesToWin: number | null;
+  randomNeverFinishedCount: number;
+  simRuns: number;
+}
+
+export interface TapRowCellResult {
+  levelId: LevelId;
+  difficulty: DifficultyId;
+  readingAccuracy: ReadingAccuracy;
+  anyPlanWinRate: number;
+  anyPlanErrorBarPts: number;
+  randomCount: number;
+}
+
 export interface LabCellResult {
   levelId: LevelId;
   difficulty: DifficultyId;
@@ -326,8 +399,14 @@ export interface LabCellResult {
   winRate: number;
   /** Average Anchor health fraction (0..1) of good and optimal plans across word-roll seeds. */
   anchorPct: number;
-  /** Share of random plans that win (0..1), from report.winRateRandom. */
+  /** Share of random plans that win (0..1), pooled across extra seeds on target cells when needed. */
   anyPlanWinRate: number;
+  /** Whole-point error bar on anyPlanWinRate (target cells only). */
+  anyPlanErrorBarPts?: number;
+  /** Number of Lab seeds pooled for anyPlanWinRate (1, 4, or 8; target cells only). */
+  anyPlanSeedsUsed?: number;
+  /** Total random plans counted for anyPlanWinRate (200 * seedsUsed). */
+  anyPlanSampleCount?: number;
   anyPlanTargetPct?: number;
   anyPlanStatus?: TargetStatus;
   anyPlanLabel?: string;
@@ -347,6 +426,7 @@ export interface LabCellResult {
   endCrystalsOptimal: number;
   evaluatedCount: number;
   durationMs: number;
+  extras?: TargetCellExtras;
 }
 
 export interface RedCellSuggestion {
@@ -374,6 +454,7 @@ export interface RedCellSuggestion {
 export interface LevelLabResult {
   levelId: LevelId;
   cells: Partial<Record<DifficultyId, Partial<Record<ReadingAccuracy, LabCellResult>>>>;
+  tapRow?: Partial<Record<DifficultyId, TapRowCellResult>>;
   suggestions: RedCellSuggestion[];
   recommendedStartCrystals?: number;
   recommendedBalance?: Record<DifficultyId, number>;
@@ -389,6 +470,7 @@ export interface LabWorkerRunRequest {
   gradeMode?: LabGradeMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
+  includeTapRows?: boolean;
 }
 
 export type LabWorkerMessage =
@@ -405,12 +487,17 @@ export type LabWorkerMessage =
       levelId: LevelId;
       difficulty?: DifficultyId;
       readingAccuracy?: ReadingAccuracy;
-      phase: 'calibrate' | 'sim' | 'suggest';
+      phase: 'calibrate' | 'sim' | 'tap' | 'suggest';
     }
   | {
       type: 'cell';
       runId: number;
       cell: LabCellResult;
+    }
+  | {
+      type: 'tap_cell';
+      runId: number;
+      tapCell: TapRowCellResult;
     }
   | {
       type: 'level_probing';
@@ -421,6 +508,7 @@ export type LabWorkerMessage =
       type: 'level_done';
       runId: number;
       levelId: LevelId;
+      tapRow?: Partial<Record<DifficultyId, TapRowCellResult>>;
       suggestions: RedCellSuggestion[];
       recommendedStartCrystals?: number;
       recommendedBalance?: Record<DifficultyId, number>;
@@ -454,6 +542,30 @@ export function statusGradeLetter(status?: TargetStatus): string {
   return 'R';
 }
 
+export function formatTargetAnyPlanLabel(cell: LabCellResult): string {
+  const pct = fmtPct(cell.anyPlanWinRate);
+  if (!cell.isTarget || cell.anyPlanErrorBarPts === undefined) {
+    return `any ${pct}`;
+  }
+  const seedsSuffix =
+    cell.anyPlanSeedsUsed && cell.anyPlanSeedsUsed > 1
+      ? ` (${cell.anyPlanSeedsUsed} seeds)`
+      : '';
+  return `any ${pct} +-${cell.anyPlanErrorBarPts}${seedsSuffix}`;
+}
+
+export function formatTapRowLine(
+  tapRow: Partial<Record<DifficultyId, TapRowCellResult>>
+): string {
+  const parts = DIFFICULTY_ORDER.map((diff) => {
+    const entry = tapRow[diff];
+    const label = DIFFICULTIES[diff].label;
+    if (!entry) return `${label} ...`;
+    return `${label} any ${fmtPct(entry.anyPlanWinRate)} +-${entry.anyPlanErrorBarPts}`;
+  });
+  return `Tap     ${parts.join(' | ')}`;
+}
+
 export function formatRampTargetDetailLine(
   levelId: LevelId,
   diff: DifficultyId,
@@ -468,8 +580,14 @@ export function formatRampTargetDetailLine(
   const gotAnchor = fmtPct(cell.anchorPct);
   const rampGrade = statusGradeLetter(cell.targetStatus);
   const gotAny = fmtPct(cell.anyPlanWinRate);
+  const barPart =
+    cell.anyPlanErrorBarPts !== undefined ? ` +-${cell.anyPlanErrorBarPts}` : '';
+  const seedsPart =
+    cell.anyPlanSeedsUsed && cell.anyPlanSeedsUsed > 1
+      ? ` (${cell.anyPlanSeedsUsed} seeds)`
+      : '';
   const anyGrade = statusGradeLetter(cell.anyPlanStatus);
-  return `${diffName} target ${rampTarget}% Anchor (got ${gotAnchor}, ${rampGrade}) | any plan wins target ${anyTarget}% (got ${gotAny}, ${anyGrade})`;
+  return `${diffName} target ${rampTarget}% Anchor (got ${gotAnchor}, ${rampGrade}) | any plan wins target ${anyTarget}% (got ${gotAny}${barPart}${seedsPart}, ${anyGrade})`;
 }
 
 export function formatTargetsSummaryLine(
@@ -479,6 +597,62 @@ export function formatTargetsSummaryLine(
     const t = targets[diff];
     return `${DIFFICULTIES[diff].label} (${fmtPct(t.startAccuracy)}): ${fmtPct(t.winRate)}W / ${fmtPct(t.anchorPct)}A`;
   }).join(' | ');
+}
+
+function fmtAnchorLostOneDecimal(val: number): string {
+  const rounded = Math.round(val * 10) / 10;
+  return rounded === 0 ? '0' : rounded.toFixed(1);
+}
+
+export function formatTargetCellChecksLines(
+  diff: DifficultyId,
+  cell: LabCellResult
+): string[] {
+  const extras = cell.extras;
+  if (!extras) return [];
+
+  const diffName = DIFFICULTIES[diff].label;
+  const robotShortVer = LAB_ROBOT_VERSION.split(' ')[0];
+  const bestW = Math.round(extras.bestFresh.winRate * 100);
+  const bestA = Math.round(extras.bestFresh.anchorPct * 100);
+  const labW = Math.round(cell.optimalWinRate * 100);
+  const labA = Math.round(cell.optimalAnchorPct * 100);
+  const bestTowersLabel = `${extras.bestFresh.towerCount} ${extras.bestFresh.towerCount === 1 ? 'tower' : 'towers'}`;
+
+  const goodW = Math.round(extras.goodFirstTryFresh.winRate * 100);
+  const goodA = Math.round(extras.goodFirstTryFresh.anchorPct * 100);
+  const goodTowersLabel = `${extras.goodFirstTryFresh.towerCount} ${extras.goodFirstTryFresh.towerCount === 1 ? 'tower' : 'towers'}`;
+
+  const anchorLostStr =
+    extras.bestFresh.anchorLostByWave.length > 0
+      ? extras.bestFresh.anchorLostByWave.map(fmtAnchorLostOneDecimal).join(' ')
+      : '0';
+
+  const lostRollsStr =
+    extras.bestFresh.lostCount === 0 || extras.bestFresh.lostByWave.length === 0
+      ? 'none'
+      : extras.bestFresh.lostByWave
+          .map((e) => `${e.waveLabel} x${e.count}`)
+          .join(', ');
+
+  const bestUnspent = Math.round(extras.bestFresh.avgFinalCrystals);
+  const goodUnspent = Math.round(extras.goodFirstTryFresh.avgFinalCrystals);
+
+  const wonWavesStr =
+    extras.randomWonCount > 0 &&
+    extras.randomAvgWavesToWin !== null &&
+    extras.randomMaxWavesToWin !== null
+      ? `${extras.randomAvgWavesToWin.toFixed(1)} waves on average, ${extras.randomMaxWavesToWin} longest`
+      : 'none';
+
+  return [
+    `  ${diffName} checks (Robot ${robotShortVer}, ${extras.freshRollCount} fresh rolls):`,
+    `    Best plan ${bestW}W / ${bestA}A (on Lab rolls ${labW}W / ${labA}A), ${bestTowersLabel}, break-even health ${extras.breakEvenHealthLabel}`,
+    `    Good first try (90th pct random plan) ${goodW}W / ${goodA}A, ${goodTowersLabel}`,
+    `    Best plan Anchor lost per wave: ${anchorLostStr} | lost rolls: ${lostRollsStr}`,
+    `    Kill share ${extras.killSharePct}% | unspent crystals at the end: best ${bestUnspent}, good first try ${goodUnspent}`,
+    `    Random plans that won: ${wonWavesStr} | never finished: ${extras.randomNeverFinishedCount} of ${extras.randomTotalCount}`,
+  ];
 }
 
 export function formatLabResultsPlainText(
@@ -498,6 +672,7 @@ export function formatLabResultsPlainText(
   const lines: string[] = isRamp
     ? [
         'Rift Runners Balance Lab Results',
+        `Robot version: ${LAB_ROBOT_VERSION}`,
         `Robot: ${robotLabel}`,
         'Grading: Ramp',
         `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell; each random plan on its own word roll)`,
@@ -510,6 +685,7 @@ export function formatLabResultsPlainText(
       ]
     : [
         'Rift Runners Balance Lab Results',
+        `Robot version: ${LAB_ROBOT_VERSION}`,
         `Robot: ${robotLabel}`,
         `Bot: Skilled student (Hero Powers + counter-aware buying, ${LAB_WORD_ROLL_SEEDS} word-roll seeds per cell; each random plan on its own word roll)`,
         'Reading model: Starts at column accuracy, +5% after each wave (cap 95%; 100% stays 100%)',
@@ -524,7 +700,7 @@ export function formatLabResultsPlainText(
         '',
       ];
 
-  const colW = isRamp ? 34 : 20;
+  const colW = isRamp ? 46 : 36;
   const diffW = 9;
 
   for (const levelId of levelIds) {
@@ -553,18 +729,26 @@ export function formatLabResultsPlainText(
         const cell = res.cells[diff]?.[acc];
         if (!cell) return padRight('...', colW);
         if (!cell.isTarget) {
-          return padRight(`${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A`, colW);
+          return padRight(
+            `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A any ${fmtPct(cell.anyPlanWinRate)}`,
+            colW
+          );
         }
         const rampTag = `[${statusGradeLetter(cell.targetStatus)}]`;
+        const anyText = formatTargetAnyPlanLabel(cell);
         if (isRamp) {
           const anyTag = `[${statusGradeLetter(cell.anyPlanStatus)}]`;
-          const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag} any ${fmtPct(cell.anyPlanWinRate)} ${anyTag}`;
+          const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag} ${anyText} ${anyTag}`;
           return padRight(text, colW);
         }
-        const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag}`;
+        const text = `${fmtPct(cell.winRate)}W / ${fmtPct(cell.anchorPct)}A ${rampTag} ${anyText}`;
         return padRight(text, colW);
       });
       lines.push(padRight(diffName, diffW) + cols.join(''));
+    }
+
+    if (res.tapRow && Object.keys(res.tapRow).length > 0) {
+      lines.push(formatTapRowLine(res.tapRow));
     }
 
     if (isRamp) {
@@ -572,6 +756,14 @@ export function formatLabResultsPlainText(
         const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
         const targetCell = res.cells[diff]?.[targetAcc];
         lines.push(`  ${formatRampTargetDetailLine(levelId, diff, targetCell)}`);
+      }
+    }
+
+    for (const diff of DIFFICULTY_ORDER) {
+      const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+      const targetCell = res.cells[diff]?.[targetAcc];
+      if (targetCell?.extras) {
+        lines.push(...formatTargetCellChecksLines(diff, targetCell));
       }
     }
 

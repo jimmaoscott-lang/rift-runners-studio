@@ -22,6 +22,7 @@ self.onmessage = (event: MessageEvent<LabWorkerRunRequest>) => {
       gradeMode: req.gradeMode,
       dialsByDifficulty: req.dialsByDifficulty,
       seed: req.seed ?? 101,
+      includeTapRows: req.includeTapRows,
       emit: post,
     });
   } catch (err) {

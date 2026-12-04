@@ -12,10 +12,15 @@ import {
 } from '../data/level1';
 import { BotSearchReport, runBalanceBot } from './bot';
 import {
+  computeTargetCellExtras,
+  EXTRAS_UNITS_PER_TARGET_CELL,
+} from './labExtras';
+import {
   ANY_PLAN_WIN_TARGETS,
   classifyAnyPlanWinRate,
   classifyRampTargetCell,
   classifyTargetCell,
+  computeAnyPlanErrorBarPts,
   DEFAULT_LAB_GRADE_MODE,
   DEFAULT_LAB_ROBOT_MODE,
   DifficultyTarget,
@@ -24,6 +29,7 @@ import {
   getAnyPlanWinTarget,
   getDefaultW1L1Targets,
   getRampTarget,
+  isBandEdgeInsideErrorBar,
   isTargetCell,
   LAB_ACCURACIES,
   LAB_WORD_ROLL_SEEDS,
@@ -35,6 +41,7 @@ import {
   RedCellSuggestion,
   SUGGEST_MAX_BALANCE,
   SUGGEST_MIN_BALANCE,
+  TapRowCellResult,
   TARGET_ACCURACY_BY_DIFF,
   TargetClassification,
   W1L1Targets,
@@ -49,6 +56,8 @@ export const PLANS_PER_CELL =
   MAIN_RANDOM_PLANS +
   MAIN_REFINE_ROUNDS * MAIN_TOP_K * MAIN_MUTATIONS_PER_PLAN +
   7 * Math.max(0, LAB_WORD_ROLL_SEEDS - 1);
+const EXTRA_SEED_UNITS = MAIN_RANDOM_PLANS;
+const TAP_UNITS_PER_CELL = MAIN_RANDOM_PLANS;
 
 const PROBE_RANDOM_PLANS = 45;
 const PROBE_TOP_K = 10;
@@ -462,6 +471,11 @@ function buildLabCell(
     winRate: report.balanceTarget.winRate,
     anchorPct: report.balanceTarget.anchorPct,
     anyPlanWinRate: report.winRateRandom,
+    anyPlanErrorBarPts: target
+      ? computeAnyPlanErrorBarPts(report.winRateRandom, report.randomCount)
+      : undefined,
+    anyPlanSeedsUsed: target ? 1 : undefined,
+    anyPlanSampleCount: target ? report.randomCount : undefined,
     anyPlanTargetPct: anyPlanCls?.targetPct,
     anyPlanStatus: anyPlanCls?.status,
     anyPlanLabel: anyPlanCls?.label,
@@ -491,6 +505,7 @@ export interface RunBalanceLabOptions {
   gradeMode?: LabGradeMode;
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
   seed?: number;
+  includeTapRows?: boolean;
   emit?: (msg: LabWorkerMessage) => void;
 }
 
@@ -508,6 +523,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
     gradeMode = DEFAULT_LAB_GRADE_MODE,
     dialsByDifficulty,
     seed = 101,
+    includeTapRows = false,
     emit,
   } = options;
   const send = (msg: LabWorkerMessage) => {
@@ -525,14 +541,19 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
     !isRamp && robotMode === 'mr_scott' ? EXPERT_CEILING : undefined;
 
   const cellsPerLevel = DIFFICULTY_ORDER.length * LAB_ACCURACIES.length;
+  const targetCellsPerLevel = DIFFICULTY_ORDER.length;
   const extraCalibCells = needsLiveCalibration
     ? includesW1L1
       ? 0
       : DIFFICULTY_ORDER.length
     : 0;
-  const totalUnits = Math.max(
+  let totalUnits = Math.max(
     1,
-    (levelIds.length * cellsPerLevel + extraCalibCells) * PLANS_PER_CELL
+    (levelIds.length * cellsPerLevel + extraCalibCells) * PLANS_PER_CELL +
+      levelIds.length * targetCellsPerLevel * EXTRAS_UNITS_PER_TARGET_CELL +
+      (includeTapRows
+        ? levelIds.length * targetCellsPerLevel * TAP_UNITS_PER_CELL
+        : 0)
   );
   let completedBaseUnits = 0;
 
@@ -622,7 +643,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
       suggestions: [],
       completed: false,
     };
-    const targetCells: LabCellResult[] = [];
+    const firstSeedTargetCells: LabCellResult[] = [];
 
     for (let di = 0; di < DIFFICULTY_ORDER.length; di++) {
       const difficulty = DIFFICULTY_ORDER[di];
@@ -697,21 +718,229 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           activeExpertCeiling
         );
 
+        if (cell.isTarget) {
+          // Keep the first-seed snapshot untouched for suggestions (S-81 rule 3)
+          firstSeedTargetCells.push({ ...cell });
+
+          let extrasDone = 0;
+          cell.extras = computeTargetCellExtras(
+            level,
+            difficulty,
+            readingAccuracy,
+            report,
+            cellSeed,
+            dialsByDifficulty?.[difficulty],
+            () => {
+              extrasDone += 1;
+              if (
+                extrasDone % 8 === 0 ||
+                extrasDone >= EXTRAS_UNITS_PER_TARGET_CELL
+              ) {
+                send({
+                  type: 'progress',
+                  runId,
+                  completedUnits:
+                    completedBaseUnits +
+                    Math.min(EXTRAS_UNITS_PER_TARGET_CELL, extrasDone),
+                  totalUnits,
+                  levelId,
+                  difficulty,
+                  readingAccuracy,
+                  phase: 'sim',
+                });
+              }
+            }
+          );
+          completedBaseUnits += EXTRAS_UNITS_PER_TARGET_CELL;
+          send({
+            type: 'progress',
+            runId,
+            completedUnits: completedBaseUnits,
+            totalUnits,
+            levelId,
+            difficulty,
+            readingAccuracy,
+            phase: 'sim',
+          });
+
+          // S-81: add extra seeds when either green band edge lies inside the error bar
+          let pooledWins = Math.round(report.winRateRandom * report.randomCount);
+          let pooledCount = report.randomCount;
+          let seedsUsed = 1;
+          let curRate = pooledCount > 0 ? pooledWins / pooledCount : 0;
+          let curBar = computeAnyPlanErrorBarPts(curRate, pooledCount);
+
+          const runExtraSeedBatch = (seedOffsets: readonly number[]) => {
+            totalUnits += seedOffsets.length * EXTRA_SEED_UNITS;
+            for (const offset of seedOffsets) {
+              const extraSeed = getLabCellSeed(seed + offset, levelId, di, ai);
+              const extraReport = runBalanceBot({
+                levelId,
+                difficulty,
+                readingAccuracy,
+                randomPlans: MAIN_RANDOM_PLANS,
+                topK: MAIN_TOP_K,
+                refineRounds: 0,
+                mutationsPerPlan: MAIN_MUTATIONS_PER_PLAN,
+                wordRollSeeds: 1,
+                useHeroPowers: true,
+                seed: extraSeed,
+                dials: dialsByDifficulty?.[difficulty],
+                robotMode,
+                onProgress: (completedPlans, totalPlans) => {
+                  const clamped = Math.min(
+                    EXTRA_SEED_UNITS,
+                    Math.round(
+                      (completedPlans / Math.max(1, totalPlans)) * EXTRA_SEED_UNITS
+                    )
+                  );
+                  send({
+                    type: 'progress',
+                    runId,
+                    completedUnits: completedBaseUnits + clamped,
+                    totalUnits,
+                    levelId,
+                    difficulty,
+                    readingAccuracy,
+                    phase: 'sim',
+                  });
+                },
+              });
+              pooledWins += Math.round(
+                extraReport.winRateRandom * extraReport.randomCount
+              );
+              pooledCount += extraReport.randomCount;
+              seedsUsed += 1;
+              completedBaseUnits += EXTRA_SEED_UNITS;
+              send({
+                type: 'progress',
+                runId,
+                completedUnits: completedBaseUnits,
+                totalUnits,
+                levelId,
+                difficulty,
+                readingAccuracy,
+                phase: 'sim',
+              });
+            }
+            curRate = pooledCount > 0 ? pooledWins / pooledCount : 0;
+            curBar = computeAnyPlanErrorBarPts(curRate, pooledCount);
+          };
+
+          if (isBandEdgeInsideErrorBar(levelId, difficulty, curRate, curBar)) {
+            runExtraSeedBatch([1000, 2000, 3000]);
+            if (isBandEdgeInsideErrorBar(levelId, difficulty, curRate, curBar)) {
+              runExtraSeedBatch([4000, 5000, 6000, 7000]);
+            }
+          }
+
+          cell.anyPlanWinRate = curRate;
+          cell.anyPlanErrorBarPts = curBar;
+          cell.anyPlanSeedsUsed = seedsUsed;
+          cell.anyPlanSampleCount = pooledCount;
+          if (isRamp) {
+            const pooledCls = classifyAnyPlanWinRate(levelId, difficulty, curRate);
+            cell.anyPlanTargetPct = pooledCls.targetPct;
+            cell.anyPlanStatus = pooledCls.status;
+            cell.anyPlanLabel = pooledCls.label;
+          }
+        }
+
         if (!levelResult.cells[difficulty]) {
           levelResult.cells[difficulty] = {};
         }
         levelResult.cells[difficulty]![readingAccuracy] = cell;
 
-        if (cell.isTarget) {
-          targetCells.push(cell);
-        }
-
         send({ type: 'cell', runId, cell });
       }
     }
 
-    // Probe bounded suggestions (startCrystals 1x..2x, balance 0.10..1.20)
-    const redCells = targetCells.filter((c) =>
+    // Optional tap-reader target row (same cell seeds, no extra seeds, no grades, no suggestions)
+    let tapRow: Partial<Record<DifficultyId, TapRowCellResult>> | undefined;
+    if (includeTapRows) {
+      tapRow = {};
+      for (let di = 0; di < DIFFICULTY_ORDER.length; di++) {
+        const difficulty = DIFFICULTY_ORDER[di];
+        const readingAccuracy = TARGET_ACCURACY_BY_DIFF[difficulty];
+        const ai = LAB_ACCURACIES.indexOf(readingAccuracy);
+        const cellSeed = getLabCellSeed(seed, levelId, di, ai);
+
+        send({
+          type: 'progress',
+          runId,
+          completedUnits: completedBaseUnits,
+          totalUnits,
+          levelId,
+          difficulty,
+          readingAccuracy,
+          phase: 'tap',
+        });
+
+        const tapReport = runBalanceBot({
+          levelId,
+          difficulty,
+          readingAccuracy,
+          randomPlans: MAIN_RANDOM_PLANS,
+          topK: MAIN_TOP_K,
+          refineRounds: 0,
+          mutationsPerPlan: MAIN_MUTATIONS_PER_PLAN,
+          wordRollSeeds: 1,
+          useHeroPowers: true,
+          readMode: 'tap',
+          seed: cellSeed,
+          dials: dialsByDifficulty?.[difficulty],
+          robotMode,
+          onProgress: (completedPlans, totalPlans) => {
+            const clamped = Math.min(
+              TAP_UNITS_PER_CELL,
+              Math.round(
+                (completedPlans / Math.max(1, totalPlans)) * TAP_UNITS_PER_CELL
+              )
+            );
+            send({
+              type: 'progress',
+              runId,
+              completedUnits: completedBaseUnits + clamped,
+              totalUnits,
+              levelId,
+              difficulty,
+              readingAccuracy,
+              phase: 'tap',
+            });
+          },
+        });
+
+        completedBaseUnits += TAP_UNITS_PER_CELL;
+        send({
+          type: 'progress',
+          runId,
+          completedUnits: completedBaseUnits,
+          totalUnits,
+          levelId,
+          difficulty,
+          readingAccuracy,
+          phase: 'tap',
+        });
+
+        const tapCell: TapRowCellResult = {
+          levelId,
+          difficulty,
+          readingAccuracy,
+          anyPlanWinRate: tapReport.winRateRandom,
+          anyPlanErrorBarPts: computeAnyPlanErrorBarPts(
+            tapReport.winRateRandom,
+            tapReport.randomCount
+          ),
+          randomCount: tapReport.randomCount,
+        };
+        tapRow[difficulty] = tapCell;
+        levelResult.tapRow = { ...tapRow };
+        send({ type: 'tap_cell', runId, tapCell });
+      }
+    }
+
+    // Probe bounded suggestions (startCrystals 1x..2x, balance 0.10..1.20) from first seed only
+    const redCells = firstSeedTargetCells.filter((c) =>
       isRamp
         ? c.anyPlanStatus === 'red' || c.winRate < 0.9 - 0.0001
         : c.targetStatus === 'red'
@@ -777,6 +1006,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
       }
     }
 
+    levelResult.tapRow = tapRow;
     levelResult.suggestions = suggestions;
     levelResult.recommendedStartCrystals = recommendedStartCrystals;
     levelResult.recommendedBalance = recommendedBalance;
@@ -787,6 +1017,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
       type: 'level_done',
       runId,
       levelId,
+      tapRow,
       suggestions,
       recommendedStartCrystals,
       recommendedBalance,

@@ -19,11 +19,15 @@ import {
   EXPERT_CEILING,
   formatLabResultsPlainText,
   formatRampTargetDetailLine,
+  formatTapRowLine,
+  formatTargetAnyPlanLabel,
+  formatTargetCellChecksLines,
   getDefaultW1L1Targets,
   isTargetCell,
   LAB_ACCURACIES,
   LAB_GRADE_LABELS,
   LAB_ROBOT_LABELS,
+  LAB_ROBOT_VERSION,
   LabCellResult,
   LabGradeMode,
   LabRobotMode,
@@ -92,6 +96,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
   const [gradeMode, setGradeMode] = useState<LabGradeMode>(DEFAULT_LAB_GRADE_MODE);
   const [runGradeMode, setRunGradeMode] = useState<LabGradeMode>(DEFAULT_LAB_GRADE_MODE);
   const [applyCustomDials, setApplyCustomDials] = useState(false);
+  const [includeTapRows, setIncludeTapRows] = useState(false);
   const [running, setRunning] = useState(false);
   const [runLevelIds, setRunLevelIds] = useState<LevelId[]>([]);
   const [resultsByLevel, setResultsByLevel] = useState<
@@ -106,7 +111,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     levelId?: LevelId;
     difficulty?: DifficultyId;
     readingAccuracy?: ReadingAccuracy;
-    phase: 'idle' | 'calibrate' | 'sim' | 'suggest' | 'done' | 'stopped';
+    phase: 'idle' | 'calibrate' | 'sim' | 'tap' | 'suggest' | 'done' | 'stopped';
   }>({ completedUnits: 0, totalUnits: 1, phase: 'idle' });
   const [elapsedMs, setElapsedMs] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -239,6 +244,22 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             },
           };
         });
+      } else if (msg.type === 'tap_cell') {
+        const tapCell = msg.tapCell;
+        setResultsByLevel((prev) => {
+          const existing = prev[tapCell.levelId];
+          if (!existing) return prev;
+          return {
+            ...prev,
+            [tapCell.levelId]: {
+              ...existing,
+              tapRow: {
+                ...(existing.tapRow || {}),
+                [tapCell.difficulty]: tapCell,
+              },
+            },
+          };
+        });
       } else if (msg.type === 'level_probing') {
         setResultsByLevel((prev) => {
           const existing = prev[msg.levelId];
@@ -256,6 +277,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             ...prev,
             [msg.levelId]: {
               ...existing,
+              tapRow: msg.tapRow ?? existing.tapRow,
               suggestions: msg.suggestions,
               recommendedStartCrystals: msg.recommendedStartCrystals,
               recommendedBalance: msg.recommendedBalance,
@@ -299,12 +321,14 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       gradeMode,
       dialsByDifficulty,
       seed: 101,
+      includeTapRows,
     });
   }, [
     applyCustomDials,
     customDialsActive,
     difficultyDials,
     gradeMode,
+    includeTapRows,
     playableLevels,
     robotMode,
     selection,
@@ -374,6 +398,12 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
         : '';
       return `Calibrating W1-L1 baseline${dLabel}`;
     }
+    if (progress.phase === 'tap') {
+      const dLabel = progress.difficulty
+        ? ` · ${DIFFICULTIES[progress.difficulty].label}`
+        : '';
+      return `Testing ${lvLabel} · Tap reader${dLabel}`;
+    }
     if (progress.phase === 'suggest') {
       const dLabel = progress.difficulty
         ? ` · ${DIFFICULTIES[progress.difficulty].label}`
@@ -390,16 +420,18 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     return `Testing ${lvLabel} · ${dLabel} · ${aLabel}`;
   }, [progress, runLevelIds.length]);
 
+  const checksTitle = `Checks (Robot ${LAB_ROBOT_VERSION.split(' ')[0]})`;
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0b0f1a] text-slate-100 select-text">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#0b0f1a] text-slate-100 select-text overflow-x-hidden">
       {/* Top Bar */}
-      <header className="flex items-center justify-between gap-4 border-b border-slate-800 px-6 py-3.5 shrink-0">
-        <div className="flex items-baseline gap-3 min-w-0">
+      <header className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 xl:px-6 py-3 shrink-0">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
           <h1 className="text-base font-semibold tracking-tight text-white whitespace-nowrap">
             Balance Lab
           </h1>
-          <span className="text-xs text-slate-400 whitespace-nowrap">
-            Builder Mode only · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds
+          <span className="text-xs text-slate-400 break-words">
+            Builder Mode only · Robot {LAB_ROBOT_VERSION} · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds
           </span>
         </div>
 
@@ -417,7 +449,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       </header>
 
       {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#0f1524] px-6 py-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 bg-[#0f1524] px-4 xl:px-6 py-2.5 shrink-0">
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-xs text-slate-300">
             <span className="font-medium text-slate-400">Level</span>
@@ -512,6 +544,17 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             )}
           </button>
 
+          <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeTapRows}
+              disabled={running}
+              onChange={(e) => setIncludeTapRows(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-cyan-400"
+            />
+            <span>Extra rows: tap reader (slower)</span>
+          </label>
+
           {customDialsActive && (
             <label className="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
               <input
@@ -546,12 +589,12 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
       {/* Grading Targets Strip */}
       {isRampMode ? (
-        <div className="flex flex-col gap-1 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0 font-mono text-[11px] text-slate-200">
+        <div className="flex flex-col gap-1 border-b border-slate-800 bg-[#0d1322] px-4 xl:px-6 py-2 shrink-0 font-mono text-[11px] text-slate-200 break-words">
           <div>{RAMP_SUMMARY_LINE}</div>
           <div className="text-slate-300">{ANY_PLAN_SUMMARY_LINE}</div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-slate-800 bg-[#0d1322] px-6 py-2.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-slate-800 bg-[#0d1322] px-4 xl:px-6 py-2 shrink-0">
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-semibold tracking-wide text-cyan-300 uppercase">
               W1-L1 targets
@@ -615,7 +658,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 xl:px-6 py-4 space-y-5">
         {runLevelIds.length === 0 ? (
           <div className="max-w-2xl rounded-lg border border-slate-800 bg-[#131929] p-6">
             <h2 className="text-sm font-semibold text-white">
@@ -642,6 +685,15 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               ? `E ${fmtScale(bal.easy)} / N ${fmtScale(bal.normal)} / H ${fmtScale(bal.hard)} / X ${fmtScale(bal.expert)}`
               : '1.0 default';
 
+            const checksLines: string[] = [];
+            for (const diff of DIFFICULTY_ORDER) {
+              const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+              const targetCell = res.cells[diff]?.[targetAcc];
+              if (targetCell?.extras) {
+                checksLines.push(...formatTargetCellChecksLines(diff, targetCell));
+              }
+            }
+
             return (
               <section
                 key={levelId}
@@ -649,28 +701,28 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               >
                 {/* Level Header */}
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 px-4 py-3">
-                  <div className="flex items-baseline gap-2.5">
+                  <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
                     <span className="font-mono text-xs font-semibold text-cyan-300">
                       {level.id.toUpperCase()}
                     </span>
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-white break-words">
                       {level.worldName} Level {level.num}: {level.name}
                     </h2>
                   </div>
-                  <div className="font-mono tabular-nums text-[11px] text-slate-400">
+                  <div className="font-mono tabular-nums text-[11px] text-slate-400 break-words">
                     startCrystals {level.startCrystals} · anchor {level.anchor} · waves{' '}
                     {level.waves.length} · balance {balSummary}
                   </div>
                 </div>
 
                 {/* 4x4 Results Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left">
+                <div className="w-full">
+                  <table className="w-full table-fixed border-collapse text-left">
                     <thead>
                       <tr className="border-b border-slate-800 text-[11px] font-medium text-slate-400">
-                        <th className="py-2.5 pl-4 pr-3 w-32">Difficulty</th>
+                        <th className="py-2.5 pl-3 xl:pl-4 pr-2 w-24 xl:w-28">Difficulty</th>
                         {LAB_ACCURACIES.map((acc) => (
-                          <th key={acc} className="px-3 py-2.5 font-mono tabular-nums">
+                          <th key={acc} className="px-2.5 xl:px-3 py-2.5 font-mono tabular-nums">
                             Starts at {fmtPct(acc)}
                           </th>
                         ))}
@@ -681,7 +733,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                         const diffCfg = DIFFICULTIES[diff];
                         return (
                           <tr key={diff}>
-                            <th className="py-3 pl-4 pr-3 align-top">
+                            <th className="py-2.5 pl-3 xl:pl-4 pr-2 align-top">
                               <div className="text-xs font-semibold text-slate-100">
                                 {diffCfg.label}
                               </div>
@@ -703,7 +755,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                                 return (
                                   <td
                                     key={acc}
-                                    className={`px-3 py-3 align-top ${
+                                    className={`px-2.5 xl:px-3 py-2.5 align-top ${
                                       target ? 'bg-slate-900/50' : ''
                                     }`}
                                   >
@@ -722,11 +774,11 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                               return (
                                 <td
                                   key={acc}
-                                  className={`px-3 py-3 align-top ${
+                                  className={`px-2.5 xl:px-3 py-2.5 align-top break-words ${
                                     target ? targetCellClasses(cell.targetStatus) : ''
                                   }`}
                                 >
-                                  <div className="flex items-baseline justify-between gap-2">
+                                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                                     <span className="font-mono tabular-nums text-xs font-semibold text-white">
                                       {fmtPct(cell.winRate)} win · {fmtPct(cell.anchorPct)}{' '}
                                       Anchor
@@ -741,23 +793,27 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                                       </span>
                                     )}
                                   </div>
-                                  {isRampMode && target && (
-                                    <div className="mt-0.5 flex items-baseline justify-between gap-2 font-mono tabular-nums text-[11px]">
-                                      <span className={targetLabelClasses(cell.anyPlanStatus)}>
-                                        Any plan wins: {fmtPct(cell.anyPlanWinRate)}
+                                  <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 font-mono tabular-nums text-[11px]">
+                                    <span
+                                      className={
+                                        target && isRampMode
+                                          ? targetLabelClasses(cell.anyPlanStatus)
+                                          : 'text-slate-300'
+                                      }
+                                    >
+                                      {formatTargetAnyPlanLabel(cell)}
+                                    </span>
+                                    {isRampMode && target && cell.anyPlanLabel && (
+                                      <span
+                                        className={`font-semibold whitespace-nowrap ${targetLabelClasses(
+                                          cell.anyPlanStatus
+                                        )}`}
+                                      >
+                                        {cell.anyPlanLabel}
                                       </span>
-                                      {cell.anyPlanLabel && (
-                                        <span
-                                          className={`font-semibold whitespace-nowrap ${targetLabelClasses(
-                                            cell.anyPlanStatus
-                                          )}`}
-                                        >
-                                          {cell.anyPlanLabel}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                  <div className="mt-1 font-mono tabular-nums text-[11px] text-slate-400">
+                                    )}
+                                  </div>
+                                  <div className="mt-1 font-mono tabular-nums text-[11px] text-slate-400 break-words">
                                     Opt {fmtPct(cell.optimalWinRate)}W/{fmtPct(cell.optimalAnchorPct)}A
                                     {' · '}
                                     Good {fmtPct(cell.goodWinRate)}W/{fmtPct(cell.goodAnchorPct)}A
@@ -772,9 +828,16 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                   </table>
                 </div>
 
+                {/* Optional Tap Reader Row */}
+                {res.tapRow && Object.keys(res.tapRow).length > 0 && (
+                  <div className="border-t border-slate-800 bg-[#0e1628] px-4 py-2 font-mono tabular-nums text-[11px] text-cyan-200 whitespace-pre-wrap break-words">
+                    {formatTapRowLine(res.tapRow)}
+                  </div>
+                )}
+
                 {/* Ramp Per-Difficulty Target Lines */}
                 {isRampMode && (
-                  <div className="border-t border-slate-800 bg-[#0d1322] px-4 py-2.5 space-y-1 font-mono tabular-nums text-[11px] text-slate-300">
+                  <div className="border-t border-slate-800 bg-[#0d1322] px-4 py-2.5 space-y-1 font-mono tabular-nums text-[11px] text-slate-300 break-words">
                     {DIFFICULTY_ORDER.map((diff) => {
                       const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
                       const targetCell = res.cells[diff]?.[targetAcc];
@@ -785,6 +848,18 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                       );
                     })}
                   </div>
+                )}
+
+                {/* Collapsible S-80 Checks Box (closed by default) */}
+                {checksLines.length > 0 && (
+                  <details className="border-t border-slate-800 bg-[#0b101d]">
+                    <summary className="cursor-pointer select-none px-4 py-2 text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                      {checksTitle}
+                    </summary>
+                    <pre className="m-0 border-t border-slate-800/80 px-4 py-2.5 font-mono text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-words">
+                      {checksLines.join('\n')}
+                    </pre>
+                  </details>
                 )}
 
                 {/* Red Target Cell Suggestions */}
@@ -802,7 +877,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                       </h3>
                       {res.recommendedStartCrystals !== undefined &&
                         res.recommendedBalance !== undefined && (
-                          <code className="font-mono tabular-nums text-[11px] text-emerald-300">
+                          <code className="font-mono tabular-nums text-[11px] text-emerald-300 break-words">
                             startCrystals: {res.recommendedStartCrystals}, balance: {'{ '}
                             easy: {res.recommendedBalance.easy.toFixed(2)}, normal:{' '}
                             {res.recommendedBalance.normal.toFixed(2)}, hard:{' '}

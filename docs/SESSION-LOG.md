@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-04 (S-81): Lab error bars, extra seeds near band edges, random plans win in every cell, optional tap rows, checks on the Lab screen.
+
+## 2026-12-04 (S-80): Lab robot v2 stamp; fresh-roll best plan, good first try, break-even health, Anchor per wave, kill share, unspent crystals, waves to finish (report lines only).
+
 ## 2026-12-04 (S-79): Rail Turrets limited to 3 on the field (S-76 cancelled).
 
 ## 2026-12-04 (S-78): Rift Crystal Launcher replaces the Fire Foam Tower look (numbers unchanged).

@@ -143,6 +143,7 @@ export interface BotSearchReport {
   mostLeakedCreature?: MostLeakedInfo;
   balanceTarget: BalanceTargetSummary;
   top20: EvaluatedPlan[];
+  randomPlansEvaluated: EvaluatedPlan[];
   durationMs: number;
 }
 
@@ -2635,6 +2636,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   };
 
   const allEvaluated: EvaluatedPlan[] = [];
+  const randomPlansEvaluated: EvaluatedPlan[] = [];
   let randomWins = 0;
 
   // Phase 1: Evaluate counter-aware random plans
@@ -2676,6 +2678,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     }
     const entry = evaluateGenes(genes, 'random', saveHeroPowers);
     allEvaluated.push(entry.evalPlan);
+    randomPlansEvaluated.push(entry.evalPlan);
     // S-52: count this plan's win on its own word roll, so "random plans win"
     // averages over 200 different rolls instead of one shared roll.
     // Ranking and refining still use the shared roll above.
@@ -2841,6 +2844,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     mostLeakedCreature,
     balanceTarget,
     top20: elite.map((e) => e.evalPlan),
+    randomPlansEvaluated,
     durationMs: Math.round((performance.now() - t0) * 10) / 10,
   };
 }
