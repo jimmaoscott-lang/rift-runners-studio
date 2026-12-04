@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-04 (S-78): Rift Crystal Launcher replaces the Fire Foam Tower look (numbers unchanged).
+
 ## 2026-12-03 (S-77): playtest row is now 1st try, 2nd try, 2 misses (one word per press).
 
 ## 2026-12-03 (S-74): Fire Foam visibly coats creatures and splats the ground (look only).

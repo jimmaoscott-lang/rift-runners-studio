@@ -68,6 +68,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Skyreach Bridge (W3-L3) has its own waves (S-73): Rime Hound scout in Wave 1, Spire Wyvern scout in Wave 2, hound packs from Wave 2, a Rime Hound rush closes Wave 7; no Cinder Imps or Splitters. Balance easy 0.34, normal 0.49, hard 0.31, expert 0.35 (Claude, Lab robot, 8 rolls). Do not change without Claude.
 - Fire Foam look (S-74): foam coats the creature (cream skin over the sprite, goo cap, drips, puddle) and leaves splats on the ground. Look only; numbers unchanged.
 - Teacher Mode playtest row (S-77, Mr. Scott, Dec 3): three one-word buttons, 1st try, 2nd try and 2 misses, run through the real word code. They replace Wave 3s, Fluent, Steady and Guided.
+- Fire Foam Tower is now the Rift Crystal Launcher (Mr. Scott, Dec 3, S-78): same code name 'foam' and the same numbers; crystals grow on ground creatures and weigh them down; Ember Crystals burn 2 seconds after the crystals grow; Crystal Bloom covers a crowd. S-74 and S-75 are replaced.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

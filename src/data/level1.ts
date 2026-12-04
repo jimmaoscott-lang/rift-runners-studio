@@ -880,9 +880,9 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
   },
   foam: {
     id: 'foam',
-    name: 'Fire Foam Tower',
-    shortName: 'Foam',
-    desc: 'Sprays sticky foam that keeps slowing creatures even after they walk away. Ground creatures only.',
+    name: 'Rift Crystal Launcher',
+    shortName: 'Crystal',
+    desc: 'Fires rift shards that grow crystals on creatures and weigh them down, even after they walk away. Ground creatures only.',
     kind: 'tower',
     cost: 105,
     up: [70, 110],
@@ -894,15 +894,15 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
     spec: {
       a: {
         id: 'a',
-        name: 'Wildfire Foam',
-        desc: 'The foam catches fire. Foamed creatures burn, and burning stops healing.',
+        name: 'Ember Crystals',
+        desc: 'The crystals glow red-hot 2 seconds after they grow. Burning creatures take damage, and fire stops healing.',
         cost: 170,
         stats: { dmg: 6, range: 6.4, rate: 1.0, splash: 1.8, maxHits: 4, foam: 3.5, slow: 0.5, burnDps: 10 },
       },
       b: {
         id: 'b',
-        name: 'Mega Splatter',
-        desc: 'One huge glob coats a whole crowd in foam.',
+        name: 'Crystal Bloom',
+        desc: 'One huge shard bursts into crystals across a whole crowd.',
         cost: 170,
         stats: { dmg: 5, range: 6.6, rate: 0.55, splash: 3.2, maxHits: 12, foam: 3.5, slow: 0.5 },
       },

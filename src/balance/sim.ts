@@ -232,6 +232,7 @@ interface CreatureRuntime {
   foamTimer: number;
   foamSlow: number;
   foamBurnDps: number;
+  foamAge: number;
   shieldTimer: number;
   abilityCd: number;
   dashTimer: number;
@@ -1410,6 +1411,7 @@ class HeadlessBattleSim {
       foamTimer: 0,
       foamSlow: 0,
       foamBurnDps: 0,
+      foamAge: 0,
       shieldTimer: 0,
       abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
@@ -1688,12 +1690,14 @@ class HeadlessBattleSim {
         if (cr.foamTimer <= 0) {
           cr.foamSlow = 0;
           cr.foamBurnDps = 0;
+          cr.foamAge = 0;
           if (cr.slowTimer <= 0) cr.slowMult = 1;
         } else {
+          cr.foamAge += dt;
           const foamResist = CREATURES[cr.type].slowResist || 0;
           const foamMult = 1 - cr.foamSlow * (1 - foamResist);
           if (foamMult < cr.slowMult) cr.slowMult = foamMult;
-          if (cr.foamBurnDps > 0) {
+          if (cr.foamBurnDps > 0 && cr.foamAge >= 2.0) {
             this.damageCreature(cr, cr.foamBurnDps * dt, {
               damageType: 'fire',
               isDot: true,

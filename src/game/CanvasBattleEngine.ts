@@ -168,7 +168,7 @@ interface CreatureRuntime {
   foamSlow: number;
   foamBurnDps: number;
   foamAge: number;
-  foamDropCd: number;
+  foamIgnited: boolean;
   shieldTimer: number;
   dotAccum: number;
   resistTextCd: number;
@@ -271,13 +271,30 @@ interface CraterDecal {
   glowColor: string;
 }
 
-interface FoamSplatDecal {
+interface CrystalGroundDecal {
   x: number;
   y: number;
-  radius: number;
   age: number;
   life: number;
-  lobes: Array<{ angle: number; peakR: number; valleyR: number }>;
+  ember: boolean;
+  spikes: Array<{ ox: number; oy: number; tilt: number; len: number; w: number }>;
+}
+
+interface CrystalBloomShardFX {
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  target: CreatureRuntime;
+  age: number;
+  life: number;
+}
+
+interface CreatureCrystalSpot {
+  nx: number;
+  ny: number;
+  dirX: number;
+  spikes: Array<{ angOff: number; lenMul: number; wMul: number }>;
 }
 
 interface MeteorFX {
@@ -481,8 +498,9 @@ export class BattleEngine {
   private rings: RingEffect[] = [];
   private explosions: ExplosionFX[] = [];
   private craters: CraterDecal[] = [];
-  private foamSplats: FoamSplatDecal[] = [];
-  private foamSkinCache = new Map<CreatureType, HTMLCanvasElement>();
+  private crystalDecals: CrystalGroundDecal[] = [];
+  private bloomShards: CrystalBloomShardFX[] = [];
+  private crystalSpotCache = new Map<CreatureType, CreatureCrystalSpot[]>();
   private floatingTexts: FloatingText[] = [];
   private meteors: MeteorFX[] = [];
   private lightningArcs: LightningArcFX[] = [];
@@ -2004,7 +2022,7 @@ export class BattleEngine {
       foamSlow: 0,
       foamBurnDps: 0,
       foamAge: 0,
-      foamDropCd: 0,
+      foamIgnited: false,
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
@@ -2501,37 +2519,79 @@ export class BattleEngine {
       if (cr.foamTimer > 0) {
         cr.foamTimer = Math.max(0, cr.foamTimer - dt);
         if (cr.foamTimer <= 0) {
+          const wasIgnited = cr.foamIgnited;
           cr.foamSlow = 0;
           cr.foamBurnDps = 0;
           cr.foamAge = 0;
-          cr.foamDropCd = 0;
+          cr.foamIgnited = false;
           if (cr.slowTimer <= 0) cr.slowMult = 1;
-        } else {
-          cr.foamAge += dt;
           if (!this.isCalmMotion()) {
-            cr.foamDropCd -= dt;
-            if (cr.foamDropCd <= 0) {
-              cr.foamDropCd = 0.35;
-              const isBoss = Boolean(CREATURES[cr.type].isBoss);
-              const dropH = isBoss ? 110 : 66;
+            const isBoss = Boolean(CREATURES[cr.type].isBoss);
+            const midY = cr.y - (isBoss ? 44 : 26);
+            for (let s = 0; s < 8; s++) {
+              const ang = (s / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+              const spd = 34 + Math.random() * 44;
               this.pushParticle({
-                x: cr.x + (Math.random() - 0.5) * (isBoss ? 38 : 22),
-                y: cr.y - dropH * 0.58,
-                vx: (Math.random() - 0.5) * 10,
-                vy: 42 + Math.random() * 24,
-                r: 2.6 + Math.random() * 1.1,
-                color: '#fff7ed',
+                x: cr.x + (Math.random() - 0.5) * (isBoss ? 34 : 20),
+                y: midY + (Math.random() - 0.5) * 16,
+                vx: Math.cos(ang) * spd,
+                vy: -35 - Math.random() * 55,
+                r: 3.4 + Math.random() * 1.8,
+                color: wasIgnited
+                  ? s % 2 === 0
+                    ? '#fb923c'
+                    : '#fde047'
+                  : s % 3 === 0
+                  ? '#e0e7ff'
+                  : '#a78bfa',
                 age: 0,
-                life: 0.42,
-                kind: 'dot',
-                gravity: 160,
+                life: 0.45 + Math.random() * 0.22,
+                kind: 'shard',
+                gravity: 220,
+                rot: Math.random() * Math.PI * 2,
+                vrot: (Math.random() - 0.5) * 10,
               });
             }
           }
+        } else {
+          cr.foamAge += dt;
           const foamResist = CREATURES[cr.type].slowResist || 0;
           const foamMult = 1 - cr.foamSlow * (1 - foamResist);
           if (foamMult < cr.slowMult) cr.slowMult = foamMult;
-          if (cr.foamBurnDps > 0) {
+          if (cr.foamBurnDps > 0 && cr.foamAge >= 2.0) {
+            if (!cr.foamIgnited) {
+              cr.foamIgnited = true;
+              const isBoss = Boolean(CREATURES[cr.type].isBoss);
+              const flareY = cr.y - (isBoss ? 52 : 34);
+              this.spawnExplosion(cr.x, flareY, 36, 'fire', { shake: 0 });
+              this.rings.push({
+                x: cr.x,
+                y: flareY,
+                r0: 8,
+                r1: 36,
+                color: '#f97316',
+                lineWidth: 3.5,
+                age: 0,
+                life: 0.28,
+                fillAlpha: 0.16,
+              });
+            }
+            if (!this.isCalmMotion() && Math.random() < dt * 7) {
+              const isBoss = Boolean(CREATURES[cr.type].isBoss);
+              this.pushParticle({
+                x: cr.x + (Math.random() - 0.5) * (isBoss ? 36 : 22),
+                y: cr.y - (isBoss ? 48 : 30) + (Math.random() - 0.5) * 14,
+                vx: (Math.random() - 0.5) * 18,
+                vy: -28 - Math.random() * 24,
+                r: 2.2 + Math.random() * 1.4,
+                color: Math.random() < 0.55 ? '#f97316' : '#fde047',
+                age: 0,
+                life: 0.38 + Math.random() * 0.22,
+                kind: 'dot',
+                glow: true,
+                gravity: -18,
+              });
+            }
             this.damageCreature(cr, cr.foamBurnDps * dt, {
               damageType: 'fire',
               isDot: true,
@@ -3027,10 +3087,11 @@ export class BattleEngine {
               foam: st.foam || 2.5,
               foamSlow: st.slow || 0.45,
               burnDps: st.burnDps || 0,
-              color: isWildfire ? '#fb923c' : '#fed7aa',
+              color: '#a78bfa',
             });
             if (!this.isCalmMotion()) {
-              this.spawnBurst(def.pad.x, def.pad.y - 56, isWildfire ? '#fb923c' : '#fff7ed', 6);
+              this.spawnBurst(def.pad.x, def.pad.y - 56, '#a78bfa', 5);
+              this.spawnBurst(def.pad.x, def.pad.y - 56, '#67e8f9', 3);
             }
             sound.sfx('cannonFire', 75);
           }
@@ -3729,49 +3790,66 @@ export class BattleEngine {
           sound.sfx('arrowHit', 65);
         } else if (p.kind === 'foam') {
           const splashR = p.splashRadius || 1.5 * this.RANGE_UNIT_PX;
-          const isWildfire = (p.burnDps || 0) > 0;
+          const isEmber = (p.burnDps || 0) > 0;
+          const isBloom = splashR >= 75;
           this.rings.push({
             x: p.tx,
             y: p.ty,
             r0: 10,
             r1: splashR * 1.05,
-            color: isWildfire ? '#fb923c' : '#fdba74',
-            lineWidth: 5.5,
+            color: isEmber ? '#fb923c' : '#a78bfa',
+            lineWidth: isBloom ? 6.5 : 5,
             age: 0,
-            life: 0.42,
-            fillAlpha: 0.22,
+            life: isBloom ? 0.48 : 0.38,
+            fillAlpha: 0.2,
           });
           this.rings.push({
             x: p.tx,
             y: p.ty,
             r0: 5,
             r1: splashR * 0.65,
-            color: '#fff7ed',
-            lineWidth: 3.5,
+            color: '#67e8f9',
+            lineWidth: 3,
             age: 0,
-            life: 0.28,
+            life: 0.26,
           });
-          if (this.foamSplats.length >= 18) this.foamSplats.shift();
-          const splatR = splashR * 0.55;
+          if (this.crystalDecals.length >= 18) this.crystalDecals.shift();
+          const spikeCount = isBloom ? 14 : 7;
+          const spikes: Array<{ ox: number; oy: number; tilt: number; len: number; w: number }> = [];
           const baseRot = Math.random() * Math.PI * 2;
-          const lobes: Array<{ angle: number; peakR: number; valleyR: number }> = [];
-          for (let k = 0; k < 7; k++) {
-            const angle = baseRot + (k / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
-            const peakR = splatR * (0.86 + Math.random() * 0.34);
-            const valleyR = splatR * (0.5 + Math.random() * 0.18);
-            lobes.push({ angle, peakR, valleyR });
+          for (let k = 0; k < spikeCount; k++) {
+            const ang = baseRot + (k / spikeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.32;
+            const ringFrac = isBloom
+              ? k < 6
+                ? 0.28 + Math.random() * 0.24
+                : 0.58 + Math.random() * 0.36
+              : 0.26 + Math.random() * 0.22;
+            const dist = splashR * ringFrac;
+            const ox = Math.cos(ang) * dist;
+            const oy = Math.sin(ang) * dist * 0.68;
+            const tilt = Math.cos(ang) * 0.42 + (Math.random() - 0.5) * 0.16;
+            const len = (isBloom ? 16 : 12) + Math.random() * (isBloom ? 10 : 7);
+            const w = len * (0.28 + Math.random() * 0.08);
+            spikes.push({ ox, oy, tilt, len, w });
           }
-          this.foamSplats.push({
+          this.crystalDecals.push({
             x: p.tx,
             y: p.ty,
-            radius: splatR,
             age: 0,
-            life: 2.5,
-            lobes,
+            life: 2.0,
+            ember: isEmber,
+            spikes,
           });
+          if (isBloom && !this.focusMode) {
+            this.shakeTimer = Math.max(this.shakeTimer, 0.25);
+            this.shakeStrength = Math.max(this.shakeStrength, 3);
+          }
           if (!this.isCalmMotion()) {
-            this.spawnBurst(p.tx, p.ty, '#fff7ed', 10);
-            this.spawnBurst(p.tx, p.ty, isWildfire ? '#f97316' : '#fb923c', 7);
+            this.spawnBurst(p.tx, p.ty, '#a78bfa', isBloom ? 16 : 9);
+            this.spawnBurst(p.tx, p.ty, '#67e8f9', isBloom ? 10 : 6);
+            if (isEmber) {
+              this.spawnBurst(p.tx, p.ty, '#fb923c', 6);
+            }
           }
           const hitList = this.creatures
             .filter(
@@ -3786,21 +3864,32 @@ export class BattleEngine {
             )
             .slice(0, p.maxHits || 3);
           for (const cr of hitList) {
+            if (isBloom && !this.isCalmMotion()) {
+              this.bloomShards.push({
+                sx: p.tx,
+                sy: p.ty,
+                tx: cr.x,
+                ty: cr.y - 20,
+                target: cr,
+                age: 0,
+                life: 0.25,
+              });
+            }
             this.damageCreature(cr, p.dmg, {
-              damageType: isWildfire ? 'fire' : 'physical',
+              damageType: isEmber ? 'fire' : 'physical',
             });
             if (!cr.alive) continue;
             const resist = CREATURES[cr.type].slowResist || 0;
             const foamDur = (p.foam || 2.5) * (1 - resist * 0.5);
             cr.foamTimer = Math.max(cr.foamTimer, foamDur);
             cr.foamSlow = Math.max(cr.foamSlow, p.foamSlow || 0.45);
-            if (isWildfire) {
+            if (isEmber) {
               cr.foamBurnDps = Math.max(cr.foamBurnDps, p.burnDps || 0);
             }
             const foamMult = 1 - cr.foamSlow * (1 - resist);
             if (foamMult < cr.slowMult) cr.slowMult = foamMult;
           }
-          sound.sfx('arrowHit', 65);
+          sound.sfx(isBloom ? 'cannon' : 'arrowHit', isBloom ? 80 : 65);
         } else {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, { damageType: 'arrow' });
@@ -3852,19 +3941,20 @@ export class BattleEngine {
             gravity: 55,
             drag: 1.0,
           });
-        } else if (p.kind === 'foam' && !this.isCalmMotion() && Math.random() < dt * 24) {
+        } else if (p.kind === 'foam' && !this.isCalmMotion() && Math.random() < dt * 26) {
           this.pushParticle({
-            x: p.x + (Math.random() - 0.5) * 5,
-            y: p.y + (Math.random() - 0.5) * 5,
-            vx: (Math.random() - 0.5) * 16,
-            vy: 8 + Math.random() * 16,
-            r: 3 + Math.random() * 2.4,
-            color: Math.random() < 0.6 ? '#fff7ed' : '#fb923c',
+            x: p.x + (Math.random() - 0.5) * 6,
+            y: p.y + (Math.random() - 0.5) * 6,
+            vx: (Math.random() - 0.5) * 14,
+            vy: (Math.random() - 0.5) * 14,
+            r: 2.0 + Math.random() * 1.8,
+            color: Math.random() < 0.45 ? '#67e8f9' : Math.random() < 0.7 ? '#e0e7ff' : '#c4b5fd',
             age: 0,
-            life: 0.24 + Math.random() * 0.14,
+            life: 0.18 + Math.random() * 0.1,
             kind: 'dot',
-            gravity: 48,
-            drag: 1.0,
+            glow: true,
+            gravity: 10,
+            drag: 1.4,
           });
         }
       }
@@ -4067,11 +4157,23 @@ export class BattleEngine {
       }
     }
 
-    for (let i = this.foamSplats.length - 1; i >= 0; i--) {
-      const sp = this.foamSplats[i];
-      sp.age += dt;
-      if (sp.age >= sp.life) {
-        this.foamSplats.splice(i, 1);
+    for (let i = this.crystalDecals.length - 1; i >= 0; i--) {
+      const dec = this.crystalDecals[i];
+      dec.age += dt;
+      if (dec.age >= dec.life) {
+        this.crystalDecals.splice(i, 1);
+      }
+    }
+
+    for (let i = this.bloomShards.length - 1; i >= 0; i--) {
+      const sh = this.bloomShards[i];
+      sh.age += dt;
+      if (sh.target.alive) {
+        sh.tx = sh.target.x;
+        sh.ty = sh.target.y - 20;
+      }
+      if (sh.age >= sh.life) {
+        this.bloomShards.splice(i, 1);
       }
     }
 
@@ -4195,9 +4297,11 @@ export class BattleEngine {
     // 5. Build pads & range preview rings
     this.drawPads(ctx);
 
-    // 6. Ground-level craters, foam splats & expanding spell rings
+    // 6. Ground-level craters, rift crystal decals & expanding spell rings
     this.drawCraters(ctx);
-    this.drawFoamSplats(ctx);
+    if (!this.focusMode) {
+      this.drawCrystalDecals(ctx);
+    }
     this.drawRings(ctx);
 
     // 7. Depth-sorted 2.5D entities (Spike Pits first on ground, then Towers, Golems, Warden, Creatures by Y)
@@ -4772,8 +4876,8 @@ export class BattleEngine {
       ctx.save();
       ctx.translate(0, isFlatTrap ? 14 : 6 + idleBob);
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail')) ||
-        (!def.facingLeft && (def.type === 'acid' || def.type === 'foam'))
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'foam')) ||
+        (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
       } else {
@@ -4948,13 +5052,20 @@ export class BattleEngine {
     ctx.ellipse(0, 3, shadowR, cfg.isBoss ? 15 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const foamCoat = cr.foamTimer > 0 ? Math.min(1, cr.foamTimer / 1.0) : 0;
-    if (foamCoat > 0) {
+    // Soft violet (or red-hot ember) glow on the ground under a crystal-weighed creature
+    if (cr.foamTimer > 0) {
+      const isHot = cr.foamBurnDps > 0 && cr.foamAge >= 2.0;
       ctx.save();
-      ctx.globalAlpha = 0.45 * foamCoat;
-      ctx.fillStyle = '#fff7ed';
+      ctx.globalAlpha = 0.35;
+      const glowR = shadowR * 1.35;
+      ctx.scale(1, (cfg.isBoss ? 18 : 13) / Math.max(1, glowR));
+      const gGlow = ctx.createRadialGradient(0, 4, glowR * 0.12, 0, 4, glowR);
+      gGlow.addColorStop(0, isHot ? '#f97316' : '#a78bfa');
+      gGlow.addColorStop(0.6, isHot ? 'rgba(249, 115, 22, 0.55)' : 'rgba(139, 92, 246, 0.55)');
+      gGlow.addColorStop(1, isHot ? 'rgba(249, 115, 22, 0)' : 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = gGlow;
       ctx.beginPath();
-      ctx.ellipse(0, 3, shadowR * 0.9, (cfg.isBoss ? 15 : 10) * 0.9, 0, 0, Math.PI * 2);
+      ctx.arc(0, 4, glowR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -5070,11 +5181,8 @@ export class BattleEngine {
       ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       ctx.filter = 'none';
 
-      if (foamCoat > 0) {
-        const foamSkin = this.getFoamSkin(cr.type, sprite.canvas);
-        ctx.globalAlpha = 0.62 * foamCoat;
-        ctx.drawImage(foamSkin, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
-        ctx.globalAlpha = 1;
+      if (cr.foamTimer > 0) {
+        this.drawCreatureCrystals(ctx, cr, sprite.canvas, drawW, drawH);
       }
 
       ctx.restore();
@@ -5096,6 +5204,12 @@ export class BattleEngine {
       ctx.beginPath();
       ctx.arc(0, -24 + bobY, cfg.isBoss ? 32 : 20, 0, Math.PI * 2);
       ctx.fill();
+      if (cr.foamTimer > 0) {
+        ctx.save();
+        ctx.translate(0, bobY);
+        this.drawCreatureCrystals(ctx, cr, null, drawW, drawH);
+        ctx.restore();
+      }
     }
 
     // Crisp frozen crystal diamond sheath
@@ -5113,101 +5227,6 @@ export class BattleEngine {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-    }
-
-    // Foam coat (goo cap, growing drips, shine arcs; Wildfire Foam keeps small flames on top)
-    if (foamCoat > 0) {
-      const calm = this.isCalmMotion();
-      const capCircles: Array<[number, number, number]> = [
-        [-0.36 * drawW, -0.63 * drawH + bobY, 0.16 * drawW],
-        [-0.22 * drawW, -0.72 * drawH + bobY, 0.2 * drawW],
-        [-0.07 * drawW, -0.76 * drawH + bobY, 0.22 * drawW],
-        [0.08 * drawW, -0.75 * drawH + bobY, 0.21 * drawW],
-        [0.23 * drawW, -0.7 * drawH + bobY, 0.19 * drawW],
-        [0.36 * drawW, -0.62 * drawH + bobY, 0.16 * drawW],
-      ];
-      const dripFrac = calm ? 1 : Math.min(1, cr.foamAge / 1.5);
-      const dripLen = drawH * (0.08 + 0.14 * dripFrac);
-      const dripW = 0.06 * drawW;
-      const dripR = dripW * 0.5;
-      const drips: Array<[number, number]> = [
-        [-0.24 * drawW, -0.57 * drawH + bobY],
-        [-0.01 * drawW, -0.55 * drawH + bobY],
-        [0.22 * drawW, -0.57 * drawH + bobY],
-      ];
-
-      ctx.save();
-      ctx.globalAlpha = foamCoat;
-
-      // Drips hanging from lower edge of the cap (stroke pass then fill pass for clean outline)
-      ctx.strokeStyle = '#fdba74';
-      ctx.fillStyle = '#fff7ed';
-      ctx.lineWidth = 2;
-      for (const [dx, dy] of drips) {
-        ctx.beginPath();
-        ctx.moveTo(dx - dripR, dy);
-        ctx.lineTo(dx - dripR, dy + dripLen - dripR);
-        ctx.arc(dx, dy + dripLen - dripR, dripR, Math.PI, 0, true);
-        ctx.lineTo(dx + dripR, dy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Lumpy cream goo cap over top 45% of the body: outer orange outline then solid cream fill
-      ctx.strokeStyle = '#fdba74';
-      ctx.lineWidth = 4;
-      for (const [cx, cy, crd] of capCircles) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, crd, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#fff7ed';
-      for (const [cx, cy, crd] of capCircles) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, crd, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Two small white shine arcs on the cap
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1.8, drawW * 0.03);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(-0.07 * drawW, -0.76 * drawH + bobY, 0.14 * drawW, -Math.PI * 0.85, -Math.PI * 0.42);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0.23 * drawW, -0.7 * drawH + bobY, 0.11 * drawW, -Math.PI * 0.8, -Math.PI * 0.42);
-      ctx.stroke();
-
-      // Wildfire Foam keeps its small flames on top of the cap
-      if (cr.foamBurnDps > 0) {
-        const flicker = calm ? 0 : Math.sin(this.clock * 16 + cr.animPhase) * 1.8;
-        const flameY = -0.8 * drawH + bobY;
-        const flames: Array<[number, number, number]> = [
-          [-0.14 * drawW, flameY + 2, 7.5],
-          [0.14 * drawW, flameY + 3, 6.8],
-          [0, flameY - 3, 8.2],
-        ];
-        for (const [fx, fy, fh] of flames) {
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath();
-          ctx.moveTo(fx - 3.6, fy + 2);
-          ctx.quadraticCurveTo(fx - 2.2, fy - fh * 0.55, fx + flicker * 0.5, fy - fh - flicker * 0.4);
-          ctx.quadraticCurveTo(fx + 2.2, fy - fh * 0.55, fx + 3.6, fy + 2);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = '#fef08a';
-          ctx.beginPath();
-          ctx.moveTo(fx - 1.8, fy + 1.5);
-          ctx.quadraticCurveTo(fx, fy - fh * 0.55, fx + flicker * 0.3, fy - fh * 0.62);
-          ctx.quadraticCurveTo(fx + 1.2, fy - fh * 0.25, fx + 1.8, fy + 1.5);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      ctx.restore();
     }
 
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
@@ -5406,36 +5425,46 @@ export class BattleEngine {
         ctx.save();
         ctx.translate(p.x, p.y);
         const isBig = (p.splashRadius || 0) >= 75;
-        const isWildfire = (p.burnDps || 0) > 0;
-        const auraR = isBig ? 24 : 18;
-        const coreR = isBig ? 9.5 : 7.2;
+        const sc = isBig ? 2.0 : 1.0;
+        const spin = this.isCalmMotion() ? 0.35 : p.progress * Math.PI * 6;
+        const glowR = 16 * sc;
 
-        // Warm white-orange foam aura
-        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, auraR);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.42, isWildfire ? '#fb923c' : '#fed7aa');
-        grad.addColorStop(0.78, isWildfire ? '#ea580c' : '#fb923c');
-        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        // Cyan outer glow
+        const grad = ctx.createRadialGradient(0, 0, 2 * sc, 0, 0, glowR);
+        grad.addColorStop(0, 'rgba(103, 232, 249, 0.85)');
+        grad.addColorStop(0.5, 'rgba(167, 139, 250, 0.48)');
+        grad.addColorStop(1, 'rgba(103, 232, 249, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Frothy white-orange foam glob core
-        ctx.fillStyle = '#fff7ed';
-        ctx.strokeStyle = isWildfire ? '#c2410c' : '#ea580c';
-        ctx.lineWidth = 2.2;
+        // Spinning six-sided violet rift shard
+        ctx.rotate(spin);
+        const hLen = 11 * sc;
+        const wMid = 5.2 * sc;
+        ctx.fillStyle = '#a78bfa';
+        ctx.strokeStyle = '#e0e7ff';
+        ctx.lineWidth = isBig ? 2.2 : 1.6;
         ctx.beginPath();
-        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.moveTo(0, -hLen);
+        ctx.lineTo(wMid, -hLen * 0.38);
+        ctx.lineTo(wMid * 0.82, hLen * 0.42);
+        ctx.lineTo(0, hLen);
+        ctx.lineTo(-wMid * 0.82, hLen * 0.42);
+        ctx.lineTo(-wMid, -hLen * 0.38);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Bubbly froth lobes
-        ctx.fillStyle = isWildfire ? '#fdba74' : '#ffedd5';
+        // Bright crystal facet highlight
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = isBig ? 1.6 : 1.1;
+        ctx.globalAlpha = 0.85;
         ctx.beginPath();
-        ctx.arc(-coreR * 0.42, -coreR * 0.35, coreR * 0.42, 0, Math.PI * 2);
-        ctx.arc(coreR * 0.4, coreR * 0.25, coreR * 0.36, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(0, -hLen * 0.85);
+        ctx.lineTo(-wMid * 0.32, hLen * 0.2);
+        ctx.stroke();
 
         ctx.restore();
         continue;
@@ -5484,6 +5513,32 @@ export class BattleEngine {
       ctx.closePath();
       ctx.fill();
 
+      ctx.restore();
+    }
+
+    // Visual-only flying shards from Crystal Bloom landing point to each coated creature
+    for (const sh of this.bloomShards) {
+      const t = Math.min(1, sh.age / sh.life);
+      const x = sh.sx + (sh.tx - sh.sx) * t;
+      const y = sh.sy + (sh.ty - sh.sy) * t - Math.sin(t * Math.PI) * 28;
+      const ang = Math.atan2(sh.ty - sh.sy, sh.tx - sh.sx) + Math.PI * 0.5;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.globalAlpha = 1 - t * 0.2;
+      ctx.fillStyle = '#a78bfa';
+      ctx.strokeStyle = '#e0e7ff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(3.5, -2.5);
+      ctx.lineTo(2.8, 3.5);
+      ctx.lineTo(0, 7);
+      ctx.lineTo(-2.8, 3.5);
+      ctx.lineTo(-3.5, -2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -5614,69 +5669,221 @@ export class BattleEngine {
     ctx.restore();
   }
 
-  private getFoamSkin(type: CreatureType, source: HTMLCanvasElement): HTMLCanvasElement {
-    const cached = this.foamSkinCache.get(type);
-    if (cached && cached.width === source.width && cached.height === source.height) {
-      return cached;
+  private getCreatureCrystalSpots(
+    type: CreatureType,
+    source: HTMLCanvasElement | null
+  ): CreatureCrystalSpot[] {
+    const cached = this.crystalSpotCache.get(type);
+    if (cached) return cached;
+
+    const targets: Array<[number, number]> = [
+      [0.26, 0.5],
+      [0.74, 0.5],
+      [0.36, 0.67],
+      [0.64, 0.67],
+      [0.31, 0.83],
+      [0.69, 0.83],
+    ];
+    const picked: Array<[number, number]> = [];
+
+    if (source && source.width > 4 && source.height > 4) {
+      const w = source.width;
+      const h = source.height;
+      const sctx = source.getContext('2d', { willReadFrequently: true });
+      if (sctx) {
+        try {
+          const data = sctx.getImageData(0, 0, w, h).data;
+          const yStart = Math.floor(h * 0.4);
+          const yEnd = h - 2;
+          const step = Math.max(1, Math.floor(Math.min(w, h) / 48));
+          const solidPts: Array<[number, number]> = [];
+          for (let py = yStart; py <= yEnd; py += step) {
+            for (let px = 2; px < w - 2; px += step) {
+              if (data[(py * w + px) * 4 + 3] >= 170) {
+                solidPts.push([px / w, py / h]);
+              }
+            }
+          }
+          if (solidPts.length >= 6) {
+            for (const [tx, ty] of targets) {
+              let best: [number, number] | null = null;
+              let bestScore = Infinity;
+              for (const minSep of [0.14, 0.08, 0.0]) {
+                for (const [sx, sy] of solidPts) {
+                  let tooClose = false;
+                  for (const [ex, ey] of picked) {
+                    if (Math.hypot(sx - ex, sy - ey) < minSep) {
+                      tooClose = true;
+                      break;
+                    }
+                  }
+                  if (tooClose) continue;
+                  const d = Math.hypot(sx - tx, sy - ty);
+                  if (d < bestScore) {
+                    bestScore = d;
+                    best = [sx, sy];
+                  }
+                }
+                if (best) break;
+              }
+              if (best) picked.push(best);
+            }
+          }
+        } catch {
+          // Fall back to default lower-body spots below
+        }
+      }
     }
-    const off = document.createElement('canvas');
-    off.width = source.width;
-    off.height = source.height;
-    const octx = off.getContext('2d');
-    if (octx) {
-      octx.drawImage(source, 0, 0);
-      octx.globalCompositeOperation = 'source-in';
-      octx.fillStyle = '#fff3dc';
-      octx.fillRect(0, 0, off.width, off.height);
-      octx.globalCompositeOperation = 'source-over';
+
+    const finalCoords = picked.length === 6 ? picked : targets;
+    const spots: CreatureCrystalSpot[] = finalCoords.map(([nx, ny], idx) => {
+      const dirX = nx < 0.5 ? -1 : 1;
+      const spikeCount = idx % 2 === 0 ? 3 : 2;
+      const spikes: Array<{ angOff: number; lenMul: number; wMul: number }> =
+        spikeCount === 3
+          ? [
+              { angOff: -0.34, lenMul: 0.13 + (idx % 3) * 0.015, wMul: 0.3 },
+              { angOff: 0.02, lenMul: 0.19 + (idx % 2) * 0.025, wMul: 0.32 },
+              { angOff: 0.36, lenMul: 0.14 + ((idx + 1) % 3) * 0.015, wMul: 0.28 },
+            ]
+          : [
+              { angOff: -0.22, lenMul: 0.14 + (idx % 2) * 0.02, wMul: 0.3 },
+              { angOff: 0.24, lenMul: 0.18 + (idx % 3) * 0.015, wMul: 0.32 },
+            ];
+      return { nx, ny, dirX, spikes };
+    });
+
+    if (source) {
+      this.crystalSpotCache.set(type, spots);
     }
-    this.foamSkinCache.set(type, off);
-    return off;
+    return spots;
   }
 
-  private drawFoamSplats(ctx: CanvasRenderingContext2D) {
-    if (!this.foamSplats.length) return;
+  private drawCrystalSpike(
+    ctx: CanvasRenderingContext2D,
+    len: number,
+    halfW: number,
+    isHot: boolean
+  ) {
+    const grad = ctx.createLinearGradient(0, 0, 0, -len);
+    if (isHot) {
+      grad.addColorStop(0, '#f97316');
+      grad.addColorStop(1, '#fde047');
+    } else {
+      grad.addColorStop(0, '#8b5cf6');
+      grad.addColorStop(1, '#c4b5fd');
+    }
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = isHot ? '#fef08a' : '#e0e7ff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-halfW * 0.72, 0);
+    ctx.lineTo(-halfW, -len * 0.44);
+    ctx.lineTo(-halfW * 0.65, -len * 0.74);
+    ctx.lineTo(0, -len);
+    ctx.lineTo(halfW * 0.65, -len * 0.74);
+    ctx.lineTo(halfW, -len * 0.44);
+    ctx.lineTo(halfW * 0.72, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // One crisp white facet line
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -len * 0.92);
+    ctx.lineTo(-halfW * 0.32, -len * 0.28);
+    ctx.stroke();
+  }
+
+  private drawCreatureCrystals(
+    ctx: CanvasRenderingContext2D,
+    cr: CreatureRuntime,
+    source: HTMLCanvasElement | null,
+    drawW: number,
+    drawH: number
+  ) {
+    const calm = this.isCalmMotion();
+    const spots = this.getCreatureCrystalSpots(cr.type, source);
+    const grow = calm ? 1 : Math.min(1, Math.max(0.08, cr.foamAge / 0.3));
+    const hasEmber = cr.foamBurnDps > 0;
+    const isHot = hasEmber && cr.foamAge >= 2.0;
+
     ctx.save();
-    for (const sp of this.foamSplats) {
-      const fade = sp.age > sp.life - 1.0 ? Math.max(0, (sp.life - sp.age) / 1.0) : 1;
+    for (let i = 0; i < spots.length; i++) {
+      const spot = spots[i];
+      const sx = (spot.nx - 0.5) * drawW;
+      const sy = -drawH * 0.9 + spot.ny * drawH;
+      const outwardLean = spot.dirX * (0.28 + Math.abs(spot.nx - 0.5) * 0.75);
+
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      // Faint orange glow at the base before Ember Crystals flare at 2.0s
+      if (hasEmber && !isHot) {
+        const heatFrac = Math.min(1, cr.foamAge / 2.0);
+        const glowR = drawH * 0.085;
+        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, glowR);
+        g.addColorStop(0, `rgba(249, 115, 22, ${(0.35 + 0.35 * heatFrac).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let j = 0; j < spot.spikes.length; j++) {
+        const sp = spot.spikes[j];
+        const len = sp.lenMul * drawH * grow;
+        const halfW = len * sp.wMul * 0.5;
+        ctx.save();
+        ctx.rotate(outwardLean + sp.angOff);
+        this.drawCrystalSpike(ctx, len, halfW, isHot);
+
+        // Small licking flames off the crystal tips when red-hot (skipped in Reduced Motion / Focus Mode)
+        if (isHot && !calm && j === 1) {
+          const flick = Math.sin(this.clock * 16 + cr.animPhase + i * 1.7) * 1.6;
+          const fh = Math.max(5.5, len * 0.42);
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(-2.8, -len * 0.88);
+          ctx.quadraticCurveTo(-1.8, -len - fh * 0.45, flick * 0.55, -len - fh);
+          ctx.quadraticCurveTo(1.8, -len - fh * 0.45, 2.8, -len * 0.88);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(-1.4, -len * 0.9);
+          ctx.quadraticCurveTo(0, -len - fh * 0.45, flick * 0.3, -len - fh * 0.62);
+          ctx.quadraticCurveTo(1.1, -len - fh * 0.25, 1.4, -len * 0.9);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  private drawCrystalDecals(ctx: CanvasRenderingContext2D) {
+    if (!this.crystalDecals.length) return;
+    ctx.save();
+    for (const dec of this.crystalDecals) {
+      const fade = Math.max(0, 1 - dec.age / dec.life);
       if (fade <= 0) continue;
       ctx.save();
-      ctx.translate(sp.x, sp.y);
-      ctx.scale(1, 0.68);
-
-      const pts: Array<{ x: number; y: number }> = [];
-      const n = sp.lobes.length;
-      for (let k = 0; k < n; k++) {
-        const cur = sp.lobes[k];
-        const next = sp.lobes[(k + 1) % n];
-        let dAng = next.angle - cur.angle;
-        if (dAng <= 0) dAng += Math.PI * 2;
-        const midAngle = cur.angle + dAng * 0.5;
-        pts.push({ x: Math.cos(cur.angle) * cur.peakR, y: Math.sin(cur.angle) * cur.peakR });
-        pts.push({ x: Math.cos(midAngle) * cur.valleyR, y: Math.sin(midAngle) * cur.valleyR });
+      ctx.translate(dec.x, dec.y);
+      ctx.globalAlpha = fade * 0.88;
+      for (const sp of dec.spikes) {
+        ctx.save();
+        ctx.translate(sp.ox, sp.oy);
+        ctx.rotate(sp.tilt);
+        this.drawCrystalSpike(ctx, sp.len, sp.w * 0.5, false);
+        ctx.restore();
       }
-
-      ctx.beginPath();
-      const total = pts.length;
-      const startX = (pts[total - 1].x + pts[0].x) * 0.5;
-      const startY = (pts[total - 1].y + pts[0].y) * 0.5;
-      ctx.moveTo(startX, startY);
-      for (let i = 0; i < total; i++) {
-        const p = pts[i];
-        const q = pts[(i + 1) % total];
-        ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
-      }
-      ctx.closePath();
-
-      ctx.globalAlpha = 0.75 * fade;
-      ctx.fillStyle = '#fff7ed';
-      ctx.fill();
-
-      ctx.globalAlpha = fade;
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
       ctx.restore();
     }
     ctx.restore();

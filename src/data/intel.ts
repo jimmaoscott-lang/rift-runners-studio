@@ -134,21 +134,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     id: 'rimehound',
     does: 'Rime Hounds run in fast packs. Ice cannot slow them, so a Frost Totem and Time Freeze do nothing to them.',
     beats:
-      'Sticky foam still slows them down. A Golem can block the pack, and a Tesla Spire can zap the whole group.',
+      'Rift crystals still slow them down. A Golem can block the pack, and a Tesla Spire can zap the whole group.',
     esDoes:
       'Los Rime Hounds corren en grupos rápidos. El hielo no los frena, así que un Frost Totem y Time Freeze no les hacen nada.',
     esBeats:
-      'La espuma pegajosa sí los frena. Un Golem puede bloquear al grupo, y una Tesla Spire puede electrocutar a todos.',
+      'Los cristales de la grieta sí los frenan. Un Golem puede bloquear al grupo, y una Tesla Spire puede electrocutar a todos.',
   },
   wyvern: {
     id: 'wyvern',
-    does: 'The Spire Wyvern flies over the bridges, so foam, spikes and Golems cannot touch it. Its scales block some damage.',
+    does: 'The Spire Wyvern flies over the bridges, so crystals, spikes and Golems cannot touch it. Its scales block some damage.',
     beats:
-      'Archers, Tesla Spires and Rail Turrets can hit it in the air, so mix them in with your foam.',
+      'Archers, Tesla Spires and Rail Turrets can hit it in the air, so mix them in with your crystals.',
     esDoes:
-      'El Spire Wyvern vuela sobre los puentes, así que la espuma, los pinchos y los Golems no lo tocan. Sus escamas bloquean algo de daño.',
+      'El Spire Wyvern vuela sobre los puentes, así que los cristales, los pinchos y los Golems no lo tocan. Sus escamas bloquean algo de daño.',
     esBeats:
-      'Los Archers, las Tesla Spires y las Rail Turrets pueden darle en el aire, así que combínalos con tu espuma.',
+      'Los Archers, las Tesla Spires y las Rail Turrets pueden darle en el aire, así que combínalos con tus cristales.',
   },
 };
 

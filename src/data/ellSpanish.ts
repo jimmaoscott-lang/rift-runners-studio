@@ -490,16 +490,16 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
     },
   },
   foam: {
-    nameEs: 'Torre de Espuma de Fuego',
-    descEs: 'Rocía espuma pegajosa que sigue frenando a las criaturas aunque se alejen. Solo criaturas de tierra.',
+    nameEs: 'Lanzador de Cristales de la Grieta',
+    descEs: 'Dispara fragmentos de la grieta que hacen crecer cristales sobre las criaturas y las frenan aunque se alejen. Solo criaturas de tierra.',
     spec: {
       a: {
-        nameEs: 'Espuma Incendiaria',
-        descEs: 'La espuma se prende fuego. Las criaturas con espuma se queman, y el fuego detiene la curación.',
+        nameEs: 'Cristales Ardientes',
+        descEs: 'Los cristales se ponen al rojo vivo 2 segundos después de crecer. Las criaturas en llamas reciben daño, y el fuego detiene la curación.',
       },
       b: {
-        nameEs: 'Mega Salpicadura',
-        descEs: 'Una bola enorme cubre de espuma a todo un grupo.',
+        nameEs: 'Floración de Cristal',
+        descEs: 'Un fragmento enorme estalla en cristales sobre todo un grupo.',
       },
     },
   },
