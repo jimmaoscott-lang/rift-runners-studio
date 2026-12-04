@@ -27,7 +27,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Nov 28: when a level has more than 6 unlocked defenders, the bottom quick-pick bar automatically shows the 6 most recent weapons, and the Loadout menu shows all remaining weapons ready to select and place with one click (no manual toggling on or off).
 - W3-L1 balance test: per-level health scale Easy 0.58, Normal 0.54, Hard 0.49, Expert 0.43 (formula test, Nov 28).
 - Words read during a wave count toward the next wave; every word still pays in full. A fast reader gets the next wave sooner instead of extra crystals per wave. (Nov 28)
-- At most 2 Golems and 2 Spike Pits; no trail defenders in the first quarter of the trail. (Nov 28)
+- At most 2 Golems, 2 Spike Pits and 3 Rail Turrets; no trail defenders in the first quarter of the trail. (Nov 28; Rail limit Dec 4, S-79)
 - World 3 Level 2 (Stonewatch Pass) teaches silent-e long o (o_e) with a_e and i_e as review locks. Its word list is Claude's and must not change without Claude. (Nov 28)
 - Word clips are recorded in Leda's voice from the exact sounds in docs/word-ipa.json (jimmaoscott-lang/rift-runners). New words get their sounds from Claude first. Run npm run check:audio after any clip change; it must show 0 problem clips. (Nov 29)
 - The Balance Lab robot plays like Mr. Scott: Fluent between waves, buys during waves with kill crystals, spends everything. (Nov 29)
@@ -69,6 +69,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Fire Foam look (S-74): foam coats the creature (cream skin over the sprite, goo cap, drips, puddle) and leaves splats on the ground. Look only; numbers unchanged.
 - Teacher Mode playtest row (S-77, Mr. Scott, Dec 3): three one-word buttons, 1st try, 2nd try and 2 misses, run through the real word code. They replace Wave 3s, Fluent, Steady and Guided.
 - Fire Foam Tower is now the Rift Crystal Launcher (Mr. Scott, Dec 3, S-78): same code name 'foam' and the same numbers; crystals grow on ground creatures and weigh them down; Ember Crystals burn 2 seconds after the crystals grow; Crystal Bloom covers a crowd. S-74 and S-75 are replaced.
+- Rail Turret field limit 3 (Mr. Scott, Dec 4, S-79): replaces the S-76 Rail trial, which is cancelled. Game and Balance Lab share DEFENDER_FIELD_LIMITS. Level health is not changed here; Claude retunes every level once after the Lab robot is fixed.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

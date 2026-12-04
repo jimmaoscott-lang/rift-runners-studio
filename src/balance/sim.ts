@@ -32,6 +32,7 @@ export const TRAIL_MIN_PROGRESS = 0.25;
 export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   golem: 2,
   spike: 2,
+  rail: 3,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';

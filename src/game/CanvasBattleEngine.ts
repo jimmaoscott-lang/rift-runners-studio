@@ -876,6 +876,9 @@ export class BattleEngine {
     if (type === 'spike') {
       return 'You can have 2 Spike Pits at a time. Sell one to move it.';
     }
+    if (type === 'rail') {
+      return 'You can have 3 Rail Turrets at a time. Sell one to move it.';
+    }
     return `You can have ${limit} ${DEFENDERS[type].name}s at a time. Sell one to move it.`;
   }
 
