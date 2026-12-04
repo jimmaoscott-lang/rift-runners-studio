@@ -1339,15 +1339,15 @@ export default function App() {
 
           {/* Compact Bottom Defender Bar (sleek horizontal cards so nothing clips on shorter screens) */}
           <footer
-            className={`shrink-0 border-t-2 px-3 py-1.5 select-none transition-colors ${
+            className={`shrink-0 border-t-2 px-2 xl:px-3 py-1.5 select-none transition-colors ${
               isLastWordBeforeWave
                 ? 'border-amber-400 bg-[#1f1636]'
                 : 'border-purple-500/55 bg-[#120d26]'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <div data-tut="defender-bar" className="flex min-w-0 items-center gap-1.5 2xl:gap-2 overflow-x-auto">
+            <div className="flex items-center justify-between gap-2 xl:gap-3">
+              <div className="flex min-w-0 items-stretch gap-1.5 xl:gap-2">
+                <div data-tut="defender-bar" className="flex min-w-0 items-stretch gap-1 xl:gap-1.5 2xl:gap-2 overflow-x-auto">
                   {visibleDefenders.map((id) => {
                     const def = DEFENDERS[id];
                     const active = snap.buildSel === id;
@@ -1373,23 +1373,23 @@ export default function App() {
                             : 'border-purple-900/60 bg-[#130f2b] opacity-65 hover:opacity-85'
                         }`}
                       >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+                        <div className="flex h-7 w-7 xl:h-9 xl:w-9 shrink-0 items-center justify-center">
                           {thumb ? (
                             <img
                               src={thumb}
                               alt={def.name}
-                              className="h-9 w-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform"
+                              className="h-7 w-7 xl:h-9 xl:w-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] group-hover:scale-105 transition-transform"
                             />
                           ) : (
-                            <div className="h-8 w-8 rounded-lg bg-purple-900/60" />
+                            <div className="h-6 w-6 xl:h-8 xl:w-8 rounded-lg bg-purple-900/60" />
                           )}
                         </div>
-                        <div className="flex flex-col items-start text-left leading-tight">
-                          <span className="text-xs font-bold text-white whitespace-nowrap">
+                        <div className="flex flex-col items-start text-left leading-[1.15]">
+                          <span className="text-[11px] xl:text-xs font-bold text-white max-w-[126px] xl:max-w-none xl:whitespace-nowrap">
                             {def.name}
                           </span>
                           {settings.spanishCaptions && (
-                            <span className="text-[10px] font-medium text-cyan-200/85 whitespace-nowrap">
+                            <span className="text-[9px] xl:text-[10px] font-medium text-cyan-200/85 max-w-[126px] xl:max-w-none xl:whitespace-nowrap">
                               {SPANISH_DEFENDERS[id].nameEs}
                             </span>
                           )}
@@ -1407,7 +1407,7 @@ export default function App() {
                     type="button"
                     onClick={openLoadoutModal}
                     title="Pick from your other unlocked defenders"
-                    className="flex shrink-0 self-stretch flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2.5 py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
+                    className="flex shrink-0 self-stretch flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-amber-400/75 bg-amber-950/55 px-2 xl:px-2.5 py-1 xl:py-1.5 text-amber-200 hover:border-amber-300 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
                   >
                     <SlidersHorizontal className="h-4 w-4 text-amber-300" />
                     <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">
@@ -1423,7 +1423,7 @@ export default function App() {
                   data-tut="intel-button"
                   onClick={openIntelModal}
                   title="See the creatures in this level"
-                  className="flex shrink-0 min-w-[66px] self-stretch flex-col items-center justify-center gap-1 rounded-xl border-2 border-rose-400/75 bg-rose-950/55 px-2.5 py-1.5 text-rose-200 hover:border-rose-300 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
+                  className="flex shrink-0 min-w-[54px] xl:min-w-[66px] self-stretch flex-col items-center justify-center gap-1 rounded-xl border-2 border-rose-400/75 bg-rose-950/55 px-2 xl:px-2.5 py-1 xl:py-1.5 text-rose-200 hover:border-rose-300 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
                 >
                   <ScanEye className="h-4 w-4 text-rose-300" />
                   <span className="text-[11px] font-extrabold whitespace-nowrap leading-none">

@@ -1151,9 +1151,6 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 <FlaskConical className="h-3 w-3 text-cyan-300" />
                 <span>Playtest · one word per press</span>
               </span>
-              <span className="text-[9px] font-semibold text-purple-300/60">
-                Won&apos;t launch wave
-              </span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               <button
