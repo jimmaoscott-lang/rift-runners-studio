@@ -17,11 +17,13 @@ import {
   DEFAULT_LAB_GRADE_MODE,
   DEFAULT_LAB_ROBOT_MODE,
   EXPERT_CEILING,
+  formatDifficultyTowerChecksLines,
   formatLabResultsPlainText,
   formatRampTargetDetailLine,
   formatTapRowLine,
   formatTargetAnyPlanLabel,
   formatTargetCellChecksLines,
+  formatTestPlansPlainText,
   getDefaultW1L1Targets,
   isTargetCell,
   LAB_ACCURACIES,
@@ -33,12 +35,17 @@ import {
   LabRobotMode,
   LabWorkerMessage,
   LevelLabResult,
+  LevelTestPlansResult,
   RAMP_SUMMARY_LINE,
   TARGET_ACCURACY_BY_DIFF,
   TargetStatus,
+  TestPlanCellResult,
+  TestPlanExtraRowCell,
+  TestPlanVerdict,
   W1L1Targets,
 } from '../balance/labTypes';
 import { ReadingAccuracy, SimDials } from '../balance/sim';
+import { TEST_PLAN_NAMES, TEST_PLAN_ORDER } from '../balance/testPlans';
 
 interface BalanceLabScreenProps {
   defaultLevelId: LevelId;
@@ -76,6 +83,44 @@ function targetLabelClasses(status?: TargetStatus): string {
   return 'text-slate-400';
 }
 
+function testPlanVerdictCellClasses(
+  verdict?: TestPlanVerdict,
+  available: boolean = true
+): string {
+  if (!available) {
+    return 'bg-slate-900/35 text-slate-500';
+  }
+  if (verdict === 'PASS') {
+    return 'bg-emerald-950/50 ring-1 ring-inset ring-emerald-500/35 text-emerald-200';
+  }
+  if (
+    verdict === 'FAIL' ||
+    verdict === 'FAIL (easy)' ||
+    verdict === 'FAIL (hopeless)'
+  ) {
+    return 'bg-rose-950/55 ring-1 ring-inset ring-rose-500/45 text-rose-200';
+  }
+  return 'bg-slate-900/40 text-slate-300';
+}
+
+function testPlanVerdictLabelClasses(verdict?: TestPlanVerdict): string {
+  if (verdict === 'PASS') return 'text-emerald-300';
+  if (
+    verdict === 'FAIL' ||
+    verdict === 'FAIL (easy)' ||
+    verdict === 'FAIL (hopeless)'
+  ) {
+    return 'text-rose-300';
+  }
+  return 'text-slate-400';
+}
+
+const TEST_PLAN_EXTRA_ROWS: ReadonlyArray<{ key: string; label: string }> = [
+  { key: 'p10_60', label: '#10 Counter plan, 60% reader' },
+  { key: 'p11_60', label: '#11 Intel cards, 60% reader' },
+  { key: 'strongest_nopow', label: 'Strongest test plan, powers off' },
+];
+
 export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
   defaultLevelId,
   difficultyDials,
@@ -98,9 +143,14 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
   const [applyCustomDials, setApplyCustomDials] = useState(false);
   const [includeTapRows, setIncludeTapRows] = useState(false);
   const [running, setRunning] = useState(false);
+  const [activeRunKind, setActiveRunKind] = useState<'lab' | 'test_plans'>('lab');
   const [runLevelIds, setRunLevelIds] = useState<LevelId[]>([]);
   const [resultsByLevel, setResultsByLevel] = useState<
     Partial<Record<LevelId, LevelLabResult>>
+  >({});
+  const [testPlanLevelIds, setTestPlanLevelIds] = useState<LevelId[]>([]);
+  const [testPlanResultsByLevel, setTestPlanResultsByLevel] = useState<
+    Partial<Record<LevelId, LevelTestPlansResult>>
   >({});
   const [targets, setTargets] = useState<W1L1Targets>(() =>
     getDefaultW1L1Targets(DEFAULT_LAB_ROBOT_MODE)
@@ -111,11 +161,21 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     levelId?: LevelId;
     difficulty?: DifficultyId;
     readingAccuracy?: ReadingAccuracy;
-    phase: 'idle' | 'calibrate' | 'sim' | 'tap' | 'suggest' | 'done' | 'stopped';
+    label?: string;
+    phase:
+      | 'idle'
+      | 'calibrate'
+      | 'sim'
+      | 'tap'
+      | 'suggest'
+      | 'test_plans'
+      | 'done'
+      | 'stopped';
   }>({ completedUnits: 0, totalUnits: 1, phase: 'idle' });
   const [elapsedMs, setElapsedMs] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedTestPlans, setCopiedTestPlans] = useState(false);
 
   const workerRef = useRef<Worker | null>(null);
   const runIdRef = useRef(0);
@@ -182,6 +242,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       };
     }
 
+    setActiveRunKind('lab');
     setRunLevelIds(targetIds);
     setRunRobotMode(robotMode);
     setRunGradeMode(gradeMode);
@@ -335,6 +396,114 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     terminateWorker,
   ]);
 
+  const handleRunTestPlans = useCallback(() => {
+    terminateWorker();
+    setErrorMsg(null);
+    setCopiedTestPlans(false);
+
+    const targetIds: LevelId[] =
+      selection === 'all' ? playableLevels : [selection];
+    if (targetIds.length === 0) return;
+
+    const nextRunId = runIdRef.current + 1;
+    runIdRef.current = nextRunId;
+
+    const initialMap: Partial<Record<LevelId, LevelTestPlansResult>> = {};
+    for (const id of targetIds) {
+      initialMap[id] = {
+        levelId: id,
+        plans: {},
+        extras: {},
+        completed: false,
+      };
+    }
+
+    setActiveRunKind('test_plans');
+    setTestPlanLevelIds(targetIds);
+    setTestPlanResultsByLevel(initialMap);
+    setProgress({
+      completedUnits: 0,
+      totalUnits: Math.max(1, targetIds.length * 4 * 17),
+      levelId: targetIds[0],
+      difficulty: 'easy',
+      label: 'Starting test plans',
+      phase: 'test_plans',
+    });
+    startedAtRef.current = Date.now();
+    setElapsedMs(0);
+    setRunning(true);
+
+    const worker = new Worker(
+      new URL('../balance/labWorker.ts', import.meta.url),
+      { type: 'module' }
+    );
+    workerRef.current = worker;
+
+    worker.onmessage = (event: MessageEvent<LabWorkerMessage>) => {
+      const msg = event.data;
+      if (!msg || msg.runId !== runIdRef.current) return;
+
+      if (msg.type === 'test_plans_progress') {
+        setProgress({
+          completedUnits: msg.completedUnits,
+          totalUnits: msg.totalUnits,
+          levelId: msg.levelId,
+          difficulty: msg.difficulty,
+          label: msg.label,
+          phase: 'test_plans',
+        });
+      } else if (msg.type === 'test_plans_diff_done') {
+        setTestPlanResultsByLevel((prev) => ({
+          ...prev,
+          [msg.levelId]: msg.partial,
+        }));
+      } else if (msg.type === 'test_plans_level_done') {
+        setTestPlanResultsByLevel((prev) => ({
+          ...prev,
+          [msg.result.levelId]: msg.result,
+        }));
+      } else if (msg.type === 'test_plans_done') {
+        setElapsedMs(msg.elapsedMs);
+        setProgress((prev) => ({
+          ...prev,
+          completedUnits: prev.totalUnits,
+          phase: 'done',
+        }));
+        setRunning(false);
+        terminateWorker();
+      } else if (msg.type === 'error') {
+        setErrorMsg(msg.message);
+        setRunning(false);
+        setProgress((prev) => ({ ...prev, phase: 'stopped' }));
+        terminateWorker();
+      }
+    };
+
+    worker.onerror = (err) => {
+      setErrorMsg(err.message || 'Balance worker encountered an error.');
+      setRunning(false);
+      setProgress((prev) => ({ ...prev, phase: 'stopped' }));
+      terminateWorker();
+    };
+
+    const dialsByDifficulty: Partial<Record<DifficultyId, SimDials>> | undefined =
+      customDialsActive && applyCustomDials ? difficultyDials : undefined;
+
+    worker.postMessage({
+      type: 'run_test_plans',
+      runId: nextRunId,
+      levelIds: targetIds,
+      dialsByDifficulty,
+    });
+  }, [
+    applyCustomDials,
+    customDialsActive,
+    difficultyDials,
+    playableLevels,
+    selection,
+    terminateWorker,
+  ]);
+
   const hasAnyCell = useMemo(() => {
     return runLevelIds.some((id) => {
       const res = resultsByLevel[id];
@@ -346,16 +515,20 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     });
   }, [resultsByLevel, runLevelIds]);
 
-  const handleCopyResults = useCallback(async () => {
-    if (!hasAnyCell) return;
-    const text = formatLabResultsPlainText(
-      runLevelIds,
-      resultsByLevel,
-      targets,
-      runRobotMode,
-      undefined,
-      runGradeMode
-    );
+  const hasAnyTestPlans = useMemo(() => {
+    return testPlanLevelIds.some((id) => {
+      const res = testPlanResultsByLevel[id];
+      if (!res) return false;
+      return Object.keys(res.plans).length > 0;
+    });
+  }, [testPlanLevelIds, testPlanResultsByLevel]);
+
+  const displayedLevelIds = useMemo(() => {
+    const idSet = new Set<LevelId>([...runLevelIds, ...testPlanLevelIds]);
+    return playableLevels.filter((id) => idSet.has(id));
+  }, [playableLevels, runLevelIds, testPlanLevelIds]);
+
+  const copyTextToClipboard = useCallback(async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -368,9 +541,46 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
+  }, []);
+
+  const handleCopyResults = useCallback(async () => {
+    if (!hasAnyCell) return;
+    const text = formatLabResultsPlainText(
+      runLevelIds,
+      resultsByLevel,
+      targets,
+      runRobotMode,
+      undefined,
+      runGradeMode
+    );
+    await copyTextToClipboard(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
-  }, [hasAnyCell, resultsByLevel, runGradeMode, runLevelIds, runRobotMode, targets]);
+  }, [
+    copyTextToClipboard,
+    hasAnyCell,
+    resultsByLevel,
+    runGradeMode,
+    runLevelIds,
+    runRobotMode,
+    targets,
+  ]);
+
+  const handleCopyTestPlans = useCallback(async () => {
+    if (!hasAnyTestPlans) return;
+    const text = formatTestPlansPlainText(
+      testPlanLevelIds,
+      testPlanResultsByLevel
+    );
+    await copyTextToClipboard(text);
+    setCopiedTestPlans(true);
+    window.setTimeout(() => setCopiedTestPlans(false), 2200);
+  }, [
+    copyTextToClipboard,
+    hasAnyTestPlans,
+    testPlanLevelIds,
+    testPlanResultsByLevel,
+  ]);
 
   const activeGradeMode: LabGradeMode =
     runLevelIds.length > 0 ? runGradeMode : gradeMode;
@@ -385,6 +595,9 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
   const statusLine = useMemo(() => {
     if (progress.phase === 'idle') return '';
     if (progress.phase === 'done') {
+      if (activeRunKind === 'test_plans') {
+        return `Finished test plans for ${testPlanLevelIds.length} ${testPlanLevelIds.length === 1 ? 'level' : 'levels'}`;
+      }
       return `Finished ${runLevelIds.length} ${runLevelIds.length === 1 ? 'level' : 'levels'}`;
     }
     if (progress.phase === 'stopped') {
@@ -392,6 +605,13 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     }
     const lv = progress.levelId ? LEVELS[progress.levelId] : null;
     const lvLabel = lv ? `${lv.id.toUpperCase()} (${lv.name})` : '';
+    if (progress.phase === 'test_plans') {
+      const dLabel = progress.difficulty
+        ? ` · ${DIFFICULTIES[progress.difficulty].label}`
+        : '';
+      const planLabel = progress.label ? ` · ${progress.label}` : '';
+      return `Test plans · ${lvLabel}${dLabel}${planLabel}`;
+    }
     if (progress.phase === 'calibrate') {
       const dLabel = progress.difficulty
         ? ` · ${DIFFICULTIES[progress.difficulty].label}`
@@ -418,7 +638,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
         ? `Starts at ${fmtPct(progress.readingAccuracy)}`
         : '';
     return `Testing ${lvLabel} · ${dLabel} · ${aLabel}`;
-  }, [progress, runLevelIds.length]);
+  }, [activeRunKind, progress, runLevelIds.length, testPlanLevelIds.length]);
 
   const checksTitle = `Checks (Robot ${LAB_ROBOT_VERSION.split(' ')[0]})`;
 
@@ -506,14 +726,24 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
           </label>
 
           {!running ? (
-            <button
-              type="button"
-              onClick={handleRun}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              Run
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleRun}
+                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                Run
+              </button>
+              <button
+                type="button"
+                onClick={handleRunTestPlans}
+                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-400/70 bg-cyan-500/15 px-3.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 transition-colors cursor-pointer"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                Run test plans
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -540,6 +770,25 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               <>
                 <ClipboardCopy className="h-3.5 w-3.5" />
                 Copy results
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={!hasAnyTestPlans}
+            onClick={handleCopyTestPlans}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/70 hover:text-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {copiedTestPlans ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Copied test plans
+              </>
+            ) : (
+              <>
+                <ClipboardCopy className="h-3.5 w-3.5" />
+                Copy test plans
               </>
             )}
           </button>
@@ -659,26 +908,26 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 xl:px-6 py-4 space-y-5">
-        {runLevelIds.length === 0 ? (
+        {displayedLevelIds.length === 0 ? (
           <div className="max-w-2xl rounded-lg border border-slate-800 bg-[#131929] p-6">
             <h2 className="text-sm font-semibold text-white">
               Ready to test level balance
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Pick a single level or All levels above and press Run. Each cell runs
-              the skilled headless robot (Rally, Meteor, Freeze hero powers plus
-              counter-aware buying) across 200 plans, 3 refinement rounds on the top
-              20, and 5 word-roll seeds, then grades each target cell against{' '}
-              {isRampMode ? 'the difficulty ramp' : 'W1-L1'}. Red target cells are
-              searched across 1x to 2x startCrystals and 0.10 to 1.20 balance, or
-              flagged as Needs wave redesign with the top leaking creature.
+              Pick a single level or All levels above and press Run or Run test plans.
+              Run grades each target cell across 200 plans, 3 refinement rounds on the
+              top 20, and 5 word-roll seeds against{' '}
+              {isRampMode ? 'the difficulty ramp' : 'W1-L1'}. Run test plans grades
+              plans 1 to 16 (Kill box through Rift max stack) across Easy, Normal,
+              Hard and Expert on 8 fresh word rolls.
             </p>
           </div>
         ) : (
-          runLevelIds.map((levelId) => {
+          displayedLevelIds.map((levelId) => {
             const level = LEVELS[levelId];
             const res = resultsByLevel[levelId];
-            if (!level || !res) return null;
+            const testPlanRes = testPlanResultsByLevel[levelId];
+            if (!level || (!res && !testPlanRes)) return null;
 
             const bal = level.balance;
             const balSummary = bal
@@ -686,11 +935,13 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               : '1.0 default';
 
             const checksLines: string[] = [];
-            for (const diff of DIFFICULTY_ORDER) {
-              const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
-              const targetCell = res.cells[diff]?.[targetAcc];
-              if (targetCell?.extras) {
-                checksLines.push(...formatTargetCellChecksLines(diff, targetCell));
+            if (res) {
+              for (const diff of DIFFICULTY_ORDER) {
+                const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+                const targetCell = res.cells[diff]?.[targetAcc];
+                if (targetCell?.extras) {
+                  checksLines.push(...formatTargetCellChecksLines(diff, targetCell));
+                }
               }
             }
 
@@ -716,6 +967,8 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                 </div>
 
                 {/* 4x4 Results Table */}
+                {res && (
+                <>
                 <div className="w-full">
                   <table className="w-full table-fixed border-collapse text-left">
                     <thead>
@@ -944,6 +1197,282 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+                </>
+                )}
+
+                {/* Robot Test Plans 1 to 16 + Tower Checks 17 to 21 (S-82, S-83) */}
+                {testPlanRes && (
+                  <div
+                    className={res ? 'border-t border-slate-700/80' : undefined}
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 bg-[#0f1627] px-4 py-2">
+                      <span className="text-xs font-semibold text-cyan-300">
+                        Robot Test Plans (1 to 16) &amp; Tower Checks (17 to 21)
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] text-slate-400">
+                        {testPlanRes.completed
+                          ? `Complete${testPlanRes.elapsedMs !== undefined ? ` · ${(testPlanRes.elapsedMs / 1000).toFixed(1)}s` : ''}`
+                          : running &&
+                              activeRunKind === 'test_plans' &&
+                              progress.levelId === levelId
+                            ? 'Running...'
+                            : 'Waiting'}
+                      </span>
+                    </div>
+
+                    {/* Tower Alarms (always shown first at the top of each level) */}
+                    {testPlanRes.alarms && testPlanRes.alarms.length > 0 ? (
+                      <div className="border-b border-rose-500/40 bg-rose-950/35 px-4 py-2.5 space-y-1">
+                        {testPlanRes.alarms.map((alarm, idx) => (
+                          <div
+                            key={idx}
+                            className="font-mono text-xs font-semibold text-rose-200 break-words"
+                          >
+                            {alarm}
+                          </div>
+                        ))}
+                      </div>
+                    ) : testPlanRes.completed ? (
+                      <div className="border-b border-slate-800 bg-emerald-950/25 px-4 py-2 font-mono text-xs font-medium text-emerald-300">
+                        No tower alarms
+                      </div>
+                    ) : null}
+
+                    <div className="w-full">
+                      <table className="w-full table-fixed border-collapse text-left">
+                        <thead>
+                          <tr className="border-b border-slate-800 text-[11px] font-medium text-slate-400">
+                            <th className="py-2 pl-3 xl:pl-4 pr-2 w-[26%]">
+                              Plan
+                            </th>
+                            {DIFFICULTY_ORDER.map((diff) => (
+                              <th
+                                key={diff}
+                                className="px-2 xl:px-3 py-2 w-[18.5%]"
+                              >
+                                {DIFFICULTIES[diff].label}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/80">
+                          {TEST_PLAN_ORDER.map((planNum) => (
+                            <tr key={planNum}>
+                              <th className="py-1.5 pl-3 xl:pl-4 pr-2 align-top text-xs font-medium text-slate-200 break-words">
+                                #{planNum} {TEST_PLAN_NAMES[planNum]}
+                              </th>
+                              {DIFFICULTY_ORDER.map((diff) => {
+                                const cell: TestPlanCellResult | undefined =
+                                  testPlanRes.plans[planNum]?.[diff];
+                                const isCurrentDiff =
+                                  running &&
+                                  activeRunKind === 'test_plans' &&
+                                  progress.levelId === levelId &&
+                                  progress.difficulty === diff;
+
+                                if (!cell) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className="px-2 xl:px-3 py-1.5 align-top font-mono text-[11px] text-slate-500 break-words"
+                                    >
+                                      {isCurrentDiff ? 'Running...' : 'Waiting'}
+                                    </td>
+                                  );
+                                }
+
+                                if (!cell.available) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className={`px-2 xl:px-3 py-1.5 align-top font-mono text-[11px] break-words ${testPlanVerdictCellClasses(
+                                        undefined,
+                                        false
+                                      )}`}
+                                    >
+                                      not available
+                                    </td>
+                                  );
+                                }
+
+                                if (planNum === 14) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className={`px-2 xl:px-3 py-1.5 align-top font-mono tabular-nums text-[11px] break-words ${testPlanVerdictCellClasses(
+                                        cell.verdict,
+                                        true
+                                      )}`}
+                                    >
+                                      <span
+                                        className={`font-semibold ${testPlanVerdictLabelClasses(
+                                          cell.verdict
+                                        )}`}
+                                      >
+                                        {cell.verdict}
+                                      </span>{' '}
+                                      {cell.wins}/{cell.total}
+                                    </td>
+                                  );
+                                }
+
+                                return (
+                                  <td
+                                    key={diff}
+                                    className={`px-2 xl:px-3 py-1.5 align-top font-mono tabular-nums text-[11px] break-words ${testPlanVerdictCellClasses(
+                                      cell.verdict,
+                                      true
+                                    )}`}
+                                  >
+                                    <div>
+                                      <span
+                                        className={`font-semibold ${testPlanVerdictLabelClasses(
+                                          cell.verdict
+                                        )}`}
+                                      >
+                                        {cell.verdict}
+                                      </span>{' '}
+                                      {cell.wins}/{cell.total}{' '}
+                                      {Math.round(cell.anchorPct * 100)}A
+                                    </div>
+                                    <div className="mt-0.5 text-[10px] text-slate-400 break-words">
+                                      {cell.towers}t · u{cell.unspent} ·{' '}
+                                      {cell.variant} [{cell.want}]
+                                    </div>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+
+                          {TEST_PLAN_EXTRA_ROWS.map((rowMeta) => (
+                            <tr
+                              key={rowMeta.key}
+                              className="bg-[#0e1424]/70"
+                            >
+                              <th className="py-1.5 pl-3 xl:pl-4 pr-2 align-top text-xs font-medium text-slate-300 break-words">
+                                {rowMeta.label}
+                              </th>
+                              {DIFFICULTY_ORDER.map((diff) => {
+                                const ex: TestPlanExtraRowCell | undefined =
+                                  testPlanRes.extras[rowMeta.key]?.[diff];
+                                const isCurrentDiff =
+                                  running &&
+                                  activeRunKind === 'test_plans' &&
+                                  progress.levelId === levelId &&
+                                  progress.difficulty === diff;
+
+                                if (
+                                  (rowMeta.key === 'p10_60' ||
+                                    rowMeta.key === 'p11_60') &&
+                                  diff !== 'easy' &&
+                                  diff !== 'normal'
+                                ) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className="px-2 xl:px-3 py-1.5 align-top font-mono text-[11px] text-slate-600"
+                                    >
+                                      -
+                                    </td>
+                                  );
+                                }
+
+                                if (!ex) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className="px-2 xl:px-3 py-1.5 align-top font-mono text-[11px] text-slate-500 break-words"
+                                    >
+                                      {isCurrentDiff ? 'Running...' : 'Waiting'}
+                                    </td>
+                                  );
+                                }
+
+                                if (!ex.available) {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className={`px-2 xl:px-3 py-1.5 align-top font-mono text-[11px] break-words ${testPlanVerdictCellClasses(
+                                        undefined,
+                                        false
+                                      )}`}
+                                    >
+                                      not available
+                                    </td>
+                                  );
+                                }
+
+                                if (rowMeta.key === 'strongest_nopow') {
+                                  return (
+                                    <td
+                                      key={diff}
+                                      className="px-2 xl:px-3 py-1.5 align-top font-mono tabular-nums text-[11px] text-slate-200 bg-slate-900/40 break-words"
+                                    >
+                                      <div>
+                                        {ex.wins}/{ex.total}{' '}
+                                        {Math.round((ex.anchorPct ?? 0) * 100)}A
+                                      </div>
+                                      <div className="mt-0.5 text-[10px] text-slate-400 break-words">
+                                        with powers {ex.withPowersWins ?? 0}/
+                                        {ex.total}{' '}
+                                        {Math.round(
+                                          (ex.withPowersAnchorPct ?? 0) * 100
+                                        )}
+                                        A
+                                      </div>
+                                    </td>
+                                  );
+                                }
+
+                                return (
+                                  <td
+                                    key={diff}
+                                    className={`px-2 xl:px-3 py-1.5 align-top font-mono tabular-nums text-[11px] break-words ${testPlanVerdictCellClasses(
+                                      ex.verdict,
+                                      true
+                                    )}`}
+                                  >
+                                    <span
+                                      className={`font-semibold ${testPlanVerdictLabelClasses(
+                                        ex.verdict
+                                      )}`}
+                                    >
+                                      {ex.verdict}
+                                    </span>{' '}
+                                    {ex.wins}/{ex.total}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Collapsible Tower Checks 17 to 21 Box (closed by default) */}
+                    {testPlanRes.towerChecks &&
+                      Object.keys(testPlanRes.towerChecks).length > 0 && (
+                        <details className="border-t border-slate-800 bg-[#0b101d]">
+                          <summary className="cursor-pointer select-none px-4 py-2 text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                            Tower checks (17 to 21)
+                          </summary>
+                          <pre className="m-0 border-t border-slate-800/80 px-4 py-2.5 font-mono text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-words">
+                            {DIFFICULTY_ORDER.flatMap((diff) => {
+                              const check = testPlanRes.towerChecks?.[diff];
+                              return check
+                                ? formatDifficultyTowerChecksLines(
+                                    levelId,
+                                    diff,
+                                    check
+                                  )
+                                : [];
+                            }).join('\n')}
+                          </pre>
+                        </details>
+                      )}
                   </div>
                 )}
               </section>

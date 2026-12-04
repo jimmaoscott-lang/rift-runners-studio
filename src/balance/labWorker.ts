@@ -4,27 +4,37 @@
 // suggestions for any red target cells.
 
 import { runBalanceLab } from './labRunner';
-import { LabWorkerMessage, LabWorkerRunRequest } from './labTypes';
+import { LabWorkerMessage, LabWorkerRequest } from './labTypes';
+import { runTestPlans } from './testPlans';
 
 function post(msg: LabWorkerMessage): void {
   self.postMessage(msg);
 }
 
-self.onmessage = (event: MessageEvent<LabWorkerRunRequest>) => {
+self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
   const req = event.data;
-  if (!req || req.type !== 'run') return;
+  if (!req) return;
 
   try {
-    runBalanceLab({
-      runId: req.runId,
-      levelIds: req.levelIds,
-      robotMode: req.robotMode,
-      gradeMode: req.gradeMode,
-      dialsByDifficulty: req.dialsByDifficulty,
-      seed: req.seed ?? 101,
-      includeTapRows: req.includeTapRows,
-      emit: post,
-    });
+    if (req.type === 'run') {
+      runBalanceLab({
+        runId: req.runId,
+        levelIds: req.levelIds,
+        robotMode: req.robotMode,
+        gradeMode: req.gradeMode,
+        dialsByDifficulty: req.dialsByDifficulty,
+        seed: req.seed ?? 101,
+        includeTapRows: req.includeTapRows,
+        emit: post,
+      });
+    } else if (req.type === 'run_test_plans') {
+      runTestPlans({
+        runId: req.runId,
+        levelIds: req.levelIds,
+        dialsByDifficulty: req.dialsByDifficulty,
+        emit: post,
+      });
+    }
   } catch (err) {
     post({
       type: 'error',

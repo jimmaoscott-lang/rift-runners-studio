@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-04 (S-83): tower checks 17 to 21 and tower alarms.
+
+## 2026-12-04 (S-82): robot test plans 1 to 16 in the Balance Lab (separate button).
+
 ## 2026-12-04 (S-81): Lab error bars, extra seeds near band edges, random plans win in every cell, optional tap rows, checks on the Lab screen.
 
 ## 2026-12-04 (S-80): Lab robot v2 stamp; fresh-roll best plan, good first try, break-even health, Anchor per wave, kill share, unspent crystals, waves to finish (report lines only).

@@ -11,7 +11,7 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 
-export const LAB_ROBOT_VERSION = 'v2.1 (S-81, Dec 4 2026)';
+export const LAB_ROBOT_VERSION = 'v2.3 (S-83, Dec 4 2026)';
 
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 
@@ -462,6 +462,102 @@ export interface LevelLabResult {
   probingSuggestions?: boolean;
 }
 
+export type TestPlanVerdict =
+  | 'PASS'
+  | 'FAIL'
+  | 'FAIL (easy)'
+  | 'FAIL (hopeless)'
+  | 'info';
+
+export interface TestPlanCellResult {
+  planNum: number;
+  planName: string;
+  available: boolean;
+  wins: number;
+  total: number;
+  anchorPct: number;
+  finalWaveCount: number;
+  towers: number;
+  unspent: number;
+  variant: string;
+  want: string;
+  verdict: TestPlanVerdict;
+}
+
+export interface TestPlanExtraRowCell {
+  key: string;
+  label: string;
+  available: boolean;
+  wins: number;
+  total: number;
+  anchorPct?: number;
+  withPowersWins?: number;
+  withPowersAnchorPct?: number;
+  verdict?: TestPlanVerdict;
+}
+
+export interface Check17TowerResult {
+  type: string;
+  wins: number;
+  total: number;
+  anchorPct: number;
+}
+
+export interface Check18LeaveOneOutEntry {
+  type: string;
+  wins: number;
+  total: number;
+  hasPassingPlans: boolean;
+}
+
+export interface Check18RobotWithoutEntry {
+  type: string;
+  winsWithout: number;
+  winsWith: number;
+  total: number;
+}
+
+export interface Check21BestKnownResult {
+  hasSavedPlan: boolean;
+  name?: string;
+  wins?: number;
+  total: number;
+  anchorPct?: number;
+  robotBestWins: number;
+  robotBestAnchorPct: number;
+}
+
+export interface DifficultyTowerChecksResult {
+  difficulty: DifficultyId;
+  check17: Check17TowerResult[];
+  check19Newest?: {
+    types: string[];
+    wins: number;
+    total: number;
+  };
+  check20OldFavorites?: {
+    wins: number;
+    total: number;
+  };
+  check18PassingNames: string[];
+  check18LeaveOneOut: Check18LeaveOneOutEntry[];
+  check18RobotBestWins: number;
+  check18RobotBestAnchorPct: number;
+  check18RobotBestTypes: string[];
+  check18RobotWithout: Check18RobotWithoutEntry[];
+  check21BestKnown: Check21BestKnownResult;
+}
+
+export interface LevelTestPlansResult {
+  levelId: LevelId;
+  plans: Partial<Record<number, Partial<Record<DifficultyId, TestPlanCellResult>>>>;
+  extras: Partial<Record<string, Partial<Record<DifficultyId, TestPlanExtraRowCell>>>>;
+  towerChecks?: Partial<Record<DifficultyId, DifficultyTowerChecksResult>>;
+  alarms?: string[];
+  completed: boolean;
+  elapsedMs?: number;
+}
+
 export interface LabWorkerRunRequest {
   type: 'run';
   runId: number;
@@ -472,6 +568,15 @@ export interface LabWorkerRunRequest {
   seed?: number;
   includeTapRows?: boolean;
 }
+
+export interface LabWorkerTestPlansRequest {
+  type: 'run_test_plans';
+  runId: number;
+  levelIds: LevelId[];
+  dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
+}
+
+export type LabWorkerRequest = LabWorkerRunRequest | LabWorkerTestPlansRequest;
 
 export type LabWorkerMessage =
   | {
@@ -515,6 +620,32 @@ export type LabWorkerMessage =
     }
   | {
       type: 'done';
+      runId: number;
+      elapsedMs: number;
+    }
+  | {
+      type: 'test_plans_progress';
+      runId: number;
+      completedUnits: number;
+      totalUnits: number;
+      levelId: LevelId;
+      difficulty?: DifficultyId;
+      label?: string;
+    }
+  | {
+      type: 'test_plans_diff_done';
+      runId: number;
+      levelId: LevelId;
+      difficulty: DifficultyId;
+      partial: LevelTestPlansResult;
+    }
+  | {
+      type: 'test_plans_level_done';
+      runId: number;
+      result: LevelTestPlansResult;
+    }
+  | {
+      type: 'test_plans_done';
       runId: number;
       elapsedMs: number;
     }
@@ -795,6 +926,149 @@ export function formatLabResultsPlainText(
           lines.push(
             `  ${dName} @ Starts at ${fmtPct(s.readingAccuracy)} (${s.currentStatusLabel}): startCrystals ${s.currentStartCrystals} -> ${s.suggestedStartCrystals}, balance ${s.currentBalanceScale.toFixed(2)} -> ${s.suggestedBalanceScale.toFixed(2)} (est ${fmtPct(s.predictedWinRate)}W / ${fmtPct(s.predictedAnchorPct)}A${anyEst} ${s.predictedLabel})`
           );
+        }
+      }
+    }
+
+    lines.push('');
+  }
+
+  return lines.join('\n').trimEnd();
+}
+
+const MAIN_TEST_PLAN_NUMS: readonly number[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16,
+];
+
+export function formatDifficultyTowerChecksLines(
+  levelId: LevelId,
+  diff: DifficultyId,
+  check: DifficultyTowerChecksResult
+): string[] {
+  const lvlTag = levelId.toUpperCase();
+  const lines: string[] = [];
+
+  lines.push(
+    `${lvlTag} ${diff} #17 all one tower: ${check.check17
+      .map((c) => `${c.type} ${c.wins}/${c.total}`)
+      .join(', ')}`
+  );
+
+  if (check.check19Newest) {
+    lines.push(
+      `${lvlTag} ${diff} #19 newest only (${check.check19Newest.types.join(',')}): ${check.check19Newest.wins}/${check.check19Newest.total}`
+    );
+  }
+
+  if (check.check20OldFavorites) {
+    lines.push(
+      `${lvlTag} ${diff} #20 old favorites: ${check.check20OldFavorites.wins}/${check.check20OldFavorites.total}`
+    );
+  }
+
+  for (const rw of check.check18RobotWithout) {
+    lines.push(
+      `${lvlTag} ${diff} #18 robot best without ${rw.type}: ${rw.winsWithout}/${rw.total} (with ${rw.winsWith}/${rw.total})`
+    );
+  }
+
+  const looList = check.check18LeaveOneOut
+    .map((entry) =>
+      entry.hasPassingPlans
+        ? `${entry.type} ${entry.wins}/${entry.total}`
+        : `${entry.type} no winner to test`
+    )
+    .join(', ');
+  lines.push(
+    `${lvlTag} ${diff} #18 leave one out (${check.check18PassingNames.join(',')}): ${looList}`
+  );
+
+  const bk = check.check21BestKnown;
+  if (bk.hasSavedPlan && bk.wins !== undefined && bk.anchorPct !== undefined) {
+    lines.push(
+      `${lvlTag} ${diff} #21 best known plan (${bk.name ?? 'saved'}): ${bk.wins}/${bk.total} wins ${Math.round(bk.anchorPct * 100)}A (robot best ${bk.robotBestWins}/${bk.total} ${Math.round(bk.robotBestAnchorPct * 100)}A)`
+    );
+  } else {
+    lines.push(`${lvlTag} ${diff} #21 best known plan: no saved plan yet`);
+  }
+
+  return lines;
+}
+
+export function formatTestPlansPlainText(
+  levelIds: LevelId[],
+  resultsByLevel: Partial<Record<LevelId, LevelTestPlansResult>>
+): string {
+  const lines: string[] = [
+    'Rift Runners Test Plans',
+    `Robot version: ${LAB_ROBOT_VERSION}`,
+    '',
+  ];
+
+  for (const levelId of levelIds) {
+    const res = resultsByLevel[levelId];
+    if (!res) continue;
+    const level = LEVELS[levelId];
+    const lvlTag = levelId.toUpperCase();
+    const printedUnavailable = new Set<number>();
+
+    if (level) {
+      lines.push(`${lvlTag} (${level.worldName} Level ${level.num}: ${level.name})`);
+    } else {
+      lines.push(lvlTag);
+    }
+
+    if (res.alarms !== undefined) {
+      if (res.alarms.length === 0) {
+        lines.push('No tower alarms');
+      } else {
+        for (const alarm of res.alarms) {
+          lines.push(alarm);
+        }
+      }
+    }
+
+    for (const diff of DIFFICULTY_ORDER) {
+      for (const num of MAIN_TEST_PLAN_NUMS) {
+        const cell = res.plans[num]?.[diff];
+        if (!cell) continue;
+        if (!cell.available) {
+          if (!printedUnavailable.has(num)) {
+            printedUnavailable.add(num);
+            lines.push(`${lvlTag} #${cell.planNum} ${cell.planName}: not available`);
+          }
+          continue;
+        }
+        lines.push(
+          `${lvlTag} ${diff} #${cell.planNum} ${cell.planName}: ${cell.wins}/${cell.total} wins ${Math.round(cell.anchorPct * 100)}A, ${cell.towers} towers, unspent ${cell.unspent}, ${cell.variant} [${cell.want}] ${cell.verdict}`
+        );
+      }
+
+      for (const key of ['p10_60', 'p11_60'] as const) {
+        const ex = res.extras[key]?.[diff];
+        if (ex && ex.available && ex.verdict) {
+          lines.push(`${lvlTag} ${diff} ${ex.label}: ${ex.wins}/${ex.total} wins ${ex.verdict}`);
+        }
+      }
+
+      const noPow = res.extras['strongest_nopow']?.[diff];
+      if (noPow && noPow.available) {
+        lines.push(
+          `${lvlTag} ${diff} strongest test plan, powers off: ${noPow.wins}/${noPow.total} wins ${Math.round((noPow.anchorPct ?? 0) * 100)}A (with powers ${noPow.withPowersWins ?? 0}/${noPow.total} ${Math.round((noPow.withPowersAnchorPct ?? 0) * 100)}A)`
+        );
+      }
+
+      const p14 = res.plans[14]?.[diff];
+      if (p14 && p14.available) {
+        lines.push(`${lvlTag} ${diff} #14 Random: ${p14.wins}/${p14.total} wins ${p14.verdict}`);
+      }
+    }
+
+    if (res.towerChecks) {
+      for (const diff of DIFFICULTY_ORDER) {
+        const check = res.towerChecks[diff];
+        if (check) {
+          lines.push(...formatDifficultyTowerChecksLines(levelId, diff, check));
         }
       }
     }

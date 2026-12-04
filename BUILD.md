@@ -73,6 +73,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Any prompt that changes how the Lab robot plans, buys, places or measures raises LAB_ROBOT_VERSION. Numbers from different robot versions are never compared.
 - Lab robot fix plan step 2 (Dec 4, S-80 and S-81): new Lab measures are report lines only until Claude's one retune pass (step 7).
 - Lab random plans win carries an error bar; the Lab adds seeds (up to 8) when a band edge is inside it (S-81).
+- Balance Lab test plans (S-82) and tower checks 17 to 21 with tower alarms (S-83) are report only. They change no level number until Claude's one retune pass.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
