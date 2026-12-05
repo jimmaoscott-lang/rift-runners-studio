@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-04 (S-84): Rail openings out of the random plans, own row in the Lab (robot v2.4).
+
 ## 2026-12-04 (S-83): tower checks 17 to 21 and tower alarms.
 
 ## 2026-12-04 (S-82): robot test plans 1 to 16 in the Balance Lab (separate button).

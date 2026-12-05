@@ -74,6 +74,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Lab robot fix plan step 2 (Dec 4, S-80 and S-81): new Lab measures are report lines only until Claude's one retune pass (step 7).
 - Lab random plans win carries an error bar; the Lab adds seeds (up to 8) when a band edge is inside it (S-81).
 - Balance Lab test plans (S-82) and tower checks 17 to 21 with tower alarms (S-83) are report only. They change no level number until Claude's one retune pass.
+- Dec 4: the robot's scripted Rail openings are no longer counted as random plans. They stay in the search as starting plans and print as their own Rail openings row (S-84).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

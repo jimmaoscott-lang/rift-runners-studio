@@ -15,7 +15,7 @@ import {
   LevelId,
   LEVELS,
 } from '../data/level1';
-import { LabRobotMode } from './labTypes';
+import { LabRobotMode, RailOpeningsSummary } from './labTypes';
 import {
   DEFENDER_FIELD_LIMITS,
   ReadingAccuracy,
@@ -59,7 +59,7 @@ export interface EvaluatedPlan {
   plan: TowerPlanItem[];
   result: SimResult;
   score: number;
-  origin: 'random' | 'refined';
+  origin: 'random' | 'refined' | 'opening';
   saveHeroPowers?: boolean;
 }
 
@@ -144,6 +144,7 @@ export interface BotSearchReport {
   balanceTarget: BalanceTargetSummary;
   top20: EvaluatedPlan[];
   randomPlansEvaluated: EvaluatedPlan[];
+  railOpenings?: RailOpeningsSummary;
   durationMs: number;
 }
 
@@ -1553,7 +1554,8 @@ function generateRandomGenesMrScott(
   readMode: 'speak' | 'tap',
   difficulty: DifficultyId,
   dials?: SimDials,
-  startCrystalsOverride?: number
+  startCrystalsOverride?: number,
+  opening: 'none' | 'a' | 'b' | 'c' = 'none'
 ): { genes: InternalTowerGene[]; saveHeroPowers: boolean } {
   const availableTowers = level.defenders.filter((t) => DEFENDERS[t].kind === 'tower');
   const allAvailable = level.defenders;
@@ -1755,9 +1757,9 @@ function generateRandomGenesMrScott(
     return gene;
   };
 
-  // --- Mr. Scott's Openings (Req 3 & 3c) ---
-  if (hasRail) {
-    const openRoll = rng();
+  // --- Mr. Scott's Openings (Req 3 & 3c; separated from random plans in S-84) ---
+  if (hasRail && opening !== 'none') {
+    const openRoll = opening === 'a' ? 0.1 : opening === 'b' ? 0.3 : 0.5;
 
     if (openRoll < 0.2) {
       // Opening (a) (20%): 1 Rail upgraded straight to Piercing Rail (spec a), target Strong,
@@ -2578,10 +2580,13 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
   const primarySimSeed = simSeeds[0];
   const freePlacement = Boolean(level.freePlacement);
 
+  const runRailOpenings =
+    isMrScott && level.defenders.includes('rail') && refineRounds > 0;
   const multiVerifyCount = wordRollSeeds > 1 ? Math.min(6, topK) + 1 : 0;
   const heroAltVerifyCount = isMrScott && useHeroPowers ? Math.min(3, topK) : 0;
   const totalPlannedEvals =
     randomPlans * 2 +
+    (runRailOpenings ? 120 : 0) +
     refineRounds * topK * mutationsPerPlan +
     multiVerifyCount * Math.max(0, wordRollSeeds - 1) +
     heroAltVerifyCount * wordRollSeeds;
@@ -2616,7 +2621,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
 
   const evaluateGenes = (
     genes: InternalTowerGene[],
-    origin: 'random' | 'refined',
+    origin: 'random' | 'refined' | 'opening',
     saveHeroPowers = false
   ): { genes: InternalTowerGene[]; saveHeroPowers: boolean; evalPlan: EvaluatedPlan } => {
     const plan = genesToTowerPlan(genes, freePlacement, isMrScott);
@@ -2659,7 +2664,8 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
         readMode,
         input.difficulty,
         input.dials,
-        input.overrideStartCrystals
+        input.overrideStartCrystals,
+        'none'
       );
       genes = generated.genes;
       saveHeroPowers = generated.saveHeroPowers;
@@ -2687,6 +2693,64 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     completedEvals += 1;
     if (ownRollResult.win) randomWins += 1;
     candidates.push(entry);
+  }
+
+  // S-84: Scripted Rail openings run on a separate RNG stream as extra starting plans
+  // for the search, scored on their own rolls and reported separately (never counted as random).
+  let railOpenings: RailOpeningsSummary | undefined;
+  if (runRailOpenings) {
+    const openingRng = createRng(((seed ^ 0x9e3779b9) >>> 0) || 3);
+    const countsByKind: Record<'a' | 'b' | 'c', [number, number]> = {
+      a: [0, 0],
+      b: [0, 0],
+      c: [0, 0],
+    };
+    let k = 0;
+    for (const kind of ['a', 'b', 'c'] as const) {
+      for (let i = 0; i < 20; i++) {
+        const generated = generateRandomGenesMrScott(
+          openingRng,
+          level,
+          towerSpots,
+          trailSpots,
+          input.readingAccuracy,
+          maxPlanWave,
+          readMode,
+          input.difficulty,
+          input.dials,
+          input.overrideStartCrystals,
+          kind
+        );
+        const entry = evaluateGenes(generated.genes, 'opening', generated.saveHeroPowers);
+        candidates.push(entry);
+        k += 1;
+        const rollSeed =
+          ((seed * 2654435761 + k * 3266489917 + 668265263) >>> 0) || k + 11;
+        const ownRollResult = runSimWithSeed(
+          entry.evalPlan.plan,
+          rollSeed,
+          generated.saveHeroPowers
+        );
+        completedEvals += 1;
+        if (
+          input.onProgress &&
+          (completedEvals % 20 === 0 || completedEvals === totalPlannedEvals)
+        ) {
+          input.onProgress(completedEvals, totalPlannedEvals);
+        }
+        countsByKind[kind][1] += 1;
+        if (ownRollResult.win) {
+          countsByKind[kind][0] += 1;
+        }
+      }
+    }
+    railOpenings = {
+      wins: countsByKind.a[0] + countsByKind.b[0] + countsByKind.c[0],
+      count: countsByKind.a[1] + countsByKind.b[1] + countsByKind.c[1],
+      a: countsByKind.a,
+      b: countsByKind.b,
+      c: countsByKind.c,
+    };
   }
 
   candidates.sort((a, b) => b.evalPlan.score - a.evalPlan.score);
@@ -2845,6 +2909,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     balanceTarget,
     top20: elite.map((e) => e.evalPlan),
     randomPlansEvaluated,
+    railOpenings,
     durationMs: Math.round((performance.now() - t0) * 10) / 10,
   };
 }

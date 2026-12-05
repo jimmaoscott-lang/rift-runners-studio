@@ -11,7 +11,7 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 
-export const LAB_ROBOT_VERSION = 'v2.3 (S-83, Dec 4 2026)';
+export const LAB_ROBOT_VERSION = 'v2.4 (S-84, Dec 4 2026)';
 
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 
@@ -387,6 +387,14 @@ export interface TapRowCellResult {
   randomCount: number;
 }
 
+export interface RailOpeningsSummary {
+  wins: number;
+  count: number;
+  a: [number, number];
+  b: [number, number];
+  c: [number, number];
+}
+
 export interface LabCellResult {
   levelId: LevelId;
   difficulty: DifficultyId;
@@ -427,6 +435,7 @@ export interface LabCellResult {
   evaluatedCount: number;
   durationMs: number;
   extras?: TargetCellExtras;
+  railOpenings?: RailOpeningsSummary;
 }
 
 export interface RedCellSuggestion {
@@ -697,6 +706,25 @@ export function formatTapRowLine(
   return `Tap     ${parts.join(' | ')}`;
 }
 
+export function formatRailOpeningsLine(
+  cells: Partial<Record<DifficultyId, Partial<Record<ReadingAccuracy, LabCellResult>>>>
+): string {
+  const parts = DIFFICULTY_ORDER.map((diff) => {
+    const label = DIFFICULTIES[diff].label;
+    const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+    const ro = cells[diff]?.[targetAcc]?.railOpenings;
+    if (!ro || ro.count <= 0) return `${label} ...`;
+    const rate = ro.wins / ro.count;
+    const pct = Math.round(rate * 100);
+    const bar = computeAnyPlanErrorBarPts(rate, ro.count);
+    const aPct = ro.a[1] > 0 ? Math.round((ro.a[0] / ro.a[1]) * 100) : 0;
+    const bPct = ro.b[1] > 0 ? Math.round((ro.b[0] / ro.b[1]) * 100) : 0;
+    const cPct = ro.c[1] > 0 ? Math.round((ro.c[0] / ro.c[1]) * 100) : 0;
+    return `${label} ${pct} +-${bar} (a${aPct} b${bPct} c${cPct})`;
+  });
+  return `Rail openings  ${parts.join(' | ')}`;
+}
+
 export function formatRampTargetDetailLine(
   levelId: LevelId,
   diff: DifficultyId,
@@ -880,6 +908,16 @@ export function formatLabResultsPlainText(
 
     if (res.tapRow && Object.keys(res.tapRow).length > 0) {
       lines.push(formatTapRowLine(res.tapRow));
+    }
+
+    const hasRailOpeningsData = DIFFICULTY_ORDER.some((diff) =>
+      Boolean(res.cells[diff]?.[TARGET_ACCURACY_BY_DIFF[diff]]?.railOpenings)
+    );
+    if (
+      level.defenders.includes('rail') &&
+      (robotMode === 'mr_scott' || hasRailOpeningsData)
+    ) {
+      lines.push(formatRailOpeningsLine(res.cells));
     }
 
     if (isRamp) {

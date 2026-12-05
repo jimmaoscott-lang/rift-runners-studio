@@ -19,6 +19,7 @@ import {
   EXPERT_CEILING,
   formatDifficultyTowerChecksLines,
   formatLabResultsPlainText,
+  formatRailOpeningsLine,
   formatRampTargetDetailLine,
   formatTapRowLine,
   formatTargetAnyPlanLabel,
@@ -1087,6 +1088,19 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                     {formatTapRowLine(res.tapRow)}
                   </div>
                 )}
+
+                {/* Rail Openings Row (S-84, only on levels with Rail Turret) */}
+                {level.defenders.includes('rail') &&
+                  (runRobotMode === 'mr_scott' ||
+                    DIFFICULTY_ORDER.some((diff) =>
+                      Boolean(
+                        res.cells[diff]?.[TARGET_ACCURACY_BY_DIFF[diff]]?.railOpenings
+                      )
+                    )) && (
+                    <div className="border-t border-slate-800 bg-[#0e1628] px-4 py-2 font-mono tabular-nums text-[11px] text-cyan-200 whitespace-pre-wrap break-words">
+                      {formatRailOpeningsLine(res.cells)}
+                    </div>
+                  )}
 
                 {/* Ramp Per-Difficulty Target Lines */}
                 {isRampMode && (

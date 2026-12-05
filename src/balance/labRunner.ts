@@ -495,6 +495,7 @@ function buildLabCell(
     endCrystalsOptimal: optRes.finalCrystals,
     evaluatedCount: report.evaluatedCount,
     durationMs: report.durationMs,
+    railOpenings: report.railOpenings,
   };
 }
 
