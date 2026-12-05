@@ -1,8 +1,8 @@
 // Builder-only Tower Size Check engine for the Balance Lab.
 // Implements the exact damage check method from tools/power-plan/size.ts and
 // the exact support check method from tools/power-plan/net.ts.
-// Runs inside the Lab Web Worker and restores all temporary level/creature
-// overrides in a finally block so normal Lab simulations remain untouched.
+// Supports optional Lab-only planned towers and creatures without touching the
+// game's DEFENDERS or CREATURES tables.
 
 import {
   ALL_DEFENDER_ORDER,
@@ -14,24 +14,45 @@ import {
   LevelId,
 } from '../data/level1';
 import { PlacementSpot, samplePlacementSpots } from './bot';
-import { __Sim, simulateBattle, TowerPlanItem, TowerUpgradeStep } from './sim';
+import {
+  PLANNED_CREATURE_ORDER,
+  PLANNED_CREATURES,
+  PlannedCreatureDef,
+  PlannedCreatureType,
+} from './planned/plannedCreatures';
+import {
+  PLANNED_DEFENDER_ORDER,
+  PLANNED_DEFENDERS,
+  PlannedDefenderDef,
+  PlannedDefenderType,
+} from './planned/plannedDefs';
+import {
+  __Sim,
+  SimExtraCreatureDef,
+  SimExtraDefenderDef,
+  simulateBattle,
+  TowerPlanItem,
+  TowerUpgradeStep,
+} from './sim';
 
+export type SizeCheckDefenderType = DefenderType | PlannedDefenderType;
+export type SizeCheckCreatureType = CreatureType | PlannedCreatureType;
 export type SizeCheckForm = 'L3' | 'a' | 'b';
 
 export const SIZE_CHECK_FORMS: readonly SizeCheckForm[] = ['L3', 'a', 'b'];
 
 export const DEFAULT_SIZE_CHECK_COUNT = 12;
 export const DEFAULT_SIZE_CHECK_GAP = 1.2;
-export const DEFAULT_SUPPORT_PARTNER: DefenderType = 'archer';
+export const DEFAULT_SUPPORT_PARTNER: SizeCheckDefenderType = 'archer';
 export const DEFAULT_SUPPORT_PARTNER_FORM: SizeCheckForm = 'b';
-export const DEFAULT_SUPPORT_TOWERS: readonly DefenderType[] = [
+export const DEFAULT_SUPPORT_TOWERS: readonly SizeCheckDefenderType[] = [
   'frost',
   'gravity',
   'foam',
 ];
 
 export interface SizeCheckDamageRow {
-  tower: DefenderType;
+  tower: SizeCheckDefenderType;
   form: SizeCheckForm;
   formLabel: string;
   damage: number;
@@ -42,7 +63,7 @@ export interface SizeCheckDamageRow {
 }
 
 export interface SizeCheckSupportRow {
-  tower: DefenderType;
+  tower: SizeCheckDefenderType;
   form: SizeCheckForm;
   formLabel: string;
   gain: number;
@@ -61,7 +82,7 @@ export interface SizeCheckMapResult {
 }
 
 export interface SizeCheckAverageDamageRow {
-  tower: DefenderType;
+  tower: SizeCheckDefenderType;
   form: SizeCheckForm;
   formLabel: string;
   avgDamage: number;
@@ -71,7 +92,7 @@ export interface SizeCheckAverageDamageRow {
 }
 
 export interface SizeCheckAverageSupportRow {
-  tower: DefenderType;
+  tower: SizeCheckDefenderType;
   form: SizeCheckForm;
   formLabel: string;
   avgGain: number;
@@ -82,14 +103,15 @@ export interface SizeCheckAverageSupportRow {
 
 export interface SizeCheckConfig {
   levelIds: LevelId[];
-  creature: CreatureType;
+  creature: SizeCheckCreatureType;
   count: number;
   gap: number;
-  damageTowers: DefenderType[];
+  includePlanned?: boolean;
+  damageTowers: SizeCheckDefenderType[];
   runSupport: boolean;
-  supportPartner: DefenderType;
+  supportPartner: SizeCheckDefenderType;
   supportPartnerForm: SizeCheckForm;
-  supportTowers: DefenderType[];
+  supportTowers: SizeCheckDefenderType[];
 }
 
 export interface SizeCheckProgressInfo {
@@ -108,10 +130,71 @@ export interface SizeCheckRunResult {
   elapsedMs: number;
 }
 
-export function isSlowOrSupportTower(type: DefenderType): boolean {
-  const def = DEFENDERS[type];
+export function isPlannedDefender(type: string): type is PlannedDefenderType {
+  return Object.prototype.hasOwnProperty.call(PLANNED_DEFENDERS, type);
+}
+
+export function isPlannedCreature(type: string): type is PlannedCreatureType {
+  return Object.prototype.hasOwnProperty.call(PLANNED_CREATURES, type);
+}
+
+export function getSizeCheckDefenderDef(
+  type: SizeCheckDefenderType
+): SimExtraDefenderDef {
+  if (isPlannedDefender(type)) {
+    return PLANNED_DEFENDERS[type] as SimExtraDefenderDef;
+  }
+  return DEFENDERS[type as DefenderType] as SimExtraDefenderDef;
+}
+
+export function getSizeCheckCreatureDef(
+  type: SizeCheckCreatureType
+): SimExtraCreatureDef {
+  if (isPlannedCreature(type)) {
+    return PLANNED_CREATURES[type] as SimExtraCreatureDef;
+  }
+  return CREATURES[type as CreatureType] as SimExtraCreatureDef;
+}
+
+export function getPlannedDefenderMeta(
+  type: SizeCheckDefenderType
+): PlannedDefenderDef | undefined {
+  return isPlannedDefender(type) ? PLANNED_DEFENDERS[type] : undefined;
+}
+
+export function getPlannedCreatureMeta(
+  type: SizeCheckCreatureType
+): PlannedCreatureDef | undefined {
+  return isPlannedCreature(type) ? PLANNED_CREATURES[type] : undefined;
+}
+
+export function getAvailableSizeCheckTowers(
+  includePlanned: boolean
+): SizeCheckDefenderType[] {
+  return includePlanned
+    ? [...ALL_DEFENDER_ORDER, ...PLANNED_DEFENDER_ORDER]
+    : [...ALL_DEFENDER_ORDER];
+}
+
+export function getAvailableSizeCheckCreatures(
+  includePlanned: boolean
+): SizeCheckCreatureType[] {
+  const built = Object.keys(CREATURES) as CreatureType[];
+  return includePlanned ? [...built, ...PLANNED_CREATURE_ORDER] : built;
+}
+
+export function isSlowOrSupportTower(type: SizeCheckDefenderType): boolean {
+  const def = getSizeCheckDefenderDef(type);
   if (!def) return false;
-  if (type === 'frost' || type === 'gravity' || type === 'foam' || type === 'golem') {
+  if (
+    type === 'frost' ||
+    type === 'gravity' ||
+    type === 'foam' ||
+    type === 'golem' ||
+    type === 'net' ||
+    type === 'chrono' ||
+    type === 'sonic'
+  ) {
     return true;
   }
   if (def.levels.some((l) => (l.slow ?? 0) > 0)) return true;
@@ -121,25 +204,35 @@ export function isSlowOrSupportTower(type: DefenderType): boolean {
   return false;
 }
 
-export function getSupportCandidateTowers(): DefenderType[] {
-  return ALL_DEFENDER_ORDER.filter((t) => isSlowOrSupportTower(t));
+export function getSupportCandidateTowers(
+  includePlanned = false
+): SizeCheckDefenderType[] {
+  return getAvailableSizeCheckTowers(includePlanned).filter((t) =>
+    isSlowOrSupportTower(t)
+  );
 }
 
-export function getFormLabel(tower: DefenderType, form: SizeCheckForm): string {
+export function getFormLabel(
+  tower: SizeCheckDefenderType,
+  form: SizeCheckForm
+): string {
   if (form === 'L3') return 'L3';
-  const def = DEFENDERS[tower];
+  const def = getSizeCheckDefenderDef(tower);
   const specName = def?.spec?.[form]?.name;
   return specName ? `${form.toUpperCase()} (${specName})` : form.toUpperCase();
 }
 
-export function getTowerFormCost(tower: DefenderType, form: SizeCheckForm): number {
-  const d = DEFENDERS[tower];
+export function getTowerFormCost(
+  tower: SizeCheckDefenderType,
+  form: SizeCheckForm
+): number {
+  const d = getSizeCheckDefenderDef(tower);
   const sp = form === 'L3' ? null : form;
   return d.cost + d.up[0] + d.up[1] + (sp ? d.spec[sp].cost : 0);
 }
 
 function buildTowerPlanItem(
-  tower: DefenderType,
+  tower: SizeCheckDefenderType,
   spot: PlacementSpot,
   form: SizeCheckForm,
   freePlacement: boolean
@@ -152,7 +245,7 @@ function buildTowerPlanItem(
     upgrades.push({ spec: form, buyBeforeWave: 1 });
   }
   return {
-    type: tower,
+    type: tower as DefenderType,
     position: spot.padId && !freePlacement ? spot.padId : { u: spot.u, v: spot.v },
     buyBeforeWave: 1,
     upgrades,
@@ -169,7 +262,7 @@ export function computeSizeCheckAverages(
   const dmgBuckets = new Map<
     string,
     {
-      tower: DefenderType;
+      tower: SizeCheckDefenderType;
       form: SizeCheckForm;
       formLabel: string;
       cost: number;
@@ -182,7 +275,7 @@ export function computeSizeCheckAverages(
   const supBuckets = new Map<
     string,
     {
-      tower: DefenderType;
+      tower: SizeCheckDefenderType;
       form: SizeCheckForm;
       formLabel: string;
       cost: number;
@@ -289,6 +382,7 @@ export function runSizeCheck({
     creature,
     count,
     gap,
+    includePlanned,
     damageTowers,
     runSupport,
     supportPartner,
@@ -313,23 +407,43 @@ export function runSizeCheck({
   const simProto = (__Sim as any).prototype;
   const origDamageCreature = simProto.damageCreature;
 
-  // Snapshot creature anchor before mutating
-  const creatureDef = CREATURES[creature];
-  const origCreatureAnchor = creatureDef.anchor;
+  const usesPlanned =
+    Boolean(includePlanned) ||
+    isPlannedCreature(creature) ||
+    damageTowers.some((t) => isPlannedDefender(t)) ||
+    isPlannedDefender(supportPartner) ||
+    activeSupportTowers.some((t) => isPlannedDefender(t));
+
+  const extraDefenders: Record<string, SimExtraDefenderDef> | undefined =
+    usesPlanned
+      ? (PLANNED_DEFENDERS as unknown as Record<string, SimExtraDefenderDef>)
+      : undefined;
+
+  const baseCreatureDef = getSizeCheckCreatureDef(creature);
+  const extraCreatures: Record<string, SimExtraCreatureDef> = {
+    ...(usesPlanned
+      ? (PLANNED_CREATURES as unknown as Record<string, SimExtraCreatureDef>)
+      : {}),
+    [creature]: {
+      ...baseCreatureDef,
+      anchor: 0,
+    },
+  };
 
   const mapResults: SizeCheckMapResult[] = [];
 
   try {
     // Wrap HeadlessBattleSim.prototype.damageCreature identically to size.ts / net.ts
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    simProto.damageCreature = function (this: unknown, cr: { hp: number }, ...args: unknown[]) {
+    simProto.damageCreature = function (
+      this: unknown,
+      cr: { hp: number },
+      ...args: unknown[]
+    ) {
       const before = cr.hp;
       const ret = origDamageCreature.call(this, cr, ...args);
       dmgAccum += Math.max(0, before - Math.max(cr.hp, 0));
       return ret;
     };
-
-    creatureDef.anchor = 0;
 
     for (const lid of levelIds) {
       const level = LEVELS[lid];
@@ -343,17 +457,20 @@ export function runSizeCheck({
 
       try {
         const allNeededTowers = Array.from(
-          new Set<DefenderType>([
+          new Set<SizeCheckDefenderType>([
             ...origDefenders,
             ...damageTowers,
             ...(activeSupportTowers.length > 0
               ? [supportPartner, ...activeSupportTowers]
               : []),
           ])
-        );
+        ) as DefenderType[];
 
         level.waves = [
-          { hp: 1, groups: [{ type: creature, count, gap }] },
+          {
+            hp: 1,
+            groups: [{ type: creature as CreatureType, count, gap }],
+          },
         ];
         level.minWaves = 1;
         level.wavesByDifficulty = undefined;
@@ -366,7 +483,7 @@ export function runSizeCheck({
 
         // 1. Damage check (matches tools/power-plan/size.ts)
         for (const tower of damageTowers) {
-          const def = DEFENDERS[tower];
+          const def = getSizeCheckDefenderDef(tower);
           const matchingSpots = spots.filter(
             (s) => (def.kind === 'trail') === (s.kind === 'trail')
           );
@@ -397,6 +514,8 @@ export function runSizeCheck({
                 maxWaves: 1,
                 maxWaveDuration: 240,
                 towerPlan: [buildTowerPlanItem(tower, s, form, fp)],
+                extraDefenders,
+                extraCreatures,
               });
               if (simRes.placementWarnings.length > 0) continue;
               if (dmgAccum > best) {
@@ -426,7 +545,7 @@ export function runSizeCheck({
         let partnerBestSpot: string | undefined;
 
         if (activeSupportTowers.length > 0) {
-          const partnerDef = DEFENDERS[supportPartner];
+          const partnerDef = getSizeCheckDefenderDef(supportPartner);
           const partnerSpots = spots.filter(
             (s) => (partnerDef.kind === 'trail') === (s.kind === 'trail')
           );
@@ -444,6 +563,8 @@ export function runSizeCheck({
               maxWaves: 1,
               maxWaveDuration: 400,
               towerPlan: plan,
+              extraDefenders,
+              extraCreatures,
             });
             return simRes.placementWarnings.length > 0 ? -1 : dmgAccum;
           };
@@ -472,7 +593,7 @@ export function runSizeCheck({
           partnerBestSpot = pSpot?.id ?? '';
 
           for (const tower of activeSupportTowers) {
-            const def = DEFENDERS[tower];
+            const def = getSizeCheckDefenderDef(tower);
             const supSpots = spots.filter(
               (s) => (def.kind === 'trail') === (s.kind === 'trail')
             );
@@ -538,7 +659,6 @@ export function runSizeCheck({
       }
     }
   } finally {
-    creatureDef.anchor = origCreatureAnchor;
     simProto.damageCreature = origDamageCreature;
   }
 
@@ -562,11 +682,11 @@ export function formatSizeCheckPlainText(
   config: SizeCheckConfig,
   mapResults: SizeCheckMapResult[]
 ): string {
-  const creatureDef = CREATURES[config.creature];
+  const creatureDef = getSizeCheckCreatureDef(config.creature);
   const isAllMaps = mapResults.length > 1;
   const lines: string[] = [
     'Rift Runners Tower Size Check',
-    `Creature: ${creatureDef?.name ?? config.creature} (${config.creature}) | Count: ${config.count} | Gap: ${config.gap}s | Health x200 | Anchor dmg 0`,
+    `Creature: ${creatureDef?.name ?? config.creature} (${config.creature}) | Count: ${config.count} | Gap: ${config.gap}s | Health x200 | Anchor dmg 0${config.includePlanned ? ' | Planned included' : ''}`,
     `Maps: ${mapResults.map((m) => m.levelId.toUpperCase()).join(', ')}`,
     '',
   ];
@@ -583,14 +703,14 @@ export function formatSizeCheckPlainText(
       lines.push('Tower\tForm\tAvg Damage\tCrystals\tDmg/Crystal');
       for (const row of averageDamageRows) {
         lines.push(
-          `${DEFENDERS[row.tower].name}\t${row.formLabel}\t${row.avgDamage}\t${row.cost}\t${row.avgDmgPerCrystal.toFixed(1)}`
+          `${getSizeCheckDefenderDef(row.tower).name}\t${row.formLabel}\t${row.avgDamage}\t${row.cost}\t${row.avgDmgPerCrystal.toFixed(1)}`
         );
       }
       lines.push('');
     }
 
     if (averageSupportRows.length > 0) {
-      const partnerName = DEFENDERS[config.supportPartner].name;
+      const partnerName = getSizeCheckDefenderDef(config.supportPartner).name;
       const partnerFormLabel = getFormLabel(
         config.supportPartner,
         config.supportPartnerForm
@@ -601,7 +721,7 @@ export function formatSizeCheckPlainText(
       lines.push('Support Tower\tForm\tAvg Extra Dmg\tCrystals\tExtra Dmg/Crystal');
       for (const row of averageSupportRows) {
         lines.push(
-          `${DEFENDERS[row.tower].name}\t${row.formLabel}\t${row.avgGain}\t${row.cost}\t${row.avgGainPerCrystal.toFixed(2)}`
+          `${getSizeCheckDefenderDef(row.tower).name}\t${row.formLabel}\t${row.avgGain}\t${row.cost}\t${row.avgGainPerCrystal.toFixed(2)}`
         );
       }
       lines.push('');
@@ -620,13 +740,13 @@ export function formatSizeCheckPlainText(
       lines.push('Tower\tForm\tDamage\tCrystals\tDmg/Crystal\tBest Spot');
       for (const row of mr.damageRows) {
         lines.push(
-          `${DEFENDERS[row.tower].name}\t${row.formLabel}\t${row.damage}\t${row.cost}\t${row.dmgPerCrystal.toFixed(1)}\t${row.bestSpot}`
+          `${getSizeCheckDefenderDef(row.tower).name}\t${row.formLabel}\t${row.damage}\t${row.cost}\t${row.dmgPerCrystal.toFixed(1)}\t${row.bestSpot}`
         );
       }
     }
 
     if (mr.supportRows.length > 0) {
-      const partnerName = DEFENDERS[config.supportPartner].name;
+      const partnerName = getSizeCheckDefenderDef(config.supportPartner).name;
       const partnerFormLabel = getFormLabel(
         config.supportPartner,
         config.supportPartnerForm
@@ -637,7 +757,7 @@ export function formatSizeCheckPlainText(
       lines.push('Support Tower\tForm\tExtra Dmg\tCrystals\tExtra Dmg/Crystal\tBest Spot');
       for (const row of mr.supportRows) {
         lines.push(
-          `${DEFENDERS[row.tower].name}\t${row.formLabel}\t${row.gain}\t${row.cost}\t${row.gainPerCrystal.toFixed(2)}\t${row.bestSpot}`
+          `${getSizeCheckDefenderDef(row.tower).name}\t${row.formLabel}\t${row.gain}\t${row.cost}\t${row.gainPerCrystal.toFixed(2)}\t${row.bestSpot}`
         );
       }
     }

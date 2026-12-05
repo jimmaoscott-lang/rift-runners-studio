@@ -4,12 +4,12 @@ import {
   ALL_DEFENDER_ORDER,
   CREATURES,
   CreatureType,
-  DEFENDERS,
-  DefenderType,
   LEVELS,
   LevelId,
 } from '../data/level1';
 import { LabWorkerMessage } from '../balance/labTypes';
+import { PLANNED_CREATURE_ORDER } from '../balance/planned/plannedCreatures';
+import { PLANNED_DEFENDER_ORDER } from '../balance/planned/plannedDefs';
 import {
   computeSizeCheckAverages,
   DEFAULT_SIZE_CHECK_COUNT,
@@ -18,10 +18,19 @@ import {
   DEFAULT_SUPPORT_PARTNER_FORM,
   DEFAULT_SUPPORT_TOWERS,
   formatSizeCheckPlainText,
+  getAvailableSizeCheckTowers,
   getFormLabel,
+  getPlannedCreatureMeta,
+  getPlannedDefenderMeta,
+  getSizeCheckCreatureDef,
+  getSizeCheckDefenderDef,
   getSupportCandidateTowers,
+  isPlannedCreature,
+  isPlannedDefender,
   SIZE_CHECK_FORMS,
   SizeCheckConfig,
+  SizeCheckCreatureType,
+  SizeCheckDefenderType,
   SizeCheckForm,
   SizeCheckMapResult,
 } from '../balance/sizeCheck';
@@ -42,14 +51,18 @@ interface SizeCheckProgressState {
 
 type SortMode = 'tower' | 'per_crystal';
 
-function formatCreatureOptionLabel(id: CreatureType): string {
-  const c = CREATURES[id];
+function formatCreatureOptionLabel(id: SizeCheckCreatureType): string {
+  const c = getSizeCheckCreatureDef(id);
+  const planned = getPlannedCreatureMeta(id);
   const traits: string[] = [];
+  if (planned) traits.push(planned.first.toUpperCase());
   if (c.flying) traits.push('flying');
   if (c.armor) traits.push(`armor ${Math.round(c.armor * 100)}%`);
   if (c.arrowResist) traits.push(`arrow resist ${Math.round(c.arrowResist * 100)}%`);
+  if (c.laserResist) traits.push(`laser resist ${Math.round(c.laserResist * 100)}%`);
   if (c.frostproof) traits.push('frostproof');
   if (c.regen) traits.push('heals');
+  if (c.healer) traits.push('healer aura');
   if (c.splitsInto) traits.push('splits');
   if (c.isBoss) traits.push('boss');
   const suffix = traits.length > 0 ? ` (${traits.join(', ')})` : '';
@@ -65,22 +78,33 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
     ? defaultLevelId
     : playableLevels[0] || 'w1-l1';
 
-  const creatureIds = useMemo(
+  const builtCreatureIds = useMemo(
     () => Object.keys(CREATURES) as CreatureType[],
     []
   );
 
-  const availableTowers = useMemo(() => [...ALL_DEFENDER_ORDER], []);
+  const [includePlanned, setIncludePlanned] = useState<boolean>(false);
+
+  const availableTowers = useMemo(
+    () => getAvailableSizeCheckTowers(includePlanned),
+    [includePlanned]
+  );
 
   const partnerCandidates = useMemo(
-    () => availableTowers.filter((t) => DEFENDERS[t].kind !== 'trail'),
+    () =>
+      availableTowers.filter(
+        (t) => getSizeCheckDefenderDef(t).kind !== 'trail'
+      ),
     [availableTowers]
   );
 
-  const supportCandidates = useMemo(() => getSupportCandidateTowers(), []);
+  const supportCandidates = useMemo(
+    () => getSupportCandidateTowers(includePlanned),
+    [includePlanned]
+  );
 
   const [selectedLevel, setSelectedLevel] = useState<LevelId>(initialLevel);
-  const [creature, setCreature] = useState<CreatureType>('wisp');
+  const [creature, setCreature] = useState<SizeCheckCreatureType>('wisp');
   const [countInput, setCountInput] = useState<string>(
     String(DEFAULT_SIZE_CHECK_COUNT)
   );
@@ -88,19 +112,19 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
     String(DEFAULT_SIZE_CHECK_GAP)
   );
 
-  const [selectedDamageTowers, setSelectedDamageTowers] = useState<DefenderType[]>(
-    () => [...ALL_DEFENDER_ORDER]
-  );
+  const [selectedDamageTowers, setSelectedDamageTowers] = useState<
+    SizeCheckDefenderType[]
+  >(() => [...ALL_DEFENDER_ORDER]);
 
   const [runSupport, setRunSupport] = useState<boolean>(true);
-  const [supportPartner, setSupportPartner] = useState<DefenderType>(
+  const [supportPartner, setSupportPartner] = useState<SizeCheckDefenderType>(
     DEFAULT_SUPPORT_PARTNER
   );
   const [supportPartnerForm, setSupportPartnerForm] = useState<SizeCheckForm>(
     DEFAULT_SUPPORT_PARTNER_FORM
   );
   const [selectedSupportTowers, setSelectedSupportTowers] = useState<
-    DefenderType[]
+    SizeCheckDefenderType[]
   >(() => [...DEFAULT_SUPPORT_TOWERS]);
 
   const [sortMode, setSortMode] = useState<SortMode>('tower');
@@ -143,13 +167,29 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
     return () => window.clearInterval(id);
   }, [running]);
 
-  const toggleDamageTower = useCallback((tower: DefenderType) => {
+  const handleToggleIncludePlanned = useCallback((next: boolean) => {
+    setIncludePlanned(next);
+    if (!next) {
+      setSelectedDamageTowers((prev) =>
+        prev.filter((t) => !isPlannedDefender(t))
+      );
+      setSelectedSupportTowers((prev) =>
+        prev.filter((t) => !isPlannedDefender(t))
+      );
+      setCreature((prev) => (isPlannedCreature(prev) ? 'wisp' : prev));
+      setSupportPartner((prev) =>
+        isPlannedDefender(prev) ? DEFAULT_SUPPORT_PARTNER : prev
+      );
+    }
+  }, []);
+
+  const toggleDamageTower = useCallback((tower: SizeCheckDefenderType) => {
     setSelectedDamageTowers((prev) =>
       prev.includes(tower) ? prev.filter((t) => t !== tower) : [...prev, tower]
     );
   }, []);
 
-  const toggleSupportTower = useCallback((tower: DefenderType) => {
+  const toggleSupportTower = useCallback((tower: SizeCheckDefenderType) => {
     setSelectedSupportTowers((prev) =>
       prev.includes(tower) ? prev.filter((t) => t !== tower) : [...prev, tower]
     );
@@ -198,6 +238,7 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
         creature,
         count: parsedCount,
         gap: parsedGap,
+        includePlanned,
         damageTowers: orderedDamageTowers,
         runSupport: orderedSupportTowers.length > 0,
         supportPartner,
@@ -283,6 +324,7 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
       countInput,
       creature,
       gapInput,
+      includePlanned,
       runSupport,
       selectedDamageTowers,
       selectedSupportTowers,
@@ -350,8 +392,8 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
   }, [mapResults.length, progress]);
 
   const partnerName = lastConfig
-    ? DEFENDERS[lastConfig.supportPartner].name
-    : DEFENDERS[supportPartner].name;
+    ? getSizeCheckDefenderDef(lastConfig.supportPartner).name
+    : getSizeCheckDefenderDef(supportPartner).name;
   const partnerFormText = lastConfig
     ? getFormLabel(lastConfig.supportPartner, lastConfig.supportPartnerForm)
     : getFormLabel(supportPartner, supportPartnerForm);
@@ -387,14 +429,27 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
               <select
                 value={creature}
                 disabled={running}
-                onChange={(e) => setCreature(e.target.value as CreatureType)}
+                onChange={(e) =>
+                  setCreature(e.target.value as SizeCheckCreatureType)
+                }
                 className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
               >
-                {creatureIds.map((id) => (
-                  <option key={id} value={id}>
-                    {formatCreatureOptionLabel(id)}
-                  </option>
-                ))}
+                <optgroup label="Built (Worlds 1-3)">
+                  {builtCreatureIds.map((id) => (
+                    <option key={id} value={id}>
+                      {formatCreatureOptionLabel(id)}
+                    </option>
+                  ))}
+                </optgroup>
+                {includePlanned && (
+                  <optgroup label="Planned (Worlds 3-8)">
+                    {PLANNED_CREATURE_ORDER.map((id) => (
+                      <option key={id} value={id}>
+                        {formatCreatureOptionLabel(id)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </label>
 
@@ -424,6 +479,23 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                 onChange={(e) => setGapInput(e.target.value)}
                 className="w-16 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-100 tabular-nums focus:border-cyan-400 focus:outline-none disabled:opacity-50"
               />
+            </label>
+
+            <label
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer select-none transition-colors ${
+                includePlanned
+                  ? 'border-amber-400/65 bg-amber-500/15 text-amber-200'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+              } ${running ? 'opacity-50 pointer-events-none' : ''}`}
+            >
+              <input
+                type="checkbox"
+                checked={includePlanned}
+                disabled={running}
+                onChange={(e) => handleToggleIncludePlanned(e.target.checked)}
+                className="h-3.5 w-3.5 accent-amber-400"
+              />
+              <span>Include planned towers</span>
             </label>
 
             {!running ? (
@@ -490,50 +562,112 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
         </div>
 
         {/* Damage Check Tower Selection */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-semibold text-slate-300">Damage check:</span>
-            <button
-              type="button"
-              disabled={running}
-              onClick={() => setSelectedDamageTowers([...availableTowers])}
-              className="text-[11px] text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer disabled:opacity-50"
-            >
-              All
-            </button>
-            <button
-              type="button"
-              disabled={running}
-              onClick={() => setSelectedDamageTowers([])}
-              className="text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-2 cursor-pointer disabled:opacity-50"
-            >
-              None
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {availableTowers.map((tower) => {
-              const checked = selectedDamageTowers.includes(tower);
-              return (
-                <label
-                  key={tower}
-                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] cursor-pointer select-none transition-colors ${
-                    checked
-                      ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-100'
-                      : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
-                  } ${running ? 'opacity-60 pointer-events-none' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
+        <div className="space-y-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-semibold text-slate-300">Damage check:</span>
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => setSelectedDamageTowers([...availableTowers])}
+                className="text-[11px] text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+              >
+                All
+              </button>
+              {includePlanned && (
+                <>
+                  <button
+                    type="button"
                     disabled={running}
-                    onChange={() => toggleDamageTower(tower)}
-                    className="h-3 w-3 accent-cyan-400"
-                  />
-                  <span>{DEFENDERS[tower].name}</span>
-                </label>
-              );
-            })}
+                    onClick={() =>
+                      setSelectedDamageTowers([...ALL_DEFENDER_ORDER])
+                    }
+                    className="text-[11px] text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                  >
+                    Built only
+                  </button>
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={() =>
+                      setSelectedDamageTowers([...PLANNED_DEFENDER_ORDER])
+                    }
+                    className="text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                  >
+                    Planned only
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => setSelectedDamageTowers([])}
+                className="text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+              >
+                None
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {ALL_DEFENDER_ORDER.map((tower) => {
+                const checked = selectedDamageTowers.includes(tower);
+                return (
+                  <label
+                    key={tower}
+                    className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] cursor-pointer select-none transition-colors ${
+                      checked
+                        ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-100'
+                        : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
+                    } ${running ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={running}
+                      onChange={() => toggleDamageTower(tower)}
+                      className="h-3 w-3 accent-cyan-400"
+                    />
+                    <span>{getSizeCheckDefenderDef(tower).name}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
+
+          {includePlanned && (
+            <div className="flex flex-wrap items-center gap-1.5 max-h-28 overflow-y-auto pr-1 border-t border-slate-800/70 pt-2">
+              <span className="text-[11px] font-semibold text-amber-300/90 mr-1">
+                Planned (W3-W8):
+              </span>
+              {PLANNED_DEFENDER_ORDER.map((tower) => {
+                const checked = selectedDamageTowers.includes(tower);
+                const meta = getPlannedDefenderMeta(tower);
+                return (
+                  <label
+                    key={tower}
+                    className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] cursor-pointer select-none transition-colors ${
+                      checked
+                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-100'
+                        : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
+                    } ${running ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={running}
+                      onChange={() => toggleDamageTower(tower)}
+                      className="h-3 w-3 accent-amber-400"
+                    />
+                    <span>{getSizeCheckDefenderDef(tower).name}</span>
+                    {meta && (
+                      <span className="text-[10px] text-slate-400">
+                        {meta.first.toUpperCase()}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Support Check Selection */}
@@ -554,14 +688,20 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
             <select
               value={supportPartner}
               disabled={running || !runSupport}
-              onChange={(e) => setSupportPartner(e.target.value as DefenderType)}
+              onChange={(e) =>
+                setSupportPartner(e.target.value as SizeCheckDefenderType)
+              }
               className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
             >
-              {partnerCandidates.map((t) => (
-                <option key={t} value={t}>
-                  {DEFENDERS[t].name}
-                </option>
-              ))}
+              {partnerCandidates.map((t) => {
+                const meta = getPlannedDefenderMeta(t);
+                return (
+                  <option key={t} value={t}>
+                    {getSizeCheckDefenderDef(t).name}
+                    {meta ? ` (${meta.first.toUpperCase()})` : ''}
+                  </option>
+                );
+              })}
             </select>
           </label>
 
@@ -586,12 +726,15 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {supportCandidates.map((tower) => {
               const checked = selectedSupportTowers.includes(tower);
+              const meta = getPlannedDefenderMeta(tower);
               return (
                 <label
                   key={tower}
                   className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] cursor-pointer select-none transition-colors ${
                     checked && runSupport
-                      ? 'border-indigo-400/60 bg-indigo-500/15 text-indigo-100'
+                      ? meta
+                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-100'
+                        : 'border-indigo-400/60 bg-indigo-500/15 text-indigo-100'
                       : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
                   } ${running || !runSupport ? 'opacity-50 pointer-events-none' : ''}`}
                 >
@@ -602,7 +745,12 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                     onChange={() => toggleSupportTower(tower)}
                     className="h-3 w-3 accent-indigo-400"
                   />
-                  <span>{DEFENDERS[tower].name}</span>
+                  <span>{getSizeCheckDefenderDef(tower).name}</span>
+                  {meta && (
+                    <span className="text-[10px] text-slate-400">
+                      {meta.first.toUpperCase()}
+                    </span>
+                  )}
                 </label>
               );
             })}
@@ -668,8 +816,9 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                     </h2>
                     {lastConfig && (
                       <p className="text-[11px] text-slate-400">
-                        {CREATURES[lastConfig.creature].name} × {lastConfig.count} ·{' '}
-                        {lastConfig.gap}s gap · HP ×200 · Anchor dmg 0
+                        {getSizeCheckCreatureDef(lastConfig.creature).name} ×{' '}
+                        {lastConfig.count} · {lastConfig.gap}s gap · HP ×200 ·
+                        Anchor dmg 0
                       </p>
                     )}
                   </div>
@@ -705,7 +854,12 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                                 className="hover:bg-slate-800/30"
                               >
                                 <td className="px-3 py-1.5 font-medium text-slate-100">
-                                  {DEFENDERS[row.tower].name}
+                                  {getSizeCheckDefenderDef(row.tower).name}
+                                  {isPlannedDefender(row.tower) && (
+                                    <span className="ml-1.5 text-[10px] text-amber-300/85">
+                                      planned
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="px-3 py-1.5 text-slate-300">
                                   {row.formLabel}
@@ -736,7 +890,9 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                         <span className="text-[11px] text-slate-400">
                           Partner: {partnerName} {partnerFormText} · Avg alone:{' '}
                           <span className="text-slate-200 tabular-nums font-medium">
-                            {(averages.averagePartnerAloneDamage ?? 0).toLocaleString()}
+                            {(
+                              averages.averagePartnerAloneDamage ?? 0
+                            ).toLocaleString()}
                           </span>
                         </span>
                       </div>
@@ -766,13 +922,20 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                                 className="hover:bg-slate-800/30"
                               >
                                 <td className="px-3 py-1.5 font-medium text-slate-100">
-                                  {DEFENDERS[row.tower].name}
+                                  {getSizeCheckDefenderDef(row.tower).name}
+                                  {isPlannedDefender(row.tower) && (
+                                    <span className="ml-1.5 text-[10px] text-amber-300/85">
+                                      planned
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="px-3 py-1.5 text-slate-300">
                                   {row.formLabel}
                                 </td>
                                 <td className="px-3 py-1.5 text-right tabular-nums text-slate-200">
-                                  {row.avgGain >= 0 ? `+${row.avgGain.toLocaleString()}` : row.avgGain.toLocaleString()}
+                                  {row.avgGain >= 0
+                                    ? `+${row.avgGain.toLocaleString()}`
+                                    : row.avgGain.toLocaleString()}
                                 </td>
                                 <td className="px-3 py-1.5 text-right tabular-nums text-slate-400">
                                   {row.cost}
@@ -820,7 +983,7 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                       </h2>
                       {lastConfig && mapResults.length === 1 && (
                         <p className="text-[11px] text-slate-400">
-                          {CREATURES[lastConfig.creature].name} ×{' '}
+                          {getSizeCheckCreatureDef(lastConfig.creature).name} ×{' '}
                           {lastConfig.count} · {lastConfig.gap}s gap · HP ×200 ·
                           Anchor dmg 0
                         </p>
@@ -861,7 +1024,12 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                                   className="hover:bg-slate-800/30"
                                 >
                                   <td className="px-3 py-1.5 font-medium text-slate-100">
-                                    {DEFENDERS[row.tower].name}
+                                    {getSizeCheckDefenderDef(row.tower).name}
+                                    {isPlannedDefender(row.tower) && (
+                                      <span className="ml-1.5 text-[10px] text-amber-300/85">
+                                        planned
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="px-3 py-1.5 text-slate-300">
                                     {row.formLabel}
@@ -933,7 +1101,12 @@ export const SizeCheckPanel: React.FC<SizeCheckPanelProps> = ({
                                   className="hover:bg-slate-800/30"
                                 >
                                   <td className="px-3 py-1.5 font-medium text-slate-100">
-                                    {DEFENDERS[row.tower].name}
+                                    {getSizeCheckDefenderDef(row.tower).name}
+                                    {isPlannedDefender(row.tower) && (
+                                      <span className="ml-1.5 text-[10px] text-amber-300/85">
+                                        planned
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="px-3 py-1.5 text-slate-300">
                                     {row.formLabel}

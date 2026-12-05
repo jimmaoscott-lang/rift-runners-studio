@@ -3,8 +3,10 @@
 import {
   CREATURE_HEALTH_SPREAD,
   CREATURES,
+  CreatureDef,
   CreatureType,
   DEFENDERS,
+  DefenderDef,
   DefenderLevelStats,
   DefenderType,
   DIFFICULTIES,
@@ -21,6 +23,38 @@ import {
   WaveDef,
   WordEntry,
 } from '../data/level1';
+
+export type SimDamageType =
+  | 'arrow'
+  | 'fire'
+  | 'electric'
+  | 'frost'
+  | 'gravity'
+  | 'physical'
+  | 'rail'
+  | 'acid'
+  | 'laser'
+  | 'true';
+
+export interface SimExtraDefenderDef extends Omit<DefenderDef, 'id'> {
+  id: string;
+  behavior?: DefenderType;
+  damageType?: SimDamageType;
+  airOnly?: boolean;
+  groundOnly?: boolean;
+  airBonus?: number;
+  fieldLimit?: number;
+  detects?: boolean;
+  slowsAir?: boolean;
+}
+
+export interface SimExtraCreatureDef extends Omit<CreatureDef, 'id' | 'splitsInto'> {
+  id: string;
+  splitsInto?: { type: string; count: number };
+  laserResist?: number;
+  healer?: number;
+  camo?: boolean;
+}
 
 // Logical 16:9 coordinate space & world-unit scale (CanvasBattleEngine.ts lines 99-100, 480)
 const MAP_W = 1600;
@@ -120,6 +154,10 @@ export interface SimInput {
   preservePlanOrder?: boolean;
   /** When true, holds Rally, Meteor, and Freeze until the Final Wave (and Bonus waves). Default: false. */
   saveHeroPowersForFinal?: boolean;
+  /** Optional Lab-only extra defender definitions (never touches game DEFENDERS). */
+  extraDefenders?: Record<string, SimExtraDefenderDef>;
+  /** Optional Lab-only extra creature definitions (never touches game CREATURES). */
+  extraCreatures?: Record<string, SimExtraCreatureDef>;
 }
 
 export interface WaveSnapshot {
@@ -261,6 +299,7 @@ interface ProjectileRuntime {
   foam?: number;
   foamSlow?: number;
   burnDps?: number;
+  owner?: DefenderRuntime;
 }
 
 interface SpawnTicket {
@@ -445,6 +484,9 @@ class HeadlessBattleSim {
   private readonly spendLeftoverCrystals: boolean;
   private readonly preservePlanOrder: boolean;
   private readonly saveHeroPowersForFinal: boolean;
+  private readonly extraDefenders?: Record<string, SimExtraDefenderDef>;
+  private readonly extraCreatures?: Record<string, SimExtraCreatureDef>;
+  private curDef: DefenderRuntime | null = null;
   private readonly rng: () => number;
   private readonly hpRng: () => number;
 
@@ -537,6 +579,8 @@ class HeadlessBattleSim {
     this.spendLeftoverCrystals = Boolean(input.spendLeftoverCrystals);
     this.preservePlanOrder = Boolean(input.preservePlanOrder);
     this.saveHeroPowersForFinal = Boolean(input.saveHeroPowersForFinal);
+    this.extraDefenders = input.extraDefenders;
+    this.extraCreatures = input.extraCreatures;
     this.rng = createRng(input.seed ?? 1);
     this.hpRng = createRng((((input.seed ?? 1) ^ 0x5bd1e995) >>> 0) || 7);
 
@@ -556,6 +600,24 @@ class HeadlessBattleSim {
     this.plan = input.towerPlan;
     this.initPads();
     this.buildActionQueue();
+  }
+
+  private getDefenderDef(type: string): SimExtraDefenderDef {
+    return (
+      this.extraDefenders?.[type] ??
+      (DEFENDERS as Record<string, SimExtraDefenderDef>)[type]
+    );
+  }
+
+  private getBehavior(type: string): DefenderType {
+    return this.getDefenderDef(type)?.behavior ?? (type as DefenderType);
+  }
+
+  private getCreatureDef(type: string): SimExtraCreatureDef {
+    return (
+      this.extraCreatures?.[type] ??
+      (CREATURES as Record<string, SimExtraCreatureDef>)[type]
+    );
   }
 
   private initPads() {
@@ -673,7 +735,7 @@ class HeadlessBattleSim {
     wy: number,
     type: DefenderType
   ): { x: number; y: number; s: number; valid: boolean; reason?: string; kind: 'tower' | 'trail' } {
-    const cfg = DEFENDERS[type];
+    const cfg = this.getDefenderDef(type);
     const nearest = this.path.nearestPoint(wx, wy);
 
     if (cfg.kind === 'trail') {
@@ -757,7 +819,7 @@ class HeadlessBattleSim {
   }
 
   private resolvePadForPlan(item: TowerPlanItem): PadRuntime | null {
-    const cfg = DEFENDERS[item.type];
+    const cfg = this.getDefenderDef(item.type);
     const pos = item.position;
 
     let wx: number;
@@ -1006,8 +1068,8 @@ class HeadlessBattleSim {
       const item = this.plan[action.planIndex];
 
       if (action.kind === 'build') {
-        const cfg = DEFENDERS[item.type];
-        const fieldLimit = DEFENDER_FIELD_LIMITS[item.type];
+        const cfg = this.getDefenderDef(item.type);
+        const fieldLimit = cfg.fieldLimit ?? DEFENDER_FIELD_LIMITS[item.type];
         if (fieldLimit !== undefined) {
           const activeCount = this.defenders.filter((d) => d.type === item.type).length;
           if (activeCount >= fieldLimit) {
@@ -1045,7 +1107,7 @@ class HeadlessBattleSim {
           continue;
         }
 
-        const cfg = DEFENDERS[def.type];
+        const cfg = this.getDefenderDef(def.type);
         if (action.spec) {
           // Specialization requires level 3 first
           if (def.level < 3) {
@@ -1124,7 +1186,7 @@ class HeadlessBattleSim {
       let totalCount = 0;
       let maxGroup = 0;
       for (const grp of waveDef.groups) {
-        const cfg = CREATURES[grp.type];
+        const cfg = this.getCreatureDef(grp.type);
         totalCount += grp.count;
         if (grp.count > maxGroup) maxGroup = grp.count;
         if ((cfg.armor || 0) >= 0.3) anyHeavyArmor = true;
@@ -1135,13 +1197,14 @@ class HeadlessBattleSim {
     }
 
     const swarmy = swarmWaves >= Math.ceil(levelWaves.length * 0.5);
-    if (type === 'archer') return swarmy ? 'b' : 'a';
-    if (type === 'rail') return 'a';
-    if (type === 'tesla') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
-    if (type === 'gravity') return anyHeavyArmor ? 'a' : 'b';
-    if (type === 'ember') return swarmy ? 'a' : 'b';
-    if (type === 'acid') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
-    if (type === 'foam') return anyRegen ? 'a' : swarmy ? 'b' : 'a';
+    const b = this.getBehavior(type);
+    if (b === 'archer') return swarmy ? 'b' : 'a';
+    if (b === 'rail') return 'a';
+    if (b === 'tesla') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
+    if (b === 'gravity') return anyHeavyArmor ? 'a' : 'b';
+    if (b === 'ember') return swarmy ? 'a' : 'b';
+    if (b === 'acid') return swarmy ? 'a' : anyBoss ? 'b' : 'a';
+    if (b === 'foam') return anyRegen ? 'a' : swarmy ? 'b' : 'a';
     return 'a';
   }
 
@@ -1158,7 +1221,7 @@ class HeadlessBattleSim {
       } | null = null;
 
       for (const def of this.defenders) {
-        const cfg = DEFENDERS[def.type];
+        const cfg = this.getDefenderDef(def.type);
         let tier: 1 | 2 | 3;
         let cost: number;
         let specChoice: 'a' | 'b' | undefined;
@@ -1199,8 +1262,8 @@ class HeadlessBattleSim {
         if (idx < 0) break;
         const act = this.pendingActions[idx];
         const item = this.plan[act.planIndex];
-        const cfg = DEFENDERS[item.type];
-        const lim = DEFENDER_FIELD_LIMITS[item.type];
+        const cfg = this.getDefenderDef(item.type);
+        const lim = cfg.fieldLimit ?? DEFENDER_FIELD_LIMITS[item.type];
         if (lim !== undefined && this.defenders.filter((d) => d.type === item.type).length >= lim) {
           this.pendingActions.splice(idx, 1);
           continue;
@@ -1235,7 +1298,7 @@ class HeadlessBattleSim {
     targetMode?: TargetPriority
   ): DefenderRuntime {
     // CanvasBattleEngine.ts lines 1572-1595
-    const cfg = DEFENDERS[type];
+    const cfg = this.getDefenderDef(type);
     this.crystals -= cfg.cost;
     const baseStats = cfg.levels[0];
     const def: DefenderRuntime = {
@@ -1245,7 +1308,7 @@ class HeadlessBattleSim {
       pad,
       level: 1,
       spec: null,
-      targetMode: targetMode ?? (type === 'rail' ? 'strong' : 'first'),
+      targetMode: targetMode ?? (this.getBehavior(type) === 'rail' ? 'strong' : 'first'),
       spent: cfg.cost,
       cd: 0,
       freezeCd: 4,
@@ -1262,7 +1325,7 @@ class HeadlessBattleSim {
 
   private upgradeDefenderLevel(def: DefenderRuntime) {
     // CanvasBattleEngine.ts lines 1435-1450
-    const cfg = DEFENDERS[def.type];
+    const cfg = this.getDefenderDef(def.type);
     const cost = cfg.up[def.level - 1];
     this.crystals -= cost;
     def.spent += cost;
@@ -1276,7 +1339,7 @@ class HeadlessBattleSim {
 
   private specializeDefender(def: DefenderRuntime, specChoice: 'a' | 'b') {
     // CanvasBattleEngine.ts lines 1465-1479
-    const cfg = DEFENDERS[def.type];
+    const cfg = this.getDefenderDef(def.type);
     const sp = cfg.spec[specChoice];
     this.crystals -= sp.cost;
     def.spent += sp.cost;
@@ -1305,7 +1368,7 @@ class HeadlessBattleSim {
   // --- Core Combat Helpers (CanvasBattleEngine.ts lines 1536-1570) ---
 
   private getDefenderStats(def: DefenderRuntime): DefenderLevelStats {
-    const cfg = DEFENDERS[def.type];
+    const cfg = this.getDefenderDef(def.type);
     if (def.spec) {
       return { ...cfg.spec[def.spec].stats };
     }
@@ -1322,8 +1385,8 @@ class HeadlessBattleSim {
     }
     if (mode === 'strong') {
       return candidates.sort((a, b) => {
-        const aCfg = CREATURES[a.type];
-        const bCfg = CREATURES[b.type];
+        const aCfg = this.getCreatureDef(a.type);
+        const bCfg = this.getCreatureDef(b.type);
         const aBoss = aCfg.isBoss ? 1 : 0;
         const bBoss = bCfg.isBoss ? 1 : 0;
         if (aBoss !== bBoss) return bBoss - aBoss;
@@ -1382,7 +1445,7 @@ class HeadlessBattleSim {
     for (const grp of waveDef.groups) {
       const startAt = grp.delay !== undefined ? Math.max(0.6, grp.delay) : t;
       let cursor = startAt;
-      const isBoss = Boolean(CREATURES[grp.type]?.isBoss);
+      const isBoss = Boolean(this.getCreatureDef(grp.type)?.isBoss);
       const baseCount = waveCountMult > 1 ? Math.round(grp.count * waveCountMult) : grp.count;
       const count = isBoss
         ? baseCount
@@ -1408,7 +1471,7 @@ class HeadlessBattleSim {
     isSplitChild = false
   ) {
     // CanvasBattleEngine.ts lines 1700-1750
-    const cfg = CREATURES[type];
+    const cfg = this.getCreatureDef(type);
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const levelScale = this.overrideBalanceScale ?? (this.level.balance?.[this.difficulty] ?? 1);
     const spreadRoll = this.hpRng();
@@ -1470,17 +1533,26 @@ class HeadlessBattleSim {
       armorPierce?: boolean;
       armorShred?: number;
       corrode?: number;
-      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
+      damageType?: SimDamageType;
       isDot?: boolean;
     }
   ) {
     if (!cr.alive) return;
-    const cfg = CREATURES[cr.type];
+    const cfg = this.getCreatureDef(cr.type);
+    const ownerCfg = this.curDef ? this.getDefenderDef(this.curDef.type) : null;
+    if (ownerCfg?.groundOnly && cfg.flying) return;
+    if (ownerCfg?.airOnly && !cfg.flying) return;
     const baseArmor = cfg.armor || 0;
     const shieldArmor = cr.shieldTimer > 0 ? 0.25 : 0;
     const effectiveArmor = cr.armorShredTimer > 0 ? 0 : Math.min(0.65, baseArmor + shieldArmor);
     const armorActive = effectiveArmor > 0;
-    const dType = opts?.damageType || 'physical';
+    let dType: SimDamageType = opts?.damageType || 'physical';
+    if (ownerCfg?.damageType && dType !== 'true') dType = ownerCfg.damageType;
+    if (ownerCfg?.airBonus && cfg.flying) dmg = dmg * ownerCfg.airBonus;
+    if (dType === 'acid' && ownerCfg?.behavior === 'spike') {
+      cr.corrodeTimer = Math.max(cr.corrodeTimer, 1.0);
+      cr.armorShredTimer = Math.max(cr.armorShredTimer, 1.0);
+    }
 
     let typeResist = 0;
     if (dType === 'fire') {
@@ -1493,6 +1565,9 @@ class HeadlessBattleSim {
       typeResist = cfg.slowResist || 0;
     } else if (dType === 'gravity') {
       typeResist = cfg.gravityResist || 0;
+    } else if (dType === 'laser') {
+      typeResist = cfg.laserResist || 0;
+      if (typeResist >= 1) return;
     }
 
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
@@ -1539,7 +1614,7 @@ class HeadlessBattleSim {
         for (let i = 0; i < count; i++) {
           const offset = count === 1 ? 0 : i === 0 ? -18 : 18;
           this.spawnCreature(
-            cfg.splitsInto.type,
+            cfg.splitsInto.type as CreatureType,
             childHpMult,
             Math.min(0.95, Math.max(0.02, cr.s)),
             Math.max(-24, Math.min(24, cr.lane + offset)),
@@ -1589,7 +1664,7 @@ class HeadlessBattleSim {
     } else if (id === 'freeze') {
       this.freezeTimer = cfg.time || 5;
       for (const cr of this.creatures) {
-        if (!cr.alive || CREATURES[cr.type].frostproof) continue;
+        if (!cr.alive || this.getCreatureDef(cr.type).frostproof) continue;
         cr.freezeTimer = Math.max(cr.freezeTimer, this.freezeTimer);
       }
     }
@@ -1618,17 +1693,18 @@ class HeadlessBattleSim {
     for (const cr of this.creatures) {
       if (!cr.alive) continue;
       if (cr.s > maxAliveS) maxAliveS = cr.s;
-      const isBoss = Boolean(CREATURES[cr.type].isBoss);
+      const isBoss = Boolean(this.getCreatureDef(cr.type).isBoss);
       if (isBoss && cr.s >= 0.14) bossAlivePastEntry = true;
 
       let covered = false;
       for (const def of this.defenders) {
-        if (def.type === 'golem' && def.downTimer > 0) continue;
+        const b = this.getBehavior(def.type);
+        if (b === 'golem' && def.downTimer > 0) continue;
         const st = this.getDefenderStats(def);
         const radiusPx =
-          def.type === 'spike' || def.type === 'gravity'
+          b === 'spike' || b === 'gravity'
             ? (st.radius || 2.2) * RANGE_UNIT_PX
-            : def.type === 'golem'
+            : b === 'golem'
             ? 85
             : (st.range || 6.4) * RANGE_UNIT_PX;
         if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= radiusPx) {
@@ -1657,7 +1733,7 @@ class HeadlessBattleSim {
           if (!o.alive) continue;
           if (Math.hypot(o.x - c.x, o.y - c.y) < 150) {
             cnt += 1;
-            if (CREATURES[o.type].isBoss) hasBoss = true;
+            if (this.getCreatureDef(o.type).isBoss) hasBoss = true;
             if (o.s > clusterS) clusterS = o.s;
           }
         }
@@ -1734,7 +1810,7 @@ class HeadlessBattleSim {
           if (cr.slowTimer <= 0) cr.slowMult = 1;
         } else {
           cr.foamAge += dt;
-          const foamResist = CREATURES[cr.type].slowResist || 0;
+          const foamResist = this.getCreatureDef(cr.type).slowResist || 0;
           const foamMult = 1 - cr.foamSlow * (1 - foamResist);
           if (foamMult < cr.slowMult) cr.slowMult = foamMult;
           if (cr.foamBurnDps > 0 && cr.foamAge >= 2.0) {
@@ -1755,7 +1831,7 @@ class HeadlessBattleSim {
       if (cr.burnTimer > 0) {
         cr.burnTimer = Math.max(0, cr.burnTimer - dt);
       }
-      const crCfg = CREATURES[cr.type];
+      const crCfg = this.getCreatureDef(cr.type);
       if (crCfg.regen && crCfg.regen > 0 && cr.corrodeTimer <= 0 && cr.burnTimer <= 0) {
         if (cr.hp < cr.maxHp) {
           cr.hp = Math.min(cr.maxHp, cr.hp + crCfg.regen * cr.maxHp * dt);
@@ -1777,7 +1853,7 @@ class HeadlessBattleSim {
       }
 
       // Forge Weaver: periodic Golden Forge Pulse heals & shields up to 3 nearby allies (lines 2203-2237)
-      if (cr.type === 'weaver') {
+      if (cr.type === 'weaver' || Boolean(crCfg.healer)) {
         cr.abilityCd -= dt;
         if (cr.abilityCd <= 0) {
           cr.abilityCd = 3.4;
@@ -1893,10 +1969,38 @@ class HeadlessBattleSim {
 
     // Update defenders (lines 2455-3106)
     const rateBoost = this.rallyTimer > 0 ? 2 : 1;
+    const allCreatures = this.creatures;
+    let prevDef: DefenderRuntime | null = null;
+    let projStartIdx = this.projectiles.length;
+    const tagNewProjectiles = () => {
+      if (!prevDef) return;
+      for (let i = projStartIdx; i < this.projectiles.length; i++) {
+        this.projectiles[i].owner = prevDef;
+      }
+    };
+    const mergeSplitChildren = () => {
+      if (this.creatures !== allCreatures) {
+        for (const c of this.creatures) {
+          if (!allCreatures.includes(c)) allCreatures.push(c);
+        }
+      }
+    };
     for (const def of this.defenders) {
       const st = this.getDefenderStats(def);
+      mergeSplitChildren();
+      tagNewProjectiles();
+      prevDef = def;
+      projStartIdx = this.projectiles.length;
+      this.curDef = def;
+      const defCfg = this.getDefenderDef(def.type);
+      this.creatures = defCfg.airOnly
+        ? allCreatures.filter((c) => this.getCreatureDef(c.type).flying)
+        : defCfg.groundOnly
+        ? allCreatures.filter((c) => !this.getCreatureDef(c.type).flying)
+        : allCreatures;
+      const behavior = this.getBehavior(def.type);
 
-      if (def.type === 'archer') {
+      if (behavior === 'archer') {
         // Archer Tower (lines 2462-2498)
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
@@ -1930,7 +2034,7 @@ class HeadlessBattleSim {
             }
           }
         }
-      } else if (def.type === 'ember') {
+      } else if (behavior === 'ember') {
         // Ember Cannon (lines 2499-2535)
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
@@ -1962,7 +2066,7 @@ class HeadlessBattleSim {
             });
           }
         }
-      } else if (def.type === 'acid') {
+      } else if (behavior === 'acid') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 5.0) * RANGE_UNIT_PX;
@@ -1970,7 +2074,7 @@ class HeadlessBattleSim {
             this.creatures.filter(
               (cr) =>
                 cr.alive &&
-                !CREATURES[cr.type].flying &&
+                !this.getCreatureDef(cr.type).flying &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
@@ -1997,7 +2101,7 @@ class HeadlessBattleSim {
             });
           }
         }
-      } else if (def.type === 'foam') {
+      } else if (behavior === 'foam') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 5.4) * RANGE_UNIT_PX;
@@ -2005,7 +2109,7 @@ class HeadlessBattleSim {
             this.creatures.filter(
               (cr) =>
                 cr.alive &&
-                !CREATURES[cr.type].flying &&
+                !this.getCreatureDef(cr.type).flying &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
@@ -2035,7 +2139,7 @@ class HeadlessBattleSim {
             });
           }
         }
-      } else if (def.type === 'tesla') {
+      } else if (behavior === 'tesla') {
         // Tesla Spire: Overcharge Beam & Chain Lightning (lines 2536-2691)
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
@@ -2122,7 +2226,7 @@ class HeadlessBattleSim {
             }
           }
         }
-      } else if (def.type === 'rail') {
+      } else if (behavior === 'rail') {
         // Rail Turret: armor pierce, line pierce, armor shred (lines 2692-2805)
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
@@ -2140,7 +2244,7 @@ class HeadlessBattleSim {
             def.facingLeft = primary.x < def.pad.x;
             const muzzleX = def.pad.x + (def.facingLeft ? -26 : 26);
             const muzzleY = def.pad.y - 62;
-            const ty = primary.y - (CREATURES[primary.type].flying ? 34 : 24);
+            const ty = primary.y - (this.getCreatureDef(primary.type).flying ? 34 : 24);
             const dx = primary.x - muzzleX;
             const dy = ty - muzzleY;
             const dist = Math.max(1, Math.hypot(dx, dy));
@@ -2155,7 +2259,7 @@ class HeadlessBattleSim {
               const extras: Array<{ cr: CreatureRuntime; proj: number }> = [];
               for (const cand of this.creatures) {
                 if (!cand.alive || cand === primary) continue;
-                const cy = cand.y - (CREATURES[cand.type].flying ? 34 : 24);
+                const cy = cand.y - (this.getCreatureDef(cand.type).flying ? 34 : 24);
                 const rx = cand.x - muzzleX;
                 const ry = cy - muzzleY;
                 const proj = rx * ux + ry * uy;
@@ -2183,31 +2287,31 @@ class HeadlessBattleSim {
             });
           }
         }
-      } else if (def.type === 'spike') {
+      } else if (behavior === 'spike') {
         // Spike Pit / Blade Pit / Tar Pit: ground-only DoT & optional slow (lines 2806-2831)
         const rangePx = (st.radius || st.range || 2.2) * RANGE_UNIT_PX;
         for (const cr of this.creatures) {
-          if (!cr.alive || CREATURES[cr.type].flying) continue;
+          if (!cr.alive || this.getCreatureDef(cr.type).flying) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
             });
             if (st.slow) {
-              const resist = CREATURES[cr.type].slowResist || 0;
+              const resist = this.getCreatureDef(cr.type).slowResist || 0;
               const mult = 1 - st.slow * (1 - resist);
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
             }
           }
         }
-      } else if (def.type === 'gravity') {
+      } else if (behavior === 'gravity') {
         // Gravity Snare / Singularity Well / Stasis Anchor (lines 2832-2958)
         const rangePx = (st.radius || 2.25) * RANGE_UNIT_PX;
         const trapped: CreatureRuntime[] = [];
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
-          const cfg = CREATURES[cr.type];
+          const cfg = this.getCreatureDef(cr.type);
           if (cfg.flying && !st.hitsAir) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             trapped.push(cr);
@@ -2230,7 +2334,7 @@ class HeadlessBattleSim {
         if (def.pullCd <= 0 && trapped.length > 0) {
           def.pullCd = st.pullEvery || 3.2;
           for (const cr of trapped) {
-            const cfg = CREATURES[cr.type];
+            const cfg = this.getCreatureDef(cr.type);
             const gravResist = cfg.gravityResist || 0;
             if (gravResist < 0.85 && cr.pullImmuneTimer <= 0) {
               const pull =
@@ -2260,7 +2364,7 @@ class HeadlessBattleSim {
           if (def.freezeCd <= 0 && trapped.length > 0) {
             def.freezeCd = st.freezeEvery;
             for (const cr of trapped) {
-              const cfg = CREATURES[cr.type];
+              const cfg = this.getCreatureDef(cr.type);
               const resist = Math.max(cfg.gravityResist || 0, cfg.slowResist || 0);
               if (resist >= 0.75) continue;
               if (cr.freezeImmuneTimer > 0) continue;
@@ -2272,7 +2376,7 @@ class HeadlessBattleSim {
             }
           }
         }
-      } else if (def.type === 'golem') {
+      } else if (behavior === 'golem') {
         // Stone Golem / Mountain Golem / Quake Golem (lines 2959-3031)
         if (def.downTimer > 0) {
           def.downTimer = Math.max(0, def.downTimer - dt);
@@ -2286,7 +2390,7 @@ class HeadlessBattleSim {
         const holdCap = st.hold || 2;
         if (def.holding.length < holdCap) {
           for (const cr of this.creatures) {
-            if (!cr.alive || cr.heldBy || CREATURES[cr.type].flying || def.holding.length >= holdCap) {
+            if (!cr.alive || cr.heldBy || this.getCreatureDef(cr.type).flying || def.holding.length >= holdCap) {
               continue;
             }
             if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 68) {
@@ -2309,7 +2413,7 @@ class HeadlessBattleSim {
                 if (
                   cr.alive &&
                   cr !== target &&
-                  !CREATURES[cr.type].flying &&
+                  !this.getCreatureDef(cr.type).flying &&
                   Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 105
                 ) {
                   this.damageCreature(cr, (st.dmg || 16) * 0.65, { damageType: 'physical' });
@@ -2320,13 +2424,13 @@ class HeadlessBattleSim {
         } else if (def.hp < def.maxHp) {
           def.hp = Math.min(def.maxHp, def.hp + def.maxHp * 0.08 * dt);
         }
-      } else if (def.type === 'frost') {
+      } else if (behavior === 'frost') {
         // Frost Totem / Glacier Totem / Blizzard Totem (lines 3032-3105)
         const rangePx = (st.range || 3.8) * RANGE_UNIT_PX;
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
-            const crCfg = CREATURES[cr.type];
+            const crCfg = this.getCreatureDef(cr.type);
             if (!crCfg.frostproof) {
               const resist = crCfg.slowResist || 0;
               const mult = 1 - (st.slow || 0.35) * (1 - resist);
@@ -2347,13 +2451,13 @@ class HeadlessBattleSim {
             const victims = this.creatures.filter(
               (c) =>
                 c.alive &&
-                !CREATURES[c.type].frostproof &&
+                !this.getCreatureDef(c.type).frostproof &&
                 Math.hypot(c.x - def.pad.x, c.y - def.pad.y) <= rangePx
             );
             if (victims.length > 0) {
               def.freezeCd = st.freezeEvery;
               for (const v of victims) {
-                const vCfg = CREATURES[v.type];
+                const vCfg = this.getCreatureDef(v.type);
                 if (vCfg.frostproof) continue;
                 const slowRes = vCfg.slowResist || 0;
                 if (slowRes >= 0.75) continue;
@@ -2370,9 +2474,15 @@ class HeadlessBattleSim {
       }
     }
 
+    mergeSplitChildren();
+    tagNewProjectiles();
+    this.creatures = allCreatures;
+    this.curDef = null;
+
     // Update arrows & ember cannon shells (lines 3109-3193)
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      this.curDef = p.owner || null;
       if (p.target.alive) {
         p.tx = p.target.x;
         p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' ? 14 : 22);
@@ -2390,7 +2500,7 @@ class HeadlessBattleSim {
           const shredSec = p.armorShred || 2.5;
           if (p.splashRadius) {
             for (const cr of this.creatures) {
-              if (!cr.alive || CREATURES[cr.type].flying) continue;
+              if (!cr.alive || this.getCreatureDef(cr.type).flying) continue;
               if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
                 this.damageCreature(cr, p.dmg, {
                   damageType: 'acid',
@@ -2399,7 +2509,7 @@ class HeadlessBattleSim {
                 });
               }
             }
-          } else if (p.target.alive && !CREATURES[p.target.type].flying) {
+          } else if (p.target.alive && !this.getCreatureDef(p.target.type).flying) {
             this.damageCreature(p.target, p.dmg, {
               damageType: 'acid',
               armorShred: shredSec,
@@ -2413,7 +2523,7 @@ class HeadlessBattleSim {
             .filter(
               (cr) =>
                 cr.alive &&
-                !CREATURES[cr.type].flying &&
+                !this.getCreatureDef(cr.type).flying &&
                 Math.hypot(cr.x - p.tx, cr.y - p.ty) <= splashR
             )
             .sort(
@@ -2426,7 +2536,7 @@ class HeadlessBattleSim {
               damageType: isWildfire ? 'fire' : 'physical',
             });
             if (!cr.alive) continue;
-            const resist = CREATURES[cr.type].slowResist || 0;
+            const resist = this.getCreatureDef(cr.type).slowResist || 0;
             const foamDur = (p.foam || 2.5) * (1 - resist * 0.5);
             cr.foamTimer = Math.max(cr.foamTimer, foamDur);
             cr.foamSlow = Math.max(cr.foamSlow, p.foamSlow || 0.45);
@@ -2445,6 +2555,7 @@ class HeadlessBattleSim {
       }
     }
 
+    this.curDef = null;
     // Meteor strikes (CanvasBattleEngine.ts lines 3267-3334)
     for (let i = this.meteors.length - 1; i >= 0; i--) {
       const m = this.meteors[i];
@@ -2551,7 +2662,7 @@ class HeadlessBattleSim {
           def.beamTargetId = null;
           def.beamStacks = 0;
           def.holding = [];
-          if (def.type === 'golem') {
+          if (this.getBehavior(def.type) === 'golem') {
             def.downTimer = 0;
             def.hp = def.maxHp;
           }

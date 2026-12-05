@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Gem, ScanEye, SlidersHorizontal, X } from 'lucide-react';
 import {
   ALL_DEFENDER_ORDER,
@@ -54,7 +54,11 @@ import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
 import { CutscenePlayer } from './components/CutscenePlayer';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
-import { BalanceLabScreen } from './components/BalanceLabScreen';
+const BalanceLabScreen = lazy(() =>
+  import('./components/BalanceLabScreen').then((m) => ({
+    default: m.BalanceLabScreen,
+  }))
+);
 import { BattleEndData, ResultsScreen } from './components/ResultsScreen';
 import {
   ForgeStats,
@@ -1749,11 +1753,13 @@ export default function App() {
       )}
 
       {builderMode && balanceLabOpen && (
-        <BalanceLabScreen
-          defaultLevelId={activeLevel.isPlacement ? 'w1-l1' : activeLevel.id}
-          difficultyDials={difficultyDials}
-          onClose={closeBalanceLab}
-        />
+        <Suspense fallback={null}>
+          <BalanceLabScreen
+            defaultLevelId={activeLevel.isPlacement ? 'w1-l1' : activeLevel.id}
+            difficultyDials={difficultyDials}
+            onClose={closeBalanceLab}
+          />
+        </Suspense>
       )}
 
       {ellOpen && (
