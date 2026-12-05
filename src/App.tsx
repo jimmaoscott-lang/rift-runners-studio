@@ -36,10 +36,12 @@ import {
   clearPatternLocks,
   createDefaultDifficultyDials,
   DifficultyDials,
+  formatCombatTrackingDebugPayload,
   GameSettings,
   getPatternLocks,
   getWordsBetweenWaves,
   loadProgress,
+  mergeWeaponCounts,
   PlacementReport,
   recordPatternRead,
   saveProgress,
@@ -62,8 +64,9 @@ import { SettingsModal } from './components/SettingsModal';
 import { RiftIntelModal } from './components/RiftIntelModal';
 import { SpotlightTutorial } from './components/SpotlightTutorial';
 import { TitleScreen } from './components/TitleScreen';
+import { LevelReportOverlay } from './components/LevelReportOverlay';
 
-type SceneMode = 'title' | 'intro' | 'cutscene' | 'battle' | 'results';
+type SceneMode = 'title' | 'intro' | 'cutscene' | 'battle' | 'report' | 'results';
 
 interface AppState {
   scene: SceneMode;
@@ -88,6 +91,7 @@ type AppAction =
   | { type: 'PREVIEW_CUTSCENE'; id: CutsceneId; returnTo: 'title' | 'results' }
   | { type: 'CUTSCENE_DONE' }
   | { type: 'BATTLE_FINISHED'; result: BattleEndData; forgeStats: ForgeStats }
+  | { type: 'REPORT_TO_CUTSCENE' }
   | { type: 'RETURN_TITLE'; levelId?: LevelId }
   | { type: 'SET_SETTINGS_OPEN'; open: boolean };
 
@@ -140,6 +144,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
         activeCutscene: 'opening',
         cutsceneReturnTo: 'battle',
         battleKey: state.battleKey + 1,
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
         lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
       };
     case 'START_LEVEL_WITH_OPENING':
@@ -150,6 +157,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
         activeCutscene: 'opening',
         cutsceneReturnTo: 'battle',
         battleKey: state.battleKey + 1,
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
         lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
       };
     case 'START_DIRECT_BATTLE':
@@ -157,6 +167,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         scene: 'battle',
         battleKey: state.battleKey + 1,
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
         lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
       };
     case 'START_LEVEL_DIRECT':
@@ -166,6 +179,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
         scene: 'battle',
         settingsOpen: false,
         battleKey: state.battleKey + 1,
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
         lastForgeStats: { ...EMPTY_FORGE_STATS, practice: [] },
       };
     case 'PREVIEW_CUTSCENE':
@@ -183,16 +199,27 @@ function appReducer(state: AppState, action: AppAction): AppState {
     case 'BATTLE_FINISHED':
       return {
         ...state,
-        scene: 'cutscene',
-        activeCutscene: action.result.win ? 'victory' : 'defeat',
-        cutsceneReturnTo: 'results',
+        scene: 'report',
         lastResult: action.result,
         lastForgeStats: action.forgeStats,
+      };
+    case 'REPORT_TO_CUTSCENE':
+      return {
+        ...state,
+        scene: 'cutscene',
+        activeCutscene: state.lastResult?.win ? 'victory' : 'defeat',
+        cutsceneReturnTo: 'results',
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
       };
     case 'RETURN_TITLE':
       return {
         ...state,
         scene: 'title',
+        lastResult: state.lastResult
+          ? { ...state.lastResult, frozenBattlefieldUrl: null }
+          : null,
         activeLevelId:
           action.levelId && action.levelId !== 'placement'
             ? action.levelId
@@ -323,26 +350,10 @@ export default function App() {
     const engine = engineRef.current;
     if (!engine) return;
     victoryFinishingRef.current = true;
-    const calm =
-      settings.reducedMotion ||
-      settings.focusMode ||
-      (typeof window !== 'undefined' &&
-        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
-    if (calm) {
-      setVictoryCutsceneFadeIn(false);
-      engine.acceptVictoryAndFinish();
-      return;
-    }
-    setVictoryFadeOut(true);
-    setVictoryCutsceneFadeIn(true);
-    if (victoryFadeTimerRef.current !== null) {
-      window.clearTimeout(victoryFadeTimerRef.current);
-    }
-    victoryFadeTimerRef.current = window.setTimeout(() => {
-      victoryFadeTimerRef.current = null;
-      engineRef.current?.acceptVictoryAndFinish();
-    }, 600);
-  }, [settings.reducedMotion, settings.focusMode]);
+    setVictoryFadeOut(false);
+    setVictoryCutsceneFadeIn(false);
+    engine.acceptVictoryAndFinish();
+  }, []);
 
   const handleTurnOffTeacherAndBuilderMode = useCallback(() => {
     setTeacherMode(false);
@@ -623,6 +634,13 @@ export default function App() {
           setLastPlacementReport(finalPlacementReport);
         }
 
+        const levelCombatStats = res.combatStats || {
+          killsByWeapon: {},
+          supportByWeapon: {},
+          leakedByCreature: {},
+        };
+        const nextAllTimeWeaponTotals = mergeWeaponCounts(curProg.weaponTotals, levelCombatStats);
+
         setProgress((prev) => {
           const prevLevelStars = prev.levelStars?.[lv.id] ?? 0;
           const prevLevelWins = prev.levelWins?.[lv.id] ?? 0;
@@ -662,6 +680,7 @@ export default function App() {
                   [lv.id]: prevLevelWins + (res.win ? 1 : 0),
                 },
             levelDifficultyStars: nextLevelDifficultyStars,
+            weaponTotals: mergeWeaponCounts(prev.weaponTotals, levelCombatStats),
             battles: [
               ...prev.battles,
               {
@@ -684,12 +703,28 @@ export default function App() {
                     helpUsed: forgeStatsRef.current.help,
                   }
                 ),
+                combat: levelCombatStats,
               },
             ].slice(-20),
           };
           saveProgress(updated);
           return updated;
         });
+
+        console.log(
+          '[Rift Runners] End-of-level combat counts:',
+          formatCombatTrackingDebugPayload({
+            levelId: lv.id,
+            levelName: lv.name,
+            win: res.win,
+            levelStats: levelCombatStats,
+            allTimeTotals: nextAllTimeWeaponTotals,
+          })
+        );
+
+        sound.stopSpeaking();
+        speech.stop();
+
         dispatch({
           type: 'BATTLE_FINISHED',
           result: res,
@@ -1496,6 +1531,50 @@ export default function App() {
             />
           )}
         </div>
+      )}
+
+      {state.scene === 'report' && state.lastResult && (
+        <LevelReportOverlay
+          level={activeLevel}
+          difficulty={settings.difficulty || 'normal'}
+          result={state.lastResult}
+          forgeStats={state.lastForgeStats}
+          progress={progress}
+          locks={locks}
+          placementReport={activeLevel.isPlacement ? lastPlacementReport || progress.placement : null}
+          defenderThumbs={defenderThumbs}
+          spanishCaptions={settings.spanishCaptions}
+          readIntelAloud={Boolean(settings.readIntelAloud)}
+          onNext={() => {
+            sound.stopSpeaking();
+            const calm =
+              settings.reducedMotion ||
+              settings.focusMode ||
+              (typeof window !== 'undefined' &&
+                Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+            setVictoryCutsceneFadeIn(Boolean(state.lastResult?.win && !calm));
+            dispatch({ type: 'REPORT_TO_CUTSCENE' });
+          }}
+          onMap={() => {
+            sound.stopSpeaking();
+            setShowHalfSpeedTip(false);
+            dispatch({
+              type: 'RETURN_TITLE',
+              levelId: activeLevel.isPlacement
+                ? (lastPlacementReport || progress.placement)?.recommendedLevelId || 'w1-l1'
+                : undefined,
+            });
+          }}
+          onPlayAgain={() => {
+            sound.stopSpeaking();
+            setShowHalfSpeedTip(false);
+            if (activeLevel.isPlacement) {
+              dispatch({ type: 'START_LEVEL_WITH_OPENING', levelId: 'placement' });
+            } else {
+              dispatch({ type: 'START_DIRECT_BATTLE' });
+            }
+          }}
+        />
       )}
 
       {state.scene === 'results' && state.lastResult && (

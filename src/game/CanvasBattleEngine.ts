@@ -20,6 +20,9 @@ import {
   DEFAULT_DIFFICULTY_DIAL_ROW,
   DifficultyDials,
   getWordsBetweenWaves,
+  isSupportTrackerDefender,
+  LevelCombatTracking,
+  WeaponSourceId,
 } from '../lib/metrics';
 import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS } from '../balance/sim';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
@@ -98,6 +101,9 @@ export interface BattleEngineCallbacks {
     bonusTotal?: number;
     bonusCompleted?: boolean;
     bonusAnchorFell?: boolean;
+    combatStats?: LevelCombatTracking;
+    placedDefenders?: DefenderType[];
+    frozenBattlefieldUrl?: string | null;
   }) => void;
 }
 
@@ -180,6 +186,7 @@ interface CreatureRuntime {
   attackCd: number;
   hitFlash: number;
   animPhase: number;
+  supportTrackedBy: Set<DefenderType>;
 }
 
 interface ProjectileRuntime {
@@ -468,6 +475,9 @@ export class BattleEngine {
   private wordsBankedInWave = 0;
   private autoWaveTimer = 0;
   private kills = 0;
+  private killsByWeapon: Partial<Record<WeaponSourceId, number>> = {};
+  private supportByWeapon: Partial<Record<DefenderType, number>> = {};
+  private leakedByCreature: Partial<Record<CreatureType, number>> = {};
   private shards = 0;
   private powersUsed = 0;
   private upgradedCount = 0;
@@ -528,6 +538,7 @@ export class BattleEngine {
   private lastTs = 0;
   private clock = 0;
   private snapAccum = 0;
+  private loopFrozen = false;
   private disposed = false;
 
   // Scale conversion: 1 world unit in level1.ts stats -> 26px in 1600x900 map space
@@ -658,6 +669,9 @@ export class BattleEngine {
     this.mapScale = Math.min(coverScale, Math.max(Math.min(this.viewW / MAP_W, this.viewH / MAP_H), safeFitScale));
     this.mapOffX = (this.viewW - MAP_W * this.mapScale) * 0.5;
     this.mapOffY = (this.viewH - MAP_H * this.mapScale) * 0.5;
+    if (this.loopFrozen && !this.disposed) {
+      this.render();
+    }
   };
 
   private screenToWorld(sx: number, sy: number): Vec2 {
@@ -1320,6 +1334,7 @@ export class BattleEngine {
       `Bonus Surge active! Upgrade your towers or press Send for Bonus Wave 1 of ${this.level.bonusSurgeWaves}.`
     );
     this.emitSnapshot();
+    this.resumeLoop();
   }
 
   public setCameraPreset(preset: CameraPreset) {
@@ -1602,7 +1617,11 @@ export class BattleEngine {
     for (const cr of this.creatures) {
       if (!cr.alive) continue;
       this.spawnBurst(cr.x, cr.y - 16, '#fbbf24', 8);
-      this.damageCreature(cr, FORGE_CONFIG.megaBlast, { armorPierce: true, damageType: 'true' });
+      this.damageCreature(cr, FORGE_CONFIG.megaBlast, {
+        armorPierce: true,
+        damageType: 'true',
+        source: 'megaForge',
+      });
     }
     sound.sfx('mega');
     this.emitSnapshot();
@@ -2046,11 +2065,19 @@ export class BattleEngine {
       attackCd: 0.8,
       hitFlash: 0,
       animPhase: Math.random() * Math.PI * 2,
+      supportTrackedBy: new Set<DefenderType>(),
     };
     this.creatures.push(cr);
     if (startS === 0) {
       this.spawnBurst(this.riftPos.x, this.riftPos.y, cfg.isBoss ? '#fbbf24' : '#e879f9', cfg.isBoss ? 18 : 8);
     }
+  }
+
+  private recordSupportEffect(cr: CreatureRuntime, type: DefenderType) {
+    if (!isSupportTrackerDefender(type)) return;
+    if (cr.supportTrackedBy.has(type)) return;
+    cr.supportTrackedBy.add(type);
+    this.supportByWeapon[type] = (this.supportByWeapon[type] ?? 0) + 1;
   }
 
   private damageCreature(
@@ -2062,6 +2089,7 @@ export class BattleEngine {
       corrode?: number;
       damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
       isDot?: boolean;
+      source?: WeaponSourceId;
     }
   ) {
     if (!cr.alive) return;
@@ -2177,6 +2205,14 @@ export class BattleEngine {
         cr.heldBy = null;
       }
       this.kills += 1;
+      if (opts?.source) {
+        const src = opts.source;
+        const isSupportDefender =
+          src in DEFENDERS && isSupportTrackerDefender(src as DefenderType);
+        if (!isSupportDefender) {
+          this.killsByWeapon[src] = (this.killsByWeapon[src] ?? 0) + 1;
+        }
+      }
       this.shards += cr.shards;
       this.crystals += cr.shards;
 
@@ -2450,8 +2486,64 @@ export class BattleEngine {
     }
   }
 
+  private pauseLoopForEndScreen() {
+    this.loopFrozen = true;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.shakeTimer = 0;
+    this.selectedDef = null;
+    this.buildSel = null;
+    this.hoverPad = null;
+    this.freePreview = null;
+    if (!this.disposed) {
+      this.render();
+    }
+  }
+
+  private resumeLoop() {
+    if (this.disposed || !this.loopFrozen) return;
+    this.loopFrozen = false;
+    this.lastTs = performance.now();
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  public captureBattlefieldStill(): string | null {
+    if (this.disposed) return null;
+    this.shakeTimer = 0;
+    this.selectedDef = null;
+    this.buildSel = null;
+    this.hoverPad = null;
+    this.freePreview = null;
+    this.render();
+    try {
+      return this.canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  public clearTransientEntities() {
+    this.creatures = [];
+    this.spawnQueue = [];
+    this.projectiles = [];
+    this.particles = [];
+    this.rings = [];
+    this.explosions = [];
+    this.craters = [];
+    this.crystalDecals = [];
+    this.bloomShards = [];
+    this.floatingTexts = [];
+    this.meteors = [];
+    this.lightningArcs = [];
+    for (const def of this.defenders) {
+      def.holding = [];
+    }
+  }
+
   private loop = (ts: number) => {
-    if (this.disposed) return;
+    if (this.disposed || this.loopFrozen) return;
     this.rafId = requestAnimationFrame(this.loop);
 
     const rawDt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
@@ -2467,6 +2559,7 @@ export class BattleEngine {
       this.phase !== 'victory'
     ) {
       this.stepSimulation(rawDt * this.speed);
+      if (this.disposed || this.loopFrozen) return;
     }
 
     if (
@@ -2483,6 +2576,8 @@ export class BattleEngine {
           this.victoryReady = true;
         }
         this.emitSnapshot();
+        this.pauseLoopForEndScreen();
+        return;
       }
     }
 
@@ -2609,6 +2704,7 @@ export class BattleEngine {
             this.damageCreature(cr, cr.foamBurnDps * dt, {
               damageType: 'fire',
               isDot: true,
+              source: 'foam',
             });
             if (!cr.alive) continue;
           }
@@ -2824,6 +2920,7 @@ export class BattleEngine {
 
       if (cr.s >= 1) {
         cr.alive = false;
+        this.leakedByCreature[cr.type] = (this.leakedByCreature[cr.type] ?? 0) + 1;
         this.anchor = Math.max(0, this.anchor - cr.anchorDmg);
         this.shakeTimer = 0.35;
         this.shakeStrength = 8;
@@ -3176,7 +3273,7 @@ export class BattleEngine {
                 light: stacks < 3,
               });
               this.spawnBurst(target.x, ty, stacks >= 4 ? '#f0abfc' : '#67e8f9', 8 + stacks);
-              this.damageCreature(target, hitDmg, { damageType: 'electric' });
+              this.damageCreature(target, hitDmg, { damageType: 'electric', source: def.type });
               sound.sfx('zap', 60);
             } else {
               def.beamTargetId = null;
@@ -3258,7 +3355,7 @@ export class BattleEngine {
                   life: 0.24,
                 });
                 this.spawnBurst(cr.x, ty, '#38e0ff', hopIdx === 0 ? 10 : 6);
-                this.damageCreature(cr, hopDmg, { damageType: 'electric' });
+                this.damageCreature(cr, hopDmg, { damageType: 'electric', source: def.type });
                 prevX = cr.x;
                 prevY = ty;
               });
@@ -3375,6 +3472,7 @@ export class BattleEngine {
                 armorPierce: Boolean(st.armorPierce),
                 armorShred: st.armorShred,
                 damageType: 'rail',
+                source: def.type,
               });
             });
             sound.sfx('rail', 70);
@@ -3390,6 +3488,7 @@ export class BattleEngine {
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
+              source: def.type,
             });
             if (st.slow) {
               const resist = CREATURES[cr.type].slowResist || 0;
@@ -3421,12 +3520,16 @@ export class BattleEngine {
               armorPierce: Boolean(st.armorPierce),
               damageType: 'gravity',
               isDot: true,
+              source: def.type,
             });
             if (st.slow) {
               const gravResist = Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.55);
               const mult = 1 - st.slow * (1 - gravResist);
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.5 * (1 - gravResist * 0.5));
+              if (mult < 1) {
+                this.recordSupportEffect(cr, def.type);
+              }
             }
           }
         }
@@ -3479,6 +3582,7 @@ export class BattleEngine {
                 cr.x = pt.x + nx * cr.lane;
                 cr.y = pt.y + ny * cr.lane;
                 cr.pullImmuneTimer = 5.5;
+                this.recordSupportEffect(cr, def.type);
                 this.spawnBurst(cr.x, cr.y - 16, '#c084fc', 7);
               }
             }
@@ -3514,6 +3618,7 @@ export class BattleEngine {
               if (dur >= 0.25) {
                 cr.freezeTimer = Math.max(cr.freezeTimer, dur);
                 cr.freezeImmuneTimer = dur + 3.5;
+                this.recordSupportEffect(cr, def.type);
               }
             }
             this.rings.push({
@@ -3561,6 +3666,7 @@ export class BattleEngine {
             if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 68) {
               cr.heldBy = def;
               def.holding.push(cr);
+              this.recordSupportEffect(cr, def.type);
             }
           }
         }
@@ -3572,7 +3678,7 @@ export class BattleEngine {
             def.recoil = 0.65;
             const target = def.holding[0];
             def.facingLeft = target.x < def.pad.x;
-            this.damageCreature(target, st.dmg || 16, { damageType: 'physical' });
+            this.damageCreature(target, st.dmg || 16, { damageType: 'physical', source: def.type });
             this.spawnExplosion(target.x, target.y, st.cleave ? 78 : 50, 'earth', {
               shake: st.cleave ? 5.2 : 3.0,
               crater: Boolean(st.cleave),
@@ -3598,7 +3704,10 @@ export class BattleEngine {
                   !CREATURES[cr.type].flying &&
                   Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 105
                 ) {
-                  this.damageCreature(cr, (st.dmg || 16) * 0.65, { damageType: 'physical' });
+                  this.damageCreature(cr, (st.dmg || 16) * 0.65, {
+                    damageType: 'physical',
+                    source: def.type,
+                  });
                 }
               }
             }
@@ -3624,11 +3733,15 @@ export class BattleEngine {
               const mult = 1 - (st.slow || 0.35) * (1 - resist);
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+              if (mult < 1) {
+                this.recordSupportEffect(cr, def.type);
+              }
             }
             if (st.dps) {
               this.damageCreature(cr, st.dps * rateBoost * dt, {
                 damageType: 'frost',
                 isDot: true,
+                source: def.type,
               });
             }
           }
@@ -3673,6 +3786,7 @@ export class BattleEngine {
                 if (dur >= 0.25) {
                   v.freezeTimer = Math.max(v.freezeTimer, dur);
                   v.freezeImmuneTimer = dur + 3.5;
+                  this.recordSupportEffect(v, def.type);
                 }
               }
               this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.72, 'frost', { shake: 2.6 });
@@ -3736,7 +3850,7 @@ export class BattleEngine {
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
-              this.damageCreature(cr, p.dmg, { damageType: 'fire' });
+              this.damageCreature(cr, p.dmg, { damageType: 'fire', source: 'ember' });
             }
           }
           sound.sfx('explosion', 55);
@@ -3775,6 +3889,7 @@ export class BattleEngine {
                   damageType: 'acid',
                   armorShred: shredSec,
                   corrode: shredSec,
+                  source: 'acid',
                 });
               }
             }
@@ -3798,6 +3913,7 @@ export class BattleEngine {
                 damageType: 'acid',
                 armorShred: shredSec,
                 corrode: shredSec,
+                source: 'acid',
               });
             }
           }
@@ -3891,6 +4007,7 @@ export class BattleEngine {
             }
             this.damageCreature(cr, p.dmg, {
               damageType: isEmber ? 'fire' : 'physical',
+              source: 'foam',
             });
             if (!cr.alive) continue;
             const resist = CREATURES[cr.type].slowResist || 0;
@@ -3902,11 +4019,14 @@ export class BattleEngine {
             }
             const foamMult = 1 - cr.foamSlow * (1 - resist);
             if (foamMult < cr.slowMult) cr.slowMult = foamMult;
+            if (foamMult < 1) {
+              this.recordSupportEffect(cr, 'foam');
+            }
           }
           sound.sfx(isBloom ? 'cannon' : 'arrowHit', isBloom ? 80 : 65);
         } else {
           if (p.target.alive) {
-            this.damageCreature(p.target, p.dmg, { damageType: 'arrow' });
+            this.damageCreature(p.target, p.dmg, { damageType: 'arrow', source: 'archer' });
           }
           this.spawnBurst(p.tx, p.ty, p.color, 7);
           this.rings.push({
@@ -4127,6 +4247,7 @@ export class BattleEngine {
             this.damageCreature(cr, HERO_POWERS.meteor.dmg || 55, {
               armorPierce: true,
               damageType: 'true',
+              source: 'meteor',
             });
           }
         }
@@ -4248,6 +4369,14 @@ export class BattleEngine {
     const finalAnchor = this.bankedWin && bonusAnchorFell ? this.bankedAnchor : this.anchor;
     const bonusTotal = this.level.bonusSurgeWaves;
     const bonusCompleted = this.bonusActive && this.bonusWavesCleared >= bonusTotal && bonusTotal > 0;
+    const placedDefenders = Array.from(new Set(this.defenders.map((d) => d.type)));
+
+    // Stop the battle animation loop, capture a crisp still of the battlefield with placed towers,
+    // and free creature and effect objects from the finished level before any report/cutscene.
+    this.pauseLoopForEndScreen();
+    const frozenBattlefieldUrl = this.captureBattlefieldStill();
+    this.clearTransientEntities();
+
     this.emitSnapshot();
     this.callbacks.onBattleEnd({
       win: finalWin,
@@ -4261,6 +4390,13 @@ export class BattleEngine {
       bonusTotal,
       bonusCompleted,
       bonusAnchorFell,
+      combatStats: {
+        killsByWeapon: { ...this.killsByWeapon },
+        supportByWeapon: { ...this.supportByWeapon },
+        leakedByCreature: { ...this.leakedByCreature },
+      },
+      placedDefenders,
+      frozenBattlefieldUrl,
     });
   }
 
@@ -6209,7 +6345,17 @@ export class BattleEngine {
 
   public dispose() {
     this.disposed = true;
-    cancelAnimationFrame(this.rafId);
+    this.loopFrozen = true;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.clearTransientEntities();
+    this.defenders = [];
+    this.pads = [];
+    this.ambientMotes = [];
+    this.riverRipples = [];
+    this.crystalSpotCache.clear();
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointerleave', this.onPointerLeave);

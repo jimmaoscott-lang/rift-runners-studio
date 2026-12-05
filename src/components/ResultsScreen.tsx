@@ -12,7 +12,7 @@ import {
   Star,
   Volume2,
 } from 'lucide-react';
-import { LevelConfig, LevelId, LEVEL_ORDER, LEVELS } from '../data/level1';
+import { DefenderType, LevelConfig, LevelId, LEVEL_ORDER, LEVELS } from '../data/level1';
 import { sound } from '../lib/audio';
 import { assetUrl } from '../lib/assetUrl';
 import {
@@ -22,6 +22,7 @@ import {
   formatPlacementTeacherNote,
   PatternLockStatus,
   PlacementReport,
+  LevelCombatTracking,
   StoredProgress,
 } from '../lib/metrics';
 import { speech } from '../lib/speech';
@@ -39,6 +40,9 @@ export interface BattleEndData {
   bonusTotal?: number;
   bonusCompleted?: boolean;
   bonusAnchorFell?: boolean;
+  combatStats?: LevelCombatTracking;
+  placedDefenders?: DefenderType[];
+  frozenBattlefieldUrl?: string | null;
 }
 
 interface ResultsScreenProps {

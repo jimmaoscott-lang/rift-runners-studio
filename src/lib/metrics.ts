@@ -1,4 +1,8 @@
 import {
+  CREATURES,
+  CreatureType,
+  DEFENDERS,
+  DefenderType,
   DifficultyId,
   getPatternRule,
   LEVEL_ORDER,
@@ -110,6 +114,125 @@ export interface AccommodationSnapshot {
   helpUsed?: number;
 }
 
+export type WeaponSourceId = DefenderType | 'meteor' | 'megaForge';
+
+export type WeaponTrackingKind = 'kills' | 'slowed' | 'held';
+
+export interface WeaponCounts {
+  /** Kills per weapon type for damage weapons (plus hero/forge blasts). */
+  killsByWeapon: Partial<Record<WeaponSourceId, number>>;
+  /** Unique creatures slowed or held per support weapon type (instead of kills). */
+  supportByWeapon: Partial<Record<DefenderType, number>>;
+}
+
+export interface LevelCombatTracking extends WeaponCounts {
+  /** Creatures that reached the anchor during the level, keyed by creature type. */
+  leakedByCreature: Partial<Record<CreatureType, number>>;
+}
+
+export function getDefenderTrackingKind(type: DefenderType): WeaponTrackingKind {
+  const base = DEFENDERS[type]?.levels[0];
+  if (!base) return 'kills';
+  if ((base.hold ?? 0) > 0) return 'held';
+  if ((base.slow ?? 0) > 0) return 'slowed';
+  return 'kills';
+}
+
+export function isSupportTrackerDefender(type: DefenderType): boolean {
+  return getDefenderTrackingKind(type) !== 'kills';
+}
+
+export function createEmptyWeaponCounts(): WeaponCounts {
+  return {
+    killsByWeapon: {},
+    supportByWeapon: {},
+  };
+}
+
+function sanitizeCountMap<K extends string>(raw: unknown): Partial<Record<K, number>> {
+  const out: Partial<Record<K, number>> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) {
+      out[k as K] = Math.round(n);
+    }
+  }
+  return out;
+}
+
+export function mergeWeaponCounts(
+  prev: WeaponCounts | undefined,
+  delta: WeaponCounts | undefined
+): WeaponCounts {
+  const killsByWeapon: Partial<Record<WeaponSourceId, number>> = {
+    ...(prev?.killsByWeapon || {}),
+  };
+  const supportByWeapon: Partial<Record<DefenderType, number>> = {
+    ...(prev?.supportByWeapon || {}),
+  };
+  if (delta?.killsByWeapon) {
+    for (const [k, v] of Object.entries(delta.killsByWeapon)) {
+      if (typeof v === 'number' && v > 0) {
+        const key = k as WeaponSourceId;
+        killsByWeapon[key] = (killsByWeapon[key] ?? 0) + v;
+      }
+    }
+  }
+  if (delta?.supportByWeapon) {
+    for (const [k, v] of Object.entries(delta.supportByWeapon)) {
+      if (typeof v === 'number' && v > 0) {
+        const key = k as DefenderType;
+        supportByWeapon[key] = (supportByWeapon[key] ?? 0) + v;
+      }
+    }
+  }
+  return { killsByWeapon, supportByWeapon };
+}
+
+export function formatCombatTrackingDebugPayload(params: {
+  levelId: LevelId;
+  levelName: string;
+  win: boolean;
+  levelStats: LevelCombatTracking;
+  allTimeTotals: WeaponCounts;
+}) {
+  const labelWeapon = (id: WeaponSourceId): string => {
+    if (id === 'meteor') return 'Meteor Strike';
+    if (id === 'megaForge') return 'Mega Forge Blast';
+    return DEFENDERS[id]?.name || id;
+  };
+  const formatKills = (map: Partial<Record<WeaponSourceId, number>>) =>
+    Object.fromEntries(
+      Object.entries(map).map(([k, v]) => [labelWeapon(k as WeaponSourceId), v])
+    );
+  const formatSupport = (map: Partial<Record<DefenderType, number>>) =>
+    Object.fromEntries(
+      Object.entries(map).map(([k, v]) => {
+        const type = k as DefenderType;
+        const kind = getDefenderTrackingKind(type);
+        return [`${labelWeapon(type)} (${kind})`, v];
+      })
+    );
+  const formatLeaks = (map: Partial<Record<CreatureType, number>>) =>
+    Object.fromEntries(
+      Object.entries(map).map(([k, v]) => [CREATURES[k as CreatureType]?.name || k, v])
+    );
+  return {
+    level: `${params.levelId} (${params.levelName})`,
+    outcome: params.win ? 'win' : 'loss',
+    levelKillsByWeapon: formatKills(params.levelStats.killsByWeapon),
+    levelSupportByWeapon: formatSupport(params.levelStats.supportByWeapon),
+    levelAnchorLeaks: formatLeaks(params.levelStats.leakedByCreature),
+    allTimeKillsByWeapon: formatKills(params.allTimeTotals.killsByWeapon),
+    allTimeSupportByWeapon: formatSupport(params.allTimeTotals.supportByWeapon),
+    raw: {
+      level: params.levelStats,
+      allTime: params.allTimeTotals,
+    },
+  };
+}
+
 export interface BattleRecord {
   ts: number;
   levelId?: LevelId;
@@ -120,6 +243,7 @@ export interface BattleRecord {
   waves: number;
   anchor: number;
   accommodations?: AccommodationSnapshot;
+  combat?: LevelCombatTracking;
 }
 
 export interface PlacementStageResult {
@@ -159,6 +283,7 @@ export interface StoredProgress {
   teacherStartLevel?: LevelId;
   teacherUnlockedLevels?: LevelId[];
   battles: BattleRecord[];
+  weaponTotals: WeaponCounts;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -477,6 +602,7 @@ function defaultProgress(): StoredProgress {
     teacherStartLevel: 'w1-l1',
     teacherUnlockedLevels: [],
     battles: [],
+    weaponTotals: createEmptyWeaponCounts(),
   };
 }
 
@@ -642,6 +768,10 @@ export function loadProgress(): StoredProgress {
           )
         : [],
       battles: parsedBattles,
+      weaponTotals: {
+        killsByWeapon: sanitizeCountMap<WeaponSourceId>(parsed.weaponTotals?.killsByWeapon),
+        supportByWeapon: sanitizeCountMap<DefenderType>(parsed.weaponTotals?.supportByWeapon),
+      },
     };
   } catch {
     return defaultProgress();

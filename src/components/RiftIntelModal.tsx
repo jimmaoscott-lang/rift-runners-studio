@@ -15,6 +15,8 @@ interface RiftIntelModalProps {
   level: LevelConfig;
   spanishCaptions: boolean;
   readIntelAloud?: boolean;
+  initialCreature?: CreatureType | null;
+  closeOnBack?: boolean;
   onClose: () => void;
 }
 
@@ -22,7 +24,7 @@ function cleanWordForSpeech(token: string): string {
   return token.replace(/^[^a-zA-Z0-9']+|[^a-zA-Z0-9']+$/g, '');
 }
 
-const CreaturePortraitCanvas: React.FC<{
+export const CreaturePortraitCanvas: React.FC<{
   type: CreatureType;
   size: number;
   sprites: GameSpriteBank | null;
@@ -103,12 +105,22 @@ export const RiftIntelModal: React.FC<RiftIntelModalProps> = ({
   level,
   spanishCaptions,
   readIntelAloud = false,
+  initialCreature = null,
+  closeOnBack = false,
   onClose,
 }) => {
-  const [selectedCreature, setSelectedCreature] = useState<CreatureType | null>(null);
+  const [selectedCreature, setSelectedCreature] = useState<CreatureType | null>(
+    initialCreature ?? null
+  );
   const [sprites, setSprites] = useState<GameSpriteBank | null>(null);
   const [activeTokenKey, setActiveTokenKey] = useState<string | null>(null);
   const [readingAll, setReadingAll] = useState(false);
+
+  useEffect(() => {
+    setSelectedCreature(initialCreature ?? null);
+    setActiveTokenKey(null);
+    setReadingAll(false);
+  }, [initialCreature]);
 
   const creatureIds = useMemo(() => getLevelCreatureOrder(level), [level]);
   const worldNumber = useMemo(() => getLevelWorldNumber(level), [level]);
@@ -132,6 +144,17 @@ export const RiftIntelModal: React.FC<RiftIntelModalProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        sound.stopSpeaking();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleClose = () => {
     sound.stopSpeaking();
     onClose();
@@ -142,6 +165,10 @@ export const RiftIntelModal: React.FC<RiftIntelModalProps> = ({
     sound.sfx('tap');
     setActiveTokenKey(null);
     setReadingAll(false);
+    if (closeOnBack) {
+      onClose();
+      return;
+    }
     setSelectedCreature(null);
   };
 
