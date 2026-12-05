@@ -11,6 +11,10 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 import type { SizeCheckConfig, SizeCheckMapResult } from './sizeCheck';
+import type {
+  PowerPlanRunConfig,
+  PowerPlanRunResult,
+} from './powerPlanRunner';
 
 export const LAB_ROBOT_VERSION = 'v2.8 (S-88, Dec 4 2026)';
 
@@ -163,10 +167,20 @@ export function getLevelWorldAndNum(levelId: LevelId): {
   levelNum: number;
 } {
   const level = LEVELS[levelId];
-  const match = String(level?.worldId ?? '').match(/^w(\d+)$/i);
-  const worldNum = match ? Number(match[1]) : 1;
-  const levelNum = Math.max(1, level?.num ?? 1);
-  return { worldNum, levelNum };
+  if (level) {
+    const match = String(level.worldId ?? '').match(/^w(\d+)$/i);
+    const worldNum = match ? Number(match[1]) : 1;
+    const levelNum = Math.max(1, level.num ?? 1);
+    return { worldNum, levelNum };
+  }
+  const idMatch = String(levelId ?? '').match(/^w(\d+)-l(\d+)$/i);
+  if (idMatch) {
+    return {
+      worldNum: Math.max(1, Number(idMatch[1])),
+      levelNum: Math.max(1, Number(idMatch[2])),
+    };
+  }
+  return { worldNum: 1, levelNum: 1 };
 }
 
 /**
@@ -599,10 +613,17 @@ export interface LabWorkerSizeCheckRequest {
   config: SizeCheckConfig;
 }
 
+export interface LabWorkerPowerPlanRequest {
+  type: 'run_power_plan';
+  runId: number;
+  config: PowerPlanRunConfig;
+}
+
 export type LabWorkerRequest =
   | LabWorkerRunRequest
   | LabWorkerTestPlansRequest
-  | LabWorkerSizeCheckRequest;
+  | LabWorkerSizeCheckRequest
+  | LabWorkerPowerPlanRequest;
 
 export type LabWorkerMessage =
   | {
@@ -692,6 +713,18 @@ export type LabWorkerMessage =
       type: 'size_check_done';
       runId: number;
       elapsedMs: number;
+    }
+  | {
+      type: 'power_plan_progress';
+      runId: number;
+      completedUnits: number;
+      totalUnits: number;
+      label: string;
+    }
+  | {
+      type: 'power_plan_done';
+      runId: number;
+      result: PowerPlanRunResult;
     }
   | {
       type: 'error';

@@ -16,7 +16,12 @@ import {
   LevelId,
 } from '../data/level1';
 import { BEST_KNOWN_PLANS } from './bestKnownPlans';
-import { PlacementSpot, runBalanceBot, samplePlacementSpots } from './bot';
+import {
+  BotPowerPlanContext,
+  PlacementSpot,
+  runBalanceBot,
+  samplePlacementSpots,
+} from './bot';
 import {
   getLabCellSeed,
   MAIN_MUTATIONS_PER_PLAN,
@@ -149,10 +154,15 @@ export function buildTestPlan(
   order: 'tall' | 'wide',
   vary: boolean,
   noUp = false,
-  openCount = 3
+  openCount = 3,
+  powerPlanCtx?: BotPowerPlanContext
 ): TowerPlanItem[] {
-  const L = LEVELS[levelId];
-  const spots = samplePlacementSpots(levelId, 50);
+  const L = powerPlanCtx?.level ?? LEVELS[levelId];
+  const getDef = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t] ?? DEFENDERS[t];
+  const getLim = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t]?.fieldLimit ?? DEFENDER_FIELD_LIMITS[t];
+  const spots = samplePlacementSpots(levelId, 50, powerPlanCtx?.level);
   const trail = spots.filter((s) => s.kind === 'trail');
   const choke = [...(trail.length ? trail : spots)].sort(
     (a, b) =>
@@ -168,9 +178,11 @@ export function buildTestPlan(
   const count: Partial<Record<DefenderType, number>> = {};
 
   for (const w of wants) {
-    const lim = DEFENDER_FIELD_LIMITS[w.type];
+    const lim = getLim(w.type);
     if (lim !== undefined && (count[w.type] || 0) >= lim) continue;
-    const kind = DEFENDERS[w.type].kind;
+    const def = getDef(w.type);
+    if (!def) continue;
+    const kind = def.kind;
     const pool = spots.filter(
       (s) =>
         s.kind === kind &&
@@ -352,16 +364,23 @@ function weightedWants(
   levelId: LevelId,
   difficulty: DifficultyId,
   pickFor: (c: CreatureType) => DefenderType[],
-  n: number
+  n: number,
+  powerPlanCtx?: BotPowerPlanContext
 ): PlanWant[] {
-  const level = LEVELS[levelId];
+  const level = powerPlanCtx?.level ?? LEVELS[levelId];
+  const getDef = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t] ?? DEFENDERS[t];
+  const getCr = (c: CreatureType) =>
+    powerPlanCtx?.extraCreatures?.[c] ?? CREATURES[c];
+  const getLim = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t]?.fieldLimit ?? DEFENDER_FIELD_LIMITS[t];
   const score: Partial<Record<DefenderType, number>> = {};
 
   for (const w of getLevelWaves(level, difficulty)) {
     for (const g of w.groups) {
       const c = g.type;
       const cnt = g.count || 1;
-      const cr = CREATURES[c];
+      const cr = getCr(c);
       if (!cr) continue;
       const ts = pickFor(c).filter((t) => level.defenders.includes(t));
       for (const t of ts) {
@@ -379,7 +398,7 @@ function weightedWants(
 
   for (let i = 0; i < n; i++) {
     const t = keys
-      .filter((k) => (DEFENDER_FIELD_LIMITS[k] ?? 99) > (have[k] || 0))
+      .filter((k) => (getLim(k) ?? 99) > (have[k] || 0))
       .sort(
         (a, b) =>
           (score[b] || 0) / ((have[b] || 0) + 1) -
@@ -393,8 +412,13 @@ function weightedWants(
   return out;
 }
 
-function counterFor(level: LevelConfig, c: CreatureType): DefenderType[] {
-  const cr = CREATURES[c];
+function counterFor(
+  level: LevelConfig,
+  c: CreatureType,
+  powerPlanCtx?: BotPowerPlanContext
+): DefenderType[] {
+  const cr = powerPlanCtx?.extraCreatures?.[c] ?? CREATURES[c];
+  if (!cr) return [];
   const val = (t: DefenderType): number => {
     if (cr.flying && !AIR.includes(t)) return 0;
     const res =
@@ -413,17 +437,27 @@ function counterFor(level: LevelConfig, c: CreatureType): DefenderType[] {
   return ts.filter((t) => val(t) >= top * 0.9);
 }
 
-export function plansFor(levelId: LevelId, difficulty: DifficultyId): PlanDefinition[] {
-  const L = LEVELS[levelId];
+export function plansFor(
+  levelId: LevelId,
+  difficulty: DifficultyId,
+  powerPlanCtx?: BotPowerPlanContext
+): PlanDefinition[] {
+  const L = powerPlanCtx?.level ?? LEVELS[levelId];
+  const getDef = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t] ?? DEFENDERS[t];
+  const getCr = (c: CreatureType) =>
+    powerPlanCtx?.extraCreatures?.[c] ?? CREATURES[c];
+  const getLim = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t]?.fieldLimit ?? DEFENDER_FIELD_LIMITS[t];
   const D = L.defenders;
   const has = (...t: DefenderType[]) => t.every((x) => D.includes(x));
   const dmg = DMG.filter((t) => D.includes(t));
-  const price = D.filter((t) => DEFENDER_FIELD_LIMITS[t] === undefined).sort(
-    (a, b) => DEFENDERS[b].cost - DEFENDERS[a].cost
+  const price = D.filter((t) => getLim(t) === undefined).sort(
+    (a, b) => (getDef(b)?.cost ?? 0) - (getDef(a)?.cost ?? 0)
   );
   const aoe: DefenderType[] = (['tesla', 'ember'] as DefenderType[]).filter((t) => D.includes(t));
   const flies = getLevelWaves(L, difficulty).some((w) =>
-    w.groups.some((g) => Boolean(CREATURES[g.type]?.flying))
+    w.groups.some((g) => Boolean(getCr(g.type)?.flying))
   );
 
   return [
@@ -500,14 +534,26 @@ export function plansFor(levelId: LevelId, difficulty: DifficultyId): PlanDefini
     {
       num: 10,
       name: 'Counter plan',
-      wants: weightedWants(levelId, difficulty, (c) => counterFor(L, c), 14),
+      wants: weightedWants(
+        levelId,
+        difficulty,
+        (c) => counterFor(L, c, powerPlanCtx),
+        14,
+        powerPlanCtx
+      ),
       wantSpec: 'W W W C',
       noUp: false,
     },
     {
       num: 11,
       name: 'Intel cards',
-      wants: weightedWants(levelId, difficulty, (c) => INTEL[c] || [], 14),
+      wants: weightedWants(
+        levelId,
+        difficulty,
+        (c) => INTEL[c] || [],
+        14,
+        powerPlanCtx
+      ),
       wantSpec: 'W W C -',
       noUp: false,
     },
@@ -544,13 +590,18 @@ export function plansFor(levelId: LevelId, difficulty: DifficultyId): PlanDefini
 
 export function testPlanStarts(
   levelId: LevelId,
-  difficulty: DifficultyId
+  difficulty: DifficultyId,
+  powerPlanCtx?: BotPowerPlanContext
 ): TowerPlanItem[][] {
   const out: TowerPlanItem[][] = [];
-  for (const def of plansFor(levelId, difficulty)) {
+  for (const def of plansFor(levelId, difficulty, powerPlanCtx)) {
     if (!def.wants || def.wants.length === 0) continue;
-    out.push(buildTestPlan(levelId, def.wants, 'tall', false, def.noUp));
-    out.push(buildTestPlan(levelId, def.wants, 'wide', false, def.noUp));
+    out.push(
+      buildTestPlan(levelId, def.wants, 'tall', false, def.noUp, 3, powerPlanCtx)
+    );
+    out.push(
+      buildTestPlan(levelId, def.wants, 'wide', false, def.noUp, 3, powerPlanCtx)
+    );
   }
   return out;
 }

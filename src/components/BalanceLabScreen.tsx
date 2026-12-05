@@ -48,6 +48,7 @@ import {
 } from '../balance/labTypes';
 import { ReadingAccuracy, SimDials } from '../balance/sim';
 import { TEST_PLAN_NAMES, TEST_PLAN_ORDER } from '../balance/testPlans';
+import { PowerPlanPanel } from './PowerPlanPanel';
 import { SizeCheckPanel } from './SizeCheckPanel';
 
 interface BalanceLabScreenProps {
@@ -57,7 +58,7 @@ interface BalanceLabScreenProps {
 }
 
 type SelectionValue = 'all' | LevelId;
-type LabTab = 'balance' | 'size_check';
+type LabTab = 'balance' | 'size_check' | 'power_plan';
 
 function fmtPct(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -675,12 +676,25 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
             >
               Size Check
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('power_plan')}
+              className={`rounded px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'power_plan'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Power Plan
+            </button>
           </div>
           <span className="text-xs text-slate-400 break-words">
             Builder Mode only · Robot {LAB_ROBOT_VERSION}
             {activeTab === 'balance'
               ? ' · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds'
-              : ' · Tower throughput & support value check'}
+              : activeTab === 'size_check'
+                ? ' · Tower throughput & support value check'
+                : ' · World 4 stand-in Power Plan robot'}
           </span>
         </div>
 
@@ -709,6 +723,16 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
           defaultLevelId={defaultLevelId}
           copyTextToClipboard={copyTextToClipboard}
         />
+      </div>
+
+      <div
+        className={
+          activeTab === 'power_plan'
+            ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+            : 'hidden'
+        }
+      >
+        <PowerPlanPanel copyTextToClipboard={copyTextToClipboard} />
       </div>
 
       <div

@@ -5,6 +5,7 @@
 
 import { runBalanceLab } from './labRunner';
 import { LabWorkerMessage, LabWorkerRequest } from './labTypes';
+import { runPowerPlan } from './powerPlanRunner';
 import { runSizeCheck } from './sizeCheck';
 import { runTestPlans } from './testPlans';
 
@@ -60,6 +61,24 @@ self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
         type: 'size_check_done',
         runId: req.runId,
         elapsedMs: res.elapsedMs,
+      });
+    } else if (req.type === 'run_power_plan') {
+      const result = runPowerPlan({
+        config: req.config,
+        onProgress: (info) => {
+          post({
+            type: 'power_plan_progress',
+            runId: req.runId,
+            completedUnits: info.completedUnits,
+            totalUnits: info.totalUnits,
+            label: info.label,
+          });
+        },
+      });
+      post({
+        type: 'power_plan_done',
+        runId: req.runId,
+        result,
       });
     }
   } catch (err) {

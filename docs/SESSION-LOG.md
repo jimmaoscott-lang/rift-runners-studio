@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-05 (S-96): Power Plan tab added to the Builder-only Balance Lab with Lab-only World 4 stand-in levels (W4-L1 to W4-L5), Fix D Rail pierce 3, Overcharge Beam armor pierce, Grounding Nets, W4 economy, leave-one-out checks, Tune to ramp, localStorage history, and S-90-style best-plan combat report (W4-L1 Expert at 0.311 verified at 100W/87A all towers and 60W/50A without Rail Turret; main game bundle and Worlds 1-3 untouched).
+
 ## 2026-12-05 (S-95): Lab-only planned towers and creatures added (Worlds 3 L4-L6 and Worlds 4 to 8, scaled by scale.json), with "Include planned towers" toggle in Size Check and lazy-loaded Balance Lab chunk so planned data stays out of the student game bundle.
 
 ## 2026-12-05 (S-94): Tower Size Check tab added to the Builder-only Balance Lab (damage check, support check, Run all maps averages, Copy results, runs in Lab Web Worker; sim, robot, and level numbers unchanged).
