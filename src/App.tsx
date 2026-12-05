@@ -38,6 +38,7 @@ import {
   DifficultyDials,
   formatCombatTrackingDebugPayload,
   GameSettings,
+  getAllTimeDefenderTotal,
   getPatternLocks,
   getWordsBetweenWaves,
   loadProgress,
@@ -73,6 +74,7 @@ interface AppState {
   activeLevelId: LevelId;
   activeCutscene: CutsceneId;
   cutsceneReturnTo: 'battle' | 'results' | 'title';
+  reportReturnTo: 'cutscene' | 'results';
   introReturnTo: 'battle' | 'title';
   battleKey: number;
   lastResult: BattleEndData | null;
@@ -90,8 +92,9 @@ type AppAction =
   | { type: 'START_LEVEL_DIRECT'; levelId: LevelId }
   | { type: 'PREVIEW_CUTSCENE'; id: CutsceneId; returnTo: 'title' | 'results' }
   | { type: 'CUTSCENE_DONE' }
-  | { type: 'BATTLE_FINISHED'; result: BattleEndData; forgeStats: ForgeStats }
+  | { type: 'BATTLE_FINISHED'; result: BattleEndData; forgeStats: ForgeStats; skipReport?: boolean }
   | { type: 'REPORT_TO_CUTSCENE' }
+  | { type: 'OPEN_REPORT_FROM_RESULTS' }
   | { type: 'RETURN_TITLE'; levelId?: LevelId }
   | { type: 'SET_SETTINGS_OPEN'; open: boolean };
 
@@ -197,21 +200,42 @@ function appReducer(state: AppState, action: AppAction): AppState {
         scene: state.cutsceneReturnTo,
       };
     case 'BATTLE_FINISHED':
+      if (action.skipReport) {
+        return {
+          ...state,
+          scene: 'cutscene',
+          activeCutscene: action.result.win ? 'victory' : 'defeat',
+          cutsceneReturnTo: 'results',
+          reportReturnTo: 'results',
+          lastResult: action.result,
+          lastForgeStats: action.forgeStats,
+        };
+      }
       return {
         ...state,
         scene: 'report',
+        reportReturnTo: 'cutscene',
         lastResult: action.result,
         lastForgeStats: action.forgeStats,
       };
     case 'REPORT_TO_CUTSCENE':
+      if (state.reportReturnTo === 'results') {
+        return {
+          ...state,
+          scene: 'results',
+        };
+      }
       return {
         ...state,
         scene: 'cutscene',
         activeCutscene: state.lastResult?.win ? 'victory' : 'defeat',
         cutsceneReturnTo: 'results',
-        lastResult: state.lastResult
-          ? { ...state.lastResult, frozenBattlefieldUrl: null }
-          : null,
+      };
+    case 'OPEN_REPORT_FROM_RESULTS':
+      return {
+        ...state,
+        scene: 'report',
+        reportReturnTo: 'results',
       };
     case 'RETURN_TITLE':
       return {
@@ -282,6 +306,7 @@ export default function App() {
     activeLevelId: 'w1-l1',
     activeCutscene: 'opening',
     cutsceneReturnTo: 'battle',
+    reportReturnTo: 'cutscene',
     introReturnTo: 'battle',
     battleKey: 1,
     lastResult: null,
@@ -725,10 +750,21 @@ export default function App() {
         sound.stopSpeaking();
         speech.stop();
 
+        const skipReport = curProg.settings.showLevelReport === false;
+        if (skipReport && res.win) {
+          const calm =
+            curProg.settings.reducedMotion ||
+            curProg.settings.focusMode ||
+            (typeof window !== 'undefined' &&
+              Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+          setVictoryCutsceneFadeIn(!calm);
+        }
+
         dispatch({
           type: 'BATTLE_FINISHED',
           result: res,
           forgeStats: { ...forgeStatsRef.current, practice: [...forgeStatsRef.current.practice] },
+          skipReport,
         });
       },
     }, settings.difficulty || 'normal', difficultyDialsRef.current);
@@ -1388,6 +1424,7 @@ export default function App() {
                     const active = snap.buildSel === id;
                     const canAfford = snap.crystals >= def.cost;
                     const thumb = defenderThumbs[id];
+                    const allTimeTotal = getAllTimeDefenderTotal(progress.weaponTotals, id);
 
                     return (
                       <button
@@ -1428,10 +1465,16 @@ export default function App() {
                               {SPANISH_DEFENDERS[id].nameEs}
                             </span>
                           )}
-                          <span className="mt-0.5 inline-flex items-center gap-1 font-tabular text-[11px] font-extrabold text-cyan-300">
-                            <Gem className="h-3 w-3 text-cyan-300 fill-cyan-300/30" />
-                            {def.cost}
-                          </span>
+                          <div className="mt-0.5 flex items-center gap-1.5 font-tabular text-[11px] leading-none">
+                            <span className="inline-flex items-center gap-0.5 font-extrabold text-cyan-300">
+                              <Gem className="h-3 w-3 text-cyan-300 fill-cyan-300/30" />
+                              {def.cost}
+                            </span>
+                            <span className="text-purple-400/60">·</span>
+                            <span className="font-bold text-amber-200/95 whitespace-nowrap">
+                              Total {allTimeTotal}
+                            </span>
+                          </div>
                         </div>
                       </button>
                     );
@@ -1547,12 +1590,35 @@ export default function App() {
           readIntelAloud={Boolean(settings.readIntelAloud)}
           onNext={() => {
             sound.stopSpeaking();
-            const calm =
-              settings.reducedMotion ||
-              settings.focusMode ||
-              (typeof window !== 'undefined' &&
-                Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
-            setVictoryCutsceneFadeIn(Boolean(state.lastResult?.win && !calm));
+            if (state.reportReturnTo === 'cutscene') {
+              const calm =
+                settings.reducedMotion ||
+                settings.focusMode ||
+                (typeof window !== 'undefined' &&
+                  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+              setVictoryCutsceneFadeIn(Boolean(state.lastResult?.win && !calm));
+            }
+            dispatch({ type: 'REPORT_TO_CUTSCENE' });
+          }}
+          onHideReport={() => {
+            sound.stopSpeaking();
+            setProgress((prev) => {
+              const updated: StoredProgress = {
+                ...prev,
+                settings: { ...prev.settings, showLevelReport: false },
+              };
+              progressRef.current = updated;
+              saveProgress(updated);
+              return updated;
+            });
+            if (state.reportReturnTo === 'cutscene') {
+              const calm =
+                settings.reducedMotion ||
+                settings.focusMode ||
+                (typeof window !== 'undefined' &&
+                  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+              setVictoryCutsceneFadeIn(Boolean(state.lastResult?.win && !calm));
+            }
             dispatch({ type: 'REPORT_TO_CUTSCENE' });
           }}
           onMap={() => {
@@ -1586,6 +1652,20 @@ export default function App() {
           locks={locks}
           placementReport={activeLevel.isPlacement ? lastPlacementReport || progress.placement : null}
           showHalfSpeedTip={showHalfSpeedTip}
+          showLevelReportButton={settings.showLevelReport === false}
+          onShowLevelReport={() => {
+            sound.sfx('tap');
+            setProgress((prev) => {
+              const updated: StoredProgress = {
+                ...prev,
+                settings: { ...prev.settings, showLevelReport: true },
+              };
+              progressRef.current = updated;
+              saveProgress(updated);
+              return updated;
+            });
+            dispatch({ type: 'OPEN_REPORT_FROM_RESULTS' });
+          }}
           onDismissHalfSpeedTip={() => setShowHalfSpeedTip(false)}
           onOpenSettings={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
           onGoToRecommended={(levelId) => {
@@ -1726,6 +1806,7 @@ export default function App() {
                 const esDef = SPANISH_DEFENDERS[id];
                 const canAfford = snap.crystals >= def.cost;
                 const thumb = defenderThumbs[id];
+                const allTimeTotal = getAllTimeDefenderTotal(progress.weaponTotals, id);
 
                 return (
                   <button
@@ -1754,7 +1835,7 @@ export default function App() {
                           Select
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
                         <span className="inline-flex items-center gap-0.5 font-tabular text-cyan-300">
                           <Gem className="h-3 w-3 fill-cyan-300/30" />
                           {def.cost}
@@ -1762,6 +1843,10 @@ export default function App() {
                         <span className="text-slate-400">·</span>
                         <span className="text-purple-200/85">
                           {def.kind === 'tower' ? 'Open ground' : 'On trail'}
+                        </span>
+                        <span className="text-slate-400">·</span>
+                        <span className="font-tabular text-amber-200">
+                          Total {allTimeTotal}
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] leading-snug text-slate-300">{def.desc}</p>

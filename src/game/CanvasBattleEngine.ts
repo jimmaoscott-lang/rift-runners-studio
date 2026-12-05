@@ -39,6 +39,8 @@ export interface SelectedDefenderInfo {
   spec: 'a' | 'b' | null;
   targetMode: TargetPriority;
   spent: number;
+  kills: number;
+  supportCount: number;
   screenX: number;
   screenY: number;
 }
@@ -145,6 +147,8 @@ interface DefenderRuntime {
   beamTargetId?: string | null;
   beamStacks?: number;
   pullCd?: number;
+  kills: number;
+  supportCount: number;
 }
 
 interface CreatureRuntime {
@@ -187,10 +191,13 @@ interface CreatureRuntime {
   hitFlash: number;
   animPhase: number;
   supportTrackedBy: Set<DefenderType>;
+  supportTrackedByDefIds: Set<string>;
+  foamSourceDef?: DefenderRuntime | null;
 }
 
 interface ProjectileRuntime {
   kind: 'arrow' | 'ember' | 'acid' | 'foam';
+  sourceDef?: DefenderRuntime;
   sx: number;
   sy: number;
   x: number;
@@ -1892,6 +1899,8 @@ export class BattleEngine {
       recoil: 0.35,
       facingLeft: false,
       pulsePhase: Math.random() * Math.PI * 2,
+      kills: 0,
+      supportCount: 0,
     };
     pad.def = def;
     this.defenders.push(def);
@@ -2066,6 +2075,8 @@ export class BattleEngine {
       hitFlash: 0,
       animPhase: Math.random() * Math.PI * 2,
       supportTrackedBy: new Set<DefenderType>(),
+      supportTrackedByDefIds: new Set<string>(),
+      foamSourceDef: null,
     };
     this.creatures.push(cr);
     if (startS === 0) {
@@ -2073,11 +2084,20 @@ export class BattleEngine {
     }
   }
 
-  private recordSupportEffect(cr: CreatureRuntime, type: DefenderType) {
+  private recordSupportEffect(
+    cr: CreatureRuntime,
+    type: DefenderType,
+    sourceDef?: DefenderRuntime
+  ) {
     if (!isSupportTrackerDefender(type)) return;
-    if (cr.supportTrackedBy.has(type)) return;
-    cr.supportTrackedBy.add(type);
-    this.supportByWeapon[type] = (this.supportByWeapon[type] ?? 0) + 1;
+    if (!cr.supportTrackedBy.has(type)) {
+      cr.supportTrackedBy.add(type);
+      this.supportByWeapon[type] = (this.supportByWeapon[type] ?? 0) + 1;
+    }
+    if (sourceDef && !cr.supportTrackedByDefIds.has(sourceDef.id)) {
+      cr.supportTrackedByDefIds.add(sourceDef.id);
+      sourceDef.supportCount += 1;
+    }
   }
 
   private damageCreature(
@@ -2090,6 +2110,7 @@ export class BattleEngine {
       damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
       isDot?: boolean;
       source?: WeaponSourceId;
+      sourceDef?: DefenderRuntime;
     }
   ) {
     if (!cr.alive) return;
@@ -2205,6 +2226,9 @@ export class BattleEngine {
         cr.heldBy = null;
       }
       this.kills += 1;
+      if (opts?.sourceDef) {
+        opts.sourceDef.kills += 1;
+      }
       if (opts?.source) {
         const src = opts.source;
         const isSupportDefender =
@@ -2705,6 +2729,7 @@ export class BattleEngine {
               damageType: 'fire',
               isDot: true,
               source: 'foam',
+              sourceDef: cr.foamSourceDef || undefined,
             });
             if (!cr.alive) continue;
           }
@@ -3059,6 +3084,7 @@ export class BattleEngine {
             for (const target of targets) {
               this.projectiles.push({
                 kind: 'arrow',
+                sourceDef: def,
                 sx: def.pad.x,
                 sy: def.pad.y - 54,
                 x: def.pad.x,
@@ -3094,6 +3120,7 @@ export class BattleEngine {
             def.facingLeft = target.x < def.pad.x;
             this.projectiles.push({
               kind: 'ember',
+              sourceDef: def,
               sx: def.pad.x,
               sy: def.pad.y - 58,
               x: def.pad.x,
@@ -3134,6 +3161,7 @@ export class BattleEngine {
             def.facingLeft = target.x < def.pad.x;
             this.projectiles.push({
               kind: 'acid',
+              sourceDef: def,
               sx: def.pad.x,
               sy: def.pad.y - 58,
               x: def.pad.x,
@@ -3179,6 +3207,7 @@ export class BattleEngine {
             const isWildfire = (st.burnDps || 0) > 0;
             this.projectiles.push({
               kind: 'foam',
+              sourceDef: def,
               sx: def.pad.x,
               sy: def.pad.y - 58,
               x: def.pad.x,
@@ -3273,7 +3302,11 @@ export class BattleEngine {
                 light: stacks < 3,
               });
               this.spawnBurst(target.x, ty, stacks >= 4 ? '#f0abfc' : '#67e8f9', 8 + stacks);
-              this.damageCreature(target, hitDmg, { damageType: 'electric', source: def.type });
+              this.damageCreature(target, hitDmg, {
+                damageType: 'electric',
+                source: def.type,
+                sourceDef: def,
+              });
               sound.sfx('zap', 60);
             } else {
               def.beamTargetId = null;
@@ -3355,7 +3388,11 @@ export class BattleEngine {
                   life: 0.24,
                 });
                 this.spawnBurst(cr.x, ty, '#38e0ff', hopIdx === 0 ? 10 : 6);
-                this.damageCreature(cr, hopDmg, { damageType: 'electric', source: def.type });
+                this.damageCreature(cr, hopDmg, {
+                  damageType: 'electric',
+                  source: def.type,
+                  sourceDef: def,
+                });
                 prevX = cr.x;
                 prevY = ty;
               });
@@ -3473,6 +3510,7 @@ export class BattleEngine {
                 armorShred: st.armorShred,
                 damageType: 'rail',
                 source: def.type,
+                sourceDef: def,
               });
             });
             sound.sfx('rail', 70);
@@ -3489,6 +3527,7 @@ export class BattleEngine {
               damageType: 'physical',
               isDot: true,
               source: def.type,
+              sourceDef: def,
             });
             if (st.slow) {
               const resist = CREATURES[cr.type].slowResist || 0;
@@ -3521,6 +3560,7 @@ export class BattleEngine {
               damageType: 'gravity',
               isDot: true,
               source: def.type,
+              sourceDef: def,
             });
             if (st.slow) {
               const gravResist = Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.55);
@@ -3528,7 +3568,7 @@ export class BattleEngine {
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.5 * (1 - gravResist * 0.5));
               if (mult < 1) {
-                this.recordSupportEffect(cr, def.type);
+                this.recordSupportEffect(cr, def.type, def);
               }
             }
           }
@@ -3582,7 +3622,7 @@ export class BattleEngine {
                 cr.x = pt.x + nx * cr.lane;
                 cr.y = pt.y + ny * cr.lane;
                 cr.pullImmuneTimer = 5.5;
-                this.recordSupportEffect(cr, def.type);
+                this.recordSupportEffect(cr, def.type, def);
                 this.spawnBurst(cr.x, cr.y - 16, '#c084fc', 7);
               }
             }
@@ -3618,7 +3658,7 @@ export class BattleEngine {
               if (dur >= 0.25) {
                 cr.freezeTimer = Math.max(cr.freezeTimer, dur);
                 cr.freezeImmuneTimer = dur + 3.5;
-                this.recordSupportEffect(cr, def.type);
+                this.recordSupportEffect(cr, def.type, def);
               }
             }
             this.rings.push({
@@ -3666,7 +3706,7 @@ export class BattleEngine {
             if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 68) {
               cr.heldBy = def;
               def.holding.push(cr);
-              this.recordSupportEffect(cr, def.type);
+              this.recordSupportEffect(cr, def.type, def);
             }
           }
         }
@@ -3678,7 +3718,11 @@ export class BattleEngine {
             def.recoil = 0.65;
             const target = def.holding[0];
             def.facingLeft = target.x < def.pad.x;
-            this.damageCreature(target, st.dmg || 16, { damageType: 'physical', source: def.type });
+            this.damageCreature(target, st.dmg || 16, {
+              damageType: 'physical',
+              source: def.type,
+              sourceDef: def,
+            });
             this.spawnExplosion(target.x, target.y, st.cleave ? 78 : 50, 'earth', {
               shake: st.cleave ? 5.2 : 3.0,
               crater: Boolean(st.cleave),
@@ -3707,6 +3751,7 @@ export class BattleEngine {
                   this.damageCreature(cr, (st.dmg || 16) * 0.65, {
                     damageType: 'physical',
                     source: def.type,
+                    sourceDef: def,
                   });
                 }
               }
@@ -3734,7 +3779,7 @@ export class BattleEngine {
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
               if (mult < 1) {
-                this.recordSupportEffect(cr, def.type);
+                this.recordSupportEffect(cr, def.type, def);
               }
             }
             if (st.dps) {
@@ -3742,6 +3787,7 @@ export class BattleEngine {
                 damageType: 'frost',
                 isDot: true,
                 source: def.type,
+                sourceDef: def,
               });
             }
           }
@@ -3786,7 +3832,7 @@ export class BattleEngine {
                 if (dur >= 0.25) {
                   v.freezeTimer = Math.max(v.freezeTimer, dur);
                   v.freezeImmuneTimer = dur + 3.5;
-                  this.recordSupportEffect(v, def.type);
+                  this.recordSupportEffect(v, def.type, def);
                 }
               }
               this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.72, 'frost', { shake: 2.6 });
@@ -3850,7 +3896,11 @@ export class BattleEngine {
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
-              this.damageCreature(cr, p.dmg, { damageType: 'fire', source: 'ember' });
+              this.damageCreature(cr, p.dmg, {
+                damageType: 'fire',
+                source: 'ember',
+                sourceDef: p.sourceDef,
+              });
             }
           }
           sound.sfx('explosion', 55);
@@ -3890,6 +3940,7 @@ export class BattleEngine {
                   armorShred: shredSec,
                   corrode: shredSec,
                   source: 'acid',
+                  sourceDef: p.sourceDef,
                 });
               }
             }
@@ -3914,6 +3965,7 @@ export class BattleEngine {
                 armorShred: shredSec,
                 corrode: shredSec,
                 source: 'acid',
+                sourceDef: p.sourceDef,
               });
             }
           }
@@ -4008,6 +4060,7 @@ export class BattleEngine {
             this.damageCreature(cr, p.dmg, {
               damageType: isEmber ? 'fire' : 'physical',
               source: 'foam',
+              sourceDef: p.sourceDef,
             });
             if (!cr.alive) continue;
             const resist = CREATURES[cr.type].slowResist || 0;
@@ -4016,17 +4069,22 @@ export class BattleEngine {
             cr.foamSlow = Math.max(cr.foamSlow, p.foamSlow || 0.45);
             if (isEmber) {
               cr.foamBurnDps = Math.max(cr.foamBurnDps, p.burnDps || 0);
+              if (p.sourceDef) cr.foamSourceDef = p.sourceDef;
             }
             const foamMult = 1 - cr.foamSlow * (1 - resist);
             if (foamMult < cr.slowMult) cr.slowMult = foamMult;
             if (foamMult < 1) {
-              this.recordSupportEffect(cr, 'foam');
+              this.recordSupportEffect(cr, 'foam', p.sourceDef);
             }
           }
           sound.sfx(isBloom ? 'cannon' : 'arrowHit', isBloom ? 80 : 65);
         } else {
           if (p.target.alive) {
-            this.damageCreature(p.target, p.dmg, { damageType: 'arrow', source: 'archer' });
+            this.damageCreature(p.target, p.dmg, {
+              damageType: 'arrow',
+              source: 'archer',
+              sourceDef: p.sourceDef,
+            });
           }
           this.spawnBurst(p.tx, p.ty, p.color, 7);
           this.rings.push({
@@ -6304,6 +6362,8 @@ export class BattleEngine {
         spec: this.selectedDef.spec,
         targetMode: this.selectedDef.targetMode,
         spent: this.selectedDef.spent,
+        kills: this.selectedDef.kills,
+        supportCount: this.selectedDef.supportCount,
         screenX: sc.x,
         screenY: sc.y,
       };

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BarChart3,
   Check,
   ClipboardCopy,
   Film,
@@ -60,6 +61,8 @@ interface ResultsScreenProps {
   onPlayAgain: () => void;
   onReplayCutscene: () => void;
   onReturnTitle: () => void;
+  showLevelReportButton?: boolean;
+  onShowLevelReport?: () => void;
 }
 
 export const ResultsScreen: React.FC<ResultsScreenProps> = ({
@@ -77,6 +80,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   onPlayAgain,
   onReplayCutscene,
   onReturnTitle,
+  showLevelReportButton = false,
+  onShowLevelReport,
 }) => {
   const [copiedNote, setCopiedNote] = useState(false);
   const firstTryPct =
@@ -572,6 +577,17 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               <Film className="h-4 w-4 text-cyan-300" />
               Replay {result.win ? 'Victory' : 'Defeat'} Cutscene
             </button>
+
+            {showLevelReportButton && onShowLevelReport && (
+              <button
+                type="button"
+                onClick={onShowLevelReport}
+                className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/75 bg-cyan-950/50 px-4 py-3 text-sm font-bold text-cyan-100 hover:border-cyan-300 hover:bg-cyan-500/20 hover:text-white cursor-pointer whitespace-nowrap"
+              >
+                <BarChart3 className="h-4 w-4 text-cyan-300" />
+                Show level report
+              </button>
+            )}
           </div>
 
           <button

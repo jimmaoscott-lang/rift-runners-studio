@@ -94,6 +94,7 @@ export interface GameSettings {
   wardenVoice: WardenVoiceId;
   unlockAllLevels: boolean;
   readIntelAloud: boolean;
+  showLevelReport: boolean;
   teacherCode: string;
 }
 
@@ -140,6 +141,17 @@ export function getDefenderTrackingKind(type: DefenderType): WeaponTrackingKind 
 
 export function isSupportTrackerDefender(type: DefenderType): boolean {
   return getDefenderTrackingKind(type) !== 'kills';
+}
+
+export function getAllTimeDefenderTotal(
+  totals: WeaponCounts | undefined,
+  type: DefenderType
+): number {
+  if (!totals) return 0;
+  if (isSupportTrackerDefender(type)) {
+    return totals.supportByWeapon?.[type] ?? 0;
+  }
+  return totals.killsByWeapon?.[type] ?? 0;
 }
 
 export function createEmptyWeaponCounts(): WeaponCounts {
@@ -305,6 +317,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   wardenVoice: 'Leda',
   unlockAllLevels: false,
   readIntelAloud: false,
+  showLevelReport: true,
   teacherCode: 'rift2026',
 };
 
@@ -613,6 +626,7 @@ export function loadProgress(): StoredProgress {
     const parsed = JSON.parse(raw);
     const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
     mergedSettings.readIntelAloud = Boolean(mergedSettings.readIntelAloud);
+    mergedSettings.showLevelReport = mergedSettings.showLevelReport !== false;
     if (
       typeof mergedSettings.teacherCode !== 'string' ||
       !/^[A-Za-z0-9]{4,20}$/.test(mergedSettings.teacherCode)

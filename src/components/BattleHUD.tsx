@@ -38,7 +38,7 @@ import {
 import { PLACEMENT_STAGES, PlacementRunState } from '../data/placement';
 import { BattleSnapshot, TargetPriority } from '../game/CanvasBattleEngine';
 import { sound } from '../lib/audio';
-import { PatternLockStatus } from '../lib/metrics';
+import { getDefenderTrackingKind, PatternLockStatus } from '../lib/metrics';
 
 export interface WaveBannerInfo {
   id: number;
@@ -816,6 +816,20 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               <div className="text-xs font-semibold text-cyan-300">
                 {snap.selectedDef.spec ? 'Specialty Mastered' : `Level ${snap.selectedDef.level} of 3`}
               </div>
+              {(() => {
+                const trackKind = getDefenderTrackingKind(snap.selectedDef.type);
+                const label =
+                  trackKind === 'slowed' ? 'Slow' : trackKind === 'held' ? 'Stop' : 'Kills';
+                const count =
+                  trackKind === 'kills'
+                    ? snap.selectedDef.kills
+                    : snap.selectedDef.supportCount;
+                return (
+                  <div className="mt-0.5 font-tabular text-xs font-extrabold text-amber-300">
+                    {label} {count}
+                  </div>
+                );
+              })()}
               {spanishCaptions && (() => {
                 const esDef = SPANISH_DEFENDERS[snap.selectedDef.type];
                 const esTitle = snap.selectedDef.spec

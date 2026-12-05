@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  EyeOff,
   Flame,
   Map as MapIcon,
   RotateCcw,
@@ -48,6 +49,7 @@ interface LevelReportOverlayProps {
   onNext: () => void;
   onMap: () => void;
   onPlayAgain: () => void;
+  onHideReport: () => void;
 }
 
 interface WeaponReportRow {
@@ -94,6 +96,7 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
   onNext,
   onMap,
   onPlayAgain,
+  onHideReport,
 }) => {
   const [sprites, setSprites] = useState<GameSpriteBank | null>(null);
   const [intelCreature, setIntelCreature] = useState<CreatureType | null>(null);
@@ -231,34 +234,48 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
         <div className="my-auto flex w-full max-w-4xl flex-col gap-4">
           {/* Header Banner Card (Solid) */}
           <header className="rounded-2xl border border-slate-700 bg-[#0f172a] px-5 py-4 shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1
-                  className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-none ${
-                    result.win ? 'text-emerald-300' : 'text-amber-300'
-                  }`}
-                >
-                  {result.win ? 'You win!' : 'Try again!'}
-                </h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1
+                    className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-none ${
+                      result.win ? 'text-emerald-300' : 'text-amber-300'
+                    }`}
+                  >
+                    {result.win ? 'You win!' : 'Try again!'}
+                  </h1>
+
+                  {result.win && !level.isPlacement && (
+                    <div className="flex items-center gap-1" aria-label={`${result.stars} stars`}>
+                      {[1, 2, 3].map((n) => (
+                        <Star
+                          key={n}
+                          className={`h-7 w-7 ${
+                            n <= result.stars
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-700'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div className="mt-2 font-reading text-sm sm:text-base font-semibold text-slate-200">
                   {metaLine}
                 </div>
               </div>
 
-              {result.win && !level.isPlacement && (
-                <div className="flex items-center gap-1.5" aria-label={`${result.stars} stars`}>
-                  {[1, 2, 3].map((n) => (
-                    <Star
-                      key={n}
-                      className={`h-8 w-8 ${
-                        n <= result.stars
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-slate-700'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.sfx('tap');
+                  onHideReport();
+                }}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl border-2 border-slate-400 bg-[#1c2848] px-4 py-2.5 font-display text-sm sm:text-base font-extrabold text-white shadow-lg transition-colors hover:border-amber-300 hover:bg-[#253661] cursor-pointer whitespace-nowrap"
+              >
+                <EyeOff className="h-5 w-5 text-amber-300 shrink-0" />
+                <span>Hide report</span>
+              </button>
             </div>
           </header>
 
