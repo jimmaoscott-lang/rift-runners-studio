@@ -4608,7 +4608,7 @@ export const W3_LEVEL2: LevelConfig = {
   mastery: { ...W3_LEVEL1.mastery },
   endless: { ...W3_LEVEL1.endless },
   finalBoost: W3_LEVEL1.finalBoost,
-  balance: { easy: 0.20, normal: 0.44, hard: 0.28, expert: 0.30 },
+  balance: { easy: 0.20, normal: 0.44, hard: 0.28, expert: 0.31 },
   countScale: { normal: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,
@@ -4866,7 +4866,7 @@ export const W3_LEVEL3: LevelConfig = {
   defenders: [...W3_LEVEL2.defenders, 'foam'],
   runeRate: 0.30,
   minWaves: 7,
-  balance: { easy: 0.34, normal: 0.49, hard: 0.31, expert: 0.35 },
+  balance: { easy: 0.34, normal: 0.49, hard: 0.31, expert: 0.38 },
   waves: [
     { hp: 1.12, groups: [ { type: 'shieldbearer', count: 4, gap: 2.7 }, { type: 'galewraith', count: 4, gap: 2.1, delay: 3.5 }, { type: 'rimehound', count: 1, gap: 1, delay: 9 } ] },
     { hp: 1.3, groups: [ { type: 'galewraith', count: 6, gap: 1.75 }, { type: 'shrieker', count: 3, gap: 1.85, delay: 3 }, { type: 'shieldbearer', count: 4, gap: 2.4, delay: 6.5 }, { type: 'wyvern', count: 1, gap: 1, delay: 10 }, { type: 'rimehound', count: 4, gap: 0.8, delay: 13 } ] },
