@@ -1,4 +1,5 @@
 import {
+  CREATURE_HEALTH_SPREAD,
   CREATURES,
   CreatureType,
   DEFENDERS,
@@ -1984,14 +1985,23 @@ export class BattleEngine {
     this.emitSnapshot();
   }
 
-  private spawnCreature(type: CreatureType, hpMult: number, startS = 0, startLane?: number) {
+  private spawnCreature(
+    type: CreatureType,
+    hpMult: number,
+    startS = 0,
+    startLane?: number,
+    isSplitChild = false
+  ) {
     const cfg = CREATURES[type];
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const dial = this.difficultyDials[this.difficulty] || DEFAULT_DIFFICULTY_DIAL_ROW;
     const levelScale = this.level.balance?.[this.difficulty] ?? 1;
+    const spreadRoll = Math.random();
+    const spread =
+      cfg.isBoss || isSplitChild ? 1 : 1 + (spreadRoll * 2 - 1) * CREATURE_HEALTH_SPREAD;
     const scaledHp = Math.max(
       1,
-      Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (dial.healthPct / 100))
+      Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (dial.healthPct / 100) * spread)
     );
     const startPt = this.path.pointAt(startS);
     const lane = startLane !== undefined ? startLane : (Math.random() - 0.5) * 20;
@@ -2198,7 +2208,8 @@ export class BattleEngine {
             cfg.splitsInto.type,
             childHpMult,
             Math.min(0.95, Math.max(0.02, cr.s)),
-            Math.max(-24, Math.min(24, cr.lane + offset))
+            Math.max(-24, Math.min(24, cr.lane + offset)),
+            true
           );
         }
         this.rings.push({

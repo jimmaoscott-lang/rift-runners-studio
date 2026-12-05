@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-04 (S-88): creature health varies 8% either way (bosses and split children excluded), game and Lab; robot v2.8.
+
 ## 2026-12-04 (S-87): robot search tries specialties, targeting and the test plans; Best without Rail line (robot v2.7).
 
 ## 2026-12-04 (S-86): robot builds its kill zone first and spends leftovers on reserve towers (robot v2.6).

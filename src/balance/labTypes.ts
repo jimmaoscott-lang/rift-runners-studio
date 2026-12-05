@@ -11,7 +11,7 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 
-export const LAB_ROBOT_VERSION = 'v2.7 (S-87, Dec 4 2026)';
+export const LAB_ROBOT_VERSION = 'v2.8 (S-88, Dec 4 2026)';
 
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 

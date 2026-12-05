@@ -55,6 +55,9 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyConfig> = {
   },
 };
 
+// Each creature's health is multiplied by a random number from 1 - spread to 1 + spread when it spawns. Bosses and split children get no roll (Mr. Scott's robot fix plan step 6, S-88).
+export const CREATURE_HEALTH_SPREAD = 0.08;
+
 export interface WordEntry {
   w: string;
   kind: 'real' | 'rune';

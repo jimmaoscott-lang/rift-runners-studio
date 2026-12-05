@@ -1,6 +1,7 @@
 // Keep in sync with CanvasBattleEngine.ts combat rules.
 
 import {
+  CREATURE_HEALTH_SPREAD,
   CREATURES,
   CreatureType,
   DEFENDERS,
@@ -445,6 +446,7 @@ class HeadlessBattleSim {
   private readonly preservePlanOrder: boolean;
   private readonly saveHeroPowersForFinal: boolean;
   private readonly rng: () => number;
+  private readonly hpRng: () => number;
 
   private readonly path: SmoothPath;
   private readonly riverPath: SmoothPath | null;
@@ -536,6 +538,7 @@ class HeadlessBattleSim {
     this.preservePlanOrder = Boolean(input.preservePlanOrder);
     this.saveHeroPowersForFinal = Boolean(input.saveHeroPowersForFinal);
     this.rng = createRng(input.seed ?? 1);
+    this.hpRng = createRng((((input.seed ?? 1) ^ 0x5bd1e995) >>> 0) || 7);
 
     this.crystals = input.overrideStartCrystals ?? level.startCrystals;
     this.anchor = level.anchor;
@@ -1397,14 +1400,23 @@ class HeadlessBattleSim {
     this.spawnQueue.sort((a, b) => a.at - b.at);
   }
 
-  private spawnCreature(type: CreatureType, hpMult: number, startS = 0, startLane?: number) {
+  private spawnCreature(
+    type: CreatureType,
+    hpMult: number,
+    startS = 0,
+    startLane?: number,
+    isSplitChild = false
+  ) {
     // CanvasBattleEngine.ts lines 1700-1750
     const cfg = CREATURES[type];
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const levelScale = this.overrideBalanceScale ?? (this.level.balance?.[this.difficulty] ?? 1);
+    const spreadRoll = this.hpRng();
+    const spread =
+      cfg.isBoss || isSplitChild ? 1 : 1 + (spreadRoll * 2 - 1) * CREATURE_HEALTH_SPREAD;
     const scaledHp = Math.max(
       1,
-      Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (this.dial.healthPct / 100))
+      Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (this.dial.healthPct / 100) * spread)
     );
     const startPt = this.path.pointAt(startS);
     const lane = startLane !== undefined ? startLane : (this.rng() - 0.5) * 20;
@@ -1530,7 +1542,8 @@ class HeadlessBattleSim {
             cfg.splitsInto.type,
             childHpMult,
             Math.min(0.95, Math.max(0.02, cr.s)),
-            Math.max(-24, Math.min(24, cr.lane + offset))
+            Math.max(-24, Math.min(24, cr.lane + offset)),
+            true
           );
         }
       }
