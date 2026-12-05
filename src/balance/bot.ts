@@ -1065,9 +1065,11 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
   const def = getDef(t);
   if (cfg.flying && !towerHitsAir(t)) return 0;
   if (!cfg.flying && def?.airOnly) return 0;
-  if (def?.damageType === 'laser' && (cfg.laserResist || 0) >= 1) return 0;
   const dType = getTowerDamageType(t);
-  const pierce = Boolean((def.levels[0] as any).armorPierce) || dType === 'acid';
+  if (activePowerPlanCtx && cfg.phase && dType !== 'laser' && dType !== 'true') return 0;
+  if (def?.damageType === 'laser' && (cfg.laserResist || 0) >= 1) return 0;
+  const pierce =
+    Boolean((def.levels[0] as any).armorPierce) || dType === 'acid' || dType === 'true';
   const armor = Math.min(0.65, cfg.armor || 0);
   const armorFactor = pierce ? 1 : 1 - armor;
   const res =
@@ -1081,9 +1083,24 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
             ? cfg.slowResist
             : dType === 'gravity'
               ? cfg.gravityResist
-              : 0;
-  const typeFactor = dType === 'acid' ? 1 : 1 - (res || 0);
-  return Math.max(0.22, armorFactor * typeFactor);
+              : dType === 'physical' && activePowerPlanCtx
+                ? cfg.physResist
+                : 0;
+  const typeFactor = dType === 'acid' || dType === 'true' ? 1 : 1 - (res || 0);
+  let mult = Math.max(0.22, armorFactor * typeFactor);
+  if (activePowerPlanCtx && dType === 'frost' && cfg.frostWeak) {
+    mult *= cfg.frostWeak;
+  }
+  if (
+    activePowerPlanCtx &&
+    cfg.shielded &&
+    dType !== 'electric' &&
+    dType !== 'true' &&
+    !(def?.levels?.[2] as any)?.splash
+  ) {
+    mult *= 0.5;
+  }
+  return mult;
 }
 
 /** Level 3 damage per second per crystal spent, from the stats. Packs count splash, chain and trail areas. */

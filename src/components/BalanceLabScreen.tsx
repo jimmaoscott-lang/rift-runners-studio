@@ -694,7 +694,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
               ? ' · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds'
               : activeTab === 'size_check'
                 ? ' · Tower throughput & support value check'
-                : ' · World 4 stand-in Power Plan robot'}
+                : ' · Worlds 4 to 8 stand-in Power Plan robot'}
           </span>
         </div>
 

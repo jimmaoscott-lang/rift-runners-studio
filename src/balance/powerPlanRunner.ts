@@ -38,6 +38,7 @@ import {
   PLANNED_DEFAULT_BALANCE,
   PLANNED_LEVEL_ORDER,
   PLANNED_LEVELS,
+  PLANNED_W5_TO_W8_ORDER,
   PlannedLevelId,
 } from './planned/plannedLevels';
 import {
@@ -50,6 +51,45 @@ import { testPlanStarts } from './testPlans';
 
 export const POWER_PLAN_SEEDS: readonly number[] = [101, 202, 303, 404];
 export const POWER_PLAN_TUNE_MAX_TRIES = 4;
+export const POWER_PLAN_BATCH_DIFFS: readonly DifficultyId[] = ['hard', 'expert'];
+export const POWER_PLAN_BATCH_MODES: readonly PowerPlanMode[] = [
+  'tune',
+  'no_newest',
+  'no_rail',
+  'no_flame',
+];
+
+export interface PowerPlanBatchStep {
+  key: string;
+  levelId: PlannedLevelId;
+  difficulty: DifficultyId;
+  mode: PowerPlanMode;
+}
+
+export function makePowerPlanBatchStepKey(
+  levelId: PlannedLevelId,
+  difficulty: DifficultyId,
+  mode: PowerPlanMode
+): string {
+  return `${levelId}:${difficulty}:${mode}`;
+}
+
+export function buildW5ToW8BatchSteps(): PowerPlanBatchStep[] {
+  const steps: PowerPlanBatchStep[] = [];
+  for (const levelId of PLANNED_W5_TO_W8_ORDER) {
+    for (const difficulty of POWER_PLAN_BATCH_DIFFS) {
+      for (const mode of POWER_PLAN_BATCH_MODES) {
+        steps.push({
+          key: makePowerPlanBatchStepKey(levelId, difficulty, mode),
+          levelId,
+          difficulty,
+          mode,
+        });
+      }
+    }
+  }
+  return steps;
+}
 
 export type PowerPlanMode =
   | 'all'
@@ -799,11 +839,79 @@ export function formatTrailPositions(row: PowerPlanWeaponRow): string {
 
 export function formatPowerPlanPlainText(runs: PowerPlanRunResult[]): string {
   const lines: string[] = [
-    'Rift Runners Power Plan Results (World 4 Stand-In)',
+    'Rift Runners Power Plan Results (Worlds 4 to 8 Stand-In)',
     `Robot version: ${LAB_ROBOT_VERSION}`,
-    'Rules: Fix D (Rail pierce 3), Overcharge Beam armor pierce, Grounding Nets, W4 economy (+15% pay, cap 46)',
+    'Rules: Fix D (Rail pierce 3), Overcharge Beam armor pierce, Grounding Nets, W4+ economy (+15% pay per world after W3, kill cap 40x)',
     '',
   ];
+
+  // Compact per-level/difficulty overview when multiple runs are present (e.g., W5-W8 batch)
+  if (runs.length > 1) {
+    const byCell = new Map<
+      string,
+      {
+        levelId: PlannedLevelId;
+        difficulty: DifficultyId;
+        base?: PowerPlanRunResult;
+        no_newest?: PowerPlanRunResult;
+        no_rail?: PowerPlanRunResult;
+        no_flame?: PowerPlanRunResult;
+      }
+    >();
+    // runs are newest-first; keep the most recent run per (levelId, difficulty, mode)
+    for (const r of runs) {
+      const k = `${r.levelId}:${r.difficulty}`;
+      let entry = byCell.get(k);
+      if (!entry) {
+        entry = { levelId: r.levelId, difficulty: r.difficulty };
+        byCell.set(k, entry);
+      }
+      if ((r.mode === 'tune' || r.mode === 'all') && !entry.base) {
+        entry.base = r;
+      } else if (r.mode === 'no_newest' && !entry.no_newest) {
+        entry.no_newest = r;
+      } else if (r.mode === 'no_rail' && !entry.no_rail) {
+        entry.no_rail = r;
+      } else if (r.mode === 'no_flame' && !entry.no_flame) {
+        entry.no_flame = r;
+      }
+    }
+
+    const orderedCells = Array.from(byCell.values()).sort((a, b) => {
+      const li = PLANNED_LEVEL_ORDER.indexOf(a.levelId) - PLANNED_LEVEL_ORDER.indexOf(b.levelId);
+      if (li !== 0) return li;
+      return DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty);
+    });
+
+    lines.push('Summary by level and difficulty (latest per mode):');
+    for (const cell of orderedCells) {
+      const diffLabel = DIFFICULTIES[cell.difficulty].label;
+      const parts: string[] = [];
+      if (cell.base) {
+        const g = statusGradeLetter(cell.base.rampStatus);
+        parts.push(
+          `health ${cell.base.balanceScale.toFixed(3)} | Lab ${fmtPctInt(cell.base.labWinRate)}W/${fmtPctInt(cell.base.labAnchorPct)}A [${g}, ramp ${cell.base.rampTargetPct.toFixed(1)}] | any ${fmtPctInt(cell.base.anyPlanWinRate)}%`
+        );
+      }
+      if (cell.no_newest) {
+        parts.push(
+          `no_${cell.no_newest.newestTowerId} ${fmtPctInt(cell.no_newest.labWinRate)}W/${fmtPctInt(cell.no_newest.labAnchorPct)}A`
+        );
+      }
+      if (cell.no_rail) {
+        parts.push(
+          `no_rail ${fmtPctInt(cell.no_rail.labWinRate)}W/${fmtPctInt(cell.no_rail.labAnchorPct)}A`
+        );
+      }
+      if (cell.no_flame) {
+        parts.push(
+          `no_flame ${fmtPctInt(cell.no_flame.labWinRate)}W/${fmtPctInt(cell.no_flame.labAnchorPct)}A`
+        );
+      }
+      lines.push(`  ${cell.levelId.toUpperCase()} ${diffLabel}: ${parts.join(' | ')}`);
+    }
+    lines.push('');
+  }
 
   for (const r of runs) {
     const diffLabel = DIFFICULTIES[r.difficulty].label;

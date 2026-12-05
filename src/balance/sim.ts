@@ -52,8 +52,12 @@ export interface SimExtraCreatureDef extends Omit<CreatureDef, 'id' | 'splitsInt
   id: string;
   splitsInto?: { type: string; count: number };
   laserResist?: number;
+  physResist?: number;
+  frostWeak?: number;
   healer?: number;
   camo?: boolean;
+  shielded?: boolean;
+  phase?: boolean;
 }
 
 // Logical 16:9 coordinate space & world-unit scale (CanvasBattleEngine.ts lines 99-100, 480)
@@ -1646,6 +1650,7 @@ class HeadlessBattleSim {
     const armorActive = effectiveArmor > 0;
     let dType: SimDamageType = opts?.damageType || 'physical';
     if (ownerCfg?.damageType && dType !== 'true') dType = ownerCfg.damageType;
+    if (this.powerPlanRules && cfg.phase && dType !== 'laser' && dType !== 'true') return;
     if (ownerCfg?.airBonus && isFlying) dmg = dmg * ownerCfg.airBonus;
     if (dType === 'acid' && ownerCfg?.behavior === 'spike') {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, 1.0);
@@ -1666,12 +1671,26 @@ class HeadlessBattleSim {
     } else if (dType === 'laser') {
       typeResist = cfg.laserResist || 0;
       if (typeResist >= 1) return;
+    } else if (dType === 'physical' && this.powerPlanRules) {
+      typeResist = cfg.physResist || 0;
     }
 
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
     const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
     const typeFactor = dType !== 'true' && dType !== 'acid' ? 1 - typeResist : 1;
-    const totalMult = Math.max(0.22, armorFactor * typeFactor);
+    let totalMult = Math.max(0.22, armorFactor * typeFactor);
+    if (this.powerPlanRules && dType === 'frost' && cfg.frostWeak) {
+      totalMult *= cfg.frostWeak;
+    }
+    if (
+      this.powerPlanRules &&
+      cfg.shielded &&
+      dType !== 'electric' &&
+      dType !== 'true' &&
+      !(ownerCfg?.levels?.[2]?.splash)
+    ) {
+      totalMult *= 0.5;
+    }
     const mitigated = dmg * totalMult;
 
     const hpBefore = Math.max(0, cr.hp);

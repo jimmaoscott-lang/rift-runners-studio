@@ -1,25 +1,44 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ClipboardCopy, Play, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  ClipboardCopy,
+  Layers,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { DIFFICULTIES, DIFFICULTY_ORDER, DifficultyId, LevelId } from '../data/level1';
 import { getRampTarget, LabWorkerMessage, TargetStatus } from '../balance/labTypes';
 import {
   buildPowerPlanDefenders,
   PLANNED_DEFAULT_BALANCE,
-  PLANNED_LEVEL_ORDER,
   PLANNED_LEVELS,
+  PLANNED_W5_TO_W8_ORDER,
+  PLANNED_WORLD_ORDER,
+  PLANNED_WORLDS,
   PlannedLevelId,
+  PlannedWorldId,
 } from '../balance/planned/plannedLevels';
 import {
+  buildW5ToW8BatchSteps,
   formatPowerPlanPlainText,
   formatTrailPositions,
   getPowerPlanDefenderName,
+  makePowerPlanBatchStepKey,
+  POWER_PLAN_BATCH_DIFFS,
+  POWER_PLAN_BATCH_MODES,
   POWER_PLAN_SEEDS,
+  PowerPlanBatchStep,
   PowerPlanMode,
   PowerPlanRunResult,
 } from '../balance/powerPlanRunner';
 
 const STORAGE_KEY = 'rift_runners_lab_power_plan_v1';
-const MAX_SAVED_RUNS = 40;
+const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1';
+const MAX_SAVED_RUNS = 200;
 
 interface PowerPlanPanelProps {
   copyTextToClipboard: (text: string) => Promise<void>;
@@ -31,6 +50,18 @@ interface PowerPlanProgressState {
   label: string;
   phase: 'idle' | 'running' | 'done' | 'stopped';
 }
+
+interface PowerPlanBatchState {
+  completedStepKeys: string[];
+  tunedScales: Record<string, number>;
+  updatedAt: string;
+}
+
+const EMPTY_BATCH_STATE: PowerPlanBatchState = {
+  completedStepKeys: [],
+  tunedScales: {},
+  updatedAt: '',
+};
 
 function loadSavedRuns(): PowerPlanRunResult[] {
   try {
@@ -58,6 +89,35 @@ function saveRunsToStorage(runs: PowerPlanRunResult[]): void {
   }
 }
 
+function loadBatchState(): PowerPlanBatchState {
+  try {
+    const raw = window.localStorage.getItem(BATCH_STORAGE_KEY);
+    if (!raw) return EMPTY_BATCH_STATE;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return EMPTY_BATCH_STATE;
+    return {
+      completedStepKeys: Array.isArray(parsed.completedStepKeys)
+        ? parsed.completedStepKeys.filter((x: unknown): x is string => typeof x === 'string')
+        : [],
+      tunedScales:
+        parsed.tunedScales && typeof parsed.tunedScales === 'object'
+          ? (parsed.tunedScales as Record<string, number>)
+          : {},
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+    };
+  } catch {
+    return EMPTY_BATCH_STATE;
+  }
+}
+
+function saveBatchState(state: PowerPlanBatchState): void {
+  try {
+    window.localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function statusBadgeClasses(status: TargetStatus): string {
   if (status === 'green') {
     return 'border-emerald-500/50 bg-emerald-950/60 text-emerald-300';
@@ -82,6 +142,7 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   copyTextToClipboard,
 }) => {
   const extraDefenders = useMemo(() => buildPowerPlanDefenders(true), []);
+  const allBatchSteps = useMemo(() => buildW5ToW8BatchSteps(), []);
 
   const [levelId, setLevelId] = useState<PlannedLevelId>('w4-l1');
   const [difficulty, setDifficulty] = useState<DifficultyId>('expert');
@@ -89,7 +150,11 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     PLANNED_DEFAULT_BALANCE['w4-l1'].expert.toFixed(3)
   );
   const [runs, setRuns] = useState<PowerPlanRunResult[]>(() => loadSavedRuns());
+  const [batchState, setBatchState] = useState<PowerPlanBatchState>(() => loadBatchState());
+  const [worldFilter, setWorldFilter] = useState<'all' | PlannedWorldId>('all');
+
   const [running, setRunning] = useState<boolean>(false);
+  const [batchRunning, setBatchRunning] = useState<boolean>(false);
   const [activeMode, setActiveMode] = useState<PowerPlanMode | null>(null);
   const [elapsedMs, setElapsedMs] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -104,6 +169,12 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   const workerRef = useRef<Worker | null>(null);
   const runIdRef = useRef<number>(0);
   const startedAtRef = useRef<number>(0);
+  const batchStateRef = useRef<PowerPlanBatchState>(batchState);
+  const batchCancelledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    batchStateRef.current = batchState;
+  }, [batchState]);
 
   const selectedLevel = PLANNED_LEVELS[levelId];
   const newestTowerName = getPowerPlanDefenderName(
@@ -112,6 +183,48 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   );
   const defaultBalanceForCell = PLANNED_DEFAULT_BALANCE[levelId][difficulty];
   const rampTargetPct = getRampTarget(levelId as unknown as LevelId, difficulty);
+
+  // Batch completion stats (20 levels x 2 diffs x 4 modes = 160 steps)
+  const batchCompletedSet = useMemo(
+    () => new Set(batchState.completedStepKeys),
+    [batchState.completedStepKeys]
+  );
+
+  const batchLevelStatus = useMemo(() => {
+    const map: Record<string, 'done' | 'partial' | 'pending'> = {};
+    let doneLevels = 0;
+    for (const lid of PLANNED_W5_TO_W8_ORDER) {
+      let doneCount = 0;
+      const totalPerLevel = POWER_PLAN_BATCH_DIFFS.length * POWER_PLAN_BATCH_MODES.length;
+      for (const d of POWER_PLAN_BATCH_DIFFS) {
+        for (const m of POWER_PLAN_BATCH_MODES) {
+          if (batchCompletedSet.has(makePowerPlanBatchStepKey(lid, d, m))) {
+            doneCount += 1;
+          }
+        }
+      }
+      if (doneCount >= totalPerLevel) {
+        map[lid] = 'done';
+        doneLevels += 1;
+      } else if (doneCount > 0) {
+        map[lid] = 'partial';
+      } else {
+        map[lid] = 'pending';
+      }
+    }
+    return {
+      byLevel: map,
+      doneLevels,
+      totalLevels: PLANNED_W5_TO_W8_ORDER.length,
+      doneSteps: batchCompletedSet.size,
+      totalSteps: allBatchSteps.length,
+    };
+  }, [allBatchSteps.length, batchCompletedSet]);
+
+  const filteredRuns = useMemo(() => {
+    if (worldFilter === 'all') return runs;
+    return runs.filter((r) => PLANNED_LEVELS[r.levelId]?.worldId === worldFilter);
+  }, [runs, worldFilter]);
 
   const terminateWorker = useCallback(() => {
     if (workerRef.current) {
@@ -122,6 +235,7 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
 
   useEffect(() => {
     return () => {
+      batchCancelledRef.current = true;
       terminateWorker();
     };
   }, [terminateWorker]);
@@ -151,14 +265,23 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   );
 
   const handleStop = useCallback(() => {
+    batchCancelledRef.current = true;
     terminateWorker();
     setRunning(false);
+    setBatchRunning(false);
     setActiveMode(null);
-    setProgress((prev) => ({ ...prev, phase: 'stopped' }));
-  }, [terminateWorker]);
+    setProgress((prev) => ({
+      ...prev,
+      label: batchRunning
+        ? `Stopped (${batchLevelStatus.doneLevels}/${batchLevelStatus.totalLevels} levels saved). Click Resume anytime.`
+        : 'Stopped early.',
+      phase: 'stopped',
+    }));
+  }, [batchLevelStatus.doneLevels, batchLevelStatus.totalLevels, batchRunning, terminateWorker]);
 
   const startRun = useCallback(
     (mode: PowerPlanMode) => {
+      batchCancelledRef.current = true;
       terminateWorker();
       setErrorMsg(null);
       setCopied(false);
@@ -172,6 +295,7 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
       const nextRunId = runIdRef.current + 1;
       runIdRef.current = nextRunId;
 
+      setBatchRunning(false);
       setActiveMode(mode);
       setRunning(true);
       startedAtRef.current = Date.now();
@@ -252,6 +376,162 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     [balanceInput, defaultBalanceForCell, difficulty, levelId, terminateWorker]
   );
 
+  // Batch runner for Worlds 5 to 8 (Hard & Expert, 4 seeds, tune then alarms), saving after every step
+  const runNextBatchStep = useCallback(
+    (worker: Worker, stepList: PowerPlanBatchStep[]) => {
+      if (batchCancelledRef.current) return;
+      const curState = batchStateRef.current;
+      const doneSet = new Set(curState.completedStepKeys);
+      const nextStepIdx = stepList.findIndex((s) => !doneSet.has(s.key));
+
+      if (nextStepIdx < 0) {
+        setRunning(false);
+        setBatchRunning(false);
+        setActiveMode(null);
+        setProgress({
+          completedUnits: stepList.length,
+          totalUnits: stepList.length,
+          label: `Finished all ${PLANNED_W5_TO_W8_ORDER.length} Worlds 5 to 8 levels (Hard & Expert tune + alarms).`,
+          phase: 'done',
+        });
+        terminateWorker();
+        return;
+      }
+
+      const step = stepList[nextStepIdx];
+      const cellKey = `${step.levelId}:${step.difficulty}`;
+      const scale =
+        step.mode === 'tune'
+          ? PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]
+          : (curState.tunedScales[cellKey] ??
+            PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]);
+
+      const nextRunId = runIdRef.current + 1;
+      runIdRef.current = nextRunId;
+      setActiveMode(step.mode);
+
+      const stepNum = doneSet.size + 1;
+      const prefix = `W5-W8 batch (${stepNum}/${stepList.length}) · ${step.levelId.toUpperCase()} ${DIFFICULTIES[step.difficulty].label} · `;
+
+      setProgress({
+        completedUnits: doneSet.size,
+        totalUnits: stepList.length,
+        label: `${prefix}${step.mode}...`,
+        phase: 'running',
+      });
+
+      worker.onmessage = (event: MessageEvent<LabWorkerMessage>) => {
+        const msg = event.data;
+        if (!msg || msg.runId !== runIdRef.current || batchCancelledRef.current) return;
+
+        if (msg.type === 'power_plan_progress') {
+          const frac =
+            msg.totalUnits > 0 ? Math.min(0.99, msg.completedUnits / msg.totalUnits) : 0;
+          setProgress({
+            completedUnits: doneSet.size + frac,
+            totalUnits: stepList.length,
+            label: `${prefix}${msg.label}`,
+            phase: 'running',
+          });
+        } else if (msg.type === 'power_plan_done') {
+          const result = msg.result;
+          setRuns((prev) => {
+            const next = [result, ...prev].slice(0, MAX_SAVED_RUNS);
+            saveRunsToStorage(next);
+            return next;
+          });
+
+          const updatedDone = Array.from(
+            new Set([...batchStateRef.current.completedStepKeys, step.key])
+          );
+          const updatedScales = { ...batchStateRef.current.tunedScales };
+          if (step.mode === 'tune') {
+            updatedScales[cellKey] = result.balanceScale;
+          }
+          const nextBatchState: PowerPlanBatchState = {
+            completedStepKeys: updatedDone,
+            tunedScales: updatedScales,
+            updatedAt: new Date().toISOString(),
+          };
+          batchStateRef.current = nextBatchState;
+          saveBatchState(nextBatchState);
+          setBatchState(nextBatchState);
+
+          runNextBatchStep(worker, stepList);
+        } else if (msg.type === 'error') {
+          setErrorMsg(msg.message);
+          setRunning(false);
+          setBatchRunning(false);
+          setActiveMode(null);
+          setProgress((prev) => ({ ...prev, phase: 'stopped' }));
+          terminateWorker();
+        }
+      };
+
+      worker.onerror = (err) => {
+        setErrorMsg(err.message || 'Power Plan batch worker encountered an error.');
+        setRunning(false);
+        setBatchRunning(false);
+        setActiveMode(null);
+        setProgress((prev) => ({ ...prev, phase: 'stopped' }));
+        terminateWorker();
+      };
+
+      worker.postMessage({
+        type: 'run_power_plan',
+        runId: nextRunId,
+        config: {
+          levelId: step.levelId,
+          difficulty: step.difficulty,
+          balanceScale: scale,
+          mode: step.mode,
+          seeds: [...POWER_PLAN_SEEDS],
+        },
+      });
+    },
+    [terminateWorker]
+  );
+
+  const handleStartOrResumeBatch = useCallback(
+    (forceRestart = false) => {
+      terminateWorker();
+      setErrorMsg(null);
+      setCopied(false);
+      batchCancelledRef.current = false;
+
+      if (forceRestart || batchLevelStatus.doneSteps >= allBatchSteps.length) {
+        const fresh = { ...EMPTY_BATCH_STATE, updatedAt: new Date().toISOString() };
+        batchStateRef.current = fresh;
+        saveBatchState(fresh);
+        setBatchState(fresh);
+      }
+
+      setRunning(true);
+      setBatchRunning(true);
+      startedAtRef.current = Date.now();
+      setElapsedMs(0);
+
+      const worker = new Worker(
+        new URL('../balance/labWorker.ts', import.meta.url),
+        { type: 'module' }
+      );
+      workerRef.current = worker;
+      runNextBatchStep(worker, allBatchSteps);
+    },
+    [allBatchSteps, batchLevelStatus.doneSteps, runNextBatchStep, terminateWorker]
+  );
+
+  const handleResetBatch = useCallback(() => {
+    if (running) return;
+    batchStateRef.current = EMPTY_BATCH_STATE;
+    setBatchState(EMPTY_BATCH_STATE);
+    try {
+      window.localStorage.removeItem(BATCH_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [running]);
+
   const handleCopyResults = useCallback(async () => {
     if (runs.length === 0) return;
     const text = formatPowerPlanPlainText(runs);
@@ -262,8 +542,11 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
 
   const handleClearSaved = useCallback(() => {
     setRuns([]);
+    batchStateRef.current = EMPTY_BATCH_STATE;
+    setBatchState(EMPTY_BATCH_STATE);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(BATCH_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -283,6 +566,11 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
       : 0;
   const pctDisplay = Math.round(pctRatio * 100);
 
+  const hasPartialBatch =
+    batchLevelStatus.doneSteps > 0 && batchLevelStatus.doneSteps < batchLevelStatus.totalSteps;
+  const hasCompleteBatch =
+    batchLevelStatus.doneSteps >= batchLevelStatus.totalSteps && batchLevelStatus.totalSteps > 0;
+
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
       {/* Controls Bar */}
@@ -296,13 +584,21 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
               onChange={(e) => handleSelectLevel(e.target.value as PlannedLevelId)}
               className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
             >
-              {PLANNED_LEVEL_ORDER.map((id) => {
-                const lv = PLANNED_LEVELS[id];
-                const newName = getPowerPlanDefenderName(lv.newestTower, extraDefenders);
+              {PLANNED_WORLD_ORDER.map((wid) => {
+                const world = PLANNED_WORLDS[wid];
                 return (
-                  <option key={id} value={id}>
-                    {id.toUpperCase()} · {lv.name} ({lv.borrowedFrom.toUpperCase()} map, new: {newName})
-                  </option>
+                  <optgroup key={wid} label={world.name}>
+                    {world.levelIds.map((id) => {
+                      const lv = PLANNED_LEVELS[id];
+                      const newName = getPowerPlanDefenderName(lv.newestTower, extraDefenders);
+                      return (
+                        <option key={id} value={id}>
+                          {id.toUpperCase()} · {lv.name} ({lv.borrowedFrom.toUpperCase()} map, new:{' '}
+                          {newName})
+                        </option>
+                      );
+                    })}
+                  </optgroup>
                 );
               })}
             </select>
@@ -349,8 +645,10 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           )}
 
           <span className="font-mono text-[11px] text-slate-400">
-            Ramp target: <strong className="text-slate-200">{rampTargetPct.toFixed(1)}A</strong> · Seeds{' '}
-            {POWER_PLAN_SEEDS.join(', ')}
+            Ramp target: <strong className="text-slate-200">{rampTargetPct.toFixed(1)}A</strong> ·
+            Start <strong className="text-slate-200">{selectedLevel.startCrystals}</strong> cr ·
+            Pay <strong className="text-slate-200">{selectedLevel.economy.readingPayMult.toFixed(2)}x</strong>{' '}
+            (cap {selectedLevel.economy.waveKillCap})
           </span>
         </div>
 
@@ -394,6 +692,31 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Tune to ramp
               </button>
+
+              <span className="h-4 w-px bg-slate-700 mx-0.5" />
+
+              <button
+                type="button"
+                onClick={() => handleStartOrResumeBatch(false)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 transition-colors cursor-pointer"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                {hasPartialBatch
+                  ? `Resume Worlds 5 to 8 (${batchLevelStatus.doneLevels}/${batchLevelStatus.totalLevels} levels)`
+                  : 'Run all Worlds 5 to 8'}
+              </button>
+
+              {(hasPartialBatch || hasCompleteBatch) && (
+                <button
+                  type="button"
+                  onClick={handleResetBatch}
+                  title="Reset Worlds 5 to 8 batch progress"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500 hover:text-white transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset batch
+                </button>
+              )}
             </>
           ) : (
             <button
@@ -421,14 +744,14 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
               ) : (
                 <>
                   <ClipboardCopy className="h-3.5 w-3.5" />
-                  Copy results
+                  Copy results{runs.length > 0 ? ` (${runs.length})` : ''}
                 </>
               )}
             </button>
 
             <button
               type="button"
-              disabled={runs.length === 0 || running}
+              disabled={(runs.length === 0 && batchLevelStatus.doneSteps === 0) || running}
               onClick={handleClearSaved}
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-500/60 hover:text-rose-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -438,19 +761,67 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           </div>
         </div>
 
-        <div className="text-[11px] text-slate-400">
-          Lab-only World 4 stand-in levels (borrowed W3 maps, Fix D Rail pierce 3, Overcharge Beam armor pierce, Grounding Nets, W4 +15% crystal pay &amp; 46 kill cap). Finished runs stay saved in this browser.
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>
+            Lab-only Worlds 4 to 8 stand-in levels (borrowed built maps, Fix D Rail pierce 3, Overcharge armor pierce, Grounding Nets, +15% pay per world after W3). Run all Worlds 5 to 8 runs Hard &amp; Expert (4 seeds, tune then alarms) and saves after every step.
+          </span>
+          {runs.length > 0 && (
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-slate-500 mr-1">Filter:</span>
+              {(['all', ...PLANNED_WORLD_ORDER] as const).map((wf) => (
+                <button
+                  key={wf}
+                  type="button"
+                  onClick={() => setWorldFilter(wf)}
+                  className={`rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors ${
+                    worldFilter === wf
+                      ? 'bg-cyan-500 text-slate-950 font-semibold'
+                      : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  {wf === 'all' ? 'All' : wf.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Worlds 5 to 8 Batch Progress Map (shown when batch has progress or is running) */}
+      {(batchRunning || batchLevelStatus.doneSteps > 0) && (
+        <div className="border-b border-slate-800 bg-[#0d1322] px-4 xl:px-6 py-2 shrink-0 flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-semibold text-emerald-300 shrink-0">
+            Worlds 5 to 8 batch ({batchLevelStatus.doneLevels}/{batchLevelStatus.totalLevels} levels ·{' '}
+            {batchLevelStatus.doneSteps}/{batchLevelStatus.totalSteps} steps):
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            {PLANNED_W5_TO_W8_ORDER.map((lid) => {
+              const st = batchLevelStatus.byLevel[lid];
+              const cls =
+                st === 'done'
+                  ? 'border-emerald-500/50 bg-emerald-950/70 text-emerald-300'
+                  : st === 'partial'
+                    ? 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200'
+                    : 'border-slate-700/80 bg-slate-900/70 text-slate-500';
+              return (
+                <span
+                  key={lid}
+                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${cls}`}
+                >
+                  {lid.toUpperCase()}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Progress Strip */}
       {progress.phase !== 'idle' && (
         <div className="border-b border-slate-800 bg-[#0d1220] px-4 xl:px-6 py-2.5 shrink-0">
           <div className="flex items-center justify-between gap-4 text-xs mb-1.5">
             <span className="text-slate-200 truncate">
-              {progress.phase === 'stopped'
-                ? 'Stopped early.'
-                : progress.label || (activeMode ? `Running ${activeMode}...` : '')}
+              {progress.label || (activeMode ? `Running ${activeMode}...` : '')}
             </span>
             <div className="flex items-center gap-3 font-mono tabular-nums text-slate-300 shrink-0">
               <span>{pctDisplay}%</span>
@@ -480,17 +851,19 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 xl:px-6 py-4 space-y-4">
-        {runs.length === 0 ? (
+        {filteredRuns.length === 0 ? (
           <div className="max-w-2xl rounded-lg border border-slate-800 bg-[#131929] p-6">
             <h2 className="text-sm font-semibold text-white">
-              Ready to test World 4 stand-in levels
+              {runs.length === 0
+                ? 'Ready to test Worlds 4 to 8 stand-in levels'
+                : `No saved runs for ${worldFilter.toUpperCase()} yet`}
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Pick a W4 stand-in level, difficulty, and health scale above, then press Run, a leave-one-out check, or Tune to ramp. Each run evaluates 4 Lab seeds (101, 202, 303, 404) and replays the best plan to show kills/slows/stops, damage share, damage per crystal, trail positions, and leaked creatures.
+              Pick any World 4 through World 8 stand-in level above to run a single test or Tune to ramp, or press Run all Worlds 5 to 8 to sweep Hard and Expert across all 20 levels (tune then alarms) with automatic saving so you can stop and resume anytime.
             </p>
           </div>
         ) : (
-          runs.map((run) => {
+          filteredRuns.map((run) => {
             const diffLabel = DIFFICULTIES[run.difficulty].label;
             return (
               <section
@@ -503,12 +876,8 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
                     <span className="font-mono text-xs font-semibold text-cyan-300">
                       {run.levelId.toUpperCase()}
                     </span>
-                    <h3 className="text-sm font-semibold text-white">
-                      {run.levelName}
-                    </h3>
-                    <span className="text-xs text-slate-400">
-                      ({run.borrowedMapLabel})
-                    </span>
+                    <h3 className="text-sm font-semibold text-white">{run.levelName}</h3>
+                    <span className="text-xs text-slate-400">({run.borrowedMapLabel})</span>
                     <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-200">
                       {diffLabel}
                     </span>
@@ -592,7 +961,6 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
 
                 {/* Best Plan Combat Report */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
-                  {/* Left: Weapons table sorted by damage share */}
                   <div className="lg:col-span-2 p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
                       <h4 className="text-xs font-semibold text-slate-200">
@@ -600,7 +968,8 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
                         {run.seeds.length} seeds)
                       </h4>
                       <span className="font-mono tabular-nums text-[11px] text-slate-400">
-                        Avg total damage: {Math.round(run.combatSummary.totalAvgDamage).toLocaleString()}
+                        Avg total damage:{' '}
+                        {Math.round(run.combatSummary.totalAvgDamage).toLocaleString()}
                       </span>
                     </div>
 

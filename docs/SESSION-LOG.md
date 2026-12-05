@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-05 (S-97): Worlds 5 to 8 stand-in levels (w5-l1 to w8-l5) added to the Lab-only Power Plan tab with power_plan_spec.py roster, 7-wave schedules (1.0 to 2.6 climb, new creatures scouting alone), W5-W8 economy and locked reward specs, plus a "Run all Worlds 5 to 8" batch sweep (Hard & Expert, 4 seeds, tune then alarms) with per-step localStorage save, stop, and resume (main game bundle and Worlds 1-3 untouched).
+
 ## 2026-12-05 (S-96): Power Plan tab added to the Builder-only Balance Lab with Lab-only World 4 stand-in levels (W4-L1 to W4-L5), Fix D Rail pierce 3, Overcharge Beam armor pierce, Grounding Nets, W4 economy, leave-one-out checks, Tune to ramp, localStorage history, and S-90-style best-plan combat report (W4-L1 Expert at 0.311 verified at 100W/87A all towers and 60W/50A without Rail Turret; main game bundle and Worlds 1-3 untouched).
 
 ## 2026-12-05 (S-95): Lab-only planned towers and creatures added (Worlds 3 L4-L6 and Worlds 4 to 8, scaled by scale.json), with "Include planned towers" toggle in Size Check and lazy-loaded Balance Lab chunk so planned data stays out of the student game bundle.
