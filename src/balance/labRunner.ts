@@ -47,6 +47,7 @@ import {
   W1L1Targets,
 } from './labTypes';
 import { ReadingAccuracy, SimDials } from './sim';
+import { testPlanStarts } from './testPlans';
 
 export const MAIN_RANDOM_PLANS = 200;
 export const MAIN_TOP_K = 20;
@@ -204,6 +205,7 @@ function probeSuggestionForRedCell(
       overrideBalanceScale: clampedScale,
       allowFastProbe: true,
       robotMode,
+      startPlans: robotMode === 'mr_scott' ? testPlanStarts(level.id, diff) : undefined,
     });
     const winRate = report.balanceTarget.winRate;
     const anchorPct = report.balanceTarget.anchorPct;
@@ -496,6 +498,7 @@ function buildLabCell(
     evaluatedCount: report.evaluatedCount,
     durationMs: report.durationMs,
     railOpenings: report.railOpenings,
+    noRailBest: report.noRailBest,
   };
 }
 
@@ -593,6 +596,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
         seed: cellSeed,
         dials: dialsByDifficulty?.[difficulty],
         robotMode,
+        startPlans: robotMode === 'mr_scott' ? testPlanStarts('w1-l1', difficulty) : undefined,
         onProgress: (completedPlans, totalPlans) => {
           const clamped = Math.min(
             PLANS_PER_CELL,
@@ -686,6 +690,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
             seed: cellSeed,
             dials: diffDials,
             robotMode,
+            startPlans: robotMode === 'mr_scott' ? testPlanStarts(levelId, difficulty) : undefined,
             onProgress: (completedPlans, totalPlans) => {
               const clamped = Math.min(
                 PLANS_PER_CELL,
@@ -788,6 +793,8 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
                 seed: extraSeed,
                 dials: dialsByDifficulty?.[difficulty],
                 robotMode,
+                startPlans:
+                  robotMode === 'mr_scott' ? testPlanStarts(levelId, difficulty) : undefined,
                 onProgress: (completedPlans, totalPlans) => {
                   const clamped = Math.min(
                     EXTRA_SEED_UNITS,
@@ -891,6 +898,7 @@ export function runBalanceLab(options: RunBalanceLabOptions): RunBalanceLabOutpu
           seed: cellSeed,
           dials: dialsByDifficulty?.[difficulty],
           robotMode,
+          startPlans: robotMode === 'mr_scott' ? testPlanStarts(levelId, difficulty) : undefined,
           onProgress: (completedPlans, totalPlans) => {
             const clamped = Math.min(
               TAP_UNITS_PER_CELL,

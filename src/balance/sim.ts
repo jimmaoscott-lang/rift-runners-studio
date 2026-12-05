@@ -71,6 +71,8 @@ export interface TowerPlanItem {
   sellBeforeWave?: number;
   /** Optional explicit action order for the build step when preservePlanOrder is enabled. */
   order?: number;
+  /** Reserve tower built early once every built tower is maxed. */
+  reserve?: boolean;
 }
 
 export interface SimDials {
@@ -1185,7 +1187,31 @@ class HeadlessBattleSim {
         }
       }
 
-      if (!best) break;
+      if (!best) {
+        // Step 5 leftover habit: every built tower is maxed, so build the next reserve tower early.
+        if (!this.defenders.every((d) => d.spec)) break;
+        const idx = this.pendingActions.findIndex(
+          (a) => a.kind === 'build' && Boolean(this.plan[a.planIndex]?.reserve)
+        );
+        if (idx < 0) break;
+        const act = this.pendingActions[idx];
+        const item = this.plan[act.planIndex];
+        const cfg = DEFENDERS[item.type];
+        const lim = DEFENDER_FIELD_LIMITS[item.type];
+        if (lim !== undefined && this.defenders.filter((d) => d.type === item.type).length >= lim) {
+          this.pendingActions.splice(idx, 1);
+          continue;
+        }
+        if (this.crystals < cfg.cost) break;
+        const pad = this.resolvePadForPlan(item);
+        this.pendingActions.splice(idx, 1);
+        if (!pad) continue;
+        const def = this.placeDefender(pad, item.type, act.planIndex, item.targetMode);
+        this.defendersByPlan.set(act.planIndex, def);
+        spent += cfg.cost;
+        // Its upgrades stay queued at their wave; leftover spending upgrades it on the next pass.
+        continue;
+      }
 
       if (best.tier === 3 && best.specChoice) {
         this.specializeDefender(best.def, best.specChoice);

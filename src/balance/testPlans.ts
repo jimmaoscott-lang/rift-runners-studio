@@ -542,6 +542,19 @@ export function plansFor(levelId: LevelId, difficulty: DifficultyId): PlanDefini
   ];
 }
 
+export function testPlanStarts(
+  levelId: LevelId,
+  difficulty: DifficultyId
+): TowerPlanItem[][] {
+  const out: TowerPlanItem[][] = [];
+  for (const def of plansFor(levelId, difficulty)) {
+    if (!def.wants || def.wants.length === 0) continue;
+    out.push(buildTestPlan(levelId, def.wants, 'tall', false, def.noUp));
+    out.push(buildTestPlan(levelId, def.wants, 'wide', false, def.noUp));
+  }
+  return out;
+}
+
 export function verdictFor(want: string, s: RollSummary): TestPlanVerdict {
   if (want === '-') return 'info';
   const r = s.wins / s.n;
@@ -1083,6 +1096,7 @@ export function runTestPlans(options: RunTestPlansOptions): {
         useHeroPowers: true,
         seed: getLabCellSeed(101, levelId, di, LAB_ACCURACIES.indexOf(acc)),
         robotMode: 'mr_scott',
+        startPlans: testPlanStarts(levelId, diff),
         dials: diffDials,
       });
       completedUnits += 240;

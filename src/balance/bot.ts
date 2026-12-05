@@ -15,7 +15,7 @@ import {
   LevelId,
   LEVELS,
 } from '../data/level1';
-import { LabRobotMode, RailOpeningsSummary } from './labTypes';
+import { LabRobotMode, NoRailBestSummary, RailOpeningsSummary } from './labTypes';
 import {
   DEFENDER_FIELD_LIMITS,
   ReadingAccuracy,
@@ -116,6 +116,8 @@ export interface BotSearchInput {
   allowFastProbe?: boolean;
   /** Robot strategy mode: 'mr_scott' (new S-23 robot) or 'current' (legacy parity). Default: 'current'. */
   robotMode?: LabRobotMode;
+  /** Optional starting plans (e.g. test plans) scored into search candidates in mr_scott mode. */
+  startPlans?: TowerPlanItem[][];
   /** Optional progress callback invoked periodically as plans finish evaluating. */
   onProgress?: (completedPlans: number, totalPlans: number) => void;
 }
@@ -145,6 +147,7 @@ export interface BotSearchReport {
   top20: EvaluatedPlan[];
   randomPlansEvaluated: EvaluatedPlan[];
   railOpenings?: RailOpeningsSummary;
+  noRailBest?: NoRailBestSummary;
   durationMs: number;
 }
 
@@ -688,6 +691,7 @@ interface InternalTowerGene {
   lv2Order?: number;
   lv3Order?: number;
   specOrder?: number;
+  reserve?: boolean;
 }
 
 function canPlaceAtSpot(
@@ -782,6 +786,7 @@ function genesToTowerPlan(
     if (preservePlanOrder && g.buildOrder !== undefined) {
       item.order = g.buildOrder;
     }
+    if (g.reserve) item.reserve = true;
     return item;
   });
 }
@@ -966,40 +971,129 @@ function getTowerResistAgainst(type: DefenderType, creature: CreatureType): numb
   return 0; // rail, acid (ground), spike, golem have no elemental type resist
 }
 
+// S-85 data-driven counters: damage type per tower, matching sim.ts damageCreature.
+const TOWER_DAMAGE_TYPE: Record<string, string> = {
+  archer: 'arrow',
+  ember: 'fire',
+  tesla: 'electric',
+  rail: 'rail',
+  spike: 'physical',
+  golem: 'physical',
+  frost: 'frost',
+  gravity: 'gravity',
+  acid: 'acid',
+  foam: 'physical',
+};
+
+function towerTopStats(t: DefenderType): any {
+  const levels = DEFENDERS[t].levels;
+  return levels[levels.length - 1] as any;
+}
+
+function towerLv3Cost(t: DefenderType): number {
+  const d = DEFENDERS[t];
+  return d.cost + d.up[0] + d.up[1];
+}
+
+function towerHitsAir(t: DefenderType): boolean {
+  return canTowerDamageAir(t) || Boolean((DEFENDERS[t].levels[0] as any).hitsAir);
+}
+
+/** Damage multiplier the sim applies (armor, resist, floor 0.22). 0 when the tower cannot hit the creature. */
+function towerDamageMult(t: DefenderType, c: CreatureType): number {
+  const cfg = CREATURES[c];
+  if (cfg.flying && !towerHitsAir(t)) return 0;
+  const dType = TOWER_DAMAGE_TYPE[t] ?? 'physical';
+  const pierce = Boolean((DEFENDERS[t].levels[0] as any).armorPierce) || dType === 'acid';
+  const armor = Math.min(0.65, cfg.armor || 0);
+  const armorFactor = pierce ? 1 : 1 - armor;
+  const res =
+    dType === 'fire'
+      ? cfg.fireResist
+      : dType === 'electric'
+        ? cfg.electricResist
+        : dType === 'arrow'
+          ? cfg.arrowResist
+          : dType === 'frost'
+            ? cfg.slowResist
+            : dType === 'gravity'
+              ? cfg.gravityResist
+              : 0;
+  const typeFactor = dType === 'acid' ? 1 : 1 - (res || 0);
+  return Math.max(0.22, armorFactor * typeFactor);
+}
+
+/** Level 3 damage per second per crystal spent, from the stats. Packs count splash, chain and trail areas. */
+function towerPowerPerCrystal(t: DefenderType, pack: boolean): number {
+  const st = towerTopStats(t);
+  let dps = 0;
+  if (st.dps) dps = st.dps * (DEFENDERS[t].kind === 'trail' ? 0.5 : 1);
+  else if (st.dmg && st.rate) dps = st.dmg * st.rate;
+  if (st.burnDps) dps += st.burnDps * 0.5;
+  let area = 1;
+  if (pack) {
+    if (st.chain && st.chain > 1) area = 1 + (st.chain - 1) * 0.35;
+    else if (st.splash) area = 1 + Math.min(1.2, st.splash * 0.4);
+    else if (st.maxHits) area = 1 + (st.maxHits - 1) * 0.3;
+    else if (DEFENDERS[t].kind === 'trail') area = 2;
+    else if (st.hold && st.hold > 1) area = 1.5;
+  }
+  return (dps * area) / towerLv3Cost(t);
+}
+
+function towerShredsArmor(t: DefenderType): boolean {
+  return Boolean(towerTopStats(t).armorShred);
+}
+
+function towerDataEffect(t: DefenderType, creatures: CreatureType[], pack: boolean): number {
+  if (creatures.length === 0) return towerPowerPerCrystal(t, pack);
+  let sum = 0;
+  let wsum = 0;
+  for (const c of creatures) {
+    const cfg = CREATURES[c];
+    const w = Math.max(20, cfg.hp);
+    const m = towerDamageMult(t, c);
+    let v = m > 0 ? towerPowerPerCrystal(t, pack) * m : 0;
+    // Armor shred lets every other tower hit at full power: worth the armor share of an average tower.
+    if (m > 0 && towerShredsArmor(t)) v += 0.09 * Math.min(0.65, cfg.armor || 0);
+    // Regen stops under fire or acid (sim rule): damage that stops healing counts extra.
+    if (
+      m > 0 &&
+      (cfg.regen || 0) > 0 &&
+      (TOWER_DAMAGE_TYPE[t] === 'fire' || TOWER_DAMAGE_TYPE[t] === 'acid' || towerTopStats(t).burnDps)
+    ) {
+      v *= 1 + (cfg.regen || 0) * 8;
+    }
+    sum += v * w;
+    wsum += w;
+  }
+  return wsum > 0 ? sum / wsum : 0;
+}
+
+function isDamageTower(t: DefenderType): boolean {
+  const st = towerTopStats(t);
+  return Boolean(st.dmg || st.dps);
+}
+
+function isPackTower(t: DefenderType): boolean {
+  return towerPowerPerCrystal(t, true) > towerPowerPerCrystal(t, false) * 1.25;
+}
+
+function isFastAnswerTower(t: DefenderType): boolean {
+  const st = towerTopStats(t);
+  return Boolean(st.hold || st.foam || (st.chain && st.chain > 1));
+}
+
+function towerStopsRegen(t: DefenderType): boolean {
+  return TOWER_DAMAGE_TYPE[t] === 'fire' || TOWER_DAMAGE_TYPE[t] === 'acid';
+}
+
 function getTowerEffectiveness(
   type: DefenderType,
   creatures: CreatureType[],
   preferMulti = false
 ): number {
-  if (creatures.length === 0) return 1;
-  let sum = 0;
-  let weightSum = 0;
-  for (const crType of creatures) {
-    const cfg = CREATURES[crType];
-    const w = Math.max(20, cfg.hp);
-    const resist = getTowerResistAgainst(type, crType);
-    if (resist >= 1) {
-      weightSum += w;
-      continue;
-    }
-    const armor = cfg.armor || 0;
-    const armorFactor = type === 'rail' || type === 'acid' ? 1 : 1 - armor;
-    let eff = Math.max(0.22, armorFactor * (1 - resist));
-    if (type === 'frost' || type === 'foam') eff *= 0.45; // support tower, not primary DPS
-    if (type === 'gravity') eff *= 0.65;
-    if (preferMulti) {
-      if (type === 'tesla' || type === 'ember' || type === 'spike') eff *= 1.35;
-      else if (type === 'archer') eff *= 1.1; // Volley specB
-    }
-    if (cfg.speed >= 2.0 && cfg.frostproof && (type === 'foam' || type === 'golem' || type === 'tesla')) eff *= 1.35;
-    if (armor >= 0.3 && (type === 'rail' || type === 'acid')) eff *= 1.45;
-    if (armor >= 0.5 && (type === 'rail' || type === 'acid')) eff *= 1.25;
-    if ((cfg.regen || 0) > 0 && (type === 'ember' || type === 'acid' || type === 'foam')) eff *= 1.45;
-    if (cfg.flying && canTowerDamageAir(type)) eff *= 1.15;
-    sum += eff * w;
-    weightSum += w;
-  }
-  return weightSum > 0 ? sum / weightSum : 0;
+  return towerDataEffect(type, creatures, preferMulti) * 10;
 }
 
 function isMultiTargetGene(g: InternalTowerGene): boolean {
@@ -1152,13 +1246,15 @@ function pickWeightedCounterType(
     .sort((a, b) => b.score - a.score);
 
   if (scored.length === 0) return pick(rng, candidates);
-  const topScore = scored[0].score;
-  const nearTop = scored.filter((x) => x.score >= topScore * 0.72);
-  // Strong preference for best counter with slight exploration among good counters
-  if (nearTop.length === 1 || rng() < 0.62) {
-    return nearTop[0].type;
+  const top = scored[0].score;
+  const good = scored.filter((x) => x.score >= top * 0.45);
+  const tot = good.reduce((a, x) => a + x.score, 0);
+  let r = rng() * tot;
+  for (const x of good) {
+    r -= x.score;
+    if (r <= 0) return x.type;
   }
-  return pick(rng, nearTop).type;
+  return good[0].type;
 }
 
 function generateRandomGenes(
@@ -1572,8 +1668,8 @@ function generateRandomGenesMrScott(
     levelThreats.push(analyzeWaveThreats(level, w, difficulty));
   }
 
-  // Choose 1 or 2 high-coverage choke anchors for clustered placement (70% of plans; more open exploration for first towers)
-  const useKillbox = rng() < 0.7;
+  // Choose 1 or 2 high-coverage choke anchors for clustered placement (90% of plans)
+  const useKillbox = rng() < 0.9;
   const allSpotsSorted = [...towerSpots, ...trailSpots].sort((a, b) => b.coverage - a.coverage);
   const topAnchorCutoff = Math.max(1, Math.ceil(allSpotsSorted.length * 0.45));
   const anchor1 = allSpotsSorted[Math.floor(rng() * topAnchorCutoff)] || allSpotsSorted[0];
@@ -1591,11 +1687,11 @@ function generateRandomGenesMrScott(
   let actionSeq = 1;
   const nextSeq = () => actionSeq++;
 
-  // Raise maxTowers by 4 in each style: 12, 14, 16
+  // Raise maxTowers by 4 in each style (12, 14, 16) plus 3 slots for reserve towers
   const archetypeRoll = rng();
   const maxTowers = Math.min(
     towerSpots.length + trailSpots.length,
-    archetypeRoll < 0.35 ? 12 : archetypeRoll < 0.78 ? 14 : 16
+    (archetypeRoll < 0.35 ? 12 : archetypeRoll < 0.78 ? 14 : 16) + 3
   );
 
   const pickSpot = (kind: 'tower' | 'trail'): PlacementSpot | null => {
@@ -1743,8 +1839,9 @@ function generateRandomGenesMrScott(
     buyBeforeWave: number,
     forcedSpec?: 'a' | 'b'
   ): InternalTowerGene | null => {
-    const spot =
-      genes.length < 2 && DEFENDERS[type].kind === 'tower' && rng() < 0.55
+    const spot = useKillbox
+      ? pickSpot(DEFENDERS[type].kind)
+      : genes.length < 2 && DEFENDERS[type].kind === 'tower' && rng() < 0.55
         ? pickDiverseRailSpot(false)
         : pickSpot(DEFENDERS[type].kind);
     const gene = addTowerAtSpot(type, spot, buyBeforeWave, {
@@ -2067,46 +2164,34 @@ function generateRandomGenesMrScott(
       }
     }
 
-    // 2. Armor answer (heavy armor >= 0.5 needs Rail or Acid)
-    if (threat.hasHeavyArmor) {
-      const hasHeavyAnswer = ownedByWave().some((g) => isHeavyArmorAnswerGene(g));
-      if (!hasHeavyAnswer) {
-        const heavyPool = allAvailable.filter(
-          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
-        );
-        if (heavyPool.length > 0) {
-          const chosen = pickWeightedCounterType(rng, heavyPool, threat.heavyArmorTypes, false);
-          if (chosen) addTower(chosen, w);
-        }
-      }
-    }
-    if (threat.hasArmored) {
-      const hasArmorAnswer = ownedByWave().some((g) => isArmorAnswerGene(g));
-      if (!hasArmorAnswer) {
-        const armorPool = allAvailable.filter(
-          (t) => (t === 'rail' || t === 'acid') && canAddDefenderType(t, genes)
-        );
-        if (armorPool.length > 0) {
-          const chosen = pickWeightedCounterType(rng, armorPool, threat.armoredTypes, false);
-          if (chosen) addTower(chosen, w);
-        } else if (allAvailable.includes('gravity')) {
-          addTower('gravity', w, 'a');
-        } else {
-          const dpsPool = availableTowers.filter((t) => t !== 'frost' && t !== 'foam');
-          const chosen = pickWeightedCounterType(rng, dpsPool, threat.armoredTypes, false);
-          if (chosen && ownedByWave().filter((g) => g.type === chosen).length === 0) {
-            addTower(chosen, w);
-          }
-        }
+    // 2. Armor answer (data-driven from sim armor and resist math, S-85)
+    const dmgPool = allAvailable.filter((t) => isDamageTower(t) && canAddDefenderType(t, genes));
+    for (const [list, need] of [
+      [threat.heavyArmorTypes, 0.5],
+      [threat.armoredTypes, 0.5],
+    ] as Array<[CreatureType[], number]>) {
+      if (list.length === 0) continue;
+      const ok = ownedByWave().some(
+        (g) =>
+          (towerShredsArmor(g.type) && (g.type !== 'gravity' || g.spec === 'a')) ||
+          list.every((c) => towerDamageMult(g.type, c) >= need && isDamageTower(g.type))
+      );
+      if (!ok) {
+        const chosen = pickWeightedCounterType(rng, dmgPool, list, false);
+        if (chosen) addTower(chosen, w);
       }
     }
 
-    // 2b. Regen answer (Ember Cannon, Acid Sprayer, or Wildfire Foam stops regen)
+    // 2b. Regen answer (fire, acid, or burnDps on level 3 / specialty a)
     if (threat.hasRegen) {
       const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
       if (!hasRegenAnswer) {
         const regenPool = allAvailable.filter(
-          (t) => (t === 'ember' || t === 'acid' || t === 'foam') && canAddDefenderType(t, genes)
+          (t) =>
+            (towerStopsRegen(t) ||
+              Boolean(towerTopStats(t).burnDps) ||
+              Boolean(DEFENDERS[t].spec.a.stats && (DEFENDERS[t].spec.a.stats as any).burnDps)) &&
+            canAddDefenderType(t, genes)
         );
         if (regenPool.length > 0) {
           const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
@@ -2115,7 +2200,7 @@ function generateRandomGenesMrScott(
       }
     }
 
-    // 3. Multi-target tower for swarms
+    // 3. Multi-target tower for swarms (from pack damage stats)
     if (threat.hasSwarm) {
       const hasSwarmAnswer = ownedByWave().some(
         (g) =>
@@ -2124,9 +2209,7 @@ function generateRandomGenesMrScott(
       );
       if (!hasSwarmAnswer) {
         const multiPool = allAvailable.filter(
-          (t) =>
-            (t === 'tesla' || t === 'ember' || t === 'spike' || t === 'archer') &&
-            canAddDefenderType(t, genes)
+          (t) => isPackTower(t) && isDamageTower(t) && canAddDefenderType(t, genes)
         );
         const chosen = pickWeightedCounterType(rng, multiPool, threat.swarmTypes, true);
         if (chosen) {
@@ -2135,7 +2218,7 @@ function generateRandomGenesMrScott(
       }
     }
 
-    // 3b. Fast pack answer (speed >= 2.0): Fire Foam, Stone Golem, or Tesla Spire
+    // 3b. Fast pack answer (level 3 stats have hold, foam, or chain > 1)
     if (threat.hasFastPack) {
       const hasFastAnswer = ownedByWave().some(
         (g) =>
@@ -2144,9 +2227,7 @@ function generateRandomGenesMrScott(
       );
       if (!hasFastAnswer) {
         const fastPool = allAvailable.filter(
-          (t) =>
-            (t === 'foam' || t === 'golem' || t === 'tesla') &&
-            canAddDefenderType(t, genes)
+          (t) => isFastAnswerTower(t) && canAddDefenderType(t, genes)
         );
         if (fastPool.length > 0) {
           const chosen = pickWeightedCounterType(rng, fastPool, threat.fastPackTypes, true);
@@ -2225,7 +2306,7 @@ function generateRandomGenesMrScott(
           g.specOrder = nextSeq();
         }
         normalizeGeneTiming(g, maxPlanWave);
-      } else if (genes.length < maxTowers) {
+      } else if (genes.length < maxTowers - 3) {
         const frostUseless =
           threat.highSlowResist || threat.mostlyFrostproof || isLevelMostlyFrostproof(levelThreats);
         const pool = allAvailable.filter((t) => {
@@ -2298,6 +2379,32 @@ function generateRandomGenesMrScott(
     normalizeGeneTiming(g, maxPlanWave);
   }
 
+  // Reserve towers: built only when every built tower is maxed (the sim pulls them forward).
+  const allCreatures = Array.from(
+    new Set(levelThreats.flatMap((t) => t.entries.map((e) => e.type)))
+  );
+  for (let k = 0; k < 3; k++) {
+    const pool = allAvailable.filter((t) => isDamageTower(t) && canAddDefenderType(t, genes));
+    const chosen = pickWeightedCounterType(
+      rng,
+      pool,
+      allCreatures,
+      levelThreats.some((t) => t.hasSwarm)
+    );
+    if (!chosen) break;
+    const before = genes.length;
+    const spot = pickSpot(DEFENDERS[chosen].kind);
+    const g = addTowerAtSpot(chosen, spot, planHorizon, {
+      lv2Wave: planHorizon,
+      lv3Wave: planHorizon,
+      spec: chooseSmartSpec(rng, chosen, levelThreats),
+      specWave: planHorizon,
+      interleaveImmediate: true,
+    });
+    if (g) g.reserve = true;
+    if (genes.length === before && genes.length >= maxTowers) break;
+  }
+
   return { genes, saveHeroPowers: rng() < 0.5 };
 }
 
@@ -2331,6 +2438,25 @@ function mutateGenes(
   const numMutations = rng() < 0.7 ? 1 : 2;
 
   for (let m = 0; m < numMutations; m++) {
+    if (rng() < 0.18) {
+      const idx = Math.floor(rng() * child.length);
+      const g = child[idx];
+      if (rng() < 0.5) {
+        if (g.spec === null) {
+          g.spec = rng() < 0.5 ? 'a' : 'b';
+          g.lv2Wave = g.lv2Wave ?? g.buyBeforeWave;
+          g.lv3Wave = g.lv3Wave ?? g.lv2Wave;
+          g.specWave = Math.min(maxPlanWave, (g.lv3Wave ?? g.buyBeforeWave) + 1);
+        } else {
+          g.spec = g.spec === 'a' ? 'b' : 'a';
+        }
+        normalizeGeneTiming(g, maxPlanWave);
+      } else {
+        const modes: TargetPriority[] = ['first', 'strong', 'last'];
+        g.targetMode = modes[(modes.indexOf(g.targetMode) + 1 + Math.floor(rng() * 2)) % 3];
+      }
+      continue;
+    }
     const op = rng();
 
     if (op < 0.28) {
@@ -2582,14 +2708,19 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
 
   const runRailOpenings =
     isMrScott && level.defenders.includes('rail') && refineRounds > 0;
+  const startPlanCount = isMrScott && input.startPlans ? input.startPlans.length : 0;
   const multiVerifyCount = wordRollSeeds > 1 ? Math.min(6, topK) + 1 : 0;
   const heroAltVerifyCount = isMrScott && useHeroPowers ? Math.min(3, topK) : 0;
+  const noRailVerifyCount =
+    level.defenders.includes('rail') && wordRollSeeds > 1 ? wordRollSeeds - 1 : 0;
   const totalPlannedEvals =
     randomPlans * 2 +
     (runRailOpenings ? 120 : 0) +
+    startPlanCount +
     refineRounds * topK * mutationsPerPlan +
     multiVerifyCount * Math.max(0, wordRollSeeds - 1) +
-    heroAltVerifyCount * wordRollSeeds;
+    heroAltVerifyCount * wordRollSeeds +
+    noRailVerifyCount;
   let completedEvals = 0;
 
   const runSimWithSeed = (
@@ -2753,6 +2884,51 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     };
   }
 
+  if (isMrScott && input.startPlans && input.startPlans.length > 0) {
+    let fallbackSpots50: PlacementSpot[] | null = null;
+    for (const plan of input.startPlans) {
+      const genes: InternalTowerGene[] = [];
+      for (const it of plan) {
+        const pos = it.position;
+        const matchesPos = (s: PlacementSpot) =>
+          typeof pos === 'string'
+            ? s.padId === pos
+            : 'u' in pos && Math.abs(s.u - pos.u) < 1e-6 && Math.abs(s.v - pos.v) < 1e-6;
+        let spot = spots.find(matchesPos);
+        if (!spot) {
+          if (!fallbackSpots50) {
+            fallbackSpots50 = samplePlacementSpots(input.levelId, 50);
+          }
+          const s50 = fallbackSpots50.find(matchesPos);
+          if (!s50) continue;
+          spot = { ...s50, id: `tp-${s50.id}` };
+          (s50.kind === 'trail' ? trailSpots : towerSpots).push(spot);
+        }
+        const ups = it.upgrades ?? [];
+        const l2 = ups.find((u) => u.level === 2);
+        const l3 = ups.find((u) => u.level === 3);
+        const sp = ups.find((u) => u.spec);
+        genes.push({
+          type: it.type,
+          spot,
+          buyBeforeWave: it.buyBeforeWave ?? 1,
+          lv2Wave: l2 ? (l2.buyBeforeWave ?? it.buyBeforeWave ?? 1) : null,
+          lv3Wave: l3 ? (l3.buyBeforeWave ?? it.buyBeforeWave ?? 1) : null,
+          spec: sp?.spec ?? null,
+          specWave: sp ? (sp.buyBeforeWave ?? it.buyBeforeWave ?? 1) : null,
+          targetMode: it.targetMode ?? 'first',
+          buildOrder: it.order,
+          lv2Order: l2?.order,
+          lv3Order: l3?.order,
+          specOrder: sp?.order,
+        });
+      }
+      if (genes.length === 0) continue;
+      const entry = evaluateGenes(genes, 'opening', false);
+      candidates.push(entry);
+    }
+  }
+
   candidates.sort((a, b) => b.evalPlan.score - a.evalPlan.score);
   let elite = candidates.slice(0, topK);
 
@@ -2863,6 +3039,20 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
 
   const goodMulti = evalMultiSeed(good);
   const optimal = bestOptMulti.ep;
+  let noRailBest: NoRailBestSummary | undefined;
+  if (level.defenders.includes('rail')) {
+    const noRail = [...allEvaluated, ...candidates.map((c) => c.evalPlan)]
+      .filter((e) => !e.plan.some((p) => p.type === 'rail'))
+      .sort((a, b) => b.score - a.score)[0];
+    if (noRail) {
+      const m = evalMultiSeed(noRail);
+      noRailBest = {
+        winRate: m.winRate,
+        anchorPct: m.avgAnchorPct,
+        towers: noRail.plan.length,
+      };
+    }
+  }
 
   const totalWins = allEvaluated.filter((e) => e.result.win).length;
   const maxAnchor = level.anchor;
@@ -2910,6 +3100,7 @@ export function runBalanceBot(input: BotSearchInput): BotSearchReport {
     top20: elite.map((e) => e.evalPlan),
     randomPlansEvaluated,
     railOpenings,
+    noRailBest,
     durationMs: Math.round((performance.now() - t0) * 10) / 10,
   };
 }

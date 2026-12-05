@@ -11,7 +11,7 @@ import {
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
 
-export const LAB_ROBOT_VERSION = 'v2.4 (S-84, Dec 4 2026)';
+export const LAB_ROBOT_VERSION = 'v2.7 (S-87, Dec 4 2026)';
 
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 
@@ -395,6 +395,12 @@ export interface RailOpeningsSummary {
   c: [number, number];
 }
 
+export interface NoRailBestSummary {
+  winRate: number;
+  anchorPct: number;
+  towers: number;
+}
+
 export interface LabCellResult {
   levelId: LevelId;
   difficulty: DifficultyId;
@@ -436,6 +442,7 @@ export interface LabCellResult {
   durationMs: number;
   extras?: TargetCellExtras;
   railOpenings?: RailOpeningsSummary;
+  noRailBest?: NoRailBestSummary;
 }
 
 export interface RedCellSuggestion {
@@ -725,6 +732,21 @@ export function formatRailOpeningsLine(
   return `Rail openings  ${parts.join(' | ')}`;
 }
 
+export function formatBestWithoutRailLine(
+  cells: Partial<Record<DifficultyId, Partial<Record<ReadingAccuracy, LabCellResult>>>>
+): string {
+  const parts = DIFFICULTY_ORDER.map((diff) => {
+    const label = DIFFICULTIES[diff].label;
+    const targetAcc = TARGET_ACCURACY_BY_DIFF[diff];
+    const cell = cells[diff]?.[targetAcc];
+    if (!cell) return `${label} ...`;
+    const nr = cell.noRailBest;
+    if (!nr) return `${label} none`;
+    return `${label} ${Math.round(nr.winRate * 100)}W ${Math.round(nr.anchorPct * 100)}A`;
+  });
+  return `Best without Rail  ${parts.join(' | ')}`;
+}
+
 export function formatRampTargetDetailLine(
   levelId: LevelId,
   diff: DifficultyId,
@@ -918,6 +940,9 @@ export function formatLabResultsPlainText(
       (robotMode === 'mr_scott' || hasRailOpeningsData)
     ) {
       lines.push(formatRailOpeningsLine(res.cells));
+    }
+    if (level.defenders.includes('rail')) {
+      lines.push(formatBestWithoutRailLine(res.cells));
     }
 
     if (isRamp) {

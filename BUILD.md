@@ -75,6 +75,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Lab random plans win carries an error bar; the Lab adds seeds (up to 8) when a band edge is inside it (S-81).
 - Balance Lab test plans (S-82) and tower checks 17 to 21 with tower alarms (S-83) are report only. They change no level number until Claude's one retune pass.
 - Dec 4: the robot's scripted Rail openings are no longer counted as random plans. They stay in the search as starting plans and print as their own Rail openings row (S-84).
+- Dec 4: the Lab robot works out counters from the tower and creature numbers with the sim's own armor and resist math. No hand lists and no Rail or Acid bonus (S-85).
+- Dec 4: the Lab robot builds its kill zone first in 9 of 10 plans and keeps 3 reserve towers it builds once every tower is maxed, so it spends everything (S-86).
+- Dec 4: the Lab robot's search also starts from the test plans and tries other specialties and targeting. The Lab shows the best plan without Rails on Rail levels (S-87). New robot measures stay report only until Claude's retune pass.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

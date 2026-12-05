@@ -17,6 +17,7 @@ import {
   DEFAULT_LAB_GRADE_MODE,
   DEFAULT_LAB_ROBOT_MODE,
   EXPERT_CEILING,
+  formatBestWithoutRailLine,
   formatDifficultyTowerChecksLines,
   formatLabResultsPlainText,
   formatRailOpeningsLine,
@@ -1101,6 +1102,13 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                       {formatRailOpeningsLine(res.cells)}
                     </div>
                   )}
+
+                {/* Best without Rail Row (S-87, only on levels with Rail Turret) */}
+                {level.defenders.includes('rail') && (
+                  <div className="border-t border-slate-800 bg-[#0e1628] px-4 py-2 font-mono tabular-nums text-[11px] text-cyan-200 whitespace-pre-wrap break-words">
+                    {formatBestWithoutRailLine(res.cells)}
+                  </div>
+                )}
 
                 {/* Ramp Per-Difficulty Target Lines */}
                 {isRampMode && (
