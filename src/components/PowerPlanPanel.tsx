@@ -36,8 +36,8 @@ import {
   PowerPlanRunResult,
 } from '../balance/powerPlanRunner';
 
-const STORAGE_KEY = 'rift_runners_lab_power_plan_v1';
-const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1';
+const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_s98';
+const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_s98';
 const MAX_SAVED_RUNS = 200;
 
 interface PowerPlanPanelProps {

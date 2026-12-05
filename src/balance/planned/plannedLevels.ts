@@ -147,14 +147,7 @@ export const PLANNED_LEVEL_ORDER: readonly PlannedLevelId[] = [
   ...PLANNED_W5_TO_W8_ORDER,
 ] as const;
 
-const W5_TO_W8_START_BALANCE: Record<DifficultyId, number> = {
-  easy: 0.25,
-  normal: 0.4,
-  hard: 0.3,
-  expert: 0.3,
-};
-
-/** Default starting balance scales (W4 from Dec 5 rerun; W5-W8 start at 0.25/0.40/0.30/0.30). */
+/** Default starting balance scales (W4 from Dec 5 rerun; W5-W8 Hard/Expert updated in S-98). */
 export const PLANNED_DEFAULT_BALANCE: Record<
   PlannedLevelId,
   Record<DifficultyId, number>
@@ -164,26 +157,26 @@ export const PLANNED_DEFAULT_BALANCE: Record<
   'w4-l3': { easy: 0.27, normal: 0.38, hard: 0.282, expert: 0.285 },
   'w4-l4': { easy: 0.3, normal: 0.41, hard: 0.289, expert: 0.308 },
   'w4-l5': { easy: 0.24, normal: 0.29, hard: 0.277, expert: 0.267 },
-  'w5-l1': { ...W5_TO_W8_START_BALANCE },
-  'w5-l2': { ...W5_TO_W8_START_BALANCE },
-  'w5-l3': { ...W5_TO_W8_START_BALANCE },
-  'w5-l4': { ...W5_TO_W8_START_BALANCE },
-  'w5-l5': { ...W5_TO_W8_START_BALANCE },
-  'w6-l1': { ...W5_TO_W8_START_BALANCE },
-  'w6-l2': { ...W5_TO_W8_START_BALANCE },
-  'w6-l3': { ...W5_TO_W8_START_BALANCE },
-  'w6-l4': { ...W5_TO_W8_START_BALANCE },
-  'w6-l5': { ...W5_TO_W8_START_BALANCE },
-  'w7-l1': { ...W5_TO_W8_START_BALANCE },
-  'w7-l2': { ...W5_TO_W8_START_BALANCE },
-  'w7-l3': { ...W5_TO_W8_START_BALANCE },
-  'w7-l4': { ...W5_TO_W8_START_BALANCE },
-  'w7-l5': { ...W5_TO_W8_START_BALANCE },
-  'w8-l1': { ...W5_TO_W8_START_BALANCE },
-  'w8-l2': { ...W5_TO_W8_START_BALANCE },
-  'w8-l3': { ...W5_TO_W8_START_BALANCE },
-  'w8-l4': { ...W5_TO_W8_START_BALANCE },
-  'w8-l5': { ...W5_TO_W8_START_BALANCE },
+  'w5-l1': { easy: 0.25, normal: 0.4, hard: 0.206, expert: 0.231 },
+  'w5-l2': { easy: 0.25, normal: 0.4, hard: 0.304, expert: 0.328 },
+  'w5-l3': { easy: 0.25, normal: 0.4, hard: 0.268, expert: 0.231 },
+  'w5-l4': { easy: 0.25, normal: 0.4, hard: 0.253, expert: 0.266 },
+  'w5-l5': { easy: 0.25, normal: 0.4, hard: 0.384, expert: 0.4 },
+  'w6-l1': { easy: 0.25, normal: 0.4, hard: 0.244, expert: 0.252 },
+  'w6-l2': { easy: 0.25, normal: 0.4, hard: 0.231, expert: 0.251 },
+  'w6-l3': { easy: 0.25, normal: 0.4, hard: 0.37, expert: 0.354 },
+  'w6-l4': { easy: 0.25, normal: 0.4, hard: 0.3, expert: 0.3 },
+  'w6-l5': { easy: 0.25, normal: 0.4, hard: 0.258, expert: 0.254 },
+  'w7-l1': { easy: 0.25, normal: 0.4, hard: 0.37, expert: 0.354 },
+  'w7-l2': { easy: 0.25, normal: 0.4, hard: 0.5, expert: 0.45 },
+  'w7-l3': { easy: 0.25, normal: 0.4, hard: 0.6, expert: 0.58 },
+  'w7-l4': { easy: 0.25, normal: 0.4, hard: 0.12, expert: 0.115 },
+  'w7-l5': { easy: 0.25, normal: 0.4, hard: 0.178, expert: 0.155 },
+  'w8-l1': { easy: 0.25, normal: 0.4, hard: 0.38, expert: 0.37 },
+  'w8-l2': { easy: 0.25, normal: 0.4, hard: 0.355, expert: 0.33 },
+  'w8-l3': { easy: 0.25, normal: 0.4, hard: 0.44, expert: 0.367 },
+  'w8-l4': { easy: 0.25, normal: 0.4, hard: 0.493, expert: 0.493 },
+  'w8-l5': { easy: 0.25, normal: 0.4, hard: 0.255, expert: 0.265 },
 };
 
 /** Fix D reach ratio from tools/power-plan/fix.ts. */
@@ -1618,6 +1611,43 @@ function buildW5ToW8Waves(
   return { waves, nextRecent };
 }
 
+const S98_WAVE_COUNT_FACTORS: Partial<
+  Record<PlannedW5ToW8LevelId, Record<string, number>>
+> = {
+  'w7-l4': { sandwraith: 0.4, shadowtwin: 0.4, glyphwisp: 0.5 },
+  'w8-l1': { sandwraith: 0.4, riftwraith: 0.4, shadowtwin: 0.5, vaultdrake: 0.5 },
+  'w8-l2': { riftwraith: 0.5, vaultdrake: 0.5, nullswarm: 0.5 },
+};
+
+function applyS98WaveFixes(
+  levelId: PlannedW5ToW8LevelId,
+  waves: WaveDef[]
+): WaveDef[] {
+  const factors = S98_WAVE_COUNT_FACTORS[levelId];
+  if (!factors) return waves;
+  return waves.map((wave) => ({
+    ...wave,
+    groups: wave.groups.map((g) => {
+      const typeKey = String(g.type);
+      if (levelId === 'w7-l4' && typeKey === 'crystalspider') {
+        return {
+          ...g,
+          type: 'gildedbeetle' as unknown as CreatureType,
+          count: Math.max(1, Math.ceil(g.count / 3)),
+        };
+      }
+      const mult = factors[typeKey];
+      if (mult !== undefined) {
+        return {
+          ...g,
+          count: Math.max(1, Math.round(g.count * mult)),
+        };
+      }
+      return g;
+    }),
+  }));
+}
+
 function buildW5ToW8Levels(): Record<PlannedW5ToW8LevelId, PlannedLevelConfig> {
   const out = {} as Record<PlannedW5ToW8LevelId, PlannedLevelConfig>;
   // Rolling last 6 non-boss creatures at the end of World 4
@@ -1655,7 +1685,8 @@ function buildW5ToW8Levels(): Record<PlannedW5ToW8LevelId, PlannedLevelConfig> {
     const waveKillCap = Math.round(40 * readingPayMult);
     const startCrystals = 520 + 60 * (spec.worldNum - 3) + (spec.isBoss ? 120 : 0);
 
-    const { waves, nextRecent } = buildW5ToW8Waves(spec, recent);
+    const { waves: rawWaves, nextRecent } = buildW5ToW8Waves(spec, recent);
+    const waves = applyS98WaveFixes(spec.id, rawWaves);
     recent = nextRecent;
 
     out[spec.id] = {

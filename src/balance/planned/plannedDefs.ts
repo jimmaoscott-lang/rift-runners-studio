@@ -633,21 +633,21 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 33.8,
+        "dmg": 40.6,
         "range": 9.5,
         "rate": 0.6,
         "splash": 2.4,
         "slow": 0.5
       },
       {
-        "dmg": 48.7,
+        "dmg": 58.4,
         "range": 9.5,
         "rate": 0.6,
         "splash": 2.4,
         "slow": 0.5
       },
       {
-        "dmg": 67.7,
+        "dmg": 81.2,
         "range": 9.5,
         "rate": 0.6,
         "splash": 2.4,
@@ -661,7 +661,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Deep Freeze",
         "cost": 215,
         "stats": {
-          "dmg": 72.9,
+          "dmg": 87.5,
           "range": 10.0,
           "rate": 0.6,
           "splash": 3.0,
@@ -675,7 +675,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Ice Lance",
         "cost": 215,
         "stats": {
-          "dmg": 123.6,
+          "dmg": 148.3,
           "range": 10.5,
           "rate": 0.55,
           "splash": 1.4
@@ -704,19 +704,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 24.0,
+        "dmg": 31.2,
         "range": 11.0,
         "rate": 0.6,
         "splash": 2.2
       },
       {
-        "dmg": 34.6,
+        "dmg": 45.0,
         "range": 11.0,
         "rate": 0.6,
         "splash": 2.2
       },
       {
-        "dmg": 48.1,
+        "dmg": 62.5,
         "range": 11.0,
         "rate": 0.6,
         "splash": 2.2
@@ -729,7 +729,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Swarm Rockets",
         "cost": 220,
         "stats": {
-          "dmg": 28.3,
+          "dmg": 36.8,
           "range": 11.5,
           "rate": 0.6,
           "splash": 2.2,
@@ -742,7 +742,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Bunker Buster",
         "cost": 220,
         "stats": {
-          "dmg": 91.9,
+          "dmg": 119.5,
           "range": 11.5,
           "rate": 0.5,
           "splash": 1.6,
@@ -771,21 +771,21 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 10.4,
+        "dmg": 13.5,
         "range": 9.5,
         "rate": 1.3,
         "chain": 3,
         "chainRange": 4.2
       },
       {
-        "dmg": 15.0,
+        "dmg": 19.5,
         "range": 9.5,
         "rate": 1.3,
         "chain": 3,
         "chainRange": 4.2
       },
       {
-        "dmg": 20.8,
+        "dmg": 27.0,
         "range": 9.5,
         "rate": 1.3,
         "chain": 3,
@@ -799,7 +799,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Rainbow Prism",
         "cost": 230,
         "stats": {
-          "dmg": 22.1,
+          "dmg": 28.7,
           "range": 10.0,
           "rate": 1.35,
           "chain": 5,
@@ -812,7 +812,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Solar Prism",
         "cost": 230,
         "stats": {
-          "dmg": 29.4,
+          "dmg": 38.2,
           "range": 10.5,
           "rate": 1.4,
           "chain": 2,
@@ -904,19 +904,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 36.5,
+        "dmg": 54.8,
         "range": 10.0,
         "rate": 0.45,
         "splash": 3.0
       },
       {
-        "dmg": 52.5,
+        "dmg": 78.8,
         "range": 10.0,
         "rate": 0.45,
         "splash": 3.0
       },
       {
-        "dmg": 73.0,
+        "dmg": 109.5,
         "range": 10.0,
         "rate": 0.45,
         "splash": 3.0
@@ -929,7 +929,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Plasma Storm",
         "cost": 260,
         "stats": {
-          "dmg": 76.0,
+          "dmg": 114.0,
           "range": 10.5,
           "rate": 0.48,
           "splash": 3.9
@@ -941,7 +941,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Sun Core",
         "cost": 260,
         "stats": {
-          "dmg": 139.8,
+          "dmg": 209.7,
           "range": 11.0,
           "rate": 0.4,
           "splash": 2.2
@@ -969,19 +969,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 9.1,
+        "dmg": 10.9,
         "range": 14.0,
         "rate": 1.2,
         "multi": 2
       },
       {
-        "dmg": 13.0,
+        "dmg": 15.6,
         "range": 14.0,
         "rate": 1.2,
         "multi": 2
       },
       {
-        "dmg": 18.1,
+        "dmg": 21.7,
         "range": 14.0,
         "rate": 1.2,
         "multi": 2
@@ -994,7 +994,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Drone Swarm",
         "cost": 240,
         "stats": {
-          "dmg": 17.1,
+          "dmg": 20.5,
           "range": 15.0,
           "rate": 1.25,
           "multi": 4
@@ -1006,7 +1006,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Hunter Drones",
         "cost": 240,
         "stats": {
-          "dmg": 35.2,
+          "dmg": 42.2,
           "range": 15.0,
           "rate": 1.1,
           "multi": 1
@@ -1165,19 +1165,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 37.9,
+        "dmg": 72.0,
         "range": 30.0,
         "rate": 0.3,
         "splash": 2.4
       },
       {
-        "dmg": 54.6,
+        "dmg": 103.7,
         "range": 30.0,
         "rate": 0.3,
         "splash": 2.4
       },
       {
-        "dmg": 75.8,
+        "dmg": 144.0,
         "range": 30.0,
         "rate": 0.3,
         "splash": 2.4
@@ -1190,7 +1190,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Cluster Missiles",
         "cost": 270,
         "stats": {
-          "dmg": 75.8,
+          "dmg": 144.0,
           "range": 30.0,
           "rate": 0.3,
           "splash": 3.6
@@ -1202,7 +1202,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Bunker Missiles",
         "cost": 270,
         "stats": {
-          "dmg": 142.7,
+          "dmg": 271.1,
           "range": 30.0,
           "rate": 0.27,
           "splash": 1.8
@@ -1360,17 +1360,17 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 28.7,
+        "dmg": 38.7,
         "range": 12.0,
         "rate": 0.7
       },
       {
-        "dmg": 41.3,
+        "dmg": 55.8,
         "range": 12.0,
         "rate": 0.7
       },
       {
-        "dmg": 57.3,
+        "dmg": 77.4,
         "range": 12.0,
         "rate": 0.7
       }
@@ -1382,7 +1382,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Arc Spear",
         "cost": 260,
         "stats": {
-          "dmg": 62.5,
+          "dmg": 84.4,
           "range": 12.5,
           "rate": 0.7,
           "pierceCount": 4
@@ -1394,7 +1394,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Breaker Lance",
         "cost": 260,
         "stats": {
-          "dmg": 93.8,
+          "dmg": 126.6,
           "range": 12.5,
           "rate": 0.65,
           "armorShred": 4
@@ -1422,21 +1422,21 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 25.2,
+        "dmg": 20.2,
         "range": 8.0,
         "rate": 1.3,
         "splash": 2.2,
         "armorShred": 5
       },
       {
-        "dmg": 36.3,
+        "dmg": 29.0,
         "range": 8.0,
         "rate": 1.3,
         "splash": 2.2,
         "armorShred": 5
       },
       {
-        "dmg": 50.5,
+        "dmg": 40.4,
         "range": 8.0,
         "rate": 1.3,
         "splash": 2.2,
@@ -1450,7 +1450,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Nanite Cloud",
         "cost": 250,
         "stats": {
-          "dmg": 55.5,
+          "dmg": 44.4,
           "range": 8.5,
           "rate": 1.3,
           "splash": 3.0,
@@ -1463,7 +1463,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Devourer Hive",
         "cost": 250,
         "stats": {
-          "dmg": 88.3,
+          "dmg": 70.6,
           "range": 8.5,
           "rate": 1.1,
           "armorShred": 6
@@ -1687,21 +1687,21 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 25.3,
+        "dmg": 20.2,
         "range": 10.0,
         "rate": 1.2,
         "chain": 4,
         "chainRange": 4.5
       },
       {
-        "dmg": 36.4,
+        "dmg": 29.1,
         "range": 10.0,
         "rate": 1.2,
         "chain": 4,
         "chainRange": 4.5
       },
       {
-        "dmg": 50.5,
+        "dmg": 40.4,
         "range": 10.0,
         "rate": 1.2,
         "chain": 4,
@@ -1715,7 +1715,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Photon Web",
         "cost": 350,
         "stats": {
-          "dmg": 52.0,
+          "dmg": 41.6,
           "range": 10.5,
           "rate": 1.25,
           "chain": 6,
@@ -1728,7 +1728,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Photon Arc",
         "cost": 350,
         "stats": {
-          "dmg": 79.4,
+          "dmg": 63.5,
           "range": 11.0,
           "rate": 1.3,
           "chain": 2
@@ -1752,19 +1752,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 25.5,
+        "dmg": 35.7,
         "range": 13.0,
         "rate": 0.7,
         "splash": 3.6
       },
       {
-        "dmg": 36.7,
+        "dmg": 51.4,
         "range": 13.0,
         "rate": 0.7,
         "splash": 3.6
       },
       {
-        "dmg": 50.9,
+        "dmg": 71.3,
         "range": 13.0,
         "rate": 0.7,
         "splash": 3.6
@@ -1777,7 +1777,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Meteor Rain",
         "cost": 370,
         "stats": {
-          "dmg": 53.8,
+          "dmg": 75.3,
           "range": 14.0,
           "rate": 0.72,
           "splash": 4.6
@@ -1789,7 +1789,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Star Spear",
         "cost": 370,
         "stats": {
-          "dmg": 107.5,
+          "dmg": 150.5,
           "range": 14.0,
           "rate": 0.6,
           "splash": 2.4
@@ -1813,19 +1813,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 193.6,
+        "dmg": 154.9,
         "range": 9.0,
         "rate": 0.16,
         "splash": 5.0
       },
       {
-        "dmg": 278.8,
+        "dmg": 223.0,
         "range": 9.0,
         "rate": 0.16,
         "splash": 5.0
       },
       {
-        "dmg": 387.2,
+        "dmg": 309.8,
         "range": 9.0,
         "rate": 0.16,
         "splash": 5.0
@@ -1838,7 +1838,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Supernova",
         "cost": 380,
         "stats": {
-          "dmg": 424.1,
+          "dmg": 339.3,
           "range": 9.5,
           "rate": 0.17,
           "splash": 6.0
@@ -1850,7 +1850,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Nova Shell",
         "cost": 380,
         "stats": {
-          "dmg": 645.4,
+          "dmg": 516.3,
           "range": 9.5,
           "rate": 0.15,
           "splash": 3.5
@@ -1874,19 +1874,19 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
     ],
     "levels": [
       {
-        "dmg": 127.2,
+        "dmg": 159.0,
         "range": 30.0,
         "rate": 0.12,
         "splash": 6.0
       },
       {
-        "dmg": 183.2,
+        "dmg": 229.0,
         "range": 30.0,
         "rate": 0.12,
         "splash": 6.0
       },
       {
-        "dmg": 254.4,
+        "dmg": 318.0,
         "range": 30.0,
         "rate": 0.12,
         "splash": 6.0
@@ -1899,7 +1899,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Dawn Fortress",
         "cost": 450,
         "stats": {
-          "dmg": 271.4,
+          "dmg": 339.2,
           "range": 30.0,
           "rate": 0.13,
           "splash": 8.0
@@ -1911,7 +1911,7 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
         "desc": "Final Light",
         "cost": 450,
         "stats": {
-          "dmg": 466.4,
+          "dmg": 583.0,
           "range": 30.0,
           "rate": 0.12,
           "splash": 4.0
