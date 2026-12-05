@@ -1,7 +1,7 @@
 // Builder-only Power Plan runner for World 4 stand-in levels (S-96).
 // Runs the Balance Lab robot on W4-L1 through W4-L5 across 4 seeds, supports
 // leave-one-out checks (no newest tower, no Rail Turret, no Flamethrower),
-// runs Tune to ramp (matching rerun.py, up to 4 tries), and replays each
+// runs Tune to ramp (matching rerun.py, up to 6 tries), and replays each
 // seed's best plan to build the S-90-style combat report.
 // Never imported by gameplay files; stays strictly inside the lazy Lab chunk.
 
@@ -50,7 +50,7 @@ import {
 import { testPlanStarts } from './testPlans';
 
 export const POWER_PLAN_SEEDS: readonly number[] = [101, 202, 303, 404];
-export const POWER_PLAN_TUNE_MAX_TRIES = 4;
+export const POWER_PLAN_TUNE_MAX_TRIES = 6;
 export const POWER_PLAN_BATCH_DIFFS: readonly DifficultyId[] = ['hard', 'expert'];
 export const POWER_PLAN_BATCH_MODES: readonly PowerPlanMode[] = [
   'tune',

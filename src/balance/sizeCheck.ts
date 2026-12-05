@@ -26,6 +26,7 @@ import {
   PlannedDefenderDef,
   PlannedDefenderType,
 } from './planned/plannedDefs';
+import { buildPowerPlanDefenders } from './planned/plannedLevels';
 import {
   __Sim,
   SimExtraCreatureDef,
@@ -415,9 +416,7 @@ export function runSizeCheck({
     activeSupportTowers.some((t) => isPlannedDefender(t));
 
   const extraDefenders: Record<string, SimExtraDefenderDef> | undefined =
-    usesPlanned
-      ? (PLANNED_DEFENDERS as unknown as Record<string, SimExtraDefenderDef>)
-      : undefined;
+    usesPlanned ? buildPowerPlanDefenders(true) : undefined;
 
   const baseCreatureDef = getSizeCheckCreatureDef(creature);
   const extraCreatures: Record<string, SimExtraCreatureDef> = {
@@ -516,6 +515,7 @@ export function runSizeCheck({
                 towerPlan: [buildTowerPlanItem(tower, s, form, fp)],
                 extraDefenders,
                 extraCreatures,
+                ...(usesPlanned ? { powerPlanRules: true } : {}),
               });
               if (simRes.placementWarnings.length > 0) continue;
               if (dmgAccum > best) {
@@ -565,6 +565,7 @@ export function runSizeCheck({
               towerPlan: plan,
               extraDefenders,
               extraCreatures,
+              ...(usesPlanned ? { powerPlanRules: true } : {}),
             });
             return simRes.placementWarnings.length > 0 ? -1 : dmgAccum;
           };

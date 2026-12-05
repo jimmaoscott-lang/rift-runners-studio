@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-05 (S-99): Lab Size Check uses Power Plan rules when planned towers are included (buildPowerPlanDefenders(true) and powerPlanRules: true, unchanged when off), and Power Plan Tune max tries raised from 4 to 6 with early stop kept (Lab only; sim, robot, and game untouched).
+
 ## 2026-12-05 (S-98): Power Plan Lab Worlds 5 to 8 resize and wave fixes (Lab only): scaled dmg across 12 planned towers in plannedDefs.ts, applied post-build wave group fixes on w7-l4, w8-l1, and w8-l2, set new Hard/Expert starting health numbers for w5-l1 to w8-l5, and bumped Power Plan localStorage keys with _s98 (game levels, towers, sim, and robot untouched).
 
 ## 2026-12-05 (S-97): Worlds 5 to 8 stand-in levels (w5-l1 to w8-l5) added to the Lab-only Power Plan tab with power_plan_spec.py roster, 7-wave schedules (1.0 to 2.6 climb, new creatures scouting alone), W5-W8 economy and locked reward specs, plus a "Run all Worlds 5 to 8" batch sweep (Hard & Expert, 4 seeds, tune then alarms) with per-step localStorage save, stop, and resume (main game bundle and Worlds 1-3 untouched).
