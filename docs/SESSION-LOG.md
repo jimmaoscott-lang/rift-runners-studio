@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-05 (S-94): Tower Size Check tab added to the Builder-only Balance Lab (damage check, support check, Run all maps averages, Copy results, runs in Lab Web Worker; sim, robot, and level numbers unchanged).
+
 ## 2026-12-04 (S-89): World 3 Expert harder (Stonewatch Pass Expert 0.31, Skyreach Bridge Expert 0.38).
 
 ## 2026-12-04 (S-88): creature health varies 8% either way (bosses and split children excluded), game and Lab; robot v2.8.

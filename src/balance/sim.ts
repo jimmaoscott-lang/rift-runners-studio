@@ -2673,3 +2673,6 @@ class HeadlessBattleSim {
 export function simulateBattle(input: SimInput): SimResult {
   return new HeadlessBattleSim(input).run();
 }
+
+export { HeadlessBattleSim as __Sim };
+

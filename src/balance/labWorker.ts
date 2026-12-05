@@ -5,6 +5,7 @@
 
 import { runBalanceLab } from './labRunner';
 import { LabWorkerMessage, LabWorkerRequest } from './labTypes';
+import { runSizeCheck } from './sizeCheck';
 import { runTestPlans } from './testPlans';
 
 function post(msg: LabWorkerMessage): void {
@@ -33,6 +34,32 @@ self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
         levelIds: req.levelIds,
         dialsByDifficulty: req.dialsByDifficulty,
         emit: post,
+      });
+    } else if (req.type === 'run_size_check') {
+      const res = runSizeCheck({
+        config: req.config,
+        onProgress: (info) => {
+          post({
+            type: 'size_check_progress',
+            runId: req.runId,
+            completedUnits: info.completedUnits,
+            totalUnits: info.totalUnits,
+            levelId: info.levelId,
+            label: info.label,
+          });
+        },
+        onMapDone: (mapResult) => {
+          post({
+            type: 'size_check_map_done',
+            runId: req.runId,
+            mapResult,
+          });
+        },
+      });
+      post({
+        type: 'size_check_done',
+        runId: req.runId,
+        elapsedMs: res.elapsedMs,
       });
     }
   } catch (err) {

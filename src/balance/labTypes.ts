@@ -10,6 +10,7 @@ import {
   LevelId,
 } from '../data/level1';
 import { ReadingAccuracy, SimDials } from './sim';
+import type { SizeCheckConfig, SizeCheckMapResult } from './sizeCheck';
 
 export const LAB_ROBOT_VERSION = 'v2.8 (S-88, Dec 4 2026)';
 
@@ -592,7 +593,16 @@ export interface LabWorkerTestPlansRequest {
   dialsByDifficulty?: Partial<Record<DifficultyId, SimDials>>;
 }
 
-export type LabWorkerRequest = LabWorkerRunRequest | LabWorkerTestPlansRequest;
+export interface LabWorkerSizeCheckRequest {
+  type: 'run_size_check';
+  runId: number;
+  config: SizeCheckConfig;
+}
+
+export type LabWorkerRequest =
+  | LabWorkerRunRequest
+  | LabWorkerTestPlansRequest
+  | LabWorkerSizeCheckRequest;
 
 export type LabWorkerMessage =
   | {
@@ -662,6 +672,24 @@ export type LabWorkerMessage =
     }
   | {
       type: 'test_plans_done';
+      runId: number;
+      elapsedMs: number;
+    }
+  | {
+      type: 'size_check_progress';
+      runId: number;
+      completedUnits: number;
+      totalUnits: number;
+      levelId: LevelId;
+      label: string;
+    }
+  | {
+      type: 'size_check_map_done';
+      runId: number;
+      mapResult: SizeCheckMapResult;
+    }
+  | {
+      type: 'size_check_done';
       runId: number;
       elapsedMs: number;
     }

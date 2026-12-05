@@ -48,6 +48,7 @@ import {
 } from '../balance/labTypes';
 import { ReadingAccuracy, SimDials } from '../balance/sim';
 import { TEST_PLAN_NAMES, TEST_PLAN_ORDER } from '../balance/testPlans';
+import { SizeCheckPanel } from './SizeCheckPanel';
 
 interface BalanceLabScreenProps {
   defaultLevelId: LevelId;
@@ -56,6 +57,7 @@ interface BalanceLabScreenProps {
 }
 
 type SelectionValue = 'all' | LevelId;
+type LabTab = 'balance' | 'size_check';
 
 function fmtPct(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -137,6 +139,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     ? defaultLevelId
     : playableLevels[0] || 'w1-l1';
 
+  const [activeTab, setActiveTab] = useState<LabTab>('balance');
   const [selection, setSelection] = useState<SelectionValue>(initialSelection);
   const [robotMode, setRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
   const [runRobotMode, setRunRobotMode] = useState<LabRobotMode>(DEFAULT_LAB_ROBOT_MODE);
@@ -648,12 +651,36 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0b0f1a] text-slate-100 select-text overflow-x-hidden">
       {/* Top Bar */}
       <header className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 xl:px-6 py-3 shrink-0">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-          <h1 className="text-base font-semibold tracking-tight text-white whitespace-nowrap">
-            Balance Lab
-          </h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+          <div className="flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 p-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('balance')}
+              className={`rounded px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'balance'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Balance Lab
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('size_check')}
+              className={`rounded px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'size_check'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Size Check
+            </button>
+          </div>
           <span className="text-xs text-slate-400 break-words">
-            Builder Mode only · Robot {LAB_ROBOT_VERSION} · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds
+            Builder Mode only · Robot {LAB_ROBOT_VERSION}
+            {activeTab === 'balance'
+              ? ' · Skilled student bot (Hero Powers + counter-aware) · 5 word-roll seeds'
+              : ' · Tower throughput & support value check'}
           </span>
         </div>
 
@@ -670,6 +697,27 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
         </button>
       </header>
 
+      <div
+        className={
+          activeTab === 'size_check'
+            ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+            : 'hidden'
+        }
+      >
+        <SizeCheckPanel
+          playableLevels={playableLevels}
+          defaultLevelId={defaultLevelId}
+          copyTextToClipboard={copyTextToClipboard}
+        />
+      </div>
+
+      <div
+        className={
+          activeTab === 'balance'
+            ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+            : 'hidden'
+        }
+      >
       {/* Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 bg-[#0f1524] px-4 xl:px-6 py-2.5 shrink-0">
         <div className="flex flex-wrap items-center gap-3">
@@ -1502,6 +1550,7 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
           })
         )}
       </main>
+      </div>
     </div>
   );
 };
