@@ -2,6 +2,64 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-117): S-117: long vowel words with no silent e are checked against aɪ or oʊ (odd for old now misses).
+
+- Updated the single `want` line in `scoreAzureWord` (`src/lib/speech.ts`) so `long_closed` words check against `aɪ` when the word's vowel letter is `i` and `oʊ` when it is `o`.
+- Verified all 150 saved Azure mic fixtures (`2026-11-30.json`, `2026-12-01.json`, `2026-12-01b.json`) across plain, grace, and Spanish L1 modes: `0` differences (`0` `long_closed` fixtures).
+- Live 4-voice Azure benchmark (`female`, `male -4st`, `teen +3st`, `chromebook`): **56 / 56 correct `long_closed` readings passed (14/14 words at 4/4)** and **28 / 28 swap readings missed (7/7 pairs at 4/4, including `odd -> old` 4/4 missed on `vowel_swap`)**. Verified clean `npm run lint` and `npm run build`.
+
+### S-117 Correct `long_closed` Readings (14 words x 4 profiles = 56/56 passed)
+
+| Word | Female | Male (-4st) | Teen (+3st) | Chromebook | Pass |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| find | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| old | match (100) | match (100) | match (93) | match (100) | 4/4 |
+| told | match (100) | match (100) | match (99) | match (100) | 4/4 |
+| kind | match (100) | match (100) | match (98) | match (100) | 4/4 |
+| post | match (100) | match (100) | match (99) | match (100) | 4/4 |
+| mind | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| child | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| hold | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| gold | match (100) | match (99) | match (98) | match (99) | 4/4 |
+| cold | match (100) | match (100) | match (98) | match (100) | 4/4 |
+| wild | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| bolt | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| troll | match (100) | match (100) | match (100) | match (100) | 4/4 |
+| most | match (100) | match (100) | match (100) | match (100) | 4/4 |
+
+### S-117 Swap Readings (7 pairs x 4 profiles = 28/28 missed)
+
+| Spoken -> Target | Profile | Word acc | Heard | Phonemes | Outcome |
+| :--- | :---: | ---: | :--- | :--- | :---: |
+| odd -> old | female | 57 | old | `ɑ:49(ɑ) l:31(d) d:49(d)` | miss (vowel_swap) |
+| odd -> old | male | 58 | old | `ɑ:49(ɑ) l:35(ɑ) d:55(d)` | miss (vowel_swap) |
+| odd -> old | teen | 63 | old | `ɑ:57(ɑ) l:47(d) d:44(d)` | miss (vowel_swap) |
+| odd -> old | chromebook | 57 | old | `ɑ:50(ɑ) l:31(d) d:46(d)` | miss (vowel_swap) |
+| kin -> kind | female | 29 | kind | `k:27(k) aɪ:0(ɪ) n:0(n) d:38(n)` | miss (digraph_swap) |
+| kin -> kind | male | 32 | kind | `k:38(k) aɪ:0(ɪ) n:0(n) d:34(n)` | miss (digraph_swap) |
+| kin -> kind | teen | 39 | kind | `k:36(k) aɪ:9(ɪ) n:20(n) d:47(n)` | miss (borderline) |
+| kin -> kind | chromebook | 30 | kind | `k:29(k) aɪ:2(ɪ) n:0(n) d:38(n)` | miss (digraph_swap) |
+| mint -> mind | female | 10 | mind | `m:4(m) aɪ:0(ɪ) n:0(n) d:13(t)` | miss (digraph_swap) |
+| mint -> mind | male | 18 | mind | `m:19(m) aɪ:0(ɪ) n:0(n) d:15(t)` | miss (digraph_swap) |
+| mint -> mind | teen | 25 | mind | `m:22(m) aɪ:0(ɪ) n:0(n) d:24(t)` | miss (digraph_swap) |
+| mint -> mind | chromebook | 10 | mind | `m:2(m) aɪ:0(ɪ) n:0(n) d:16(t)` | miss (digraph_swap) |
+| hole -> hold | female | 86 | hold | `h:100(h) oʊ:97(oʊ) l:66(l) d:56(l)` | miss (consonant) |
+| hole -> hold | male | 82 | hold | `h:100(h) oʊ:96(oʊ) l:61(l) d:46(l)` | miss (consonant) |
+| hole -> hold | teen | 84 | hold | `h:96(h) oʊ:94(oʊ) l:62(l) d:55(l)` | miss (consonant) |
+| hole -> hold | chromebook | 86 | hold | `h:100(h) oʊ:100(oʊ) l:64(l) d:55(l)` | miss (consonant) |
+| cot -> cold | female | 31 | cold | `k:59(k) oʊ:0(ɔ) l:0(ɔ) d:13(t)` | miss (vowel_swap) |
+| cot -> cold | male | 42 | cold | `k:64(k) oʊ:11(ɔ) l:0(ɔ) d:21(t)` | miss (vowel_swap) |
+| cot -> cold | teen | 28 | cold | `k:52(k) oʊ:0(ɑ) l:0(ɔ) d:7(t)` | miss (vowel_swap) |
+| cot -> cold | chromebook | 32 | cold | `k:57(k) oʊ:0(ɔ) l:0(ɔ) d:14(t)` | miss (vowel_swap) |
+| will -> wild | female | 40 | wild | `w:52(w) aɪ:0(ɪ) l:0(l) d:38(l)` | miss (vowel_swap) |
+| will -> wild | male | 44 | wild | `w:49(w) aɪ:3(ɪ) l:7(l) d:45(l)` | miss (vowel_swap) |
+| will -> wild | teen | 53 | wild | `w:63(w) aɪ:13(ɪ) l:17(l) d:48(l)` | miss (vowel_swap) |
+| will -> wild | chromebook | 38 | wild | `w:46(w) aɪ:0(ɪ) l:0(l) d:40(l)` | miss (vowel_swap) |
+| mist -> most | female | 56 | most | `m:16(m) oʊ:0(ɪ) s:0(s) t:85(t)` | miss (vowel_swap) |
+| mist -> most | male | 57 | most | `m:24(m) oʊ:0(ɪ) s:2(s) t:85(t)` | miss (vowel_swap) |
+| mist -> most | teen | 61 | most | `m:32(m) oʊ:0(ɪ) s:12(s) t:84(t)` | miss (vowel_swap) |
+| mist -> most | chromebook | 55 | most | `m:16(m) oʊ:0(ɪ) s:0(s) t:90(t)` | miss (vowel_swap) |
+
 ## 2026-12-06 (S-116): S-116: tile sounds for soft c, soft g, long vowels with no silent e, and silent e words in blend levels.
 
 - Added `tileSoundKey` and `isSilentETile` in `src/lib/audio.ts` implementing the 6-step tile sound lookup (existing VCe patterns unchanged; silent-e shape handling for `soft_c`, `soft_g`, `blend3`, and start blends; `vowelSound` applied to target `c`/`g` in `soft_c`/`soft_g` while leaving `ce`/`ge`/`dge` unchanged, and to the target vowel in `long_closed`).

@@ -838,7 +838,7 @@ export function scoreAzureWord(
 
   const v = ph[vi];
   const nasal = Boolean(ph[vi + 1] && NASAL.includes(ph[vi + 1].p));
-  const want = explicitKey === 'long_closed' ? v.p : shortVowel(target) || v.p;
+  const want = explicitKey === 'long_closed' ? (/[aeiou]/.exec(String(target).toLowerCase())?.[0] === 'i' ? 'aɪ' : 'oʊ') : shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
   let ok = (SAME[want] || [want]).slice();
