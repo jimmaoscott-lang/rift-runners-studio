@@ -18,7 +18,7 @@ import {
   WordEntry,
 } from '../data/level1';
 import { getWordGloss } from '../data/ellSpanish';
-import { sound } from '../lib/audio';
+import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
@@ -84,11 +84,18 @@ function getWordPattern(entry: WordEntry, fallback: PatternKey): PatternKey {
 }
 
 function hintSoundName(entry: WordEntry, pat: string): string {
-  if (pat === 'floss' || pat.endsWith('_end')) {
+  if (pat === 'floss' || pat === 'blend3' || pat.endsWith('_end')) {
     const tile = entry.tiles && typeof entry.targetTileIdx === 'number' ? entry.tiles[entry.targetTileIdx] : undefined;
     return tile || getPatternRule(pat as PatternKey).shortLabel || pat;
   }
   return pat;
+}
+
+function hintSoundPhrase(entry: WordEntry, pat: string): string {
+  if (pat === 'soft_c') return 'soft c';
+  if (pat === 'soft_g') return 'soft g';
+  if (pat === 'long_closed') return 'long vowel';
+  return pat.length > 1 ? `"${hintSoundName(entry, pat)}" sound` : 'vowel sound';
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -495,7 +502,14 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setShowTiles(true);
     statsRef.current.slowBlendUsed = (statsRef.current.slowBlendUsed || 0) + 1;
     sound.sfx('tap');
-    void sound.speakWordSlow(cur.w, cur.tiles, setBlendTileIdx, cur.vowelSound);
+    void sound.speakWordSlow(
+      cur.w,
+      cur.tiles,
+      setBlendTileIdx,
+      cur.vowelSound,
+      getWordPattern(cur, level.vowels[0]),
+      cur.targetTileIdx
+    );
   };
 
   const handlePickSound = (idx: number) => {
@@ -542,11 +556,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     if (nextTries === 1) {
       setShowTiles(true);
       const pat = getWordPattern(cur, level.vowels[0]);
-      setFeedback(
-        pat.length > 1
-          ? `Look at the "${hintSoundName(cur, pat)}" sound, then try again.`
-          : 'Look at the vowel sound, then try again.'
-      );
+      setFeedback(`Look at the ${hintSoundPhrase(cur, pat)}, then try again.`);
       openRuleForCurrent(false);
     } else {
       setRevealed(true);
@@ -660,11 +670,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
     if (nextTries === 1) {
       setShowTiles(true);
-      setFeedback(
-        pat.length > 1
-          ? `Let's check the "${hintSoundName(cur, pat)}" sound, then read it again.`
-          : "Let's check the vowel sound, then read it again."
-      );
+      setFeedback(`Let's check the ${hintSoundPhrase(cur, pat)}, then read it again.`);
       openRuleForCurrent(false);
     } else {
       setRevealed(true);
@@ -869,11 +875,10 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
               {(() => {
                 const tileArr = cur.tiles || cur.w.split('');
-                const curPat = String(cur.pattern || '');
-                const isSilentEPattern = /^[aeiou]_e$/.test(curPat);
+                const curPat = String(getWordPattern(cur, level.vowels[0]));
                 return tileArr.map((tile, idx) => {
                   const isTarget = idx === (cur.targetTileIdx ?? 1);
-                  const isSilentE = isSilentEPattern && idx === tileArr.length - 1 && tile.toLowerCase() === 'e';
+                  const isSilentE = isSilentETile(tileArr, idx, curPat);
                   const isBlendingNow = blendTileIdx === idx;
                   return (
                     <button
@@ -881,7 +886,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                       type="button"
                       onClick={() =>
                         sound.speakPhoneme(
-                          isSilentEPattern && (isTarget || isSilentE) ? cur.vowelSound || curPat : tile
+                          tileSoundKey(tileArr, idx, {
+                            pattern: curPat,
+                            vowelSound: cur.vowelSound,
+                            targetTileIdx: cur.targetTileIdx,
+                          })
                         )
                       }
                       title={

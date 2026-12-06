@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Languages, Volume2 } from 'lucide-react';
 import { getSpanishRuleTip } from '../data/ellSpanish';
 import { getPatternRule, PatternKey } from '../data/level1';
-import { sound } from '../lib/audio';
+import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
 
 interface SoundRuleModalProps {
   word: string;
@@ -27,11 +27,21 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
   onExpandFull,
   onClose,
 }) => {
-  const rule = getPatternRule(vowelSound || pattern);
+  const useOwnPattern = pattern === 'soft_c' || pattern === 'soft_g' || pattern === 'long_closed';
+  const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
   const highlightIdx = targetTileIdx ?? 1;
-  const patternDisplay = rule.shortLabel || pattern;
+  const longClosedRow =
+    pattern === 'long_closed'
+      ? vowelSound === 'o_e'
+        ? { letter: 'o', show: '/ō/', sound: 'o_e', word: 'old' }
+        : { letter: 'i', show: '/ī/', sound: 'i_e', word: 'kind' }
+      : null;
+  const patternDisplay = longClosedRow ? longClosedRow.letter : rule.shortLabel || pattern;
+  const rowShow = longClosedRow ? longClosedRow.show : rule.show;
+  const rowSound = longClosedRow ? longClosedRow.sound : rule.sound || patternDisplay;
+  const rowWord = longClosedRow ? longClosedRow.word : rule.word;
   const [litTarget, setLitTarget] = useState<'rule' | 'vowel' | 'keyword' | 'whole' | number | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -55,17 +65,19 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         });
         steps.push({ pause: 150 });
       }
-      steps.push({ snd: rule.sound || patternDisplay, on: () => setLitTarget('vowel') });
+      steps.push({ snd: rowSound, on: () => setLitTarget('vowel') });
       steps.push({ id: 'rule.asIn', text: 'as in' });
-      steps.push({ word: rule.word, on: () => setLitTarget('keyword') });
+      steps.push({ word: rowWord, on: () => setLitTarget('keyword') });
       steps.push({ pause: 550 });
     }
 
-    const isSilentEPattern = /^[aeiou]_e$/.test(String(pattern));
-    soundTiles.forEach((tile, idx) => {
-      const isSilentE = isSilentEPattern && idx === soundTiles.length - 1 && tile.toLowerCase() === 'e';
-      if (isSilentE) return;
-      const sndKey = isSilentEPattern && idx === highlightIdx ? vowelSound || String(pattern) : tile;
+    soundTiles.forEach((_tile, idx) => {
+      if (isSilentETile(soundTiles, idx, String(pattern))) return;
+      const sndKey = tileSoundKey(soundTiles, idx, {
+        pattern: String(pattern),
+        vowelSound,
+        targetTileIdx: highlightIdx,
+      });
       steps.push({ snd: sndKey, on: () => setLitTarget(idx) });
       steps.push({ pause: 130 });
     });
@@ -106,7 +118,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
   }, [ready, onClose]);
 
   const keywordClean = patternDisplay.replace(/_/g, '');
-  const keywordMatchIdx = rule.word.toLowerCase().indexOf(keywordClean.toLowerCase());
+  const keywordMatchIdx = rowWord.toLowerCase().indexOf(keywordClean.toLowerCase());
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3">
@@ -151,21 +163,21 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
             >
               <button
                 type="button"
-                onClick={() => ready && sound.speakPhoneme(rule.sound || patternDisplay)}
+                onClick={() => ready && sound.speakPhoneme(rowSound)}
                 className="flex h-11 min-w-11 px-2.5 items-center justify-center rounded-xl border border-amber-400/70 bg-amber-500/20 font-reading text-2xl font-bold text-amber-300 cursor-pointer"
               >
                 {patternDisplay}
               </button>
               <button
                 type="button"
-                onClick={() => ready && sound.speakPhoneme(rule.sound || patternDisplay)}
+                onClick={() => ready && sound.speakPhoneme(rowSound)}
                 className="font-reading text-xl font-bold text-cyan-200 cursor-pointer"
               >
-                {rule.show}
+                {rowShow}
               </button>
               <button
                 type="button"
-                onClick={() => ready && sound.speakWord(rule.word)}
+                onClick={() => ready && sound.speakWord(rowWord)}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 transition-colors cursor-pointer ${
                   litTarget === 'keyword'
                     ? 'border-amber-300 bg-amber-500/20'
@@ -174,11 +186,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
               >
                 <span className="text-xs font-medium text-slate-400">Key word</span>
                 <span className="flex gap-1">
-                  {rule.word.split('').map((ch, idx) => {
+                  {rowWord.split('').map((ch, idx) => {
                     const isSilentEPat = /^[aeiou]_e$/.test(String(pattern));
                     const inChunk = isSilentEPat
-                      ? (idx === rule.word.length - 3 && ch.toLowerCase() === String(pattern)[0]) ||
-                        (idx === rule.word.length - 1 && ch.toLowerCase() === 'e')
+                      ? (idx === rowWord.length - 3 && ch.toLowerCase() === String(pattern)[0]) ||
+                        (idx === rowWord.length - 1 && ch.toLowerCase() === 'e')
                       : keywordMatchIdx >= 0 &&
                         idx >= keywordMatchIdx &&
                         idx < keywordMatchIdx + keywordClean.length;
@@ -233,8 +245,9 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
             {soundTiles.map((tile, idx) => {
               const isSilentEPat = /^[aeiou]_e$/.test(String(pattern));
               const isTarget = idx === highlightIdx;
-              const isSilentE = isSilentEPat && idx === soundTiles.length - 1 && tile.toLowerCase() === 'e';
-              const isLit = litTarget === idx || litTarget === 'whole' || (isSilentE && litTarget === highlightIdx);
+              const isSilentE = isSilentETile(soundTiles, idx, String(pattern));
+              const silentEVowelLitIdx = isSilentEPat ? highlightIdx : soundTiles.length - 3;
+              const isLit = litTarget === idx || litTarget === 'whole' || (isSilentE && litTarget === silentEVowelLitIdx);
               return (
                 <button
                   key={idx}
@@ -242,7 +255,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                   onClick={() =>
                     ready &&
                     sound.speakPhoneme(
-                      isSilentEPat && (isTarget || isSilentE) ? vowelSound || String(pattern) : tile
+                      tileSoundKey(soundTiles, idx, {
+                        pattern: String(pattern),
+                        vowelSound,
+                        targetTileIdx: highlightIdx,
+                      })
                     )
                   }
                   title={isSilentE ? 'Silent e makes the vowel say its long name' : 'Tap to hear this sound'}

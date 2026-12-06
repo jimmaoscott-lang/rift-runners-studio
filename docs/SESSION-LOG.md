@@ -2,11 +2,24 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-116): S-116: tile sounds for soft c, soft g, long vowels with no silent e, and silent e words in blend levels.
+
+- Added `tileSoundKey` and `isSilentETile` in `src/lib/audio.ts` implementing the 6-step tile sound lookup (existing VCe patterns unchanged; silent-e shape handling for `soft_c`, `soft_g`, `blend3`, and start blends; `vowelSound` applied to target `c`/`g` in `soft_c`/`soft_g` while leaving `ce`/`ge`/`dge` unchanged, and to the target vowel in `long_closed`).
+- Wired `tileSoundKey` and `isSilentETile` across all three playback paths: `speakWordSlow` (`src/lib/audio.ts`), Forge tile buttons and Slow blend call (`src/components/RuneForgePanel.tsx`), and Sound Rule tile buttons and play sequence (`src/components/SoundRuleModal.tsx`).
+- Verified all 13 target words match the exact expected `snd:` clip keys and every word in Worlds 1 to 3 resolves to a valid clip in `public/assets/audio/words/manifest.json`, plus clean `npm run lint` and `npm run build`.
+
+## 2026-12-06 (S-115): S-115: Sound Rule card and miss hint fixed for soft c, soft g and long vowels.
+
+- Updated `SoundRuleModal.tsx` to look up `PATTERN_RULES` by the word's own `pattern` when `pattern` is `soft_c`, `soft_g`, or `long_closed` (keeping `vowelSound || pattern` for every other pattern).
+- Added a small `longClosedRow` selector in `SoundRuleModal.tsx` for `long_closed` (`i` / `/ī/` / `snd:i_e` / `kind` vs `o` / `/ō/` / `snd:o_e` / `old`) so the top row, highlighted key-word letter, and audio sequence use the word's vowel and clip key rather than `"i o"`.
+- Updated `hintSoundName` and miss hint text in `RuneForgePanel.tsx` so `soft_c` says `soft c`, `soft_g` says `soft g`, `long_closed` says `long vowel`, and `blend3` uses the word's target blend tile in quotes (`str`, `spr`, `scr`, `spl`, `thr`, `shr`). Verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-06 (S-114): Clean up background music buzz in `src/lib/audio.ts`.
 
 - Updated `setMusic` in `src/lib/audio.ts` to use pure `sine` oscillators with zero detune raised one octave (calm `[146.83, 220.00, 293.66]`, battle `[146.83, 220.00, 293.66, 349.23]`) and per-oscillator gain nodes (`1.0`, `0.7`, `0.5`, `0.35`).
 - Routed the music chain through a 110 Hz highpass filter (`Q = 0.7`) into the lowpass filter (`900 Hz` calm / `1200 Hz` battle, `Q = 0.7`) and into the music gain node, and added click-free fade-out (`setTargetAtTime(0, now, 0.08)`, stop at `now + 0.4`, disconnect via oscillator `onended`).
 - Lowered the `applyMusicGain` ceiling from `0.085` to `0.06` while keeping ducking rules untouched. Verified clean `npm run lint` and `npm run build`.
+- Ear-test follow-up (Mr. Scott, Dec 6): the octave-up static sine chord with a wider lowpass filter made the steady hum louder and buzzier on laptop speakers. Added replacing the static drone with real calm and battle background music to the backlog in `docs/DESIGN.md`.
 
 ## 2026-12-06 (S-110): Lab speed 3, precomputed SmoothPath segment directions and method-hoisted stepWaveTick helpers in `src/balance/sim.ts`.
 

@@ -14,6 +14,102 @@ export interface AudioVolumes {
   effects: number; // 0..10
 }
 
+const TILE_START_BLENDS = new Set([
+  'br', 'cr', 'dr', 'tr', 'pr', 'gl', 'pl', 'sl', 'sm', 'sn', 'sw', 'sk', 'sc', 'fl', 'tw',
+]);
+
+function normalizeTileSound(raw: string): string {
+  const k = raw.toLowerCase();
+  if (k === 'll') return 'l';
+  if (k === 'ss') return 's';
+  if (k === 'ff') return 'f';
+  if (k === 'zz') return 'z';
+  return k;
+}
+
+function hasSilentEShape(tiles: string[]): boolean {
+  return (
+    tiles.length >= 3 &&
+    tiles[tiles.length - 1].toLowerCase() === 'e' &&
+    /^[aeiou]$/.test(tiles[tiles.length - 3].toLowerCase()) &&
+    !/^[aeiou]$/.test(tiles[tiles.length - 2].toLowerCase())
+  );
+}
+
+export function isSilentETile(tiles: string[], idx: number, pattern?: string): boolean {
+  if (idx !== tiles.length - 1 || (tiles[idx] || '').toLowerCase() !== 'e') return false;
+  const pat = String(pattern || '');
+  if (/^[aeiou]_e$/.test(pat)) return true;
+  if (
+    (pat === 'soft_c' || pat === 'soft_g' || pat === 'blend3' || TILE_START_BLENDS.has(pat)) &&
+    hasSilentEShape(tiles)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function tileSoundKey(
+  tiles: string[],
+  idx: number,
+  opts?: {
+    pattern?: string;
+    vowelSound?: string;
+    targetTileIdx?: number;
+  }
+): string {
+  const rawTile = (tiles[idx] || '').toLowerCase();
+  const pat = String(opts?.pattern || '');
+  const vowelSound = opts?.vowelSound;
+  const targetIdx = opts?.targetTileIdx;
+
+  // 1. Existing silent-e patterns (a_e, i_e, o_e, u_e, e_e): keep exact existing behavior.
+  if (/^[aeiou]_e$/.test(pat)) {
+    const isSilentE = idx === tiles.length - 1 && rawTile === 'e';
+    const isTarget = idx === (targetIdx ?? (hasSilentEShape(tiles) ? tiles.length - 3 : 1));
+    if (isTarget || isSilentE) {
+      return vowelSound || pat;
+    }
+    return normalizeTileSound(rawTile);
+  }
+
+  // 2. Silent-e shape detection for non-VCe patterns.
+  const silentEShape = hasSilentEShape(tiles);
+  const vceVowelIdx = silentEShape ? tiles.length - 3 : -1;
+  const isFinalE = silentEShape && idx === tiles.length - 1;
+
+  // 3. soft_c / soft_g: target tile c/g plays vowelSound (s/j), while ce/ge/dge stay unchanged;
+  // in a silent-e shape word, the vowel tile (and final e tap) plays the long vowel by its letter.
+  if (pat === 'soft_c' || pat === 'soft_g') {
+    if (targetIdx !== undefined && idx === targetIdx && (rawTile === 'c' || rawTile === 'g')) {
+      return vowelSound || (pat === 'soft_c' ? 's' : 'j');
+    }
+    if (silentEShape && (idx === vceVowelIdx || isFinalE)) {
+      return `${tiles[vceVowelIdx].toLowerCase()}_e`;
+    }
+    return normalizeTileSound(rawTile);
+  }
+
+  // 4. long_closed: target vowel tile plays vowelSound (i_e or o_e).
+  if (pat === 'long_closed') {
+    if (targetIdx !== undefined && idx === targetIdx && vowelSound) {
+      return vowelSound;
+    }
+    return normalizeTileSound(rawTile);
+  }
+
+  // 5. blend3 or start blends with a silent-e shape: vowel tile (and final e tap) plays long vowel.
+  if ((pat === 'blend3' || TILE_START_BLENDS.has(pat)) && silentEShape) {
+    if (idx === vceVowelIdx || isFinalE) {
+      return `${tiles[vceVowelIdx].toLowerCase()}_e`;
+    }
+    return normalizeTileSound(rawTile);
+  }
+
+  // 6. Everything else: tile plays its own sound (with ll/ss/ff/zz normalized).
+  return normalizeTileSound(rawTile);
+}
+
 class SoundManager {
   private wordManifest: Manifest = { en: {}, es: {} };
   private uiManifest: Manifest = { en: {}, es: {} };
@@ -526,7 +622,9 @@ class SoundManager {
     word: string,
     tiles?: string[],
     onTileIdx?: (idx: number | null) => void,
-    vowelSound?: string
+    vowelSound?: string,
+    pattern?: string,
+    targetTileIdx?: number
   ): Promise<void> {
     const release = this.enterWordAudio();
     let myToken = 0;
@@ -535,30 +633,14 @@ class SoundManager {
       this.stopSpeaking();
       myToken = this.seqToken;
       const parts = this.splitBlendTiles(word, tiles);
-      const isSilentEVce =
-        parts.length >= 3 &&
-        parts[parts.length - 1].toLowerCase() === 'e' &&
-        /^[aeiou]$/.test(parts[parts.length - 3].toLowerCase()) &&
-        !/^[aeiou]$/.test(parts[parts.length - 2].toLowerCase());
-      const vceVowelIdx = isSilentEVce ? parts.length - 3 : -1;
+      const hasSilentEndE = parts.length > 0 && isSilentETile(parts, parts.length - 1, pattern);
+      const lastSpokenIdx = hasSilentEndE ? parts.length - 2 : parts.length - 1;
 
       for (let i = 0; i < parts.length; i++) {
         if (myToken !== this.seqToken) return;
-        if (isSilentEVce && i === parts.length - 1) continue;
+        if (isSilentETile(parts, i, pattern)) continue;
         onTileIdx?.(i);
-        const rawKey = parts[i].toLowerCase();
-        const key =
-          isSilentEVce && i === vceVowelIdx
-            ? vowelSound || `${rawKey}_e`
-            : rawKey === 'll'
-            ? 'l'
-            : rawKey === 'ss'
-            ? 's'
-            : rawKey === 'ff'
-            ? 'f'
-            : rawKey === 'zz'
-            ? 'z'
-            : rawKey;
+        const key = tileSoundKey(parts, i, { pattern, vowelSound, targetTileIdx });
         const rel = this.wordManifest.en[`snd:${key}`];
         if (rel) {
           await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
@@ -573,7 +655,6 @@ class SoundManager {
           );
         }
         if (myToken !== this.seqToken) return;
-        const lastSpokenIdx = isSilentEVce ? parts.length - 2 : parts.length - 1;
         if (i < lastSpokenIdx) {
           await new Promise((r) => setTimeout(r, 175));
         }
