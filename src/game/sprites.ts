@@ -62,6 +62,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l2': '/src/assets/images/map_w3_l2_stonewatch_pass_1796265861378.jpg',
   'w3-l3': '/src/assets/images/map_w3_l3_skyreach_bridge_1796326740614.jpg',
   'w3-l4': '/src/assets/images/map_w3_l3_skyreach_bridge_1796326740614.jpg',
+  'w3-l5': '/src/assets/images/map_w3_l3_skyreach_bridge_1796326740614.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

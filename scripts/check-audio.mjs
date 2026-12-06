@@ -72,13 +72,17 @@ async function main() {
 
   const problems = [];
 
-  // Exact-span sound aliases registered without duplicate audio (S-102)
+  // Exact-span sound aliases registered without duplicate audio (S-102, S-107)
   const SOUND_ALIASES = {
     'snd:tch': 'snd:ch',
     'snd:ff': 'snd:f',
     'snd:ll': 'snd:l',
     'snd:ss': 'snd:s',
     'snd:zz': 'snd:z',
+    'snd:sc': 'snd:sk',
+    'snd:ce': 'snd:s',
+    'snd:ge': 'snd:j',
+    'snd:dge': 'snd:j',
   };
   const validAliasKeys = new Set();
   for (const [alias, target] of Object.entries(SOUND_ALIASES)) {

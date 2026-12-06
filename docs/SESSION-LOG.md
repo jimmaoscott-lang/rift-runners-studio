@@ -2,6 +2,24 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-107): S-107: The Silver Crown (W3-L5) added: 60 real words, 25 runes, 199 clips, 22 sounds.
+
+- Added `W3_L5_REAL_WORDS` (60 real words: 14 `soft_c`, 13 `soft_g`, 14 `blend3`, 14 `long_closed`, and 5 review start blends `br`, `dr`, `gl`, `sm`, `fl` with no lock; `cognate: true` on `chance`, `space`, `dance`, `prince`, `page`, `globe`), `W3_L5_RUNES` (25 runes: 7 `soft_c`, 9 `soft_g`, 9 `blend3`), `W3_L5_CUTSCENES` (text-only single-beat opening/victory/defeat reusing W3-L4 images), and `W3_LEVEL5` (`id: 'w3-l5'`, `num: 5`, `name: 'The Silver Crown'`, `vowels: ['soft_c', 'soft_g', 'blend3', 'long_closed']`, `runeRate: 0.33`) in `src/data/level1.ts`.
+- Wired `W3_LEVEL4.nextLevelId = 'w3-l5'`, added `'w3-l5'` to `LevelId`, `LEVELS`, `LEVEL_ORDER`, `WORLDS.w3.levelIds`, and `MAP_URLS` (`src/game/sprites.ts`, reusing W3-L4's map image), and updated `WORLDS.w3.subtitle` to `'Silent-E, Long Vowels, Blends and Endings · Free Placement'`.
+- Added Spanish glosses and plain-English definitions for all 60 W3-L5 real words plus the three W3-L5 Spanish cutscene captions in `src/data/ellSpanish.ts`.
+- Recorded 199 new Leda clips (57 new real words, 75 real-word choices, 25 runes, 42 rune choices; existing `huge`, `most`, `cold`, and `wind` clips untouched), sliced 21 zero-schwa pure blend sounds from Leda carrier clips (`snd:br`, `snd:cr`, `snd:dr`, `snd:tr`, `snd:pr`, `snd:gl`, `snd:pl`, `snd:sl`, `snd:sm`, `snd:sn`, `snd:sw`, `snd:fl`, `snd:tw`, `snd:str`, `snd:spr`, `snd:scr`, `snd:spl`, `snd:thr`, `snd:shr`, `snd:ld`, `snd:lt`), registered exact-span aliases (`snd:sc -> snd:sk`, `snd:ce -> snd:s`, `snd:ge -> snd:j`, `snd:dge -> snd:j`) in `public/assets/audio/words/manifest.json` and `scripts/check-audio.mjs`, and recorded four Leda UI rule clips (`rule.softc.v1`, `rule.softg.v1`, `rule.blend3.v1`, `rule.longclosed.v1`). Appended both MP3 sprites losslessly (`existingMaxPcmDiff = 0`). `npm run check:audio` passed with `0 problem clips` (1,102 `en` clips, 7.62 MB).
+
+### W3-L5 Multi-Voice Azure Benchmark (4 profiles: female, male -4st, teen +3st, noisy chromebook)
+
+`src/lib/speech.ts` was left untouched per S-107. Results across all 416 live Azure checks:
+
+- **Real words (60 words x 4 profiles = 240)**: **240 / 240 passed** (every real word passed 4/4 across all four voice profiles; 0 failures).
+- **Runes (25 runes x 4 profiles = 100)**: **96 / 100 passed** before tap-only tagging (23 of 25 runes passed 4/4).
+  - `prace` (`soft_c`): **3 / 4 passed** (`female`, `teen`, `noisy` matched; `male` missed with `acc=95`, `p:72(t)`, `ɹ:100`, `eɪ:100`, `s:96`, just below the S-103 `75` lead floor when heard as `t`).
+  - `thace` (`soft_c`): **1 / 4 passed** (`female` matched `θ:58(f) eɪ:100 s:100`; `male` missed `θ:48(f)`, `teen` missed `θ:46(s)`, `noisy` missed `θ:49(f)`). Marked `noSpeak: true` in `W3_L5_RUNES` (tap-only list, as for `baf`/`theng`), bringing spoken runes to **95 / 96 passed**.
+- **Adversarial swaps (19 pairs x 4 profiles = 76; must miss)**: **75 / 76 missed** (18 of 19 pairs missed 4/4: `nick->nice`, `rack->race`, `plate->place`, `hug->huge`, `jug->judge`, `brig->bridge`, `egg->edge`, `bag->badge`, `strung->strong`, `spit->split`, `sting->string`, `scrap->scratch`, `kin->kind`, `mint->mind`, `hole->hold`, `cot->cold`, `will->wild`, `mist->most`).
+  - `odd` for `old` (`long_closed`): **1 / 4 passed** (`female`, `teen`, `noisy` missed on `swap l>d`; `male` passed with `acc=58`, `heard="old"`, phonemes `ɑ:47(ɑ) l:37(ɑ) d:56(d)` because Azure aligned `old` to an `ɑ` pronunciation instead of `oʊ`, and `speech.ts` trusted `v.p` on `long_closed` instead of enforcing `oʊ`). Flagged for Claude's follow-up `speech.ts` pass.
+
 ## 2026-12-06 (S-106): soft c, soft g, three-letter blends, long vowels with no e and the other start blends added to rule cards, speech checking, voice checks and Spanish tips.
 
 ## 2026-12-06 (S-103): start blend check no longer fails a clean blend when Azure blurs the first letter (blank, blink, frog, freng).

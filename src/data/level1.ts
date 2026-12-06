@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -5360,12 +5360,188 @@ export const W3_LEVEL4: LevelConfig = {
     'A road winds along the bottom of a misty gorge, past a roaring waterfall. Hold the pass while you master the endings ng, nk, tch and double letters.',
   wordsSummary: 'the endings ng, nk, tch and double letters (ff, ll, ss), with other end blends and silent e review, plus runes',
   rewardSummary: 'Gorge endings sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w3-l5',
   vowels: ['ng', 'nk', 'tch', 'floss'],
   runeRate: 0.32,
   realWords: W3_L4_REAL_WORDS,
   runes: W3_L4_RUNES,
   cutscenes: W3_L4_CUTSCENES,
+};
+
+// ---------------------------------------------------------------------------
+// World 3 · Level 5: The Silver Crown (soft c, soft g, 3-letter blends, long closed + start-blend review)
+// ---------------------------------------------------------------------------
+export const W3_L5_REAL_WORDS: WordEntry[] = [
+  // Soft c (/s/)
+  { w: 'since', kind: 'real', pattern: 'soft_c', tiles: ['s', 'i', 'n', 'ce'], targetTileIdx: 3, options: ['sink', 'sing'], es: 'desde que o puesto que', vowelSound: 's' },
+  { w: 'place', kind: 'real', pattern: 'soft_c', tiles: ['pl', 'a', 'c', 'e'], targetTileIdx: 2, options: ['plate', 'plan'], es: 'lugar', vowelSound: 's' },
+  { w: 'face', kind: 'real', pattern: 'soft_c', tiles: ['f', 'a', 'c', 'e'], targetTileIdx: 2, options: ['fake', 'fate'], es: 'cara', vowelSound: 's' },
+  { w: 'nice', kind: 'real', pattern: 'soft_c', tiles: ['n', 'i', 'c', 'e'], targetTileIdx: 2, options: ['nick', 'nine'], es: 'agradable', vowelSound: 's' },
+  { w: 'chance', kind: 'real', pattern: 'soft_c', tiles: ['ch', 'a', 'n', 'ce'], targetTileIdx: 3, options: ['chant', 'chin'], es: 'oportunidad', vowelSound: 's', cognate: true },
+  { w: 'price', kind: 'real', pattern: 'soft_c', tiles: ['pr', 'i', 'c', 'e'], targetTileIdx: 2, options: ['prim', 'prize'], es: 'precio', vowelSound: 's' },
+  { w: 'space', kind: 'real', pattern: 'soft_c', tiles: ['sp', 'a', 'c', 'e'], targetTileIdx: 2, options: ['spade', 'spat'], es: 'espacio', vowelSound: 's', cognate: true },
+  { w: 'race', kind: 'real', pattern: 'soft_c', tiles: ['r', 'a', 'c', 'e'], targetTileIdx: 2, options: ['rack', 'rate'], es: 'carrera', vowelSound: 's' },
+  { w: 'ice', kind: 'real', pattern: 'soft_c', tiles: ['i', 'c', 'e'], targetTileIdx: 1, options: ['it', 'ill'], es: 'hielo', vowelSound: 's' },
+  { w: 'dance', kind: 'real', pattern: 'soft_c', tiles: ['d', 'a', 'n', 'ce'], targetTileIdx: 3, options: ['dank', 'dash'], es: 'bailar', vowelSound: 's', cognate: true },
+  { w: 'twice', kind: 'real', pattern: 'soft_c', tiles: ['tw', 'i', 'c', 'e'], targetTileIdx: 2, options: ['twig', 'twine'], es: 'dos veces', vowelSound: 's' },
+  { w: 'prince', kind: 'real', pattern: 'soft_c', tiles: ['pr', 'i', 'n', 'ce'], targetTileIdx: 3, options: ['prink', 'print'], es: 'príncipe', vowelSound: 's', cognate: true },
+  { w: 'slice', kind: 'real', pattern: 'soft_c', tiles: ['sl', 'i', 'c', 'e'], targetTileIdx: 2, options: ['slick', 'slide'], es: 'rebanada', vowelSound: 's' },
+  { w: 'fence', kind: 'real', pattern: 'soft_c', tiles: ['f', 'e', 'n', 'ce'], targetTileIdx: 3, options: ['fend', 'fell'], es: 'cerca', vowelSound: 's' },
+  // Soft g (/j/)
+  { w: 'age', kind: 'real', pattern: 'soft_g', tiles: ['a', 'g', 'e'], targetTileIdx: 1, options: ['ag', 'ate'], es: 'edad', vowelSound: 'j' },
+  { w: 'page', kind: 'real', pattern: 'soft_g', tiles: ['p', 'a', 'g', 'e'], targetTileIdx: 2, options: ['pag', 'pale'], es: 'página', vowelSound: 'j', cognate: true },
+  { w: 'stage', kind: 'real', pattern: 'soft_g', tiles: ['st', 'a', 'g', 'e'], targetTileIdx: 2, options: ['stag', 'state'], es: 'escenario', vowelSound: 'j' },
+  { w: 'huge', kind: 'real', pattern: 'soft_g', tiles: ['h', 'u', 'g', 'e'], targetTileIdx: 2, options: ['hug', 'hut'], es: 'enorme', vowelSound: 'j' },
+  { w: 'judge', kind: 'real', pattern: 'soft_g', tiles: ['j', 'u', 'dge'], targetTileIdx: 2, options: ['jug', 'jut'], es: 'juez o juzgar', vowelSound: 'j' },
+  { w: 'bridge', kind: 'real', pattern: 'soft_g', tiles: ['br', 'i', 'dge'], targetTileIdx: 2, options: ['brig', 'brick'], es: 'puente', vowelSound: 'j' },
+  { w: 'edge', kind: 'real', pattern: 'soft_g', tiles: ['e', 'dge'], targetTileIdx: 1, options: ['egg', 'end'], es: 'borde', vowelSound: 'j' },
+  { w: 'cage', kind: 'real', pattern: 'soft_g', tiles: ['c', 'a', 'g', 'e'], targetTileIdx: 2, options: ['cag', 'cake'], es: 'jaula', vowelSound: 'j' },
+  { w: 'ridge', kind: 'real', pattern: 'soft_g', tiles: ['r', 'i', 'dge'], targetTileIdx: 2, options: ['rig', 'rim'], es: 'cresta', vowelSound: 'j' },
+  { w: 'badge', kind: 'real', pattern: 'soft_g', tiles: ['b', 'a', 'dge'], targetTileIdx: 2, options: ['bag', 'bat'], es: 'insignia', vowelSound: 'j' },
+  { w: 'ledge', kind: 'real', pattern: 'soft_g', tiles: ['l', 'e', 'dge'], targetTileIdx: 2, options: ['leg', 'led'], es: 'saliente o repisa', vowelSound: 'j' },
+  { w: 'wedge', kind: 'real', pattern: 'soft_g', tiles: ['w', 'e', 'dge'], targetTileIdx: 2, options: ['web', 'wet'], es: 'cuña', vowelSound: 'j' },
+  { w: 'plunge', kind: 'real', pattern: 'soft_g', tiles: ['pl', 'u', 'n', 'ge'], targetTileIdx: 3, options: ['plug', 'plum'], es: 'zambullirse', vowelSound: 'j' },
+  // Three-letter blends
+  { w: 'strong', kind: 'real', pattern: 'blend3', tiles: ['str', 'o', 'ng'], targetTileIdx: 0, options: ['strung', 'song'], es: 'fuerte' },
+  { w: 'spring', kind: 'real', pattern: 'blend3', tiles: ['spr', 'i', 'ng'], targetTileIdx: 0, options: ['sprang', 'sing'], es: 'primavera o resorte' },
+  { w: 'strike', kind: 'real', pattern: 'blend3', tiles: ['str', 'i', 'k', 'e'], targetTileIdx: 0, options: ['stick', 'stride'], es: 'golpear o huelga' },
+  { w: 'split', kind: 'real', pattern: 'blend3', tiles: ['spl', 'i', 't'], targetTileIdx: 0, options: ['spit', 'slit'], es: 'dividir o partir' },
+  { w: 'string', kind: 'real', pattern: 'blend3', tiles: ['str', 'i', 'ng'], targetTileIdx: 0, options: ['sting', 'strung'], es: 'cuerda o hilo' },
+  { w: 'strap', kind: 'real', pattern: 'blend3', tiles: ['str', 'a', 'p'], targetTileIdx: 0, options: ['trap', 'strip'], es: 'correa' },
+  { w: 'stretch', kind: 'real', pattern: 'blend3', tiles: ['str', 'e', 'tch'], targetTileIdx: 0, options: ['sketch', 'stitch'], es: 'estirar' },
+  { w: 'stroke', kind: 'real', pattern: 'blend3', tiles: ['str', 'o', 'k', 'e'], targetTileIdx: 0, options: ['stoke', 'stock'], es: 'caricia o trazo' },
+  { w: 'scratch', kind: 'real', pattern: 'blend3', tiles: ['scr', 'a', 'tch'], targetTileIdx: 0, options: ['scrap', 'catch'], es: 'rasguñar o rascar' },
+  { w: 'throne', kind: 'real', pattern: 'blend3', tiles: ['thr', 'o', 'n', 'e'], targetTileIdx: 0, options: ['thorn', 'throw'], es: 'trono' },
+  { w: 'splash', kind: 'real', pattern: 'blend3', tiles: ['spl', 'a', 'sh'], targetTileIdx: 0, options: ['slash', 'spat'], es: 'salpicar o chapoteo' },
+  { w: 'shrink', kind: 'real', pattern: 'blend3', tiles: ['shr', 'i', 'nk'], targetTileIdx: 0, options: ['shrunk', 'sink'], es: 'encoger' },
+  { w: 'stripe', kind: 'real', pattern: 'blend3', tiles: ['str', 'i', 'p', 'e'], targetTileIdx: 0, options: ['strip', 'stride'], es: 'raya' },
+  { w: 'scrape', kind: 'real', pattern: 'blend3', tiles: ['scr', 'a', 'p', 'e'], targetTileIdx: 0, options: ['scrap', 'strap'], es: 'raspar' },
+  // Long vowels with no silent e
+  { w: 'most', kind: 'real', pattern: 'long_closed', tiles: ['m', 'o', 'st'], targetTileIdx: 1, options: ['mist', 'must'], es: 'la mayoría', vowelSound: 'o_e' },
+  { w: 'find', kind: 'real', pattern: 'long_closed', tiles: ['f', 'i', 'nd'], targetTileIdx: 1, options: ['fin', 'fund'], es: 'encontrar', vowelSound: 'i_e' },
+  { w: 'old', kind: 'real', pattern: 'long_closed', tiles: ['o', 'ld'], targetTileIdx: 0, options: ['odd', 'ill'], es: 'viejo', vowelSound: 'o_e' },
+  { w: 'told', kind: 'real', pattern: 'long_closed', tiles: ['t', 'o', 'ld'], targetTileIdx: 1, options: ['tell', 'toll'], es: 'dijo o contó', vowelSound: 'o_e' },
+  { w: 'kind', kind: 'real', pattern: 'long_closed', tiles: ['k', 'i', 'nd'], targetTileIdx: 1, options: ['kin', 'kid'], es: 'amable', vowelSound: 'i_e' },
+  { w: 'post', kind: 'real', pattern: 'long_closed', tiles: ['p', 'o', 'st'], targetTileIdx: 1, options: ['pot', 'past'], es: 'poste o publicar', vowelSound: 'o_e' },
+  { w: 'mind', kind: 'real', pattern: 'long_closed', tiles: ['m', 'i', 'nd'], targetTileIdx: 1, options: ['mint', 'mild'], es: 'mente', vowelSound: 'i_e' },
+  { w: 'child', kind: 'real', pattern: 'long_closed', tiles: ['ch', 'i', 'ld'], targetTileIdx: 1, options: ['chill', 'chip'], es: 'niño o niña', vowelSound: 'i_e' },
+  { w: 'hold', kind: 'real', pattern: 'long_closed', tiles: ['h', 'o', 'ld'], targetTileIdx: 1, options: ['hole', 'held'], es: 'sostener', vowelSound: 'o_e' },
+  { w: 'gold', kind: 'real', pattern: 'long_closed', tiles: ['g', 'o', 'ld'], targetTileIdx: 1, options: ['goat', 'golf'], es: 'oro', vowelSound: 'o_e' },
+  { w: 'cold', kind: 'real', pattern: 'long_closed', tiles: ['c', 'o', 'ld'], targetTileIdx: 1, options: ['cot', 'coal'], es: 'frío', vowelSound: 'o_e' },
+  { w: 'wild', kind: 'real', pattern: 'long_closed', tiles: ['w', 'i', 'ld'], targetTileIdx: 1, options: ['will', 'wind'], es: 'salvaje', vowelSound: 'i_e' },
+  { w: 'bolt', kind: 'real', pattern: 'long_closed', tiles: ['b', 'o', 'lt'], targetTileIdx: 1, options: ['belt', 'boat'], es: 'perno o rayo', vowelSound: 'o_e' },
+  { w: 'troll', kind: 'real', pattern: 'long_closed', tiles: ['tr', 'o', 'll'], targetTileIdx: 1, options: ['trill', 'drill'], es: 'trol', vowelSound: 'o_e' },
+  // Start-blend review (no lock)
+  { w: 'brave', kind: 'real', pattern: 'br', tiles: ['br', 'a', 'v', 'e'], targetTileIdx: 0, options: ['brag', 'crave'], es: 'valiente' },
+  { w: 'drive', kind: 'real', pattern: 'dr', tiles: ['dr', 'i', 'v', 'e'], targetTileIdx: 0, options: ['drip', 'dive'], es: 'conducir' },
+  { w: 'globe', kind: 'real', pattern: 'gl', tiles: ['gl', 'o', 'b', 'e'], targetTileIdx: 0, options: ['glob', 'glove'], es: 'globo terráqueo', cognate: true },
+  { w: 'smile', kind: 'real', pattern: 'sm', tiles: ['sm', 'i', 'l', 'e'], targetTileIdx: 0, options: ['smell', 'mile'], es: 'sonreír o sonrisa' },
+  { w: 'flame', kind: 'real', pattern: 'fl', tiles: ['fl', 'a', 'm', 'e'], targetTileIdx: 0, options: ['flap', 'blame'], es: 'llama' },
+];
+
+export const W3_L5_RUNES: WordEntry[] = [
+  // Soft c runes
+  { w: 'drence', kind: 'rune', pattern: 'soft_c', tiles: ['dr', 'e', 'n', 'ce'], targetTileIdx: 3, options: ['drent', 'drend'], azureRef: 'drence', vowelSound: 's' },
+  { w: 'rence', kind: 'rune', pattern: 'soft_c', tiles: ['r', 'e', 'n', 'ce'], targetTileIdx: 3, options: ['renk', 'rend'], azureRef: 'rence', vowelSound: 's' },
+  { w: 'brence', kind: 'rune', pattern: 'soft_c', tiles: ['br', 'e', 'n', 'ce'], targetTileIdx: 3, options: ['brenk', 'brend'], azureRef: 'brence', vowelSound: 's' },
+  { w: 'prace', kind: 'rune', pattern: 'soft_c', tiles: ['pr', 'a', 'c', 'e'], targetTileIdx: 2, options: ['prack', 'prake'], azureRef: 'prace', vowelSound: 's' },
+  { w: 'thace', kind: 'rune', pattern: 'soft_c', tiles: ['th', 'a', 'c', 'e'], targetTileIdx: 2, options: ['thack', 'thate'], azureRef: 'thace', vowelSound: 's', noSpeak: true },
+  { w: 'plince', kind: 'rune', pattern: 'soft_c', tiles: ['pl', 'i', 'n', 'ce'], targetTileIdx: 3, options: ['plink', 'plind'], azureRef: 'plince', vowelSound: 's' },
+  { w: 'slince', kind: 'rune', pattern: 'soft_c', tiles: ['sl', 'i', 'n', 'ce'], targetTileIdx: 3, options: ['slink', 'slind'], azureRef: 'slince', vowelSound: 's' },
+  // Soft g runes
+  { w: 'dadge', kind: 'rune', pattern: 'soft_g', tiles: ['d', 'a', 'dge'], targetTileIdx: 2, options: ['dag', 'dab'], azureRef: 'dadge', vowelSound: 'j' },
+  { w: 'clidge', kind: 'rune', pattern: 'soft_g', tiles: ['cl', 'i', 'dge'], targetTileIdx: 2, options: ['clig', 'clib'], azureRef: 'clidge', vowelSound: 'j' },
+  { w: 'tradge', kind: 'rune', pattern: 'soft_g', tiles: ['tr', 'a', 'dge'], targetTileIdx: 2, options: ['trag', 'trat'], azureRef: 'tradge', vowelSound: 'j' },
+  { w: 'smodge', kind: 'rune', pattern: 'soft_g', tiles: ['sm', 'o', 'dge'], targetTileIdx: 2, options: ['smog', 'smod'], azureRef: 'smodge', vowelSound: 'j' },
+  { w: 'spedge', kind: 'rune', pattern: 'soft_g', tiles: ['sp', 'e', 'dge'], targetTileIdx: 2, options: ['speg', 'sped'], azureRef: 'spedge', vowelSound: 'j' },
+  { w: 'thodge', kind: 'rune', pattern: 'soft_g', tiles: ['th', 'o', 'dge'], targetTileIdx: 2, options: ['thog', 'thod'], azureRef: 'thodge', vowelSound: 'j' },
+  { w: 'studge', kind: 'rune', pattern: 'soft_g', tiles: ['st', 'u', 'dge'], targetTileIdx: 2, options: ['stug', 'stud'], azureRef: 'studge', vowelSound: 'j' },
+  { w: 'ludge', kind: 'rune', pattern: 'soft_g', tiles: ['l', 'u', 'dge'], targetTileIdx: 2, options: ['lug', 'lud'], azureRef: 'ludge', vowelSound: 'j' },
+  { w: 'vodge', kind: 'rune', pattern: 'soft_g', tiles: ['v', 'o', 'dge'], targetTileIdx: 2, options: ['vog', 'vod'], azureRef: 'vodge', vowelSound: 'j' },
+  // Three-letter blend runes
+  { w: 'thramp', kind: 'rune', pattern: 'blend3', tiles: ['thr', 'a', 'mp'], targetTileIdx: 0, options: ['thram', 'thrap'], azureRef: 'thramp' },
+  { w: 'splud', kind: 'rune', pattern: 'blend3', tiles: ['spl', 'u', 'd'], targetTileIdx: 0, options: ['spud', 'splug'], azureRef: 'splud' },
+  { w: 'sprid', kind: 'rune', pattern: 'blend3', tiles: ['spr', 'i', 'd'], targetTileIdx: 0, options: ['spid', 'sprig'], azureRef: 'sprid' },
+  { w: 'shrud', kind: 'rune', pattern: 'blend3', tiles: ['shr', 'u', 'd'], targetTileIdx: 0, options: ['shud', 'shrug'], azureRef: 'shrud' },
+  { w: 'shrab', kind: 'rune', pattern: 'blend3', tiles: ['shr', 'a', 'b'], targetTileIdx: 0, options: ['shab', 'shrag'], azureRef: 'shrab' },
+  { w: 'sprod', kind: 'rune', pattern: 'blend3', tiles: ['spr', 'o', 'd'], targetTileIdx: 0, options: ['spod', 'sprog'], azureRef: 'sprod' },
+  { w: 'thrip', kind: 'rune', pattern: 'blend3', tiles: ['thr', 'i', 'p'], targetTileIdx: 0, options: ['thip', 'thrim'], azureRef: 'thrip' },
+  { w: 'strup', kind: 'rune', pattern: 'blend3', tiles: ['str', 'u', 'p'], targetTileIdx: 0, options: ['stup', 'strub'], azureRef: 'strup' },
+  { w: 'thrag', kind: 'rune', pattern: 'blend3', tiles: ['thr', 'a', 'g'], targetTileIdx: 0, options: ['thag', 'thrab'], azureRef: 'thrag' },
+];
+
+export const W3_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'The Silver Crown',
+    subtitle: 'World 3 · Level 5 Opening',
+    beats: [
+      {
+        id: 'w3-l05-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The Silver Crown. Master soft c and g, three-letter blends and long vowels to hold the summit.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'The Silver Crown Sealed',
+    subtitle: 'World 3 · Level 5 Victory',
+    beats: [
+      {
+        id: 'w3-l05-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['The Silver Crown is sealed. The summit is yours.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'Summit Breached',
+    subtitle: 'World 3 · Level 5 Defeat',
+    beats: [
+      {
+        id: 'w3-l05-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['The rift creatures swarmed the summit. Regroup and try again.'],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W3_LEVEL5: LevelConfig = {
+  ...W3_LEVEL4,
+  id: 'w3-l5',
+  num: 5,
+  name: 'The Silver Crown',
+  headline: 'Hold The Silver Crown',
+  description:
+    'A road climbs to a fortress of silver towers at the top of the world. Hold the summit while you master soft c and g, three-letter blends and long vowels with no silent e.',
+  wordsSummary: 'soft c and g, three-letter blends and long vowels with no silent e, with more start blends, plus runes',
+  rewardSummary: 'Silver Crown sealed',
+  nextLevelId: undefined,
+  vowels: ['soft_c', 'soft_g', 'blend3', 'long_closed'],
+  runeRate: 0.33,
+  realWords: W3_L5_REAL_WORDS,
+  runes: W3_L5_RUNES,
+  cutscenes: W3_L5_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -5416,6 +5592,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w3-l2': W3_LEVEL2,
   'w3-l3': W3_LEVEL3,
   'w3-l4': W3_LEVEL4,
+  'w3-l5': W3_LEVEL5,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -5433,6 +5610,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w3-l2',
   'w3-l3',
   'w3-l4',
+  'w3-l5',
 ];
 
 export interface WorldDef {
@@ -5462,8 +5640,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w3',
     num: 3,
     name: 'World 3: The Silver Spires',
-    subtitle: 'Silent-E Long Vowels and Short Endings · Free Placement',
-    levelIds: ['w3-l1', 'w3-l2', 'w3-l3', 'w3-l4'],
+    subtitle: 'Silent-E, Long Vowels, Blends and Endings · Free Placement',
+    levelIds: ['w3-l1', 'w3-l2', 'w3-l3', 'w3-l4', 'w3-l5'],
   },
 };
 

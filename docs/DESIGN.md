@@ -78,9 +78,9 @@ Status: **Complete (Levels 1 to 5 Shipped)**
 | 4 | `w2-l4` | Crucible Bastion | **Shipped** | Initial S-blends and final blends (`sp`, `st`, `nd`, `mp`) + runes | Forge Weavers (healers/shielders), Rift Shriekers, Shieldbearers | Unlocks Gravity Snare and The Furnace Core boss finale. Multi-voice Azure S-blend/final-blend calibration, Leda audio, painterly cutscenes, and Spanish ELL support active. |
 | 5 | `w2-l5` | The Furnace Core | **Shipped** | Boss Finale: World 2 digraphs and blends (`sh`, `th`, `bl`, `st`, `mp`) + runes | The Iron Warden (Boss), Forge Weavers, Rift Shriekers, Shieldbearers | Full 8-defender World 2 toolkit finale with Iron Aegis shield slams and Cinder Imp summons. Unlocks World 3: The Silver Spires. |
 
-## 7. World 3: The Silver Spires (Silent-E Long Vowels and Short Endings)
+## 7. World 3: The Silver Spires (Silent-E, Long Vowels, Blends and Endings)
 
-Status: **In Progress (Levels 1 to 4 Shipped)**
+Status: **In Progress (Levels 1 to 5 Shipped)**
 
 | Level | ID | Name | Status | Phonics Focus | Enemies | Unlocks / Notes |
 | :---: | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -88,6 +88,7 @@ Status: **In Progress (Levels 1 to 4 Shipped)**
 | 2 | `w3-l2` | Stonewatch Pass | **Shipped** | Silent-E long `o` (`o_e`), with `a_e` and `i_e` review + VCe runes | Crag Trolls, Granite Shellbacks, Gale Wraiths, Shieldbearers, Cinder Imps, Rift Shriekers, Forge Weavers, Brutes | Free Placement on the Stonewatch Pass switchback map with Acid Sprayer unlocked. Leda `o_e` word bank, pure `snd:o_e` phoneme clip, Voice Check profile, and Spanish ELL support active. |
 | 3 | `w3-l3` | Skyreach Bridge | **Shipped** | Silent-E long `u` (`u_e`, both `/yoo/` and `/oo/`) and long `e` (`e_e`), with `a_e`, `i_e`, `o_e` review + VCe runes | Rime Hounds, Spire Wyverns, Crag Trolls, Granite Shellbacks, Gale Wraiths, Shieldbearers, Rift Shriekers, Forge Weavers, Brutes | Three-spire rope bridge map with Rift Crystal Launcher unlocked. Two Rift Locks (`u_e`, `e_e`); 6 review words have no lock; `rupe` and `vede` marked `noSpeak: true`. |
 | 4 | `w3-l4` | Mistveil Gorge | **Shipped (Words & Clips)** | Endings `ng`, `nk`, `tch`, and double letters (`ff`, `ll`, `ss`), with end blends (`lp`, `ft`, `xt`, `sk`, `st`) and silent-e review + runes | Borrows Skyreach Bridge map and waves until its own map, defender, and creatures arrive | 62 real words (12 `ng`); four Rift Locks (`ng`, `nk`, `tch`, `floss`); 12 review words have no lock. Leda word bank, pure `snd:ng`, `snd:nk`, `snd:lp`, `snd:ft`, `snd:sk`, `snd:xt`, sound aliases, four rule clips, and Spanish ELL support active; `theng`, `tenk`, and `jonk` marked `noSpeak: true` from Azure benchmark. |
+| 5 | `w3-l5` | The Silver Crown | **Shipped (Words & Clips)** | Soft `c` (`soft_c`), soft `g` (`soft_g`), three-letter blends (`blend3`), and long vowels with no silent e (`long_closed`), with start-blend review (`br`, `dr`, `gl`, `sm`, `fl` and remaining start blends inside locked words) + runes | Borrows W3-L4 (Skyreach Bridge) map and waves until its own map, Flak Cannon, Storm Hawk, and Ice Gargoyle arrive | 60 real words, 25 runes; four Rift Locks (`soft_c`, `soft_g`, `blend3`, `long_closed`); 5 start-blend review words have no lock. 199 new Leda clips, 21 new pure sounds plus aliases (`snd:sc`, `snd:ce`, `snd:ge`, `snd:dge`), four rule clips, and Spanish ELL support active; `thace` marked `noSpeak: true` from Azure benchmark. |
 
 ## 8. Runner Basic Training (Adaptive Skill Placement)
 
