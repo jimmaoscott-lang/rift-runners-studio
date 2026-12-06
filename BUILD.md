@@ -81,6 +81,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Dec 4: each creature's health varies at random by up to 8% either way when it spawns, in the game and the Lab. Bosses and creatures born from a split get no roll (robot fix plan step 6, S-88).
 - World 1 and 2 Expert stay where they play now (Mr. Scott's playtest, Dec 4). World 3 Expert gets harder: Stonewatch Pass Expert 0.31, Skyreach Bridge Expert 0.38 (S-89). Dawnbreak Terrace Expert stays 0.40 until Mr. Scott plays it again. The robot fix plan step 8 (Rail question) waits until after this playtest.
 - Power Plan Lab (Claude, Dec 5): Rail damage takes the physical resist under Power Plan rules; Hard rule 3 is judged against a control run without Archer, on 8 seeds.
+- The endings ng, nk, tch, ff, ll, ss and the end blends lp, ft, xt, sk, st are taught in World 3 Level 4 (Mistveil Gorge). A word with a doubled ending sets vowelSound to ff, ll or ss so its rule card and tile play the single sound. Keys sk_end and st_end mean the end blends; sk and st mean the start blends. (Claude, Dec 6, S-101)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -163,6 +164,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - **Initial S-blends (`sp`, `st`, `sc`, `sk`, `sm`, `sn`, `sw`)**: Checks both `/s/` (`sFloor: 40`, `28` with grace) and the second consonant (`secondFloor: 42`, `30` with grace; `swapFloor: 86`, `76` with grace), plus single-consonant drop catches (`pin`/`sin` for `spin`, `top`/`sop` for `stop` when score `< 88`), honoring Spanish L1 epenthesis and Personal Voice Profiles.
 - **Final Blends (`-nd`, `-mp`, `-nt`, `-nk`, `-ft`, `-lt`)**: Checks both the first coda consonant (`firstFloor: 36`, `26` with grace) and final stop (`secondFloor: 28`, `20` with grace; `swapFloor: 84`, `74` with grace), allowing soft unreleased final stops when top-2 NBest matches place of articulation, plus dropped-consonant catches (`had` for `hand`, `cap` for `camp`, `bam` for `bamp`).
 - **Silent-E Long Vowels (`a_e`, `e_e`, `i_e`, `o_e`, `u_e`)**: Maps VCe targets directly to long-vowel IPA (`eɪ`, `i`, `aɪ`, `oʊ`, `u`), forbids short-vowel swaps (`æ`, `ɛ`, `ɪ`, `ɑ`, `ʌ`), and explicitly catches dropped-e short-vowel transcriptions (`cap` for `cape`, `tap` for `tape`, `bit` for `bite`, `pin` for `pine`, `kit` for `kite`, `mad` for `made`, `cub` for `cube`, `them` for `theme`) when the long vowel scores `< 84` (`< 74` with grace). Long u may be `/ju/` (`cube`) or `/u/` (`rule`), and each word names its sound with `vowelSound` (setting `'u_e_oo'` when it says `/oo/`). Azure's combined 'ju' sound (cube, use) is scored as the vowel u.
+- **Mistveil Gorge Endings (`ng`, `nk`, `tch`, `ff`/`ll`/`ss`, `-lp`, `-ft`, `-xt`, `-sk`, `-st`)**: `ng` and `nk` are checked for the `n` swap (`ŋ` heard as `n`/`m`/`ɲ`; baseFloor 52 / 40 with grace, swapFloor 70 / 66 with grace); `tch` rides on the `ch` check; double letters and the end blends use ordinary per-sound scoring.
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 

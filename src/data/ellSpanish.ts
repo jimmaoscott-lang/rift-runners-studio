@@ -138,6 +138,51 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'La "e" al final es muda y hace que la primera "e" diga su nombre en inglés: "i", como la "i" de "sí".',
     bridgeEs: 'Compara "them" (e corta) con "theme" (e larga). Practica con "these" y "theme".',
   },
+  ng: {
+    labelEs: 'Sonido final "-ng"',
+    tipEs: 'Deja que el sonido vibre en la parte de atrás de la boca y en la nariz. La "g" queda en silencio.',
+    bridgeEs: 'Es la "n" de "banco" o "tengo", pero al final de la palabra. Compara "sin" con "sing" y "thin" con "thing".',
+  },
+  nk: {
+    labelEs: 'Sonido final "-nk"',
+    tipEs: 'Di el sonido "ng" en la parte de atrás de la boca y termina enseguida con una "k" clara.',
+    bridgeEs: 'Es la "n" de "banco" seguida de una "k". En inglés "bank" suena casi igual que "banco". Practica con "think", "sink" y "tank".',
+  },
+  tch: {
+    labelEs: 'Sonido final "-tch"',
+    tipEs: 'Las tres letras hacen un solo sonido "ch". La "t" no se dice por separado.',
+    bridgeEs: 'Suena como la "ch" de "chico" al final de la palabra, como en "match", "catch" y "pitch".',
+  },
+  floss: {
+    labelEs: 'Letras dobles al final ("ff", "ll", "ss")',
+    tipEs: 'Las letras dobles se dicen una sola vez. Mantén el sonido final claro antes de parar.',
+    bridgeEs: 'En inglés la "ll" suena como una "l" normal, sin la "y" de "calle". Practica con "hill", "well" y "still".',
+  },
+  lp: {
+    labelEs: 'Combinación final "-lp"',
+    tipEs: 'Deja sonar la "l" y cierra con una "p" clara.',
+    bridgeEs: 'Pronuncia las dos letras al final, como en "help".',
+  },
+  ft: {
+    labelEs: 'Combinación final "-ft"',
+    tipEs: 'Deja sonar la "f" y termina con una "t" clara.',
+    bridgeEs: 'Pronuncia las dos letras al final, como en "gift" y "left".',
+  },
+  xt: {
+    labelEs: 'Combinación final "-xt"',
+    tipEs: 'Suena "kst". Junta la "k", la "s" y la "t" sin vocales entre ellas.',
+    bridgeEs: 'Escucha las tres consonantes al final de "next".',
+  },
+  sk_end: {
+    labelEs: 'Combinación final "-sk"',
+    tipEs: 'Haz una "s" larga y cierra con una "k" seca.',
+    bridgeEs: 'Pronuncia las dos letras al final de la palabra, como en "desk". En inglés no se agrega una "e" al final.',
+  },
+  st_end: {
+    labelEs: 'Combinación final "-st"',
+    tipEs: 'Haz una "s" y toca la "t" enseguida.',
+    bridgeEs: 'Pronuncia las dos letras al final, como en "mist".',
+  },
 };
 
 export function getSpanishRuleTip(pattern: string): SpanishRuleTip | null {

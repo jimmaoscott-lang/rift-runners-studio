@@ -445,6 +445,15 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   o_e: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'æ', 'ɪ', 'ɛ', 'ʌ', 'eɪ', 'aɪ'] },
   u_e: { base: 52, min: 28, forbiddenSwaps: ['ʌ', 'æ', 'ɪ', 'ɛ', 'ɑ', 'eɪ', 'aɪ'] },
   e_e: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'ɪ', 'æ', 'eɪ', 'aɪ', 'ɑ', 'ʌ', 'oʊ'] },
+  ng: { base: 50, min: 28, forbiddenSwaps: ['n', 'm'] },
+  nk: { base: 48, min: 26, forbiddenSwaps: ['n'] },
+  tch: { base: 70, min: 36, forbiddenSwaps: ['ʃ'] },
+  floss: { base: 50, min: 28, forbiddenSwaps: [] },
+  lp: { base: 42, min: 24, forbiddenSwaps: [] },
+  ft: { base: 42, min: 24, forbiddenSwaps: [] },
+  xt: { base: 42, min: 24, forbiddenSwaps: [] },
+  sk_end: { base: 42, min: 24, forbiddenSwaps: [] },
+  st_end: { base: 42, min: 24, forbiddenSwaps: [] },
 };
 
 export function calibratePatternFromSamples(
@@ -565,7 +574,7 @@ export function calibratePatternFromSamples(
   };
 }
 
-function inferWordPatterns(target: string, explicitPattern?: string): string[] {
+export function inferWordPatterns(target: string, explicitPattern?: string): string[] {
   const keys = new Set<string>();
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
@@ -575,10 +584,15 @@ function inferWordPatterns(target: string, explicitPattern?: string): string[] {
   if (t.includes('th')) keys.add('th');
   if (t.includes('wh')) keys.add('wh');
   if (t.endsWith('ck')) keys.add('ck');
+  if (t.endsWith('ng') || t.endsWith('ngth')) keys.add('ng');
+  if (t.endsWith('tch')) keys.add('tch');
+  if (/[aeiou](ff|ll|ss|zz)$/.test(t)) keys.add('floss');
   const blendMatch = /^(bl|cl|fl|gl|pl|sl|br|cr|dr|fr|gr|pr|tr|sp|st|sc|sk|sm|sn|sw)/.exec(t);
   if (blendMatch) keys.add(blendMatch[1]);
-  const endBlendMatch = /(nd|mp|nt|nk|ft|lt)$/.exec(t);
+  const endBlendMatch = /(nd|mp|nt|nk|ft|lt|lp|xt)$/.exec(t);
   if (endBlendMatch) keys.add(endBlendMatch[1]);
+  if (t.endsWith('sk')) keys.add('sk_end');
+  if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
   if (vceMatch && vceMatch[1]) {
     keys.add(`${vceMatch[1]}_e`);
@@ -1092,6 +1106,38 @@ export function scoreAzureWord(
           digraphSwapMiss = true;
           digraphBorderlineMiss = !swappedCk && sc >= 28;
           digraphExpected = 'ck';
+          digraphHeard = ipaToPlainSound(topC);
+          digraphScore = Math.round(sc);
+        }
+      }
+    } else if (
+      cp.p === 'ŋ' &&
+      (targetLower.endsWith('ng') || targetLower.endsWith('ngth') || targetLower.endsWith('nk'))
+    ) {
+      const nasalKey = targetLower.endsWith('nk') ? 'nk' : 'ng';
+      const dgProfile = getDigraphProfile(nasalKey);
+      const dgGrace = graceActive || Boolean(dgProfile);
+      observedDigraph = {
+        targetIpa: 'ŋ',
+        targetScore: Math.round(sc),
+        heardIpa: topC || undefined,
+        wordScore: Math.round(w.accuracy || 0),
+      };
+      digraphDetail = `, ŋ ${Math.round(sc)}${topC ? ` (heard ${topC})` : ''}`;
+      const allowedSig = Boolean(topC && dgProfile?.allowedHeard?.includes(topC));
+      if (dgProfile?.allowContrastOverlap && allowedSig) {
+        usedAccommodation = true;
+        effectiveCons[ci] = Math.max(effectiveCons[ci], 78);
+      } else {
+        const swapped = Boolean(
+          (topC === 'n' || topC === 'm' || topC === 'ɲ') && !allowedSig
+        );
+        const baseFloor = dgProfile ? dgProfile.targetFloor : dgGrace ? 40 : 52;
+        const swapFloor = dgGrace ? 66 : 70;
+        if (sc < baseFloor || (swapped && sc < swapFloor)) {
+          digraphSwapMiss = true;
+          digraphBorderlineMiss = !swapped && sc >= 26;
+          digraphExpected = nasalKey;
           digraphHeard = ipaToPlainSound(topC);
           digraphScore = Math.round(sc);
         }

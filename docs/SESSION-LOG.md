@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-101): ng, nk, tch, double letters and end blends added to rule cards, speech checking, voice checks and Spanish tips.
+
 ## 2026-12-05 (S-100): Power Plan Lab fix round 2 (Lab only): rail damage now takes physical resist under Power Plan rules (sim.ts and bot.ts), updated dmg/burnDps for flame, photonspire, starfall, and nova, added w8-l3 wave count fix and S-100 Hard/Expert starting health numbers, added Control (no Archer) mode and 8-seed alarm/control defaults with 75th-percentile summary output, and bumped Power Plan storage keys to _s100 (game untouched).
 
 ## 2026-12-05 (S-99): Lab Size Check uses Power Plan rules when planned towers are included (buildPowerPlanDefenders(true) and powerPlanRules: true, unchanged when off), and Power Plan Tune max tries raised from 4 to 6 with early stop kept (Lab only; sim, robot, and game untouched).
