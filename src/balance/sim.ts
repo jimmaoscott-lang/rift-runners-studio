@@ -1671,7 +1671,7 @@ class HeadlessBattleSim {
     } else if (dType === 'laser') {
       typeResist = cfg.laserResist || 0;
       if (typeResist >= 1) return;
-    } else if (dType === 'physical' && this.powerPlanRules) {
+    } else if ((dType === 'physical' || dType === 'rail') && this.powerPlanRules) {
       typeResist = cfg.physResist || 0;
     }
 

@@ -1083,7 +1083,7 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
             ? cfg.slowResist
             : dType === 'gravity'
               ? cfg.gravityResist
-              : dType === 'physical' && activePowerPlanCtx
+              : (dType === 'physical' || dType === 'rail') && activePowerPlanCtx
                 ? cfg.physResist
                 : 0;
   const typeFactor = dType === 'acid' || dType === 'true' ? 1 : 1 - (res || 0);

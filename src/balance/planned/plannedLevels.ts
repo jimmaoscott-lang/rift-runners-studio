@@ -147,7 +147,7 @@ export const PLANNED_LEVEL_ORDER: readonly PlannedLevelId[] = [
   ...PLANNED_W5_TO_W8_ORDER,
 ] as const;
 
-/** Default starting balance scales (W4 from Dec 5 rerun; W5-W8 Hard/Expert updated in S-98). */
+/** Default starting balance scales (W4 from Dec 5 rerun; W5-W8 Hard/Expert updated in S-100). */
 export const PLANNED_DEFAULT_BALANCE: Record<
   PlannedLevelId,
   Record<DifficultyId, number>
@@ -158,25 +158,25 @@ export const PLANNED_DEFAULT_BALANCE: Record<
   'w4-l4': { easy: 0.3, normal: 0.41, hard: 0.289, expert: 0.308 },
   'w4-l5': { easy: 0.24, normal: 0.29, hard: 0.277, expert: 0.267 },
   'w5-l1': { easy: 0.25, normal: 0.4, hard: 0.206, expert: 0.231 },
-  'w5-l2': { easy: 0.25, normal: 0.4, hard: 0.304, expert: 0.328 },
-  'w5-l3': { easy: 0.25, normal: 0.4, hard: 0.268, expert: 0.231 },
-  'w5-l4': { easy: 0.25, normal: 0.4, hard: 0.253, expert: 0.266 },
-  'w5-l5': { easy: 0.25, normal: 0.4, hard: 0.384, expert: 0.4 },
-  'w6-l1': { easy: 0.25, normal: 0.4, hard: 0.244, expert: 0.252 },
-  'w6-l2': { easy: 0.25, normal: 0.4, hard: 0.231, expert: 0.251 },
-  'w6-l3': { easy: 0.25, normal: 0.4, hard: 0.37, expert: 0.354 },
-  'w6-l4': { easy: 0.25, normal: 0.4, hard: 0.3, expert: 0.3 },
-  'w6-l5': { easy: 0.25, normal: 0.4, hard: 0.258, expert: 0.254 },
-  'w7-l1': { easy: 0.25, normal: 0.4, hard: 0.37, expert: 0.354 },
-  'w7-l2': { easy: 0.25, normal: 0.4, hard: 0.5, expert: 0.45 },
-  'w7-l3': { easy: 0.25, normal: 0.4, hard: 0.6, expert: 0.58 },
-  'w7-l4': { easy: 0.25, normal: 0.4, hard: 0.12, expert: 0.115 },
-  'w7-l5': { easy: 0.25, normal: 0.4, hard: 0.178, expert: 0.155 },
-  'w8-l1': { easy: 0.25, normal: 0.4, hard: 0.38, expert: 0.37 },
-  'w8-l2': { easy: 0.25, normal: 0.4, hard: 0.355, expert: 0.33 },
-  'w8-l3': { easy: 0.25, normal: 0.4, hard: 0.44, expert: 0.367 },
-  'w8-l4': { easy: 0.25, normal: 0.4, hard: 0.493, expert: 0.493 },
-  'w8-l5': { easy: 0.25, normal: 0.4, hard: 0.255, expert: 0.265 },
+  'w5-l2': { easy: 0.25, normal: 0.4, hard: 0.304, expert: 0.35 },
+  'w5-l3': { easy: 0.25, normal: 0.4, hard: 0.268, expert: 0.273 },
+  'w5-l4': { easy: 0.25, normal: 0.4, hard: 0.299, expert: 0.285 },
+  'w5-l5': { easy: 0.25, normal: 0.4, hard: 0.33, expert: 0.376 },
+  'w6-l1': { easy: 0.25, normal: 0.4, hard: 0.297, expert: 0.27 },
+  'w6-l2': { easy: 0.25, normal: 0.4, hard: 0.231, expert: 0.272 },
+  'w6-l3': { easy: 0.25, normal: 0.4, hard: 0.437, expert: 0.428 },
+  'w6-l4': { easy: 0.25, normal: 0.4, hard: 0.354, expert: 0.318 },
+  'w6-l5': { easy: 0.25, normal: 0.4, hard: 0.277, expert: 0.3 },
+  'w7-l1': { easy: 0.25, normal: 0.4, hard: 0.386, expert: 0.418 },
+  'w7-l2': { easy: 0.25, normal: 0.4, hard: 0.54, expert: 0.531 },
+  'w7-l3': { easy: 0.25, normal: 0.4, hard: 0.545, expert: 0.494 },
+  'w7-l4': { easy: 0.25, normal: 0.4, hard: 0.107, expert: 0.115 },
+  'w7-l5': { easy: 0.25, normal: 0.4, hard: 0.21, expert: 0.183 },
+  'w8-l1': { easy: 0.25, normal: 0.4, hard: 0.448, expert: 0.437 },
+  'w8-l2': { easy: 0.25, normal: 0.4, hard: 0.305, expert: 0.35 },
+  'w8-l3': { easy: 0.25, normal: 0.4, hard: 0.332, expert: 0.45 },
+  'w8-l4': { easy: 0.25, normal: 0.4, hard: 0.378, expert: 0.4 },
+  'w8-l5': { easy: 0.25, normal: 0.4, hard: 0.27, expert: 0.25 },
 };
 
 /** Fix D reach ratio from tools/power-plan/fix.ts. */
@@ -1617,6 +1617,7 @@ const S98_WAVE_COUNT_FACTORS: Partial<
   'w7-l4': { sandwraith: 0.4, shadowtwin: 0.4, glyphwisp: 0.5 },
   'w8-l1': { sandwraith: 0.4, riftwraith: 0.4, shadowtwin: 0.5, vaultdrake: 0.5 },
   'w8-l2': { riftwraith: 0.5, vaultdrake: 0.5, nullswarm: 0.5 },
+  'w8-l3': { riftwraith: 0.5, nullswarm: 0.5 },
 };
 
 function applyS98WaveFixes(

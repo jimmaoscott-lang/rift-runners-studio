@@ -28,17 +28,19 @@ import {
   formatTrailPositions,
   getPowerPlanDefenderName,
   makePowerPlanBatchStepKey,
+  POWER_PLAN_ALARM_SEEDS,
   POWER_PLAN_BATCH_DIFFS,
   POWER_PLAN_BATCH_MODES,
   POWER_PLAN_SEEDS,
+  POWER_PLAN_TUNE_MAX_TRIES,
   PowerPlanBatchStep,
   PowerPlanMode,
   PowerPlanRunResult,
 } from '../balance/powerPlanRunner';
 
-const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_s98';
-const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_s98';
-const MAX_SAVED_RUNS = 200;
+const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_s100';
+const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_s100';
+const MAX_SAVED_RUNS = 250;
 
 interface PowerPlanPanelProps {
   copyTextToClipboard: (text: string) => Promise<void>;
@@ -184,7 +186,7 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   const defaultBalanceForCell = PLANNED_DEFAULT_BALANCE[levelId][difficulty];
   const rampTargetPct = getRampTarget(levelId as unknown as LevelId, difficulty);
 
-  // Batch completion stats (20 levels x 2 diffs x 4 modes = 160 steps)
+  // Batch completion stats (20 levels x 2 diffs x 5 modes = 200 steps)
   const batchCompletedSet = useMemo(
     () => new Set(batchState.completedStepKeys),
     [batchState.completedStepKeys]
@@ -302,7 +304,10 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
       setElapsedMs(0);
       setProgress({
         completedUnits: 0,
-        totalUnits: mode === 'tune' ? POWER_PLAN_SEEDS.length * 4 : POWER_PLAN_SEEDS.length,
+        totalUnits:
+          mode === 'tune'
+            ? POWER_PLAN_SEEDS.length * POWER_PLAN_TUNE_MAX_TRIES
+            : POWER_PLAN_ALARM_SEEDS.length,
         label: `Starting ${levelId.toUpperCase()} ${DIFFICULTIES[difficulty].label}...`,
         phase: 'running',
       });
@@ -369,14 +374,13 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           difficulty,
           balanceScale,
           mode,
-          seeds: [...POWER_PLAN_SEEDS],
         },
       });
     },
     [balanceInput, defaultBalanceForCell, difficulty, levelId, terminateWorker]
   );
 
-  // Batch runner for Worlds 5 to 8 (Hard & Expert, 4 seeds, tune then alarms), saving after every step
+  // Batch runner for Worlds 5 to 8 (Hard & Expert, 4-seed tune then 8-seed alarms + control), saving after every step
   const runNextBatchStep = useCallback(
     (worker: Worker, stepList: PowerPlanBatchStep[]) => {
       if (batchCancelledRef.current) return;
@@ -485,7 +489,6 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           difficulty: step.difficulty,
           balanceScale: scale,
           mode: step.mode,
-          seeds: [...POWER_PLAN_SEEDS],
         },
       });
     },
@@ -686,6 +689,13 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
               </button>
               <button
                 type="button"
+                onClick={() => startRun('control')}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/60 hover:text-white transition-colors cursor-pointer"
+              >
+                Control (no Archer)
+              </button>
+              <button
+                type="button"
                 onClick={() => startRun('tune')}
                 className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/60 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 transition-colors cursor-pointer"
               >
@@ -763,7 +773,7 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
           <span>
-            Lab-only Worlds 4 to 8 stand-in levels (borrowed built maps, Fix D Rail pierce 3, Overcharge armor pierce, Grounding Nets, +15% pay per world after W3). Run all Worlds 5 to 8 runs Hard &amp; Expert (4 seeds, tune then alarms) and saves after every step.
+            Lab-only Worlds 4 to 8 stand-in levels (borrowed built maps, Fix D Rail pierce 3, Overcharge armor pierce, Grounding Nets, +15% pay per world after W3). Run all Worlds 5 to 8 runs Hard &amp; Expert (4-seed tune, then 8-seed alarms &amp; control) and saves after every step.
           </span>
           {runs.length > 0 && (
             <div className="flex items-center gap-1 shrink-0">

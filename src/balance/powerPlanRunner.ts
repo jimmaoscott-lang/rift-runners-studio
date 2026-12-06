@@ -50,6 +50,9 @@ import {
 import { testPlanStarts } from './testPlans';
 
 export const POWER_PLAN_SEEDS: readonly number[] = [101, 202, 303, 404];
+export const POWER_PLAN_ALARM_SEEDS: readonly number[] = [
+  101, 202, 303, 404, 505, 606, 707, 808,
+];
 export const POWER_PLAN_TUNE_MAX_TRIES = 6;
 export const POWER_PLAN_BATCH_DIFFS: readonly DifficultyId[] = ['hard', 'expert'];
 export const POWER_PLAN_BATCH_MODES: readonly PowerPlanMode[] = [
@@ -57,6 +60,7 @@ export const POWER_PLAN_BATCH_MODES: readonly PowerPlanMode[] = [
   'no_newest',
   'no_rail',
   'no_flame',
+  'control',
 ];
 
 export interface PowerPlanBatchStep {
@@ -96,6 +100,7 @@ export type PowerPlanMode =
   | 'no_newest'
   | 'no_rail'
   | 'no_flame'
+  | 'control'
   | 'tune';
 
 export interface PowerPlanRunConfig {
@@ -288,6 +293,7 @@ export function getPowerPlanModeLabel(
   if (mode === 'no_newest') return `Without ${newestTowerName}`;
   if (mode === 'no_rail') return 'Without Rail Turret';
   if (mode === 'no_flame') return 'Without Flamethrower';
+  if (mode === 'control') return 'Control: without Archer';
   return 'Tune to ramp';
 }
 
@@ -298,6 +304,7 @@ export function getExcludedTypesForMode(
   if (mode === 'no_newest') return [PLANNED_LEVELS[levelId].newestTower];
   if (mode === 'no_rail') return ['rail'];
   if (mode === 'no_flame') return ['flame'];
+  if (mode === 'control') return ['archer'];
   return [];
 }
 
@@ -657,7 +664,9 @@ export function runPowerPlan(options: RunPowerPlanOptions): PowerPlanRunResult {
   const seeds =
     config.seeds && config.seeds.length > 0
       ? [...config.seeds]
-      : [...POWER_PLAN_SEEDS];
+      : config.mode === 'tune'
+        ? [...POWER_PLAN_SEEDS]
+        : [...POWER_PLAN_ALARM_SEEDS];
   const requestedBalanceScale = Number(
     (
       Number.isFinite(config.balanceScale) && config.balanceScale > 0
@@ -856,6 +865,7 @@ export function formatPowerPlanPlainText(runs: PowerPlanRunResult[]): string {
         no_newest?: PowerPlanRunResult;
         no_rail?: PowerPlanRunResult;
         no_flame?: PowerPlanRunResult;
+        control?: PowerPlanRunResult;
       }
     >();
     // runs are newest-first; keep the most recent run per (levelId, difficulty, mode)
@@ -874,6 +884,8 @@ export function formatPowerPlanPlainText(runs: PowerPlanRunResult[]): string {
         entry.no_rail = r;
       } else if (r.mode === 'no_flame' && !entry.no_flame) {
         entry.no_flame = r;
+      } else if (r.mode === 'control' && !entry.control) {
+        entry.control = r;
       }
     }
 
@@ -895,17 +907,22 @@ export function formatPowerPlanPlainText(runs: PowerPlanRunResult[]): string {
       }
       if (cell.no_newest) {
         parts.push(
-          `no_${cell.no_newest.newestTowerId} ${fmtPctInt(cell.no_newest.labWinRate)}W/${fmtPctInt(cell.no_newest.labAnchorPct)}A`
+          `no_${cell.no_newest.newestTowerId} ${fmtPctInt(cell.no_newest.labWinRate)}W/${fmtPctInt(cell.no_newest.labAnchorPct)}A 75th ${fmtPctInt(cell.no_newest.goodWinRate)}`
         );
       }
       if (cell.no_rail) {
         parts.push(
-          `no_rail ${fmtPctInt(cell.no_rail.labWinRate)}W/${fmtPctInt(cell.no_rail.labAnchorPct)}A`
+          `no_rail ${fmtPctInt(cell.no_rail.labWinRate)}W/${fmtPctInt(cell.no_rail.labAnchorPct)}A 75th ${fmtPctInt(cell.no_rail.goodWinRate)}`
         );
       }
       if (cell.no_flame) {
         parts.push(
-          `no_flame ${fmtPctInt(cell.no_flame.labWinRate)}W/${fmtPctInt(cell.no_flame.labAnchorPct)}A`
+          `no_flame ${fmtPctInt(cell.no_flame.labWinRate)}W/${fmtPctInt(cell.no_flame.labAnchorPct)}A 75th ${fmtPctInt(cell.no_flame.goodWinRate)}`
+        );
+      }
+      if (cell.control) {
+        parts.push(
+          `control ${fmtPctInt(cell.control.labWinRate)}W/${fmtPctInt(cell.control.labAnchorPct)}A 75th ${fmtPctInt(cell.control.goodWinRate)}`
         );
       }
       lines.push(`  ${cell.levelId.toUpperCase()} ${diffLabel}: ${parts.join(' | ')}`);
