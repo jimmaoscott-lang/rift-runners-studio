@@ -83,6 +83,14 @@ function getWordPattern(entry: WordEntry, fallback: PatternKey): PatternKey {
   return (m ? m[0] : fallback) as PatternKey;
 }
 
+function hintSoundName(entry: WordEntry, pat: string): string {
+  if (pat === 'floss' || pat.endsWith('_end')) {
+    const tile = entry.tiles && typeof entry.targetTileIdx === 'number' ? entry.tiles[entry.targetTileIdx] : undefined;
+    return tile || getPatternRule(pat as PatternKey).shortLabel || pat;
+  }
+  return pat;
+}
+
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -536,7 +544,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       const pat = getWordPattern(cur, level.vowels[0]);
       setFeedback(
         pat.length > 1
-          ? `Look at the "${pat}" sound, then try again.`
+          ? `Look at the "${hintSoundName(cur, pat)}" sound, then try again.`
           : 'Look at the vowel sound, then try again.'
       );
       openRuleForCurrent(false);
@@ -654,7 +662,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       setShowTiles(true);
       setFeedback(
         pat.length > 1
-          ? `Let's check the "${pat}" sound, then read it again.`
+          ? `Let's check the "${hintSoundName(cur, pat)}" sound, then read it again.`
           : "Let's check the vowel sound, then read it again."
       );
       openRuleForCurrent(false);

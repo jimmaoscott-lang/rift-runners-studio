@@ -5058,7 +5058,6 @@ export const W3_L4_REAL_WORDS: WordEntry[] = [
   { w: 'sting', kind: 'real', pattern: 'ng', tiles: ['st', 'i', 'ng'], targetTileIdx: 2, options: ['stin', 'stick'], es: 'picadura o picar' },
   { w: 'cling', kind: 'real', pattern: 'ng', tiles: ['cl', 'i', 'ng'], targetTileIdx: 2, options: ['clin', 'clip'], es: 'aferrarse' },
   { w: 'fang', kind: 'real', pattern: 'ng', tiles: ['f', 'a', 'ng'], targetTileIdx: 2, options: ['fong', 'fung'], es: 'colmillo' },
-  { w: 'length', kind: 'real', pattern: 'ng', tiles: ['l', 'e', 'ng', 'th'], targetTileIdx: 2, options: ['lenth', 'lent'], es: 'largo o longitud' },
   // -nk ending
   { w: 'think', kind: 'real', pattern: 'nk', tiles: ['th', 'i', 'nk'], targetTileIdx: 2, options: ['thing', 'thick'], es: 'pensar' },
   { w: 'thank', kind: 'real', pattern: 'nk', tiles: ['th', 'a', 'nk'], targetTileIdx: 2, options: ['thonk', 'think'], es: 'agradecer' },

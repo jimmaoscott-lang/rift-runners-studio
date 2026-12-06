@@ -2,6 +2,121 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-105): length removed from Mistveil Gorge.
+
+## 2026-12-06 (S-104): Forge try-again hints show the tile letters (ll, ff, ss, sk, st) instead of floss, sk_end and st_end.
+
+## 2026-12-06 (S-103): Start-blend benchmark stopped at Step 2 (no code changes)
+
+- Measured all 15 correct readings and 8 dropped-letter readings across the 4 S-102 voice profiles (`female`, `male -4st`, `teen +3st`, `noisy chromebook`) with `src/lib/speech.ts` untouched (92 Azure checks total; 20 clips extracted from `public/assets/audio/words/sprite.mp3`, plus temporary Leda clips for `lack`, `lank`, and `feng`).
+- **Step 2 cutoff calculation**: 19 of 32 dropped-letter readings had Azure's top guess for the lead consonant as `l` (0 had `ɹ`). The highest lead score among them was `88` (`lack -> black`, teen). `round(88 + 5) = 93`, clamped to `[40, 60]` gives **`BLEND_LEAD_BLUR_FLOOR = 60`**.
+- **Reason for stopping (no code changed in `src/lib/speech.ts` or `BUILD.md`)**: `blink` (teen) failed in Step 1 with lead score `57`, which is below `BLEND_LEAD_BLUR_FLOOR = 60`. Per the S-103 Step 2 stop rule, no code was changed so Claude can review the numbers first.
+- **Additional findings from the baseline table for Claude**:
+  1. **Only `blank` triggered `leadSwallowedByLiquid`**: `blank` (female `94 (l)`, male `95 (l)`) failed with `leadTop = l`. The failed readings of `blink` (male `80 (u)`, teen `57 (ɹ)` with `liqTop = ɹ`) and `freng` (female `78 (t)`, male `62 (t)`), along with `frog` (female `77 (ʃ)`, chromebook `80 (ʃ)`) and `frung` (male `89 (t)`), had non-liquid `leadTop` values, so `leadBlurredIntoLiquid` would leave `blink` and `freng` at 2/4.
+  2. **Dropped-letter leakage at floor 60**: Four dropped-letter readings (`lack -> black` female `70/86/97`, male `70/92/98`, teen `88/100/99`, and `lock -> block` teen `80/99/99`) satisfy every clause of the proposed `leadBlurredIntoLiquid` rule (`leadTop = l`, `!heardSingleWord` since Azure heard `black`/`block`, `liqSc >= 80`, `liqTop = l`, `wordAcc >= 88`, `leadSc >= 60`) and would falsely pass if Step 3 were applied as written.
+
+### Correct readings (15 words x 4 profiles = 60)
+
+| Reading | Profile | Lead (`cons[0]`) | Lead top | Liquid (`cons[1]`) | Liquid top | Word acc | Heard | Outcome |
+| --- | --- | ---: | :---: | ---: | :---: | ---: | --- | :---: |
+| blank | female | 94 | l | 90 | l | 98 | blank | miss |
+| blank | male | 95 | l | 90 | l | 98 | blank | miss |
+| blank | teen | 100 | g | 100 | l | 99 | blank | match |
+| blank | chromebook | 100 | b | 100 | l | 98 | blank | match |
+| blink | female | 100 | b | 97 | l | 100 | blink | match |
+| blink | male | 80 | u | 99 | l | 99 | blink | miss |
+| blink | teen | 57 | ɹ | 58 | ɹ | 93 | blink | miss |
+| blink | chromebook | 100 | b | 93 | l | 99 | blink | match |
+| cling | female | 100 | k | 100 | l | 97 | cling | match |
+| cling | male | 100 | k | 100 | l | 96 | cling | match |
+| cling | teen | 100 | k | 100 | l | 92 | cling | match |
+| cling | chromebook | 100 | k | 100 | l | 97 | cling | match |
+| class | female | 100 | k | 100 | l | 100 | class | match |
+| class | male | 100 | k | 100 | l | 100 | class | match |
+| class | teen | 100 | k | 100 | l | 100 | class | match |
+| class | chromebook | 100 | k | 100 | l | 100 | class | match |
+| clutch | female | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | male | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | teen | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | chromebook | 100 | k | 100 | l | 100 | clutch | match |
+| black | female | 100 | b | 100 | l | 100 | black | match |
+| black | male | 100 | b | 100 | l | 100 | black | match |
+| black | teen | 100 | b | 100 | l | 100 | black | match |
+| black | chromebook | 100 | b | 100 | l | 100 | black | match |
+| clap | female | 100 | k | 100 | l | 100 | clap | match |
+| clap | male | 100 | k | 100 | l | 100 | clap | match |
+| clap | teen | 100 | k | 100 | l | 98 | clap | match |
+| clap | chromebook | 100 | k | 100 | l | 100 | clap | match |
+| frog | female | 77 | ʃ | 100 | ɹ | 98 | frog | miss |
+| frog | male | 100 | f | 100 | ɹ | 100 | frog | match |
+| frog | teen | 89 | f | 100 | ɹ | 98 | frog | match |
+| frog | chromebook | 80 | ʃ | 100 | ɹ | 98 | frog | miss |
+| grab | female | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | male | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | teen | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | chromebook | 100 | g | 100 | ɹ | 100 | grab | match |
+| freng | female | 78 | t | 95 | ɹ | 92 | freng | miss |
+| freng | male | 62 | t | 82 | ɹ | 89 | freng | miss |
+| freng | teen | 100 | f | 100 | ɹ | 92 | freng | match |
+| freng | chromebook | 100 | f | 100 | ɹ | 95 | freng | match |
+| frung | female | 100 | f | 100 | ɹ | 100 | frung | match |
+| frung | male | 89 | t | 100 | ɹ | 98 | frung | miss |
+| frung | teen | 100 | f | 100 | ɹ | 98 | frung | match |
+| frung | chromebook | 100 | f | 100 | ɹ | 100 | frung | match |
+| fraff | female | 99 | f | 100 | ɹ | 97 | fraff | match |
+| fraff | male | 91 | f | 100 | ɹ | 96 | fraff | match |
+| fraff | teen | 94 | f | 100 | ɹ | 92 | fraff | match |
+| fraff | chromebook | 94 | f | 100 | ɹ | 96 | fraff | match |
+| grank | female | 100 | g | 100 | ɹ | 100 | grank | match |
+| grank | male | 100 | g | 100 | ɹ | 100 | grank | match |
+| grank | teen | 100 | g | 100 | ɹ | 100 | grank | match |
+| grank | chromebook | 100 | g | 100 | ɹ | 100 | grank | match |
+| grong | female | 80 | g | 100 | ɹ | 96 | grong | match |
+| grong | male | 83 | g | 100 | ɹ | 96 | grong | match |
+| grong | teen | 100 | g | 100 | ɹ | 98 | grong | match |
+| grong | chromebook | 100 | g | 100 | ɹ | 100 | grong | match |
+| clitch | female | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | male | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | teen | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | chromebook | 100 | k | 100 | l | 100 | clitch | match |
+
+### Dropped-letter readings (8 pairs x 4 profiles = 32)
+
+| Reading | Profile | Lead (`cons[0]`) | Lead top | Liquid (`cons[1]`) | Liquid top | Word acc | Heard | Outcome |
+| --- | --- | ---: | :---: | ---: | :---: | ---: | --- | :---: |
+| lack -> black | female | 70 | l | 86 | l | 97 | black | miss |
+| lack -> black | male | 70 | l | 92 | l | 98 | black | miss |
+| lack -> black | teen | 88 | l | 100 | l | 99 | black | miss |
+| lack -> black | chromebook | 78 | g | 92 | l | 98 | black | miss |
+| lank -> blank | female | 46 | l | 47 | l | 88 | blank | miss |
+| lank -> blank | male | 42 | l | 39 | l | 86 | blank | miss |
+| lank -> blank | teen | 71 | l | 69 | l | 90 | blank | miss |
+| lank -> blank | chromebook | 48 | l | 42 | l | 90 | blank | miss |
+| link -> blink | female | 46 | l | 56 | l | 93 | blink | miss |
+| link -> blink | male | 44 | l | 48 | l | 92 | blink | miss |
+| link -> blink | teen | 58 | l | 64 | l | 94 | blink | miss |
+| link -> blink | chromebook | 47 | l | 59 | l | 93 | blink | miss |
+| lock -> block | female | 44 | l | 65 | l | 94 | block | miss |
+| lock -> block | male | 45 | l | 62 | l | 94 | block | miss |
+| lock -> block | teen | 80 | l | 99 | l | 99 | block | miss |
+| lock -> block | chromebook | 55 | l | 73 | l | 96 | block | miss |
+| ling -> cling | female | 21 | l | 21 | l | 87 | cling | miss |
+| ling -> cling | male | 26 | l | 31 | l | 86 | cling | miss |
+| ling -> cling | teen | 47 | l | 44 | l | 88 | cling | miss |
+| ling -> cling | chromebook | 23 | l | 46 | l | 87 | cling | miss |
+| fog -> frog | female | 53 | f | 48 | ɔ | 91 | frog | miss |
+| fog -> frog | male | 33 | f | 32 | ɔ | 82 | frog | miss |
+| fog -> frog | teen | 70 | f | 78 | ɑ | 94 | frog | miss |
+| fog -> frog | chromebook | 49 | f | 36 | ɔ | 90 | frog | miss |
+| feng -> freng | female | 44 | f | 31 | æ | 71 | freng | miss |
+| feng -> freng | male | 51 | f | 42 | æ | 73 | freng | miss |
+| feng -> freng | teen | 39 | s | 37 | æ | 69 | freng | miss |
+| feng -> freng | chromebook | 36 | θ | 23 | æ | 69 | freng | miss |
+| gab -> grab | female | 24 | g | 12 | æ | 90 | grab | miss |
+| gab -> grab | male | 34 | g | 36 | æ | 92 | grab | miss |
+| gab -> grab | teen | 26 | g | 12 | æ | 88 | grab | miss |
+| gab -> grab | chromebook | 20 | g | 13 | æ | 90 | grab | miss |
+
 ## 2026-12-06 (S-102): World 3 Level 4, Mistveil Gorge words (ng, nk, tch, double letters)
 
 - Added `W3_L4_REAL_WORDS` (51 lock words across `ng`, `nk`, `tch`, `floss` + 6 end-blend review words + 6 silent-e review words copied from W3-L1 to W3-L3), `W3_L4_RUNES` (24 runes), `W3_L4_CUTSCENES`, and `W3_LEVEL4` (`Mistveil Gorge`, locks `ng`, `nk`, `tch`, `floss`, `runeRate: 0.32`), temporarily borrowing the Skyreach Bridge map, waves, and balance. Linked `W3_LEVEL3.nextLevelId = 'w3-l4'`, updated `WORLDS.w3` subtitle and `levelIds`, added `MAP_URLS['w3-l4']`, and added Spanish meanings, English definitions, and cutscene captions in `src/data/ellSpanish.ts`.
