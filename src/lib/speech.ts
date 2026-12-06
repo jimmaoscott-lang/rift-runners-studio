@@ -710,6 +710,17 @@ export function matchesChromeTranscript(
   return transcripts.some((tx) => normTokens(tx).some((w) => ok.includes(w)));
 }
 
+// S-103: first-letter limits for start blends (bl, cl, fr, gr and the rest), set by Claude from the S-103 benchmark table (Dec 6).
+// First letter heard as the l or r after it: dropped-letter readings (lack, lock) topped out at 88; correct blank scored 94 and 95.
+const BLEND_LEAD_SWALLOW_FLOOR = 92;
+// First letter heard as some other sound while the l or r is clean (95 or more): its limit drops from 95 (grace 84) to 75.
+const BLEND_CLEAN_LIQUID = 95;
+const BLEND_LEAD_CLEAN_LIQUID_FLOOR = 75;
+// Real letter swaps keep the old limit (plack for black, vrog for frog, glap for clap).
+const BLEND_LEAD_NEAR_SWAPS: Record<string, string[]> = {
+  b: ['p', 'd'], p: ['b'], d: ['b', 't'], t: ['d'], k: ['g'], g: ['k'], f: ['v', 'θ'], s: ['ʃ', 'z'],
+};
+
 export function scoreAzureWord(
   res: any,
   target: string,
@@ -1202,6 +1213,12 @@ export function scoreAzureWord(
       const liqSwapFloor = blendGrace ? 82 : 92;
       const leadFloor = blendGrace ? 24 : 34;
       const leadSwapFloor = blendGrace ? 84 : 95;
+      const liquidClean = liqSc >= BLEND_CLEAN_LIQUID && (!liqTop || liqTop === expectedLiquid);
+      const leadNearSwap = Boolean(leadTop && (BLEND_LEAD_NEAR_SWAPS[leadPh.p] || []).includes(leadTop));
+      const heardDroppedLead = normTokens(res.heard || '').includes(targetLower.slice(1));
+      const leadOtherFloor = liquidClean && !leadNearSwap && !heardDroppedLead && !heardSingleWord
+        ? Math.min(leadSwapFloor, BLEND_LEAD_CLEAN_LIQUID_FLOOR)
+        : leadSwapFloor;
 
       if (
         liqSc < liqBaseFloor ||
@@ -1217,8 +1234,8 @@ export function scoreAzureWord(
         digraphScore = Math.round(liqSc);
       } else if (
         leadSc < leadFloor ||
-        (mismatchedLead && leadSc < leadSwapFloor) ||
-        (leadSwallowedByLiquid && !blendGrace && leadSc < 99)
+        (mismatchedLead && !leadSwallowedByLiquid && leadSc < leadOtherFloor) ||
+        (leadSwallowedByLiquid && (leadSc < BLEND_LEAD_SWALLOW_FLOOR || heardDroppedLead))
       ) {
         digraphSwapMiss = true;
         digraphBorderlineMiss = !mismatchedLead && leadSc >= 20;

@@ -2,6 +2,114 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-103): start blend check no longer fails a clean blend when Azure blurs the first letter (blank, blink, frog, freng).
+
+- Applied Claude's S-103 start-blend first-letter constants (`BLEND_LEAD_SWALLOW_FLOOR = 92`, `BLEND_CLEAN_LIQUID = 95`, `BLEND_LEAD_CLEAN_LIQUID_FLOOR = 75`, `BLEND_LEAD_NEAR_SWAPS`) and lead-consonant logic in `scoreAzureWord` (`src/lib/speech.ts`).
+- Re-ran the 92-reading multi-voice Azure benchmark (15 correct readings + 8 dropped-letter pairs across `female`, `male -4st`, `teen +3st`, `noisy chromebook`): **58/60 correct readings passed** (`blank` 4/4, `blink` 3/4, `frog` 4/4, `freng` 3/4, `frung` 4/4, all other 10 words 4/4; only `blink` teen and `freng` chromebook missed) and **0/32 dropped-letter readings passed** in plain, grace, and Spanish modes.
+- Verified regression checks: `s103_table.mts` on the baseline table scored 90/92 right (0 dropped passes) in plain, grace, and Spanish; `s103b_trial.mts` reported 0 problems; `mic_replay.mts` across all 3 saved mic fixtures (`2026-11-30`, `2026-12-01`, `2026-12-01b`) in all 3 modes was identical to before S-103.
+
+### Correct readings after S-103 (15 words x 4 profiles = 60)
+
+| Reading | Profile | Lead (`cons[0]`) | Lead top | Liquid (`cons[1]`) | Liquid top | Word acc | Heard | Outcome |
+| --- | --- | ---: | :---: | ---: | :---: | ---: | --- | :---: |
+| blank | female | 92 | l | 89 | l | 98 | blank | match |
+| blank | male | 97 | l | 91 | l | 97 | blank | match |
+| blank | teen | 100 | g | 100 | l | 97 | blank | match |
+| blank | chromebook | 100 | b | 96 | l | 97 | blank | match |
+| blink | female | 100 | b | 97 | l | 100 | blink | match |
+| blink | male | 100 | b | 100 | l | 98 | blink | match |
+| blink | teen | 59 | ɹ | 57 | ɹ | 92 | blink | miss |
+| blink | chromebook | 94 | b | 89 | l | 97 | blink | match |
+| cling | female | 100 | k | 100 | l | 96 | cling | match |
+| cling | male | 100 | k | 100 | l | 95 | cling | match |
+| cling | teen | 100 | k | 100 | l | 90 | cling | match |
+| cling | chromebook | 100 | k | 100 | l | 95 | cling | match |
+| class | female | 100 | k | 100 | l | 100 | class | match |
+| class | male | 100 | k | 100 | l | 100 | class | match |
+| class | teen | 100 | k | 100 | l | 100 | class | match |
+| class | chromebook | 100 | k | 100 | l | 100 | class | match |
+| clutch | female | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | male | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | teen | 100 | k | 100 | l | 100 | clutch | match |
+| clutch | chromebook | 100 | k | 100 | l | 100 | clutch | match |
+| black | female | 100 | b | 100 | l | 100 | black | match |
+| black | male | 100 | b | 100 | l | 100 | black | match |
+| black | teen | 100 | b | 100 | l | 99 | black | match |
+| black | chromebook | 100 | b | 100 | l | 100 | black | match |
+| clap | female | 100 | k | 100 | l | 100 | clap | match |
+| clap | male | 100 | k | 100 | l | 100 | clap | match |
+| clap | teen | 100 | k | 100 | l | 98 | clap | match |
+| clap | chromebook | 100 | k | 100 | l | 96 | clap | match |
+| frog | female | 75 | ʃ | 100 | ɹ | 97 | frog | match |
+| frog | male | 100 | f | 100 | ɹ | 100 | frog | match |
+| frog | teen | 91 | f | 100 | ɹ | 99 | frog | match |
+| frog | chromebook | 92 | ʃ | 100 | ɹ | 99 | frog | match |
+| grab | female | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | male | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | teen | 100 | g | 100 | ɹ | 100 | grab | match |
+| grab | chromebook | 100 | g | 100 | ɹ | 100 | grab | match |
+| freng | female | 78 | t | 96 | ɹ | 90 | freng | match |
+| freng | male | 86 | t | 96 | ɹ | 91 | freng | match |
+| freng | teen | 100 | f | 100 | ɹ | 91 | freng | match |
+| freng | chromebook | 59 | t | 93 | ɹ | 87 | freng | miss |
+| frung | female | 100 | f | 100 | ɹ | 100 | frung | match |
+| frung | male | 91 | f | 100 | ɹ | 99 | frung | match |
+| frung | teen | 100 | f | 100 | ɹ | 96 | frung | match |
+| frung | chromebook | 100 | f | 100 | ɹ | 98 | frung | match |
+| fraff | female | 98 | f | 100 | ɹ | 96 | fraff | match |
+| fraff | male | 85 | f | 100 | ɹ | 92 | fraff | match |
+| fraff | teen | 94 | f | 100 | ɹ | 91 | fraff | match |
+| fraff | chromebook | 95 | f | 100 | ɹ | 91 | fraff | match |
+| grank | female | 100 | g | 100 | ɹ | 100 | grank | match |
+| grank | male | 100 | g | 100 | ɹ | 100 | grank | match |
+| grank | teen | 100 | g | 100 | ɹ | 99 | grank | match |
+| grank | chromebook | 100 | g | 100 | ɹ | 100 | grank | match |
+| grong | female | 81 | g | 100 | ɹ | 96 | grong | match |
+| grong | male | 80 | g | 100 | ɹ | 96 | grong | match |
+| grong | teen | 100 | g | 100 | ɹ | 97 | grong | match |
+| grong | chromebook | 100 | g | 100 | ɹ | 100 | grong | match |
+| clitch | female | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | male | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | teen | 100 | k | 100 | l | 100 | clitch | match |
+| clitch | chromebook | 100 | k | 100 | l | 100 | clitch | match |
+
+### Dropped-letter readings after S-103 (8 pairs x 4 profiles = 32)
+
+| Reading | Profile | Lead (`cons[0]`) | Lead top | Liquid (`cons[1]`) | Liquid top | Word acc | Heard | Outcome |
+| --- | --- | ---: | :---: | ---: | :---: | ---: | --- | :---: |
+| lack -> black | female | 53 | l | 65 | l | 92 | black | miss |
+| lack -> black | male | 56 | l | 75 | l | 94 | black | miss |
+| lack -> black | teen | 79 | l | 99 | l | 96 | black | miss |
+| lack -> black | chromebook | 60 | l | 70 | l | 94 | black | miss |
+| lank -> blank | female | 53 | l | 55 | l | 90 | blank | miss |
+| lank -> blank | male | 63 | l | 74 | l | 93 | blank | miss |
+| lank -> blank | teen | 89 | l | 87 | l | 96 | blank | miss |
+| lank -> blank | chromebook | 52 | l | 54 | l | 91 | blank | miss |
+| link -> blink | female | 46 | l | 53 | l | 92 | blink | miss |
+| link -> blink | male | 41 | l | 45 | l | 92 | blink | miss |
+| link -> blink | teen | 52 | l | 64 | l | 94 | blink | miss |
+| link -> blink | chromebook | 51 | l | 64 | l | 94 | blink | miss |
+| lock -> block | female | 44 | l | 65 | l | 94 | block | miss |
+| lock -> block | male | 46 | l | 56 | l | 93 | block | miss |
+| lock -> block | teen | 76 | l | 97 | l | 98 | block | miss |
+| lock -> block | chromebook | 52 | l | 71 | l | 96 | block | miss |
+| ling -> cling | female | 20 | l | 21 | l | 86 | cling | miss |
+| ling -> cling | male | 30 | l | 33 | l | 86 | cling | miss |
+| ling -> cling | teen | 42 | l | 38 | l | 86 | cling | miss |
+| ling -> cling | chromebook | 18 | l | 45 | l | 86 | cling | miss |
+| fog -> frog | female | 53 | f | 48 | ɔ | 90 | frog | miss |
+| fog -> frog | male | 40 | f | 44 | ɔ | 85 | frog | miss |
+| fog -> frog | teen | 65 | f | 74 | ɑ | 93 | frog | miss |
+| fog -> frog | chromebook | 53 | f | 42 | ɔ | 92 | frog | miss |
+| feng -> freng | female | 32 | θ | 23 | æ | 62 | freng | miss |
+| feng -> freng | male | 46 | θ | 48 | æ | 72 | freng | miss |
+| feng -> freng | teen | 40 | θ | 33 | æ | 67 | freng | miss |
+| feng -> freng | chromebook | 25 | θ | 16 | æ | 64 | freng | miss |
+| gab -> grab | female | 23 | g | 11 | æ | 90 | grab | miss |
+| gab -> grab | male | 42 | g | 40 | æ | 92 | grab | miss |
+| gab -> grab | teen | 25 | g | 12 | æ | 90 | grab | miss |
+| gab -> grab | chromebook | 16 | g | 11 | æ | 90 | grab | miss |
+
 ## 2026-12-06 (S-105): length removed from Mistveil Gorge.
 
 ## 2026-12-06 (S-104): Forge try-again hints show the tile letters (ll, ff, ss, sk, st) instead of floss, sk_end and st_end.
