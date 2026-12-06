@@ -169,7 +169,7 @@ class SoundManager {
 
   private applyMusicGain() {
     if (!this.musicNodes || !this.audioCtx) return;
-    const base = Math.max(0, Math.min(1, this.volumes.music / 10)) * 0.085;
+    const base = Math.max(0, Math.min(1, this.volumes.music / 10)) * 0.06;
     const mult = this.duckLevel === 2 ? 0 : this.duckLevel === 1 ? 0.3 : 1;
     const target = base * mult;
     const tc = this.duckLevel === 2 ? 0.02 : 0.18;
@@ -1277,37 +1277,80 @@ class SoundManager {
     if (mood === this.musicMood) return;
     this.musicMood = mood;
     if (this.musicNodes) {
+      const old = this.musicNodes;
+      this.musicNodes = null;
+      const oldCtx = this.audioCtx;
       try {
-        this.musicNodes.oscs.forEach((o) => o.stop());
-        this.musicNodes.gain.disconnect();
+        if (oldCtx) {
+          const now = oldCtx.currentTime;
+          old.gain.gain.setTargetAtTime(0, now, 0.08);
+          old.oscs.forEach((o) => o.stop(now + 0.4));
+        } else {
+          old.oscs.forEach((o) => o.stop());
+          old.gain.disconnect();
+        }
       } catch {
         // ignore
       }
-      this.musicNodes = null;
     }
     if (!mood) return;
     const ctx = this.getCtx();
     if (!ctx) return;
 
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 110;
+    highpass.Q.value = 0.7;
+
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = mood === 'battle' ? 420 : 280;
+    filter.frequency.value = mood === 'battle' ? 1200 : 900;
+    filter.Q.value = 0.7;
 
     const gain = ctx.createGain();
     gain.gain.value = 0.0001;
+    highpass.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
 
-    // Subtle twilight forest drone (D minor atmospheric pad)
-    const freqs = mood === 'battle' ? [73.42, 110.0, 146.83, 174.61] : [73.42, 110.0, 164.81];
+    // Subtle twilight forest drone (D minor atmospheric pad, pure sine waves)
+    const freqs = mood === 'battle' ? [146.83, 220.0, 293.66, 349.23] : [146.83, 220.0, 293.66];
+    const oscLevels = [1.0, 0.7, 0.5, 0.35];
+    const oscGains: GainNode[] = [];
     const oscs = freqs.map((f, i) => {
       const osc = ctx.createOscillator();
-      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.type = 'sine';
       osc.frequency.value = f;
-      osc.detune.value = (i - 1) * 4;
-      osc.connect(filter);
+      osc.detune.value = 0;
+      const oscGain = ctx.createGain();
+      oscGain.gain.value = oscLevels[i] ?? 0.35;
+      osc.connect(oscGain);
+      oscGain.connect(highpass);
       osc.start();
+      oscGains.push(oscGain);
       return osc;
+    });
+
+    let remaining = oscs.length;
+    oscs.forEach((osc, i) => {
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          oscGains[i].disconnect();
+        } catch {
+          // ignore
+        }
+        remaining -= 1;
+        if (remaining === 0) {
+          try {
+            highpass.disconnect();
+            filter.disconnect();
+            gain.disconnect();
+          } catch {
+            // ignore
+          }
+        }
+      };
     });
 
     this.musicNodes = { gain, oscs };

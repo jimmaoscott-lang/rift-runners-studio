@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-114): Clean up background music buzz in `src/lib/audio.ts`.
+
+- Updated `setMusic` in `src/lib/audio.ts` to use pure `sine` oscillators with zero detune raised one octave (calm `[146.83, 220.00, 293.66]`, battle `[146.83, 220.00, 293.66, 349.23]`) and per-oscillator gain nodes (`1.0`, `0.7`, `0.5`, `0.35`).
+- Routed the music chain through a 110 Hz highpass filter (`Q = 0.7`) into the lowpass filter (`900 Hz` calm / `1200 Hz` battle, `Q = 0.7`) and into the music gain node, and added click-free fade-out (`setTargetAtTime(0, now, 0.08)`, stop at `now + 0.4`, disconnect via oscillator `onended`).
+- Lowered the `applyMusicGain` ceiling from `0.085` to `0.06` while keeping ducking rules untouched. Verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-06 (S-110): Lab speed 3, precomputed SmoothPath segment directions and method-hoisted stepWaveTick helpers in `src/balance/sim.ts`.
 
 - Precomputed `segDx`, `segDy`, `segTx`, and `segTy` once in `SmoothPath`'s constructor in `src/balance/sim.ts` and updated `pointAt` to use them (with the single-sample `hi !== lo + 1` fallback preserved).
