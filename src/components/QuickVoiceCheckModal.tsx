@@ -312,6 +312,42 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Hiss the s, then tap a clean t.',
     swapHint: 'Tap the t after the s so mist does not turn into miss.',
   },
+  soft_c: {
+    label: 'Soft c Sound',
+    soundTile: 'ce',
+    anchor: 'face',
+    contrast: 'fake',
+    contrastPattern: 'k',
+    tip: 'Say the s sound. A c before e, i or y does not say k.',
+    swapHint: 'Hiss the s of sun, so face does not turn into fake.',
+  },
+  soft_g: {
+    label: 'Soft g Sound',
+    soundTile: 'ge',
+    anchor: 'huge',
+    contrast: 'hug',
+    contrastPattern: 'g',
+    tip: 'Say the j sound of jump. A g before e does not say g.',
+    swapHint: 'Finish with the j of jump, so huge does not turn into hug.',
+  },
+  blend3: {
+    label: 'Three-Letter Blend',
+    soundTile: 'str',
+    anchor: 'string',
+    contrast: 'sting',
+    contrastPattern: 'r',
+    tip: 'Say all three sounds with no vowel between them: s, t, r.',
+    swapHint: 'Keep the r in there, so string does not turn into sting.',
+  },
+  long_closed: {
+    label: 'Long Vowel, No e',
+    soundTile: 'i',
+    anchor: 'kind',
+    contrast: 'kin',
+    contrastPattern: 'd',
+    tip: 'The vowel says its name. Finish with the n and the d.',
+    swapHint: 'Say the name of the vowel and finish the d, so kind does not turn into kin.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

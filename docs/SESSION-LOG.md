@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-106): soft c, soft g, three-letter blends, long vowels with no e and the other start blends added to rule cards, speech checking, voice checks and Spanish tips.
+
 ## 2026-12-06 (S-103): start blend check no longer fails a clean blend when Azure blurs the first letter (blank, blink, frog, freng).
 
 - Applied Claude's S-103 start-blend first-letter constants (`BLEND_LEAD_SWALLOW_FLOOR = 92`, `BLEND_CLEAN_LIQUID = 95`, `BLEND_LEAD_CLEAN_LIQUID_FLOOR = 75`, `BLEND_LEAD_NEAR_SWAPS`) and lead-consonant logic in `scoreAzureWord` (`src/lib/speech.ts`).

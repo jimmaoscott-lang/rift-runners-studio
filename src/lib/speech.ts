@@ -454,6 +454,25 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   xt: { base: 42, min: 24, forbiddenSwaps: [] },
   sk_end: { base: 42, min: 24, forbiddenSwaps: [] },
   st_end: { base: 42, min: 24, forbiddenSwaps: [] },
+  soft_c: { base: 50, min: 28, forbiddenSwaps: ['k'] },
+  soft_g: { base: 50, min: 28, forbiddenSwaps: ['g'] },
+  blend3: { base: 42, min: 24, forbiddenSwaps: [] },
+  long_closed: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɑ', 'ɔ', 'ʌ', 'ɛ', 'æ'] },
+  br: { base: 42, min: 26, forbiddenSwaps: ['w'] },
+  cr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
+  dr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
+  tr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
+  pr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
+  gl: { base: 42, min: 26, forbiddenSwaps: [] },
+  pl: { base: 42, min: 26, forbiddenSwaps: [] },
+  sl: { base: 42, min: 26, forbiddenSwaps: [] },
+  sm: { base: 42, min: 26, forbiddenSwaps: [] },
+  sn: { base: 42, min: 26, forbiddenSwaps: [] },
+  sw: { base: 42, min: 26, forbiddenSwaps: [] },
+  sk: { base: 42, min: 26, forbiddenSwaps: [] },
+  sc: { base: 42, min: 26, forbiddenSwaps: [] },
+  fl: { base: 42, min: 26, forbiddenSwaps: [] },
+  tw: { base: 42, min: 26, forbiddenSwaps: [] },
 };
 
 export function calibratePatternFromSamples(
@@ -587,7 +606,10 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.endsWith('ng') || t.endsWith('ngth')) keys.add('ng');
   if (t.endsWith('tch')) keys.add('tch');
   if (/[aeiou](ff|ll|ss|zz)$/.test(t)) keys.add('floss');
-  const blendMatch = /^(bl|cl|fl|gl|pl|sl|br|cr|dr|fr|gr|pr|tr|sp|st|sc|sk|sm|sn|sw)/.exec(t);
+  if (/c[eiy]/.test(t)) keys.add('soft_c');
+  if (t.endsWith('dge') || /[aeioun]ge$/.test(t)) keys.add('soft_g');
+  if (/^(str|spr|scr|spl|thr|shr|squ)/.test(t)) keys.add('blend3');
+  const blendMatch = /^(bl|cl|fl|gl|pl|sl|br|cr|dr|fr|gr|pr|tr|sp|st|sc|sk|sm|sn|sw|tw)/.exec(t);
   if (blendMatch) keys.add(blendMatch[1]);
   const endBlendMatch = /(nd|mp|nt|nk|ft|lt|lp|xt)$/.exec(t);
   if (endBlendMatch) keys.add(endBlendMatch[1]);
@@ -776,7 +798,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -816,7 +838,7 @@ export function scoreAzureWord(
 
   const v = ph[vi];
   const nasal = Boolean(ph[vi + 1] && NASAL.includes(ph[vi + 1].p));
-  const want = shortVowel(target) || v.p;
+  const want = explicitKey === 'long_closed' ? v.p : shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
   let ok = (SAME[want] || [want]).slice();
@@ -914,6 +936,10 @@ export function scoreAzureWord(
   const targetLower = String(target || '').toLowerCase();
   const hasWh = targetLower.includes('wh');
   const endsCk = targetLower.endsWith('ck');
+  const startsSoftC = /^c[eiy]/.test(targetLower);
+  const endsSoftC = targetLower.endsWith('ce');
+  const hasMidSoftC = /c[eiy]/.test(targetLower) && !startsSoftC && !endsSoftC;
+  const hasSoftG = targetLower.endsWith('dge') || /[aeioun]ge$/.test(targetLower) || /^ge/.test(targetLower);
   let digraphSwapMiss = false;
   let digraphBorderlineMiss = false;
   let digraphExpected: string | undefined;
@@ -1153,6 +1179,38 @@ export function scoreAzureWord(
           digraphScore = Math.round(sc);
         }
       }
+    } else if (
+      (cp.p === 's' && ((startsSoftC && ci === 0) || (endsSoftC && isFinalCons) || hasMidSoftC)) ||
+      (cp.p === 'dʒ' && hasSoftG)
+    ) {
+      const softKey = cp.p === 's' ? 'soft_c' : 'soft_g';
+      const dgProfile = getDigraphProfile(softKey);
+      const dgGrace = graceActive || Boolean(dgProfile);
+      observedDigraph = {
+        targetIpa: cp.p,
+        targetScore: Math.round(sc),
+        heardIpa: topC || undefined,
+        wordScore: Math.round(w.accuracy || 0),
+      };
+      digraphDetail = `, ${cp.p} ${Math.round(sc)}${topC ? ` (heard ${topC})` : ''}`;
+      const allowedSig = Boolean(topC && dgProfile?.allowedHeard?.includes(topC));
+      if (dgProfile?.allowContrastOverlap && allowedSig) {
+        usedAccommodation = true;
+        effectiveCons[ci] = Math.max(effectiveCons[ci], 78);
+      } else {
+        const swapped = Boolean(
+          ((softKey === 'soft_c' && topC === 'k') || (softKey === 'soft_g' && topC === 'g')) && !allowedSig
+        );
+        const baseFloor = dgProfile ? dgProfile.targetFloor : dgGrace ? 40 : 52;
+        const swapFloor = dgGrace ? 66 : 70;
+        if (sc < baseFloor || (swapped && sc < swapFloor)) {
+          digraphSwapMiss = true;
+          digraphBorderlineMiss = !swapped && sc >= 26;
+          digraphExpected = softKey;
+          digraphHeard = ipaToPlainSound(topC);
+          digraphScore = Math.round(sc);
+        }
+      }
     } else if (spanishL1 && (cp.p === 'v' || cp.p === 'b')) {
       const vbSwap =
         (cp.p === 'v' && (topC === 'b' || topC === 'β')) ||
@@ -1312,6 +1370,183 @@ export function scoreAzureWord(
         digraphHeard = heardDroppedSecond ? 's' : ipaToPlainSound(secondTop);
         digraphScore = Math.round(secondSc);
       }
+    }
+  }
+
+  // Catch three-letter start-blend drops (str, spr, scr, spl, thr, shr, squ) and tw start-blend drops (S-106).
+  const init3BlendMatch = targetLower.match(/^(str|spr|scr|spl|thr|shr|squ)/);
+  if (init3BlendMatch && !digraphSwapMiss) {
+    const blendKey = init3BlendMatch[1];
+    const blendProfile = getDigraphProfile('blend3');
+    const blendGrace = graceActive || Boolean(blendProfile);
+    const heardTokens = normTokens(res.heard || '');
+
+    if ((blendKey === 'str' || blendKey === 'spr' || blendKey === 'scr' || blendKey === 'spl') && consPh.length >= 3 && vi >= 3) {
+      const expectedLiquid = blendKey[2] === 'l' ? 'l' : 'ɹ';
+      const liquidPh = consPh[2];
+      const liqSc = effectiveCons[2] ?? 0;
+      const liqTop = Array.isArray(liquidPh.best) ? liquidPh.best[0]?.p : null;
+      const droppedLiquidWord = targetLower.slice(0, 2) + targetLower.slice(3); // string -> sting, split -> spit
+      const droppedTwoWord = 's' + targetLower.slice(3); // string -> sing
+      const heardDroppedLiq = heardTokens.includes(droppedLiquidWord) || heardTokens.includes(droppedTwoWord);
+      const mismatchedLiquid = Boolean(liqTop && liqTop !== expectedLiquid);
+      const liqBaseFloor = blendProfile ? blendProfile.targetFloor : blendGrace ? 30 : 42;
+      const liqSwapFloor = blendGrace ? 82 : 92;
+
+      if (!observedDigraph || explicitKey === 'blend3') {
+        observedDigraph = {
+          targetIpa: expectedLiquid,
+          targetScore: Math.round(liqSc),
+          heardIpa: liqTop || undefined,
+          wordScore: Math.round(w.accuracy || 0),
+        };
+      }
+      digraphDetail += `, ${blendKey} ${Math.round(liqSc)}${liqTop ? ` (heard ${liqTop})` : ''}`;
+
+      const allowedLiqSig = Boolean(liqTop && blendProfile?.allowedHeard?.includes(liqTop));
+      if (blendProfile?.allowContrastOverlap && allowedLiqSig) {
+        usedAccommodation = true;
+        effectiveCons[2] = Math.max(effectiveCons[2], 76);
+      } else if (
+        liqSc < liqBaseFloor ||
+        (mismatchedLiquid && liqSc < liqSwapFloor) ||
+        (heardDroppedLiq && liqSc < 84)
+      ) {
+        digraphSwapMiss = true;
+        digraphBorderlineMiss = !mismatchedLiquid && !heardDroppedLiq && liqSc >= 24;
+        digraphExpected = 'blend3';
+        digraphHeard = heardDroppedLiq ? blendKey.slice(0, 2) : ipaToPlainSound(liqTop);
+        digraphScore = Math.round(liqSc);
+      }
+    } else if ((blendKey === 'thr' || blendKey === 'shr') && consPh.length >= 2 && vi >= 2) {
+      const liquidPh = consPh[1];
+      const liqSc = effectiveCons[1] ?? 0;
+      const liqTop = Array.isArray(liquidPh.best) ? liquidPh.best[0]?.p : null;
+      const droppedLiquidWord = blendKey.slice(0, 2) + targetLower.slice(3); // shred -> shed, throne -> thone
+      const heardDroppedLiq = heardTokens.includes(droppedLiquidWord);
+      const mismatchedLiquid = Boolean(liqTop && liqTop !== 'ɹ');
+      const liqBaseFloor = blendProfile ? blendProfile.targetFloor : blendGrace ? 30 : 42;
+      const liqSwapFloor = blendGrace ? 82 : 92;
+
+      if (!observedDigraph || explicitKey === 'blend3') {
+        observedDigraph = {
+          targetIpa: 'ɹ',
+          targetScore: Math.round(liqSc),
+          heardIpa: liqTop || undefined,
+          wordScore: Math.round(w.accuracy || 0),
+        };
+      }
+      digraphDetail += `, ${blendKey} ${Math.round(liqSc)}${liqTop ? ` (heard ${liqTop})` : ''}`;
+
+      const allowedLiqSig = Boolean(liqTop && blendProfile?.allowedHeard?.includes(liqTop));
+      if (blendProfile?.allowContrastOverlap && allowedLiqSig) {
+        usedAccommodation = true;
+        effectiveCons[1] = Math.max(effectiveCons[1], 76);
+      } else if (
+        liqSc < liqBaseFloor ||
+        (mismatchedLiquid && liqSc < liqSwapFloor) ||
+        (heardDroppedLiq && liqSc < 84)
+      ) {
+        digraphSwapMiss = true;
+        digraphBorderlineMiss = !mismatchedLiquid && !heardDroppedLiq && liqSc >= 24;
+        digraphExpected = 'blend3';
+        digraphHeard = heardDroppedLiq ? blendKey.slice(0, 2) : ipaToPlainSound(liqTop);
+        digraphScore = Math.round(liqSc);
+      }
+    } else if (blendKey === 'squ' && consPh.length >= 3 && vi >= 3) {
+      const sSc = effectiveCons[0] ?? 0;
+      const kSc = effectiveCons[1] ?? 0;
+      const wSc = effectiveCons[2] ?? 0;
+      const sTop = Array.isArray(consPh[0].best) ? consPh[0].best[0]?.p : null;
+      const kTop = Array.isArray(consPh[1].best) ? consPh[1].best[0]?.p : null;
+      const wTop = Array.isArray(consPh[2].best) ? consPh[2].best[0]?.p : null;
+      const heardDroppedS = heardTokens.includes(targetLower.slice(1));
+      const baseFloor = blendProfile ? blendProfile.targetFloor : blendGrace ? 28 : 40;
+      const swapFloor = blendGrace ? 76 : 86;
+
+      if (!observedDigraph || explicitKey === 'blend3') {
+        observedDigraph = {
+          targetIpa: 's',
+          targetScore: Math.round(Math.min(sSc, kSc, wSc)),
+          heardIpa: (sSc <= kSc && sSc <= wSc ? sTop : kSc <= wSc ? kTop : wTop) || undefined,
+          wordScore: Math.round(w.accuracy || 0),
+        };
+      }
+      digraphDetail += `, squ ${Math.round(sSc)}/${Math.round(kSc)}/${Math.round(wSc)}`;
+
+      if (sSc < baseFloor || (Boolean(sTop && sTop !== 's') && sSc < swapFloor) || (heardDroppedS && sSc < 88)) {
+        digraphSwapMiss = true;
+        digraphBorderlineMiss = !heardDroppedS && (!sTop || sTop === 's') && sSc >= 22;
+        digraphExpected = 'blend3';
+        digraphHeard = ipaToPlainSound(sTop);
+        digraphScore = Math.round(sSc);
+      } else if (kSc < baseFloor || (Boolean(kTop && kTop !== 'k') && kSc < swapFloor)) {
+        digraphSwapMiss = true;
+        digraphBorderlineMiss = (!kTop || kTop === 'k') && kSc >= 22;
+        digraphExpected = 'blend3';
+        digraphHeard = ipaToPlainSound(kTop);
+        digraphScore = Math.round(kSc);
+      } else if (wSc < baseFloor || (Boolean(wTop && wTop !== 'w') && wSc < swapFloor)) {
+        digraphSwapMiss = true;
+        digraphBorderlineMiss = (!wTop || wTop === 'w') && wSc >= 22;
+        digraphExpected = 'blend3';
+        digraphHeard = ipaToPlainSound(wTop);
+        digraphScore = Math.round(wSc);
+      }
+    }
+  }
+
+  if (targetLower.startsWith('tw') && !digraphSwapMiss && consPh.length >= 2 && vi >= 2) {
+    const leadPh = consPh[0];
+    const secondPh = consPh[1];
+    const leadSc = effectiveCons[0] ?? 0;
+    const secondSc = effectiveCons[1] ?? 0;
+    const leadTop = Array.isArray(leadPh.best) ? leadPh.best[0]?.p : null;
+    const secondTop = Array.isArray(secondPh.best) ? secondPh.best[0]?.p : null;
+    const blendProfile = getDigraphProfile('tw');
+    const blendGrace = graceActive || Boolean(blendProfile);
+    const heardTokens = normTokens(res.heard || '');
+    const heardDroppedLead = heardTokens.includes(targetLower.slice(1)); // twin -> win
+    const heardDroppedSecond = heardTokens.includes('t' + targetLower.slice(2)); // twin -> tin
+    const secondFloor = blendProfile ? blendProfile.targetFloor : blendGrace ? 30 : 42;
+    const secondSwapFloor = blendGrace ? 82 : 92;
+    const leadFloor = blendGrace ? 24 : 34;
+    const leadSwapFloor = blendGrace ? 84 : 95;
+    const secondClean = secondSc >= BLEND_CLEAN_LIQUID && (!secondTop || secondTop === 'w');
+    const leadNearSwap = Boolean(leadTop && (BLEND_LEAD_NEAR_SWAPS[leadPh.p] || []).includes(leadTop));
+    const leadOtherFloor = secondClean && !leadNearSwap && !heardDroppedLead && !heardDroppedSecond
+      ? Math.min(leadSwapFloor, BLEND_LEAD_CLEAN_LIQUID_FLOOR)
+      : leadSwapFloor;
+    const mismatchedSecond = Boolean(secondTop && secondTop !== 'w');
+    const mismatchedLead = Boolean(leadTop && leadTop !== leadPh.p);
+    const leadSwallowedBySecond = Boolean(leadTop && leadTop === 'w' && leadTop !== leadPh.p);
+
+    if (!observedDigraph || explicitKey === 'tw') {
+      observedDigraph = {
+        targetIpa: 'w',
+        targetScore: Math.round(secondSc),
+        heardIpa: secondTop || undefined,
+        wordScore: Math.round(w.accuracy || 0),
+      };
+    }
+    digraphDetail += `, tw ${Math.round(leadSc)}/${Math.round(secondSc)}`;
+
+    if (secondSc < secondFloor || (mismatchedSecond && secondSc < secondSwapFloor) || (heardDroppedSecond && secondSc < 84)) {
+      digraphSwapMiss = true;
+      digraphBorderlineMiss = !mismatchedSecond && !heardDroppedSecond && secondSc >= 24;
+      digraphExpected = 'tw';
+      digraphHeard = heardDroppedSecond ? 't' : ipaToPlainSound(secondTop);
+      digraphScore = Math.round(secondSc);
+    } else if (
+      leadSc < leadFloor ||
+      (mismatchedLead && !leadSwallowedBySecond && leadSc < leadOtherFloor) ||
+      (leadSwallowedBySecond && (leadSc < BLEND_LEAD_SWALLOW_FLOOR || heardDroppedLead))
+    ) {
+      digraphSwapMiss = true;
+      digraphBorderlineMiss = !mismatchedLead && leadSc >= 20;
+      digraphExpected = 'tw';
+      digraphHeard = ipaToPlainSound(leadTop);
+      digraphScore = Math.round(leadSc);
     }
   }
 

@@ -183,6 +183,101 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'Haz una "s" y toca la "t" enseguida.',
     bridgeEs: 'Pronuncia las dos letras al final, como en "mist".',
   },
+  soft_c: {
+    labelEs: 'Sonido de la "c" suave',
+    tipEs: 'Cuando la "c" está antes de "e", "i" o "y", suena como "s". No suena como "k".',
+    bridgeEs: 'Es la misma "c" de "cena" y "cine" en Latinoamérica: suena como "s". En "ice" y "face" suena igual.',
+  },
+  soft_g: {
+    labelEs: 'Sonido de la "g" suave y "dge"',
+    tipEs: 'Cuando la "g" está antes de "e", suena como la "j" de "jump". Las letras "dge" también suenan así.',
+    bridgeEs: 'Cuidado: en español "ge" suena como en "gente". En inglés "ge" suena como la "ch" con voz, como en "page" y "edge".',
+  },
+  blend3: {
+    labelEs: 'Combinación inicial de tres letras',
+    tipEs: 'Junta las tres consonantes sin vocales entre ellas. No agregues una "e" al principio.',
+    bridgeEs: 'Di "strike", no "estrike". Lo mismo con "spring", "scratch" y "throne".',
+  },
+  long_closed: {
+    labelEs: 'Vocal larga sin "e" final',
+    tipEs: 'A veces la vocal dice su nombre aunque no haya una "e" al final, como en "kind", "old" y "most".',
+    bridgeEs: 'Pasa con "i" antes de "nd" y "ld", y con "o" antes de "ld", "st" y "lt".',
+  },
+  br: {
+    labelEs: 'Combinación inicial "br"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Parecido a "br" en "brazo", pero con la "r" suave del inglés sin vibrar, como en "brave".',
+  },
+  cr: {
+    labelEs: 'Combinación inicial "cr"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Parecido a "cr" en "crema", pero con la "r" suave del inglés sin vibrar, como en "crab".',
+  },
+  dr: {
+    labelEs: 'Combinación inicial "dr"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Junta la "d" con la "r" suave del inglés sin vibrar la lengua, como en "drip".',
+  },
+  tr: {
+    labelEs: 'Combinación inicial "tr"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Junta la "t" con la "r" suave del inglés sin vibrar la lengua, como en "trip".',
+  },
+  pr: {
+    labelEs: 'Combinación inicial "pr"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Parecido a "pr" en "pronto", pero con la "r" suave del inglés sin vibrar, como en "print".',
+  },
+  gl: {
+    labelEs: 'Combinación inicial "gl"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Muy parecido a "gl" en "globo". Pronuncia los dos sonidos unidos en "glad".',
+  },
+  pl: {
+    labelEs: 'Combinación inicial "pl"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Igual que "pl" en "plan" en español. Mantén los dos sonidos juntos en "plan".',
+  },
+  sl: {
+    labelEs: 'Combinación inicial "sl"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "slip", no "eslip".',
+  },
+  sm: {
+    labelEs: 'Combinación inicial "sm"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "smell", no "esmell".',
+  },
+  sn: {
+    labelEs: 'Combinación inicial "sn"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "snap", no "esnap".',
+  },
+  sw: {
+    labelEs: 'Combinación inicial "sw"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "swim", no "eswim".',
+  },
+  sk: {
+    labelEs: 'Combinación inicial "sk"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "skip", no "eskip".',
+  },
+  sc: {
+    labelEs: 'Combinación inicial "sc"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'No agregues una "e" antes de la palabra: di "scan", no "escan".',
+  },
+  fl: {
+    labelEs: 'Combinación inicial "fl"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Igual que "fl" en "flor". Mantén los dos sonidos unidos en "flag".',
+  },
+  tw: {
+    labelEs: 'Combinación inicial "tw"',
+    tipEs: 'Di las dos consonantes juntas, sin una vocal entre ellas.',
+    bridgeEs: 'Di la "t" seguida de una "u" rápida hacia la vocal, sin pausa, como en "twin".',
+  },
 };
 
 export function getSpanishRuleTip(pattern: string): SpanishRuleTip | null {
