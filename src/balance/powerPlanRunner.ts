@@ -354,16 +354,120 @@ interface SinglePassEvaluation {
   combatSummary: PowerPlanCombatSummary;
 }
 
+export interface PowerPlanSeedJob {
+  levelId: PlannedLevelId;
+  difficulty: DifficultyId;
+  balanceScale: number;
+  excludedTypes: string[];
+}
+
+export interface PowerPlanSeedPart {
+  bot: {
+    winRateRandom: number;
+    optimalWinRate: number;
+    optimalAnchorPct: number;
+    goodWinRate: number;
+    goodAnchorPct: number;
+    balanceTarget: { winRate: number; anchorPct: number };
+    optimal: { plan: TowerPlanItem[]; saveHeroPowers?: boolean };
+    mostLeakedCreature?: { name: string };
+  };
+  replays: Array<{ combatReport: any }>;
+}
+
+export function computePowerPlanSeedPart(
+  job: PowerPlanSeedJob,
+  baseSeed: number
+): PowerPlanSeedPart {
+  const { levelId, difficulty, balanceScale, excludedTypes } = job;
+  const { ctx, extraDefenders, extraCreatures } = buildContext(levelId, excludedTypes);
+  const acc = TARGET_ACCURACY_BY_DIFF[difficulty];
+  const diffIdx = DIFFICULTY_ORDER.indexOf(difficulty);
+  const accIdx = LAB_ACCURACIES.indexOf(acc);
+  const startPlans = testPlanStarts(levelId as unknown as LevelId, difficulty, ctx);
+  const cellSeed = getPowerPlanCellSeed(baseSeed, levelId, diffIdx, accIdx);
+
+  const botResult = runBalanceBot({
+    levelId: levelId as unknown as LevelId,
+    difficulty,
+    readingAccuracy: acc,
+    randomPlans: MAIN_RANDOM_PLANS,
+    topK: MAIN_TOP_K,
+    refineRounds: MAIN_REFINE_ROUNDS,
+    mutationsPerPlan: MAIN_MUTATIONS_PER_PLAN,
+    wordRollSeeds: LAB_WORD_ROLL_SEEDS,
+    useHeroPowers: true,
+    seed: cellSeed,
+    robotMode: 'mr_scott',
+    startPlans,
+    overrideBalanceScale: balanceScale,
+    powerPlanCtx: ctx,
+  });
+
+  // Replay this seed's best plan on its exact 5 word-roll seeds for combat stats
+  const simSeeds = Array.from(
+    { length: LAB_WORD_ROLL_SEEDS },
+    (_, idx) => (((cellSeed * 2654435761 + idx * 1013904223) >>> 0) || idx + 1)
+  );
+  const replays: Array<{ combatReport: any }> = [];
+
+  for (const sSeed of simSeeds) {
+    const simRes = simulateBattle({
+      levelId: levelId as unknown as LevelId,
+      difficulty,
+      towerPlan: botResult.optimal.plan,
+      readingAccuracy: acc,
+      dt: 0.05,
+      seed: sSeed,
+      readMode: 'speak',
+      playBonusSurge: false,
+      maxWaves: 25,
+      strictBuildOrder: false,
+      validatePlacement: true,
+      useHeroPowers: true,
+      buyDuringWaves: true,
+      spendLeftoverCrystals: true,
+      preservePlanOrder: true,
+      saveHeroPowersForFinal: Boolean(botResult.optimal.saveHeroPowers),
+      overrideBalanceScale: balanceScale,
+      extraLevel: ctx.level,
+      extraDefenders,
+      extraCreatures,
+      powerPlanRules: true,
+    });
+    replays.push({ combatReport: simRes.combatReport });
+  }
+
+  return {
+    bot: {
+      winRateRandom: botResult.winRateRandom,
+      optimalWinRate: botResult.optimalWinRate,
+      optimalAnchorPct: botResult.optimalAnchorPct,
+      goodWinRate: botResult.goodWinRate,
+      goodAnchorPct: botResult.goodAnchorPct,
+      balanceTarget: {
+        winRate: botResult.balanceTarget.winRate,
+        anchorPct: botResult.balanceTarget.anchorPct,
+      },
+      optimal: {
+        plan: botResult.optimal.plan,
+        saveHeroPowers: botResult.optimal.saveHeroPowers,
+      },
+      mostLeakedCreature: botResult.mostLeakedCreature
+        ? { name: botResult.mostLeakedCreature.name }
+        : undefined,
+    },
+    replays,
+  };
+}
+
 function evaluateSinglePass(params: {
   levelId: PlannedLevelId;
   difficulty: DifficultyId;
   balanceScale: number;
   excludedTypes: string[];
   seeds: number[];
-  unitOffset: number;
-  totalUnits: number;
-  labelPrefix: string;
-  onProgress?: (info: PowerPlanProgressInfo) => void;
+  parts: PowerPlanSeedPart[];
 }): SinglePassEvaluation {
   const {
     levelId,
@@ -371,17 +475,13 @@ function evaluateSinglePass(params: {
     balanceScale,
     excludedTypes,
     seeds,
-    unitOffset,
-    totalUnits,
-    labelPrefix,
-    onProgress,
+    parts,
   } = params;
 
-  const { ctx, extraDefenders, extraCreatures } = buildContext(levelId, excludedTypes);
+  const { extraDefenders, extraCreatures } = buildContext(levelId, excludedTypes);
   const acc = TARGET_ACCURACY_BY_DIFF[difficulty];
   const diffIdx = DIFFICULTY_ORDER.indexOf(difficulty);
   const accIdx = LAB_ACCURACIES.indexOf(acc);
-  const startPlans = testPlanStarts(levelId as unknown as LevelId, difficulty, ctx);
 
   let anySum = 0;
   let bwSum = 0;
@@ -410,29 +510,7 @@ function evaluateSinglePass(params: {
   for (let i = 0; i < seeds.length; i++) {
     const baseSeed = seeds[i];
     const cellSeed = getPowerPlanCellSeed(baseSeed, levelId, diffIdx, accIdx);
-
-    onProgress?.({
-      completedUnits: unitOffset + i,
-      totalUnits,
-      label: `${labelPrefix}seed ${baseSeed} (${i + 1}/${seeds.length})`,
-    });
-
-    const botResult = runBalanceBot({
-      levelId: levelId as unknown as LevelId,
-      difficulty,
-      readingAccuracy: acc,
-      randomPlans: MAIN_RANDOM_PLANS,
-      topK: MAIN_TOP_K,
-      refineRounds: MAIN_REFINE_ROUNDS,
-      mutationsPerPlan: MAIN_MUTATIONS_PER_PLAN,
-      wordRollSeeds: LAB_WORD_ROLL_SEEDS,
-      useHeroPowers: true,
-      seed: cellSeed,
-      robotMode: 'mr_scott',
-      startPlans,
-      overrideBalanceScale: balanceScale,
-      powerPlanCtx: ctx,
-    });
+    const botResult = parts[i].bot;
 
     const vAny = botResult.winRateRandom;
     const vBw = botResult.optimalWinRate;
@@ -473,33 +551,11 @@ function evaluateSinglePass(params: {
     const seedWeaponsSeen = new Set<string>();
     let firstReplayTrailPos: Record<string, number[]> | null = null;
 
-    for (const sSeed of simSeeds) {
-      const simRes = simulateBattle({
-        levelId: levelId as unknown as LevelId,
-        difficulty,
-        towerPlan: botResult.optimal.plan,
-        readingAccuracy: acc,
-        dt: 0.05,
-        seed: sSeed,
-        readMode: 'speak',
-        playBonusSurge: false,
-        maxWaves: 25,
-        strictBuildOrder: false,
-        validatePlacement: true,
-        useHeroPowers: true,
-        buyDuringWaves: true,
-        spendLeftoverCrystals: true,
-        preservePlanOrder: true,
-        saveHeroPowersForFinal: Boolean(botResult.optimal.saveHeroPowers),
-        overrideBalanceScale: balanceScale,
-        extraLevel: ctx.level,
-        extraDefenders,
-        extraCreatures,
-        powerPlanRules: true,
-      });
+    for (let ri = 0; ri < simSeeds.length; ri++) {
+      const simRes = parts[i].replays[ri];
 
       totalReplayedSims += 1;
-      const report = simRes.combatReport;
+      const report = simRes.combatReport as ReturnType<typeof simulateBattle>['combatReport'];
       if (!report) continue;
 
       if (!firstReplayTrailPos) {
@@ -653,7 +709,29 @@ function tuneScore(labWinPct: number, labAnchorPct: number): number {
   return labWinPct >= 90 ? labAnchorPct : Math.min(labAnchorPct, labWinPct - 40);
 }
 
-export function runPowerPlan(options: RunPowerPlanOptions): PowerPlanRunResult {
+export type SeedPartsFn = (
+  job: PowerPlanSeedJob,
+  seeds: number[],
+  onSeedDone: () => void
+) => Promise<PowerPlanSeedPart[]>;
+
+async function computePartsHere(
+  job: PowerPlanSeedJob,
+  seeds: number[],
+  onSeedDone: () => void
+): Promise<PowerPlanSeedPart[]> {
+  const parts: PowerPlanSeedPart[] = [];
+  for (const baseSeed of seeds) {
+    parts.push(computePowerPlanSeedPart(job, baseSeed));
+    onSeedDone();
+  }
+  return parts;
+}
+
+export async function runPowerPlan(
+  options: RunPowerPlanOptions,
+  getParts: SeedPartsFn = computePartsHere
+): Promise<PowerPlanRunResult> {
   const { config, onProgress } = options;
   const startedAt = performance.now();
 
@@ -682,6 +760,7 @@ export function runPowerPlan(options: RunPowerPlanOptions): PowerPlanRunResult {
   let chosenPass: SinglePassEvaluation;
   let tuneHistory: PowerPlanTuneStep[] | undefined;
   const excludedTypes = getExcludedTypesForMode(config.levelId, config.mode);
+  let finishedSeeds = 0;
 
   if (config.mode === 'tune') {
     const totalUnits = POWER_PLAN_TUNE_MAX_TRIES * seeds.length;
@@ -696,16 +775,33 @@ export function runPowerPlan(options: RunPowerPlanOptions): PowerPlanRunResult {
 
     for (let it = 0; it < POWER_PLAN_TUNE_MAX_TRIES; it++) {
       const roundedB = Number(Math.max(0.05, Math.min(2.0, b)).toFixed(3));
+      const tryPrefix = `Try ${it + 1}/${POWER_PLAN_TUNE_MAX_TRIES} (health ${roundedB.toFixed(3)}) · `;
+      let tryDone = 0;
+      const parts = await getParts(
+        {
+          levelId: config.levelId,
+          difficulty: config.difficulty,
+          balanceScale: roundedB,
+          excludedTypes: [],
+        },
+        seeds,
+        () => {
+          finishedSeeds += 1;
+          tryDone += 1;
+          onProgress?.({
+            completedUnits: finishedSeeds,
+            totalUnits,
+            label: `${tryPrefix}${tryDone}/${seeds.length} seeds done`,
+          });
+        }
+      );
       const pass = evaluateSinglePass({
         levelId: config.levelId,
         difficulty: config.difficulty,
         balanceScale: roundedB,
         excludedTypes: [],
         seeds,
-        unitOffset: it * seeds.length,
-        totalUnits,
-        labelPrefix: `Try ${it + 1}/${POWER_PLAN_TUNE_MAX_TRIES} (health ${roundedB.toFixed(3)}) · `,
-        onProgress,
+        parts,
       });
 
       const lw = Math.round(pass.labWinRate * 100);
@@ -771,16 +867,34 @@ export function runPowerPlan(options: RunPowerPlanOptions): PowerPlanRunResult {
     });
   } else {
     const modeLabel = getPowerPlanModeLabel(config.mode, newestTowerName);
+    const totalUnits = seeds.length;
+    const labelPrefix = `${config.levelId.toUpperCase()} ${DIFFICULTIES[config.difficulty].label} · ${modeLabel} · `;
+    let modeDone = 0;
+    const parts = await getParts(
+      {
+        levelId: config.levelId,
+        difficulty: config.difficulty,
+        balanceScale: requestedBalanceScale,
+        excludedTypes,
+      },
+      seeds,
+      () => {
+        finishedSeeds += 1;
+        modeDone += 1;
+        onProgress?.({
+          completedUnits: finishedSeeds,
+          totalUnits,
+          label: `${labelPrefix}${modeDone}/${seeds.length} seeds done`,
+        });
+      }
+    );
     chosenPass = evaluateSinglePass({
       levelId: config.levelId,
       difficulty: config.difficulty,
       balanceScale: requestedBalanceScale,
       excludedTypes,
       seeds,
-      unitOffset: 0,
-      totalUnits: seeds.length,
-      labelPrefix: `${config.levelId.toUpperCase()} ${DIFFICULTIES[config.difficulty].label} · ${modeLabel} · `,
-      onProgress,
+      parts,
     });
     onProgress?.({
       completedUnits: seeds.length,

@@ -13,7 +13,7 @@ function post(msg: LabWorkerMessage): void {
   self.postMessage(msg);
 }
 
-self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
+self.onmessage = async (event: MessageEvent<LabWorkerRequest>) => {
   const req = event.data;
   if (!req) return;
 
@@ -63,7 +63,7 @@ self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
         elapsedMs: res.elapsedMs,
       });
     } else if (req.type === 'run_power_plan') {
-      const result = runPowerPlan({
+      const result = await runPowerPlan({
         config: req.config,
         onProgress: (info) => {
           post({

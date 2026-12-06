@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-111): Lab speed 4, split Power Plan per-seed work into `computePowerPlanSeedPart` (Lab only).
+
+- Added exported `PowerPlanSeedJob`, `PowerPlanSeedPart`, `computePowerPlanSeedPart`, and `SeedPartsFn` in `src/balance/powerPlanRunner.ts`, updated `evaluateSinglePass` to aggregate precomputed seed parts strictly in seed order, and converted `runPowerPlan` to `async` with default `computePartsHere`.
+- Updated `src/balance/labWorker.ts` (`async` `onmessage`, `await runPowerPlan(...)`) so errors remain caught by the `try`/`catch`.
+- Verified bit-for-bit identical Power Plan SHA-256 outputs (excluding `id`, `createdAt`, `elapsedMs`) on `w4-l1` Expert (`all`) and `w8-l1` Hard (`tune`) plus clean `npm run lint` and `npm run build`.
+
 ## 2026-12-06 (S-117): S-117: long vowel words with no silent e are checked against aɪ or oʊ (odd for old now misses).
 
 - Updated the single `want` line in `scoreAzureWord` (`src/lib/speech.ts`) so `long_closed` words check against `aɪ` when the word's vowel letter is `i` and `oʊ` when it is `o`.
