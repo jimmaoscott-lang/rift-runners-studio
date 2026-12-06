@@ -2,6 +2,24 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-06 (S-110): Lab speed 3, precomputed SmoothPath segment directions and method-hoisted stepWaveTick helpers in `src/balance/sim.ts`.
+
+- Precomputed `segDx`, `segDy`, `segTx`, and `segTy` once in `SmoothPath`'s constructor in `src/balance/sim.ts` and updated `pointAt` to use them (with the single-sample `hi !== lo + 1` fallback preserved).
+- Hoisted `tagNewProjectiles` and `mergeSplitChildren` out of `stepWaveTick` into class methods on `HeadlessBattleSim` and updated both call sites in place without changing call order.
+- Verified bit-for-bit identical Balance Lab SHA-256 outputs (excluding `durationMs`) on `w1-l1` Normal (seed 101) and `w3-l2` Expert (seed 202), plus clean `npm run lint` and `npm run build`.
+
+## 2026-12-06 (S-109): Lab speed 2, faster range checks (`within` and `withinStrict`) in `src/balance/sim.ts`.
+
+- Added `within` and `withinStrict` above `HeadlessBattleSim` in `src/balance/sim.ts` with the exact `1.000001`/`0.999999` edge band and `Math.hypot` fallback.
+- Replaced all 21 `<=` and 2 `< 150` `Math.hypot` range checks inside `castHeroPower`, `maybeCastHeroPowers`, and `stepWaveTick` with `within(...)` and `withinStrict(...)`, leaving all placement checks and distance calculations untouched.
+- Verified bit-for-bit identical Balance Lab SHA-256 outputs (excluding `durationMs`) on `w1-l1` Normal (seed 101) and `w3-l2` Expert (seed 202), plus clean `npm run lint` and `npm run build`.
+
+## 2026-12-06 (S-108): Lab speed 1, stop copying tower stats and cache creature cfg in `src/balance/sim.ts`.
+
+- Updated `getDefenderStats` in `src/balance/sim.ts` to return the defender data's own read-only stats object directly instead of spreading copies, with a read-only warning comment.
+- Added `cfg: SimExtraCreatureDef` to `CreatureRuntime`, populated `cfg` once in `spawnCreature`, and replaced all 19 creature-level `this.getCreatureDef(X.type)` lookups (leaving the two `grp.type` lookups and the `spawnCreature` lookup untouched).
+- Verified bit-for-bit identical Balance Lab SHA-256 outputs on `w1-l1` Normal (seed 101) and `w3-l2` Expert (seed 202) before and after the change, plus clean `npm run lint` and `npm run build`.
+
 ## 2026-12-06 (S-107): S-107: The Silver Crown (W3-L5) added: 60 real words, 25 runes, 199 clips, 22 sounds.
 
 - Added `W3_L5_REAL_WORDS` (60 real words: 14 `soft_c`, 13 `soft_g`, 14 `blend3`, 14 `long_closed`, and 5 review start blends `br`, `dr`, `gl`, `sm`, `fl` with no lock; `cognate: true` on `chance`, `space`, `dance`, `prince`, `page`, `globe`), `W3_L5_RUNES` (25 runes: 7 `soft_c`, 9 `soft_g`, 9 `blend3`), `W3_L5_CUTSCENES` (text-only single-beat opening/victory/defeat reusing W3-L4 images), and `W3_LEVEL5` (`id: 'w3-l5'`, `num: 5`, `name: 'The Silver Crown'`, `vowels: ['soft_c', 'soft_g', 'blend3', 'long_closed']`, `runeRate: 0.33`) in `src/data/level1.ts`.
