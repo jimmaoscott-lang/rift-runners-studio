@@ -72,7 +72,28 @@ async function main() {
 
   const problems = [];
 
-  // 1. Check all keys from docs/word-ipa.json match manifest.en exactly
+  // Exact-span sound aliases registered without duplicate audio (S-102)
+  const SOUND_ALIASES = {
+    'snd:tch': 'snd:ch',
+    'snd:ff': 'snd:f',
+    'snd:ll': 'snd:l',
+    'snd:ss': 'snd:s',
+    'snd:zz': 'snd:z',
+  };
+  const validAliasKeys = new Set();
+  for (const [alias, target] of Object.entries(SOUND_ALIASES)) {
+    if (Object.prototype.hasOwnProperty.call(en, alias)) {
+      const a = en[alias];
+      const t = en[target];
+      if (Array.isArray(a) && Array.isArray(t) && a[0] === t[0] && a[1] === t[1]) {
+        validAliasKeys.add(alias);
+      } else {
+        problems.push({ key: alias, reasons: [`alias span does not match ${target}`] });
+      }
+    }
+  }
+
+  // 1. Check all keys from docs/word-ipa.json match manifest.en (plus valid aliases)
   const expectedKeys = await loadExpectedKeys();
   if (expectedKeys) {
     const expectedSet = new Set(expectedKeys);
@@ -82,15 +103,17 @@ async function main() {
       }
     }
     for (const key of Object.keys(en)) {
-      if (!expectedSet.has(key)) {
+      if (!expectedSet.has(key) && !validAliasKeys.has(key)) {
         problems.push({ key, reasons: ['extra key not in docs/word-ipa.json'] });
       }
     }
   }
 
-  // 2. Check overlaps across all en and es spans
+  // 2. Check overlaps across all non-alias en and es spans
   const allSpans = [
-    ...Object.entries(en).map(([key, [start, dur]]) => ({ section: 'en', key, start, end: start + dur })),
+    ...Object.entries(en)
+      .filter(([key]) => !validAliasKeys.has(key))
+      .map(([key, [start, dur]]) => ({ section: 'en', key, start, end: start + dur })),
     ...Object.entries(es).map(([key, [start, dur]]) => ({ section: 'es', key, start, end: start + dur })),
   ].sort((a, b) => a.start - b.start);
 

@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -4964,7 +4964,7 @@ export const W3_LEVEL3: LevelConfig = {
     'Rope bridges swing between three stone spires above the clouds. Hold the crossing while you master silent-e long u (u_e) and long e (e_e).',
   wordsSummary: 'silent-e long u (u_e) and long e (e_e), with a_e, i_e and o_e review, plus runes',
   rewardSummary: 'Long u and long e sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w3-l4',
   vowels: ['u_e', 'e_e'],
   defenders: [...W3_LEVEL2.defenders, 'foam'],
   runeRate: 0.30,
@@ -5041,6 +5041,180 @@ export const W3_LEVEL3: LevelConfig = {
   pads: [],
 };
 
+// ---------------------------------------------------------------------------
+// World 3 · Level 4: Mistveil Gorge (ng, nk, tch, double letters + review)
+// ---------------------------------------------------------------------------
+export const W3_L4_REAL_WORDS: WordEntry[] = [
+  // -ng ending
+  { w: 'long', kind: 'real', pattern: 'ng', tiles: ['l', 'o', 'ng'], targetTileIdx: 2, options: ['lang', 'ling'], es: 'largo' },
+  { w: 'thing', kind: 'real', pattern: 'ng', tiles: ['th', 'i', 'ng'], targetTileIdx: 2, options: ['thin', 'thick'], es: 'cosa' },
+  { w: 'song', kind: 'real', pattern: 'ng', tiles: ['s', 'o', 'ng'], targetTileIdx: 2, options: ['sang', 'sing'], es: 'canción' },
+  { w: 'king', kind: 'real', pattern: 'ng', tiles: ['k', 'i', 'ng'], targetTileIdx: 2, options: ['kin', 'kid'], es: 'rey' },
+  { w: 'ring', kind: 'real', pattern: 'ng', tiles: ['r', 'i', 'ng'], targetTileIdx: 2, options: ['rin', 'rip'], es: 'anillo' },
+  { w: 'wing', kind: 'real', pattern: 'ng', tiles: ['w', 'i', 'ng'], targetTileIdx: 2, options: ['win', 'wig'], es: 'ala' },
+  { w: 'hang', kind: 'real', pattern: 'ng', tiles: ['h', 'a', 'ng'], targetTileIdx: 2, options: ['hong', 'hing'], es: 'colgar' },
+  { w: 'sing', kind: 'real', pattern: 'ng', tiles: ['s', 'i', 'ng'], targetTileIdx: 2, options: ['sin', 'sip'], es: 'cantar' },
+  { w: 'lung', kind: 'real', pattern: 'ng', tiles: ['l', 'u', 'ng'], targetTileIdx: 2, options: ['lun', 'lug'], es: 'pulmón' },
+  { w: 'sting', kind: 'real', pattern: 'ng', tiles: ['st', 'i', 'ng'], targetTileIdx: 2, options: ['stin', 'stick'], es: 'picadura o picar' },
+  { w: 'cling', kind: 'real', pattern: 'ng', tiles: ['cl', 'i', 'ng'], targetTileIdx: 2, options: ['clin', 'clip'], es: 'aferrarse' },
+  { w: 'fang', kind: 'real', pattern: 'ng', tiles: ['f', 'a', 'ng'], targetTileIdx: 2, options: ['fong', 'fung'], es: 'colmillo' },
+  { w: 'length', kind: 'real', pattern: 'ng', tiles: ['l', 'e', 'ng', 'th'], targetTileIdx: 2, options: ['lenth', 'lent'], es: 'largo o longitud' },
+  // -nk ending
+  { w: 'think', kind: 'real', pattern: 'nk', tiles: ['th', 'i', 'nk'], targetTileIdx: 2, options: ['thing', 'thick'], es: 'pensar' },
+  { w: 'thank', kind: 'real', pattern: 'nk', tiles: ['th', 'a', 'nk'], targetTileIdx: 2, options: ['thonk', 'think'], es: 'agradecer' },
+  { w: 'bank', kind: 'real', pattern: 'nk', tiles: ['b', 'a', 'nk'], targetTileIdx: 2, options: ['vank', 'bunk'], es: 'banco', cognate: true },
+  { w: 'link', kind: 'real', pattern: 'nk', tiles: ['l', 'i', 'nk'], targetTileIdx: 2, options: ['ling', 'lip'], es: 'eslabón o enlace' },
+  { w: 'tank', kind: 'real', pattern: 'nk', tiles: ['t', 'a', 'nk'], targetTileIdx: 2, options: ['tang', 'tap'], es: 'tanque', cognate: true },
+  { w: 'sink', kind: 'real', pattern: 'nk', tiles: ['s', 'i', 'nk'], targetTileIdx: 2, options: ['sing', 'sit'], es: 'hundirse' },
+  { w: 'rank', kind: 'real', pattern: 'nk', tiles: ['r', 'a', 'nk'], targetTileIdx: 2, options: ['rang', 'rat'], es: 'rango' },
+  { w: 'blank', kind: 'real', pattern: 'nk', tiles: ['bl', 'a', 'nk'], targetTileIdx: 2, options: ['vlank', 'blink'], es: 'en blanco', cognate: true },
+  { w: 'blink', kind: 'real', pattern: 'nk', tiles: ['bl', 'i', 'nk'], targetTileIdx: 2, options: ['vlink', 'blank'], es: 'parpadear' },
+  { w: 'ink', kind: 'real', pattern: 'nk', tiles: ['i', 'nk'], targetTileIdx: 1, options: ['in', 'it'], es: 'tinta' },
+  { w: 'chunk', kind: 'real', pattern: 'nk', tiles: ['ch', 'u', 'nk'], targetTileIdx: 2, options: ['chuck', 'chug'], es: 'trozo' },
+  { w: 'sank', kind: 'real', pattern: 'nk', tiles: ['s', 'a', 'nk'], targetTileIdx: 2, options: ['sang', 'sad'], es: 'se hundió' },
+  // -tch ending
+  { w: 'match', kind: 'real', pattern: 'tch', tiles: ['m', 'a', 'tch'], targetTileIdx: 2, options: ['mash', 'mutch'], es: 'fósforo o partido' },
+  { w: 'catch', kind: 'real', pattern: 'tch', tiles: ['c', 'a', 'tch'], targetTileIdx: 2, options: ['cash', 'citch'], es: 'atrapar' },
+  { w: 'pitch', kind: 'real', pattern: 'tch', tiles: ['p', 'i', 'tch'], targetTileIdx: 2, options: ['pish', 'patch'], es: 'lanzar' },
+  { w: 'patch', kind: 'real', pattern: 'tch', tiles: ['p', 'a', 'tch'], targetTileIdx: 2, options: ['pash', 'pitch'], es: 'parche' },
+  { w: 'ditch', kind: 'real', pattern: 'tch', tiles: ['d', 'i', 'tch'], targetTileIdx: 2, options: ['detch', 'datch'], es: 'zanja' },
+  { w: 'hatch', kind: 'real', pattern: 'tch', tiles: ['h', 'a', 'tch'], targetTileIdx: 2, options: ['hash', 'hat'], es: 'escotilla' },
+  { w: 'fetch', kind: 'real', pattern: 'tch', tiles: ['f', 'e', 'tch'], targetTileIdx: 2, options: ['fesh', 'fed'], es: 'ir a traer' },
+  { w: 'notch', kind: 'real', pattern: 'tch', tiles: ['n', 'o', 'tch'], targetTileIdx: 2, options: ['nosh', 'not'], es: 'muesca' },
+  { w: 'latch', kind: 'real', pattern: 'tch', tiles: ['l', 'a', 'tch'], targetTileIdx: 2, options: ['lash', 'lap'], es: 'pestillo' },
+  { w: 'clutch', kind: 'real', pattern: 'tch', tiles: ['cl', 'u', 'tch'], targetTileIdx: 2, options: ['clush', 'club'], es: 'agarrar fuerte' },
+  { w: 'stitch', kind: 'real', pattern: 'tch', tiles: ['st', 'i', 'tch'], targetTileIdx: 2, options: ['stetch', 'statch'], es: 'puntada' },
+  { w: 'batch', kind: 'real', pattern: 'tch', tiles: ['b', 'a', 'tch'], targetTileIdx: 2, options: ['bash', 'bat'], es: 'tanda' },
+  // Double letters (floss: ff, ll, ss)
+  { w: 'still', kind: 'real', pattern: 'floss', tiles: ['st', 'i', 'll'], targetTileIdx: 2, options: ['stell', 'stall'], es: 'quieto o todavía', vowelSound: 'll' },
+  { w: 'well', kind: 'real', pattern: 'floss', tiles: ['w', 'e', 'll'], targetTileIdx: 2, options: ['will', 'woll'], es: 'bien o pozo', vowelSound: 'll' },
+  { w: 'off', kind: 'real', pattern: 'floss', tiles: ['o', 'ff'], targetTileIdx: 1, options: ['on', 'at'], es: 'apagado o fuera', vowelSound: 'ff' },
+  { w: 'tell', kind: 'real', pattern: 'floss', tiles: ['t', 'e', 'll'], targetTileIdx: 2, options: ['tall', 'ten'], es: 'decir', vowelSound: 'll' },
+  { w: 'less', kind: 'real', pattern: 'floss', tiles: ['l', 'e', 'ss'], targetTileIdx: 2, options: ['loss', 'let'], es: 'menos', vowelSound: 'ss' },
+  { w: 'class', kind: 'real', pattern: 'floss', tiles: ['cl', 'a', 'ss'], targetTileIdx: 2, options: ['clash', 'clap'], es: 'clase', cognate: true, vowelSound: 'ss' },
+  { w: 'miss', kind: 'real', pattern: 'floss', tiles: ['m', 'i', 'ss'], targetTileIdx: 2, options: ['mess', 'mill'], es: 'extrañar o fallar', vowelSound: 'ss' },
+  { w: 'hill', kind: 'real', pattern: 'floss', tiles: ['h', 'i', 'll'], targetTileIdx: 2, options: ['hall', 'hit'], es: 'colina', vowelSound: 'll' },
+  { w: 'shell', kind: 'real', pattern: 'floss', tiles: ['sh', 'e', 'll'], targetTileIdx: 2, options: ['shall', 'shed'], es: 'concha', vowelSound: 'll' },
+  { w: 'grass', kind: 'real', pattern: 'floss', tiles: ['gr', 'a', 'ss'], targetTileIdx: 2, options: ['gross', 'grab'], es: 'pasto', vowelSound: 'ss' },
+  { w: 'spell', kind: 'real', pattern: 'floss', tiles: ['sp', 'e', 'll'], targetTileIdx: 2, options: ['spill', 'spend'], es: 'hechizo o deletrear', vowelSound: 'll' },
+  { w: 'cliff', kind: 'real', pattern: 'floss', tiles: ['cl', 'i', 'ff'], targetTileIdx: 2, options: ['cuff', 'clip'], es: 'acantilado', vowelSound: 'ff' },
+  { w: 'moss', kind: 'real', pattern: 'floss', tiles: ['m', 'o', 'ss'], targetTileIdx: 2, options: ['mass', 'mob'], es: 'musgo', vowelSound: 'ss' },
+  { w: 'chill', kind: 'real', pattern: 'floss', tiles: ['ch', 'i', 'll'], targetTileIdx: 2, options: ['chip', 'chat'], es: 'frío o escalofrío', vowelSound: 'll' },
+  // Review end blends (no lock)
+  { w: 'help', kind: 'real', pattern: 'lp', tiles: ['h', 'e', 'lp'], targetTileIdx: 2, options: ['held', 'hop'], es: 'ayudar' },
+  { w: 'gift', kind: 'real', pattern: 'ft', tiles: ['g', 'i', 'ft'], targetTileIdx: 2, options: ['gill', 'gap'], es: 'regalo' },
+  { w: 'left', kind: 'real', pattern: 'ft', tiles: ['l', 'e', 'ft'], targetTileIdx: 2, options: ['lift', 'let'], es: 'izquierda o se fue' },
+  { w: 'desk', kind: 'real', pattern: 'sk_end', tiles: ['d', 'e', 'sk'], targetTileIdx: 2, options: ['disk', 'dust'], es: 'escritorio' },
+  { w: 'next', kind: 'real', pattern: 'xt', tiles: ['n', 'e', 'xt'], targetTileIdx: 2, options: ['net', 'nest'], es: 'siguiente' },
+  { w: 'mist', kind: 'real', pattern: 'st_end', tiles: ['m', 'i', 'st'], targetTileIdx: 2, options: ['mitt', 'mix'], es: 'neblina' },
+  // Review silent-e words (no lock), copied from W3_L1, W3_L2 and W3_L3
+  { w: 'cape', kind: 'real', pattern: 'a_e', tiles: ['c', 'a', 'p', 'e'], targetTileIdx: 1, options: ['cap', 'cup'], es: 'capa', cognate: true },
+  { w: 'kite', kind: 'real', pattern: 'i_e', tiles: ['k', 'i', 't', 'e'], targetTileIdx: 1, options: ['kit', 'cat'], es: 'cometa' },
+  { w: 'ride', kind: 'real', pattern: 'i_e', tiles: ['r', 'i', 'd', 'e'], targetTileIdx: 1, options: ['rid', 'red'], es: 'montar' },
+  { w: 'hope', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'p', 'e'], targetTileIdx: 1, options: ['hop', 'hate'], es: 'esperanza' },
+  { w: 'note', kind: 'real', pattern: 'o_e', tiles: ['n', 'o', 't', 'e'], targetTileIdx: 1, options: ['not', 'nine'], es: 'nota', cognate: true },
+  { w: 'cube', kind: 'real', pattern: 'u_e', tiles: ['c', 'u', 'b', 'e'], targetTileIdx: 1, options: ['cub', 'cab'], es: 'cubo', cognate: true },
+];
+
+export const W3_L4_RUNES: WordEntry[] = [
+  { w: 'freng', kind: 'rune', pattern: 'ng', tiles: ['fr', 'e', 'ng'], targetTileIdx: 2, options: ['fren', 'frog'], azureRef: 'freng' },
+  { w: 'sping', kind: 'rune', pattern: 'ng', tiles: ['sp', 'i', 'ng'], targetTileIdx: 2, options: ['spin', 'spit'], azureRef: 'sping' },
+  { w: 'grong', kind: 'rune', pattern: 'ng', tiles: ['gr', 'o', 'ng'], targetTileIdx: 2, options: ['gron', 'grog'], azureRef: 'grong' },
+  { w: 'veng', kind: 'rune', pattern: 'ng', tiles: ['v', 'e', 'ng'], targetTileIdx: 2, options: ['ven', 'vet'], azureRef: 'veng' },
+  { w: 'frung', kind: 'rune', pattern: 'ng', tiles: ['fr', 'u', 'ng'], targetTileIdx: 2, options: ['frun', 'frug'], azureRef: 'frung' },
+  { w: 'theng', kind: 'rune', pattern: 'ng', tiles: ['th', 'e', 'ng'], targetTileIdx: 2, options: ['then', 'thud'], azureRef: 'theng', noSpeak: true },
+  { w: 'grank', kind: 'rune', pattern: 'nk', tiles: ['gr', 'a', 'nk'], targetTileIdx: 2, options: ['gran', 'grab'], azureRef: 'grank' },
+  { w: 'tenk', kind: 'rune', pattern: 'nk', tiles: ['t', 'e', 'nk'], targetTileIdx: 2, options: ['teng', 'tep'], azureRef: 'tenk', noSpeak: true },
+  { w: 'nonk', kind: 'rune', pattern: 'nk', tiles: ['n', 'o', 'nk'], targetTileIdx: 2, options: ['nong', 'nop'], azureRef: 'nonk' },
+  { w: 'nank', kind: 'rune', pattern: 'nk', tiles: ['n', 'a', 'nk'], targetTileIdx: 2, options: ['nang', 'nap'], azureRef: 'nank' },
+  { w: 'jonk', kind: 'rune', pattern: 'nk', tiles: ['j', 'o', 'nk'], targetTileIdx: 2, options: ['jong', 'job'], azureRef: 'jonk', noSpeak: true },
+  { w: 'venk', kind: 'rune', pattern: 'nk', tiles: ['v', 'e', 'nk'], targetTileIdx: 2, options: ['ven', 'vet'], azureRef: 'venk' },
+  { w: 'clitch', kind: 'rune', pattern: 'tch', tiles: ['cl', 'i', 'tch'], targetTileIdx: 2, options: ['clish', 'clip'], azureRef: 'clitch' },
+  { w: 'sputch', kind: 'rune', pattern: 'tch', tiles: ['sp', 'u', 'tch'], targetTileIdx: 2, options: ['spush', 'spud'], azureRef: 'sputch' },
+  { w: 'shatch', kind: 'rune', pattern: 'tch', tiles: ['sh', 'a', 'tch'], targetTileIdx: 2, options: ['shash', 'shad'], azureRef: 'shatch' },
+  { w: 'jotch', kind: 'rune', pattern: 'tch', tiles: ['j', 'o', 'tch'], targetTileIdx: 2, options: ['josh', 'job'], azureRef: 'jotch' },
+  { w: 'jetch', kind: 'rune', pattern: 'tch', tiles: ['j', 'e', 'tch'], targetTileIdx: 2, options: ['jesh', 'jet'], azureRef: 'jetch' },
+  { w: 'stetch', kind: 'rune', pattern: 'tch', tiles: ['st', 'e', 'tch'], targetTileIdx: 2, options: ['stesh', 'step'], azureRef: 'stetch' },
+  { w: 'fraff', kind: 'rune', pattern: 'floss', tiles: ['fr', 'a', 'ff'], targetTileIdx: 2, options: ['frap', 'frat'], azureRef: 'fraff', vowelSound: 'ff' },
+  { w: 'juff', kind: 'rune', pattern: 'floss', tiles: ['j', 'u', 'ff'], targetTileIdx: 2, options: ['jug', 'jut'], azureRef: 'juff', vowelSound: 'ff' },
+  { w: 'zess', kind: 'rune', pattern: 'floss', tiles: ['z', 'e', 'ss'], targetTileIdx: 2, options: ['zet', 'zed'], azureRef: 'zess', vowelSound: 'ss' },
+  { w: 'peff', kind: 'rune', pattern: 'floss', tiles: ['p', 'e', 'ff'], targetTileIdx: 2, options: ['pet', 'peg'], azureRef: 'peff', vowelSound: 'ff' },
+  { w: 'thuss', kind: 'rune', pattern: 'floss', tiles: ['th', 'u', 'ss'], targetTileIdx: 2, options: ['thud', 'thug'], azureRef: 'thuss', vowelSound: 'ss' },
+  { w: 'vuss', kind: 'rune', pattern: 'floss', tiles: ['v', 'u', 'ss'], targetTileIdx: 2, options: ['vud', 'vug'], azureRef: 'vuss', vowelSound: 'ss' },
+];
+
+export const W3_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Mistveil Gorge',
+    subtitle: 'World 3 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w3-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Mistveil Gorge. Master the endings ng, nk, tch and double letters to hold the pass.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Mistveil Gorge Sealed',
+    subtitle: 'World 3 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w3-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['Mistveil Gorge is sealed. The gorge endings are mastered.'],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'Gorge Breached',
+    subtitle: 'World 3 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w3-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: ['The rift creatures flooded the gorge. Regroup and try again.'],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W3_LEVEL4: LevelConfig = {
+  ...W3_LEVEL3,
+  id: 'w3-l4',
+  num: 4,
+  name: 'Mistveil Gorge',
+  headline: 'Hold Mistveil Gorge',
+  description:
+    'A road winds along the bottom of a misty gorge, past a roaring waterfall. Hold the pass while you master the endings ng, nk, tch and double letters.',
+  wordsSummary: 'the endings ng, nk, tch and double letters (ff, ll, ss), with other end blends and silent e review, plus runes',
+  rewardSummary: 'Gorge endings sealed',
+  nextLevelId: undefined,
+  vowels: ['ng', 'nk', 'tch', 'floss'],
+  runeRate: 0.32,
+  realWords: W3_L4_REAL_WORDS,
+  runes: W3_L4_RUNES,
+  cutscenes: W3_L4_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -5088,6 +5262,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w3-l1': W3_LEVEL1,
   'w3-l2': W3_LEVEL2,
   'w3-l3': W3_LEVEL3,
+  'w3-l4': W3_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -5104,6 +5279,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w3-l1',
   'w3-l2',
   'w3-l3',
+  'w3-l4',
 ];
 
 export interface WorldDef {
@@ -5133,8 +5309,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w3',
     num: 3,
     name: 'World 3: The Silver Spires',
-    subtitle: 'Silent-E Long Vowels (a_e, i_e, o_e, u_e, e_e)',
-    levelIds: ['w3-l1', 'w3-l2', 'w3-l3'],
+    subtitle: 'Silent-E Long Vowels and Short Endings · Free Placement',
+    levelIds: ['w3-l1', 'w3-l2', 'w3-l3', 'w3-l4'],
   },
 };
 
