@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07: Art bank: added plate_w3_l6_stormspire_keep_1796668244570.jpg (not wired in).
+
 ## 2026-12-07: Art bank: added sprite_frost_witch_1796668130445.jpg (not wired in).
 
 ## 2026-12-07: Art bank: added sprite_frostfang_wyrm_boss_1796668042902.jpg (not wired in).
