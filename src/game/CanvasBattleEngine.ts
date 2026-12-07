@@ -5219,6 +5219,29 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-138 (Claude, Dec 7): speed. Setting ctx.filter on every creature draw cost about 2.4 ms per frozen or
+  // just-hit creature per frame, which made bonus waves stutter. Each sprite is tinted once per filter and reused.
+  private tintCache = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+  private getTintedSprite(src: HTMLCanvasElement, filter: string): HTMLCanvasElement {
+    if (!filter) return src;
+    let byFilter = this.tintCache.get(src);
+    if (!byFilter) {
+      byFilter = new Map();
+      this.tintCache.set(src, byFilter);
+    }
+    let tinted = byFilter.get(filter);
+    if (!tinted) {
+      tinted = document.createElement('canvas');
+      tinted.width = src.width;
+      tinted.height = src.height;
+      const tctx = tinted.getContext('2d')!;
+      tctx.filter = filter;
+      tctx.drawImage(src, 0, 0);
+      byFilter.set(filter, tinted);
+    }
+    return tinted;
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -5419,20 +5442,20 @@ export class BattleEngine {
       const flipX = cr.type === 'cinderimp' ? !facingLeft : facingLeft;
       if (flipX) ctx.scale(-1, 1);
 
+      let tintFilter = '';
       if (cr.hitFlash > 0) {
-        ctx.filter = 'brightness(1.85) saturate(1.4)';
+        tintFilter = 'brightness(1.85) saturate(1.4)';
       } else if (isFrozen) {
-        ctx.filter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
+        tintFilter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
       } else if (cr.corrodeTimer > 0) {
-        ctx.filter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
+        tintFilter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
       } else if (isSlowed && !cfg.frostproof) {
-        ctx.filter = 'hue-rotate(115deg) brightness(1.12)';
+        tintFilter = 'hue-rotate(115deg) brightness(1.12)';
       } else if (cr.type === 'galewraith' && cr.dashTimer > 0) {
-        ctx.filter = 'brightness(1.28) saturate(1.35)';
+        tintFilter = 'brightness(1.28) saturate(1.35)';
       }
 
-      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
-      ctx.filter = 'none';
+      ctx.drawImage(this.getTintedSprite(sprite.canvas, tintFilter), -drawW * 0.5, -drawH * 0.9, drawW, drawH);
 
       if (cr.foamTimer > 0) {
         this.drawCreatureCrystals(ctx, cr, sprite.canvas, drawW, drawH);

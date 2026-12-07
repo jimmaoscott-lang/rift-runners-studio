@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-138): S-138: creature tints (frozen, hit, corroded, slowed) are drawn from a cached copy, not ctx.filter every frame; fixes the bonus-wave stutter. Code from studio-code/S-138.
+
+- Applied both prewritten edits from `studio-code/S-138/CanvasBattleEngine.ts.edits.txt` verbatim to `src/game/CanvasBattleEngine.ts` (`tintCache` WeakMap + `getTintedSprite` helper, replacing per-frame `ctx.filter` calls in `drawCreatureSprite`).
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build` with no other source files touched.
+
 ## 2026-12-07 (S-137): S-137: Mistveil Gorge waves (Mist Stalker scout in Wave 2, Stalker rush in Wave 7, Avalanche Rams from Wave 3) and balance. Code from studio-code/S-137.
 
 - Applied both prewritten edits from `studio-code/S-137/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (7 Mistveil Gorge waves with Mist Stalkers and Avalanche Rams plus health scales `0.32 / 0.44 / 0.33 / 0.355`, and pinned `W3_LEVEL5` and `W3_LEVEL6` to `W3_LEVEL3.waves` and `W3_LEVEL3.balance`).
