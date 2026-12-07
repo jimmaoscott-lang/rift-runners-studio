@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07: Art bank: added plate_w3_l4_mistveil_gorge_1796657552510.jpg (not wired in).
+
+## 2026-12-07: Art bank: added sprite_avalanche_ram_1796657260204.jpg (not wired in).
+
+## 2026-12-07: Art bank: added sprite_mist_stalker_1796657011789.jpg (not wired in).
+
 ## 2026-12-07: Art bank: added sprite_sentinel_lens_1796656766483.jpg (not wired in).
 
 ## 2026-12-07 (S-125): S-125: speech fixes from Mr. Scott's mic test (first sound limit 45, tch own sound, x needs its k, veng and freng tap only).
