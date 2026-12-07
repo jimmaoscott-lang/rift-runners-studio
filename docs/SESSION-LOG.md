@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-131): S-131: Forge score readout shows only in Teacher Mode; Forge button shows +18 during a first-try sound check. Code from studio-code/S-131.
+
+- Applied both prewritten edits from `studio-code/S-131/RuneForgePanel.tsx.edits.txt` verbatim to `src/components/RuneForgePanel.tsx` with zero mismatches and zero offsets.
+- Verified clean `npm run lint` and `npm run build` with no other source files touched.
+
+## 2026-12-07 (S-130): S-130: teacher note and progress snapshot behind Teacher Mode, neutral support names, sound check and Spanish voice fit counts, caution line. Code from studio-code/S-130.
+
+- Applied all 32 prewritten edits from `studio-code/S-130/` verbatim across `src/lib/speech.ts` (4), `src/lib/metrics.ts` (9), `src/components/RuneForgePanel.tsx` (3), `src/App.tsx` (3), `src/components/ResultsScreen.tsx` (8), and `src/components/SettingsModal.tsx` (5) with zero mismatches and zero offsets.
+- Passed all 18 checks in `test_teacherNote.mts` and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-07 (S-129): S-129: first-launch Spanish help question (asked once per device, Yes turns on all five Spanish switches, No changes nothing) and the neutral name Spanish help on student screens. Logic from studio-code/S-129.
 
 - Copied `src/lib/languageQuestion.ts` byte-for-byte from `studio-code/S-129/languageQuestion.ts` and applied both prewritten edits from `studio-code/S-129/metrics.ts.edits.txt` verbatim to `src/lib/metrics.ts`, passing all 11 checks in `test_languageQuestion.mts`.

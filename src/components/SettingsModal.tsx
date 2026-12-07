@@ -814,7 +814,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Quick Sound Check &amp; Voice Fit</span>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-300">
-                    Opens automatically after 3 cumulative spoken misses on the same sound in a level. Launch any sound below to tune the mic or save an accent or speech accommodation.
+                    Opens automatically after 3 cumulative spoken misses on the same sound in a level. Launch any sound below to tune the mic or save a voice fit for your accent or speech.
                   </p>
                 </div>
                 {(graceList.length > 0 || voiceProfiles.length > 0 || wordOverrides.length > 0) && (
@@ -1040,15 +1040,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </section>
           )}
 
-          {/* Teacher Progress & Accommodation Snapshot */}
+          {/* S-130: Teacher Progress & Support Snapshot, Teacher Mode only */}
+          {teacherMode && (
           <section className="space-y-3 pt-4 border-t border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-emerald-300">
-                  Teacher Progress &amp; Accommodation Snapshot
+                  Teacher Progress &amp; Support Snapshot
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Copy a ready-to-paste IEP/ELL summary of active supports and recent reading sessions.
+                  Copy a ready-to-paste summary of supports and recent reading sessions for IEP, ARD or LPAC notes.
                 </p>
               </div>
               <button
@@ -1083,8 +1084,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Wins: <strong className="text-emerald-300">{progress.wins}</strong>
                 </span>
                 <span>
-                  Active ELL supports:{' '}
-                  <strong className="text-cyan-200">{currentSnapshot.ellSupports.length}</strong>
+                  Spanish help on:{' '}
+                  <strong className="text-cyan-200">{currentSnapshot.ellSupports.length} of 5</strong>
                 </span>
               </div>
 
@@ -1142,7 +1143,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </span>
                           <span className="text-cyan-200">
                             {ellCount > 0
-                              ? `ELL: ${ellCount}`
+                              ? `Spanish help: ${ellCount}`
                               : vfCount > 0
                               ? `Voice fit: ${vfCount}`
                               : 'Standard'}
@@ -1154,11 +1155,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               ) : (
                 <p className="pt-1 text-[11px] text-slate-400">
-                  Completed battles will appear here with the exact accommodations used.
+                  Completed battles will appear here with the supports used.
                 </p>
               )}
             </div>
           </section>
+          )}
 
           {/* Audio Sliders */}
           <section className="space-y-3 pt-4 border-t border-slate-800">

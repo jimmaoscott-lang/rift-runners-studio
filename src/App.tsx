@@ -116,6 +116,9 @@ const EMPTY_FORGE_STATS: ForgeStats = {
   slowBlendUsed: 0,
   meaningTapped: 0,
   voiceFitMatches: 0,
+  spanishFitMatches: 0,
+  tapChecks: 0,
+  tapCheckRight: 0,
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
@@ -759,6 +762,9 @@ export default function App() {
                     slowBlendUsed: forgeStatsRef.current.slowBlendUsed,
                     meaningTapped: forgeStatsRef.current.meaningTapped,
                     voiceFitMatches: forgeStatsRef.current.voiceFitMatches,
+                    spanishFitMatches: forgeStatsRef.current.spanishFitMatches,
+                    tapChecks: forgeStatsRef.current.tapChecks,
+                    tapCheckRight: forgeStatsRef.current.tapCheckRight,
                     helpUsed: forgeStatsRef.current.help,
                   }
                 ),
@@ -1688,6 +1694,7 @@ export default function App() {
 
       {state.scene === 'results' && state.lastResult && (
         <ResultsScreen
+          teacherMode={teacherMode}
           level={activeLevel}
           result={state.lastResult}
           forgeStats={state.lastForgeStats}

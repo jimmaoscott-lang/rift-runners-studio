@@ -7,6 +7,7 @@ import {
   Film,
   Gauge,
   Languages,
+  Lock,
   RotateCcw,
   Settings,
   Shield,
@@ -18,6 +19,7 @@ import { sound } from '../lib/audio';
 import { assetUrl } from '../lib/assetUrl';
 import {
   buildAccommodationSnapshot,
+  formatSupportUse,
   computeThenAndNow,
   formatBattleTeacherNote,
   formatPlacementTeacherNote,
@@ -47,6 +49,7 @@ export interface BattleEndData {
 }
 
 interface ResultsScreenProps {
+  teacherMode?: boolean; // S-130: the support box shows only in Teacher Mode
   level: LevelConfig;
   result: BattleEndData;
   forgeStats: ForgeStats;
@@ -66,6 +69,7 @@ interface ResultsScreenProps {
 }
 
 export const ResultsScreen: React.FC<ResultsScreenProps> = ({
+  teacherMode = false,
   level,
   result,
   forgeStats,
@@ -113,6 +117,9 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           slowBlendUsed: forgeStats.slowBlendUsed,
           meaningTapped: forgeStats.meaningTapped,
           voiceFitMatches: forgeStats.voiceFitMatches,
+          spanishFitMatches: forgeStats.spanishFitMatches,
+          tapChecks: forgeStats.tapChecks,
+          tapCheckRight: forgeStats.tapCheckRight,
           helpUsed: forgeStats.help,
         }
       ),
@@ -124,17 +131,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     snapshot.readingSupports.length > 0 ||
     snapshot.voiceAdaptations.length > 0;
 
-  const usageSummaryParts: string[] = [];
-  if ((snapshot.helpUsed ?? 0) > 0) usageSummaryParts.push(`Audio help: ${snapshot.helpUsed}`);
-  if ((snapshot.slowBlendUsed ?? 0) > 0) {
-    usageSummaryParts.push(`Slow Blend: ${snapshot.slowBlendUsed}`);
-  }
-  if ((snapshot.meaningTapped ?? 0) > 0) {
-    usageSummaryParts.push(`Spanish meanings: ${snapshot.meaningTapped}`);
-  }
-  if ((snapshot.voiceFitMatches ?? 0) > 0) {
-    usageSummaryParts.push(`Voice-fit matches: ${snapshot.voiceFitMatches}`);
-  }
+  const usageSummaryParts = formatSupportUse(snapshot);
 
   const handleCopyTeacherNote = async () => {
     const text =
@@ -380,12 +377,13 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </div>
         )}
 
-        {/* Teacher & IEP/ELL Accommodation Snapshot */}
+        {/* S-130: Teacher support snapshot, Teacher Mode only. Students see only a small Teacher note button. */}
+        {teacherMode ? (
         <div className="mt-5 rounded-xl border border-emerald-500/35 bg-emerald-950/20 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-200">
               <Languages className="h-4 w-4 text-emerald-300 shrink-0" />
-              <span>Accommodation Snapshot (Teacher / IEP Note)</span>
+              <span>Support Snapshot (teacher note)</span>
             </div>
             <button
               type="button"
@@ -443,6 +441,21 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             </div>
           )}
         </div>
+        ) : onOpenSettings ? (
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                sound.sfx('tap');
+                onOpenSettings();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900/70 px-3 py-1.5 text-xs font-bold text-slate-300 hover:border-emerald-400 hover:text-white cursor-pointer whitespace-nowrap"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>Teacher note</span>
+            </button>
+          </div>
+        ) : null}
 
         {/* Practice Words (every word tappable to hear) */}
         {forgeStats.practice.length > 0 && (

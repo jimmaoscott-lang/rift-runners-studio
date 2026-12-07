@@ -20,6 +20,7 @@ export interface SpeechDiagnostic {
   score?: number;
   usedGrace?: boolean;
   usedProfile?: boolean;
+  usedSpanishFit?: boolean; // S-130: the Spanish voice fit turned a miss into a pass (teacher note count)
   observed?: ObservedPhoneme;
 }
 
@@ -2508,6 +2509,12 @@ class SpeechVerifier {
           const spanishSBlendMatch = getSpanishL1Mode()
             ? matchesSpanishSBlendEpenthesis(word.w, [json.heard || '', ...chromeHeard])
             : null;
+          // S-130: the Spanish voice fit decided this pass (the same reply misses with the fit off).
+          const spanishFitDecided =
+            scored.outcome === 'match' &&
+            getSpanishL1Mode() &&
+            scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false }).outcome !==
+              'match';
           // S-128: tap check (Spanish voice fit on, Forge only).
           const tapCheck =
             Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()
@@ -2541,7 +2548,9 @@ class SpeechVerifier {
               engine: 'azure',
               heard: heardText,
               note: scored.note,
-              diagnostic: scored.diagnostic,
+              diagnostic: spanishFitDecided
+                ? { ...scored.diagnostic, kind: 'pass', usedSpanishFit: true }
+                : scored.diagnostic,
             });
           } else if (learnedWordMatch) {
             this.azureFailures = 0;
@@ -2559,7 +2568,7 @@ class SpeechVerifier {
               engine: 'azure',
               heard: heardText,
               note: `matched s-blend "${spanishSBlendMatch}" [Spanish L1 fit] (${scored.note})`,
-              diagnostic: { ...scored.diagnostic, kind: 'pass', usedProfile: true },
+              diagnostic: { ...scored.diagnostic, kind: 'pass', usedProfile: true, usedSpanishFit: true },
             });
           } else if (scored.glitchRedo) {
             finish({

@@ -37,6 +37,7 @@ export interface ForgeStats {
   slowBlendUsed?: number;
   meaningTapped?: number;
   voiceFitMatches?: number;
+  spanishFitMatches?: number; // S-130
   tapChecks?: number;
   tapCheckRight?: number;
 }
@@ -187,6 +188,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     slowBlendUsed: 0,
     meaningTapped: 0,
     voiceFitMatches: 0,
+    spanishFitMatches: 0,
     tapChecks: 0,
     tapCheckRight: 0,
   });
@@ -684,6 +686,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setScoreDetail(detailLine);
 
     if (res.outcome === 'match') {
+      if (res.diagnostic?.usedSpanishFit) {
+        statsRef.current.spanishFitMatches = (statsRef.current.spanishFitMatches || 0) + 1; // S-130
+      }
       completeForge('speak', Boolean(res.diagnostic?.usedProfile));
       return;
     }
@@ -1182,7 +1187,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             >
               <Sparkles className="h-4 w-4" />
               <span>Forge</span>
-              <span className="font-tabular text-xs">+{currentPayout('tap')}</span>
+              <span className="font-tabular text-xs">+{currentPayout(tapCheck ? 'speak' : 'tap')}</span>
             </button>
           </div>
         )}
@@ -1198,7 +1203,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         {/* Feedback Line + Live Azure Phoneme Score Detail */}
         <div className="mt-2 rounded-xl border border-purple-500/40 bg-[#1c153d] px-2.5 py-2 text-[11px] leading-snug text-purple-100 shrink-0">
           <div>{feedback}</div>
-          {scoreDetail && (
+          {scoreDetail && teacherMode && (
             <div className="mt-1 font-tabular text-[10px] text-cyan-200/85 break-words">
               {scoreDetail}
             </div>

@@ -108,14 +108,34 @@ export interface PatternHistory {
 }
 
 export interface AccommodationSnapshot {
-  ellSupports: string[];
+  ellSupports: string[]; // S-130: holds the Spanish help names (field name kept for older saves)
   readingSupports: string[];
   voiceAdaptations: string[];
   slowBlendUsed?: number;
   meaningTapped?: number;
-  voiceFitMatches?: number;
+  voiceFitMatches?: number; // every word accepted with a voice fit (Spanish or personal)
+  spanishFitMatches?: number; // S-130: the part of voiceFitMatches the Spanish voice fit accepted
+  tapChecks?: number; // S-130: sound checks asked (S-128 tap check)
+  tapCheckRight?: number; // S-130: sound checks answered right
   helpUsed?: number;
 }
+
+// S-130: teacher-facing names. Student screens never show these lists.
+export const SPANISH_HELP_NAMES = {
+  spanishL1Voice: 'Spanish voice fit',
+  slowBlendAudio: 'Slow Blend',
+  spanish: 'Spanish word meanings',
+  spanishRules: 'Spanish sound tips',
+  spanishCaptions: 'Spanish captions',
+} as const;
+
+export const SPANISH_HELP_LABEL = 'Spanish help on (emergent bilingual supports)';
+
+export const SPEECH_CAUTION =
+  'Caution: speech checking can mishear accents. Use these counts with other classroom evidence.';
+
+export const SOUND_CHECK_NOTE =
+  'Sound check: when the mic could not tell an accent from a misread, the student picked the right sound by ear.';
 
 export type WeaponSourceId = DefenderType | 'meteor' | 'megaForge';
 
@@ -349,15 +369,18 @@ export function buildAccommodationSnapshot(
     slowBlendUsed?: number;
     meaningTapped?: number;
     voiceFitMatches?: number;
+    spanishFitMatches?: number;
+    tapChecks?: number;
+    tapCheckRight?: number;
     helpUsed?: number;
   }
 ): AccommodationSnapshot {
   const ellSupports: string[] = [];
-  if (settings.spanishL1Voice) ellSupports.push('Spanish L1 Voice Fit');
-  if (settings.slowBlendAudio) ellSupports.push('Slow Blend Audio');
-  if (settings.spanish) ellSupports.push('Spanish Meanings & Glosses');
-  if (settings.spanishRules) ellSupports.push('Bilingual Sound Rules');
-  if (settings.spanishCaptions) ellSupports.push('Dual-Language Captions');
+  if (settings.spanishL1Voice) ellSupports.push(SPANISH_HELP_NAMES.spanishL1Voice);
+  if (settings.slowBlendAudio) ellSupports.push(SPANISH_HELP_NAMES.slowBlendAudio);
+  if (settings.spanish) ellSupports.push(SPANISH_HELP_NAMES.spanish);
+  if (settings.spanishRules) ellSupports.push(SPANISH_HELP_NAMES.spanishRules);
+  if (settings.spanishCaptions) ellSupports.push(SPANISH_HELP_NAMES.spanishCaptions);
 
   const readingSupports: string[] = [];
   if (settings.font === 'dyslexic') readingSupports.push('OpenDyslexic Font');
@@ -394,8 +417,34 @@ export function buildAccommodationSnapshot(
     slowBlendUsed: usage?.slowBlendUsed ?? 0,
     meaningTapped: usage?.meaningTapped ?? 0,
     voiceFitMatches: usage?.voiceFitMatches ?? 0,
+    spanishFitMatches: usage?.spanishFitMatches ?? 0,
+    tapChecks: usage?.tapChecks ?? 0,
+    tapCheckRight: usage?.tapCheckRight ?? 0,
     helpUsed: usage?.helpUsed ?? 0,
   };
+}
+
+// S-130: one list of support counts for the results box and every teacher note.
+export function formatSupportUse(snapshot: AccommodationSnapshot): string[] {
+  const parts: string[] = [];
+  const all = snapshot.voiceFitMatches ?? 0;
+  const spanishFit = Math.min(all, snapshot.spanishFitMatches ?? 0);
+  const personalFit = all - spanishFit;
+  if ((snapshot.helpUsed ?? 0) > 0) parts.push(`Audio help: ${snapshot.helpUsed}`);
+  if ((snapshot.slowBlendUsed ?? 0) > 0) parts.push(`Slow Blend: ${snapshot.slowBlendUsed}`);
+  if ((snapshot.meaningTapped ?? 0) > 0) {
+    parts.push(`Spanish meanings tapped: ${snapshot.meaningTapped}`);
+  }
+  if (spanishFit > 0) parts.push(`Words accepted with the Spanish voice fit: ${spanishFit}`);
+  if (personalFit > 0) parts.push(`Words accepted with a personal voice fit: ${personalFit}`);
+  if ((snapshot.tapChecks ?? 0) > 0) {
+    parts.push(`Sound checks: ${snapshot.tapCheckRight ?? 0} right of ${snapshot.tapChecks}`);
+  }
+  return parts;
+}
+
+function spanishHelpLine(prefix: string, snapshot: AccommodationSnapshot): string {
+  return `${prefix}: ${snapshot.ellSupports.length > 0 ? snapshot.ellSupports.join(', ') : 'None'}`;
 }
 
 export function formatBattleTeacherNote(params: {
@@ -428,17 +477,7 @@ export function formatBattleTeacherNote(params: {
     .map((l) => `${l.label} ${l.recentCorrect}/${l.need}${l.done ? ' (Mastered)' : ''}`)
     .join('; ');
 
-  const usageParts: string[] = [];
-  if ((params.snapshot.helpUsed ?? 0) > 0) usageParts.push(`Audio help: ${params.snapshot.helpUsed}`);
-  if ((params.snapshot.slowBlendUsed ?? 0) > 0) {
-    usageParts.push(`Slow Blend: ${params.snapshot.slowBlendUsed}`);
-  }
-  if ((params.snapshot.meaningTapped ?? 0) > 0) {
-    usageParts.push(`Spanish meanings tapped: ${params.snapshot.meaningTapped}`);
-  }
-  if ((params.snapshot.voiceFitMatches ?? 0) > 0) {
-    usageParts.push(`Voice-fit matches: ${params.snapshot.voiceFitMatches}`);
-  }
+  const usageParts = formatSupportUse(params.snapshot);
 
   const lines = [
     `Rift Runners Session Summary (${dt})`,
@@ -447,11 +486,13 @@ export function formatBattleTeacherNote(params: {
     `Reading: ${params.forged} words forged, ${accPct}% first-try accuracy (${params.firstTry}/${params.forged}). ${runeLine}.`,
     `Rift Locks: ${lockLine}`,
     `Practice words: ${params.practice.length > 0 ? params.practice.join(', ') : 'None'}`,
-    `ELL supports active: ${params.snapshot.ellSupports.length > 0 ? params.snapshot.ellSupports.join(', ') : 'None'}`,
+    spanishHelpLine(SPANISH_HELP_LABEL, params.snapshot),
     `Reading/display supports: ${params.snapshot.readingSupports.length > 0 ? params.snapshot.readingSupports.join(', ') : 'Standard'}`,
     `Voice adaptations: ${params.snapshot.voiceAdaptations.length > 0 ? params.snapshot.voiceAdaptations.join('; ') : 'None'}`,
-    `Support usage in session: ${usageParts.length > 0 ? usageParts.join(', ') : 'None used'}`,
+    `Support use in session: ${usageParts.length > 0 ? usageParts.join(', ') : 'None used'}`,
   ];
+  if ((params.snapshot.tapChecks ?? 0) > 0) lines.push(SOUND_CHECK_NOTE);
+  lines.push(SPEECH_CAUTION);
   return lines.join('\n');
 }
 
@@ -485,9 +526,10 @@ export function formatPlacementTeacherNote(params: {
     'Diagnostic Skill Tiers:',
     ...(stageLines.length > 0 ? stageLines : ['- No tiers completed yet.']),
     `Practice words: ${params.practice.length > 0 ? params.practice.join(', ') : 'None'}`,
-    `ELL supports active: ${params.snapshot.ellSupports.length > 0 ? params.snapshot.ellSupports.join(', ') : 'None'}`,
+    spanishHelpLine(SPANISH_HELP_LABEL, params.snapshot),
     `Reading/display supports: ${params.snapshot.readingSupports.length > 0 ? params.snapshot.readingSupports.join(', ') : 'Standard'}`,
     `Voice adaptations: ${params.snapshot.voiceAdaptations.length > 0 ? params.snapshot.voiceAdaptations.join('; ') : 'None'}`,
+    SPEECH_CAUTION,
   ];
   return lines.join('\n');
 }
@@ -572,23 +614,26 @@ export function formatOverallTeacherNote(params: {
           const ellCount = b.accommodations?.ellSupports.length ?? 0;
           const accTag =
             ellCount > 0
-              ? `ELL supports: ${ellCount}`
+              ? `Spanish help: ${ellCount} of 5 on`
               : b.accommodations?.voiceAdaptations.length
               ? `Voice fits: ${b.accommodations.voiceAdaptations.length}`
               : 'Standard';
-          return `- ${bDate} | ${params.levelNameLookup(b.levelId)} | ${b.win ? `Win (${b.stars}*)` : 'Attempt'} | ${b.words}w (${pct}% first try) | ${accTag}`;
+          const checks = b.accommodations?.tapChecks ?? 0;
+          const checkTag = checks > 0 ? ` | Sound checks ${b.accommodations?.tapCheckRight ?? 0}/${checks} right` : '';
+          return `- ${bDate} | ${params.levelNameLookup(b.levelId)} | ${b.win ? `Win (${b.stars}*)` : 'Attempt'} | ${b.words}w (${pct}% first try) | ${accTag}${checkTag}`;
         })
       : ['- No completed battles recorded yet.'];
 
   const lines = [
-    `Rift Runners Progress & Accommodation Snapshot (${dt})`,
+    `Rift Runners Progress & Support Snapshot (${dt})`,
     `All-time totals: ${params.progress.totalForged} words forged, ${params.progress.wins} wins`,
     `Active stage (${params.activeLevelLabel}): ${lockLine}`,
-    `Current ELL supports: ${params.snapshot.ellSupports.length > 0 ? params.snapshot.ellSupports.join(', ') : 'None'}`,
+    spanishHelpLine(`Current ${SPANISH_HELP_LABEL}`, params.snapshot),
     `Current reading/display supports: ${params.snapshot.readingSupports.length > 0 ? params.snapshot.readingSupports.join(', ') : 'Standard'}`,
     `Saved voice adaptations: ${params.snapshot.voiceAdaptations.length > 0 ? params.snapshot.voiceAdaptations.join('; ') : 'None'}`,
     'Recent sessions:',
     ...recentLines,
+    SPEECH_CAUTION,
   ];
   return lines.join('\n');
 }
