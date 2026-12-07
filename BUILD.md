@@ -85,6 +85,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - sim.ts range checks use within() and withinStrict() (S-109). They must keep the Math.hypot fallback.
 - Lab speed S-108 to S-110 are in sim.ts. Any later sim.ts change must keep them.
 - Power Plan seeds are worked out by computePowerPlanSeedPart and combined in seed order (S-111). Any change to the robot search or the replays goes in computePowerPlanSeedPart.
+- Power Plan runs one worker per core (S-112). Seed parts are combined in seed order. Never combine in finish order. The code came from studio-code/S-112 in jimmaoscott-lang/rift-runners.
+- Lab runs hold a Web Lock and a screen wake lock (S-113, src/balance/keepAwake.ts). A failed Power Plan save shows a red message. The code came from studio-code/S-113 in jimmaoscott-lang/rift-runners.
 - The endings ng, nk, tch, ff, ll, ss and the end blends lp, ft, xt, sk, st are taught in World 3 Level 4 (Mistveil Gorge). A word with a doubled ending sets vowelSound to ff, ll or ss so its rule card and tile play the single sound. Keys sk_end and st_end mean the end blends; sk and st mean the start blends. (Claude, Dec 6, S-101)
 - World 3 Level 4 (Mistveil Gorge) teaches the endings ng, nk, tch and double letters (ff, ll, ss) as its four locks, with the end blends lp, ft, xt, sk, st and six silent e words as review with no lock. Its word list is Claude's and must not change without Claude. It borrows the Skyreach Bridge map and waves until its own are built. (Dec 6)
 - length was dropped from World 3 Level 4 (Claude, Dec 6, S-105): Azure accepts lenth for it, and many students say it that way. Mistveil Gorge has 62 real words; the -ng lock has 12.

@@ -11,7 +11,9 @@ import {
   X,
 } from 'lucide-react';
 import { DIFFICULTIES, DIFFICULTY_ORDER, DifficultyId, LevelId } from '../data/level1';
-import { getRampTarget, LabWorkerMessage, TargetStatus } from '../balance/labTypes';
+import { getRampTarget, TargetStatus } from '../balance/labTypes';
+import { startKeepAwake } from '../balance/keepAwake';
+import { createPowerPlanSeedPool, PowerPlanSeedPool } from '../balance/powerPlanPool';
 import {
   buildPowerPlanDefenders,
   PLANNED_DEFAULT_BALANCE,
@@ -36,11 +38,17 @@ import {
   PowerPlanBatchStep,
   PowerPlanMode,
   PowerPlanRunResult,
+  runPowerPlan,
 } from '../balance/powerPlanRunner';
 
 const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_s100';
 const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_s100';
 const MAX_SAVED_RUNS = 250;
+
+// One Web Worker per processor core, at least 1, at most 8 (S-112).
+function getPoolSize(): number {
+  return Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 8));
+}
 
 interface PowerPlanPanelProps {
   copyTextToClipboard: (text: string) => Promise<void>;
@@ -80,14 +88,19 @@ function loadSavedRuns(): PowerPlanRunResult[] {
   }
 }
 
-function saveRunsToStorage(runs: PowerPlanRunResult[]): void {
+const SAVE_FAILED_MESSAGE =
+  'Results could not be saved on this computer (storage is full). Click Copy results now so nothing is lost, then Clear saved.';
+
+// Returns false when the browser refused the save (for example, storage is full).
+function saveRunsToStorage(runs: PowerPlanRunResult[]): boolean {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(runs.slice(0, MAX_SAVED_RUNS))
     );
+    return true;
   } catch {
-    // Ignore storage quota errors in restricted environments
+    return false;
   }
 }
 
@@ -152,6 +165,8 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     PLANNED_DEFAULT_BALANCE['w4-l1'].expert.toFixed(3)
   );
   const [runs, setRuns] = useState<PowerPlanRunResult[]>(() => loadSavedRuns());
+  const runsRef = useRef<PowerPlanRunResult[]>(runs);
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [batchState, setBatchState] = useState<PowerPlanBatchState>(() => loadBatchState());
   const [worldFilter, setWorldFilter] = useState<'all' | PlannedWorldId>('all');
 
@@ -168,11 +183,13 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     phase: 'idle',
   });
 
-  const workerRef = useRef<Worker | null>(null);
+  const [poolCores, setPoolCores] = useState<number | null>(null);
+
+  const poolRef = useRef<PowerPlanSeedPool | null>(null);
+  // Bumped on every start, Stop and close. A run whose number no longer matches is stale and saves nothing.
   const runIdRef = useRef<number>(0);
   const startedAtRef = useRef<number>(0);
   const batchStateRef = useRef<PowerPlanBatchState>(batchState);
-  const batchCancelledRef = useRef<boolean>(false);
 
   useEffect(() => {
     batchStateRef.current = batchState;
@@ -228,26 +245,41 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     return runs.filter((r) => PLANNED_LEVELS[r.levelId]?.worldId === worldFilter);
   }, [runs, worldFilter]);
 
-  const terminateWorker = useCallback(() => {
-    if (workerRef.current) {
-      workerRef.current.terminate();
-      workerRef.current = null;
+  const terminatePool = useCallback(() => {
+    if (poolRef.current) {
+      poolRef.current.terminate();
+      poolRef.current = null;
     }
   }, []);
 
   useEffect(() => {
     return () => {
-      batchCancelledRef.current = true;
-      terminateWorker();
+      runIdRef.current += 1;
+      terminatePool();
     };
-  }, [terminateWorker]);
+  }, [terminatePool]);
+
+  // Show the new list, save it, and show a red message above the list when the save fails.
+  // The message goes away after the next good save.
+  const commitRuns = useCallback((next: PowerPlanRunResult[]) => {
+    runsRef.current = next;
+    setRuns(next);
+    setSaveFailed(!saveRunsToStorage(next));
+  }, []);
 
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
       setElapsedMs(Date.now() - startedAtRef.current);
-    }, 200);
+    }, 1000);
     return () => window.clearInterval(timer);
+  }, [running]);
+
+  // Keep the tab awake while a run is going (S-113).
+  useEffect(() => {
+    if (!running) return;
+    const awake = startKeepAwake();
+    return () => awake.release();
   }, [running]);
 
   const handleSelectLevel = useCallback(
@@ -267,8 +299,8 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   );
 
   const handleStop = useCallback(() => {
-    batchCancelledRef.current = true;
-    terminateWorker();
+    runIdRef.current += 1;
+    terminatePool();
     setRunning(false);
     setBatchRunning(false);
     setActiveMode(null);
@@ -279,12 +311,11 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
         : 'Stopped early.',
       phase: 'stopped',
     }));
-  }, [batchLevelStatus.doneLevels, batchLevelStatus.totalLevels, batchRunning, terminateWorker]);
+  }, [batchLevelStatus.doneLevels, batchLevelStatus.totalLevels, batchRunning, terminatePool]);
 
   const startRun = useCallback(
     (mode: PowerPlanMode) => {
-      batchCancelledRef.current = true;
-      terminateWorker();
+      terminatePool();
       setErrorMsg(null);
       setCopied(false);
 
@@ -312,30 +343,36 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
         phase: 'running',
       });
 
-      const worker = new Worker(
-        new URL('../balance/labWorker.ts', import.meta.url),
-        { type: 'module' }
-      );
-      workerRef.current = worker;
+      // The seeds of one run go to a pool of workers, one per core. The tune loop
+      // and the combining of results stay here, in order (S-112).
+      const pool = createPowerPlanSeedPool(getPoolSize());
+      poolRef.current = pool;
+      setPoolCores(pool.size);
 
-      worker.onmessage = (event: MessageEvent<LabWorkerMessage>) => {
-        const msg = event.data;
-        if (!msg || msg.runId !== runIdRef.current) return;
-
-        if (msg.type === 'power_plan_progress') {
-          setProgress({
-            completedUnits: msg.completedUnits,
-            totalUnits: Math.max(1, msg.totalUnits),
-            label: msg.label,
-            phase: 'running',
-          });
-        } else if (msg.type === 'power_plan_done') {
-          const result = msg.result;
-          setRuns((prev) => {
-            const next = [result, ...prev].slice(0, MAX_SAVED_RUNS);
-            saveRunsToStorage(next);
-            return next;
-          });
+      void (async () => {
+        try {
+          const result = await runPowerPlan(
+            {
+              config: {
+                levelId,
+                difficulty,
+                balanceScale,
+                mode,
+              },
+              onProgress: (info) => {
+                if (runIdRef.current !== nextRunId) return;
+                setProgress({
+                  completedUnits: info.completedUnits,
+                  totalUnits: Math.max(1, info.totalUnits),
+                  label: info.label,
+                  phase: 'running',
+                });
+              },
+            },
+            pool.getParts
+          );
+          if (runIdRef.current !== nextRunId) return;
+          commitRuns([result, ...runsRef.current].slice(0, MAX_SAVED_RUNS));
           if (result.mode === 'tune') {
             setBalanceInput(result.balanceScale.toFixed(3));
           }
@@ -348,102 +385,97 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           }));
           setRunning(false);
           setActiveMode(null);
-          terminateWorker();
-        } else if (msg.type === 'error') {
-          setErrorMsg(msg.message);
+        } catch (err) {
+          if (runIdRef.current !== nextRunId) return;
+          setErrorMsg(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Power Plan worker encountered an error.'
+          );
           setRunning(false);
           setActiveMode(null);
           setProgress((prev) => ({ ...prev, phase: 'stopped' }));
-          terminateWorker();
+        } finally {
+          pool.terminate();
+          if (poolRef.current === pool) poolRef.current = null;
         }
-      };
-
-      worker.onerror = (err) => {
-        setErrorMsg(err.message || 'Power Plan worker encountered an error.');
-        setRunning(false);
-        setActiveMode(null);
-        setProgress((prev) => ({ ...prev, phase: 'stopped' }));
-        terminateWorker();
-      };
-
-      worker.postMessage({
-        type: 'run_power_plan',
-        runId: nextRunId,
-        config: {
-          levelId,
-          difficulty,
-          balanceScale,
-          mode,
-        },
-      });
+      })();
     },
-    [balanceInput, defaultBalanceForCell, difficulty, levelId, terminateWorker]
+    [balanceInput, commitRuns, defaultBalanceForCell, difficulty, levelId, terminatePool]
   );
 
-  // Batch runner for Worlds 5 to 8 (Hard & Expert, 4-seed tune then 8-seed alarms + control), saving after every step
-  const runNextBatchStep = useCallback(
-    (worker: Worker, stepList: PowerPlanBatchStep[]) => {
-      if (batchCancelledRef.current) return;
-      const curState = batchStateRef.current;
-      const doneSet = new Set(curState.completedStepKeys);
-      const nextStepIdx = stepList.findIndex((s) => !doneSet.has(s.key));
+  // Batch runner for Worlds 5 to 8 (Hard & Expert, 4-seed tune then 8-seed alarms + control), saving after every step.
+  // One pool of workers serves the whole batch. The steps run one after another; only the seeds inside a step run side by side.
+  const runBatch = useCallback(
+    async (pool: PowerPlanSeedPool, stepList: PowerPlanBatchStep[], myRunId: number) => {
+      const isStale = () => runIdRef.current !== myRunId;
+      try {
+        for (;;) {
+          if (isStale()) return;
+          const curState = batchStateRef.current;
+          const doneSet = new Set(curState.completedStepKeys);
+          const nextStepIdx = stepList.findIndex((s) => !doneSet.has(s.key));
 
-      if (nextStepIdx < 0) {
-        setRunning(false);
-        setBatchRunning(false);
-        setActiveMode(null);
-        setProgress({
-          completedUnits: stepList.length,
-          totalUnits: stepList.length,
-          label: `Finished all ${PLANNED_W5_TO_W8_ORDER.length} Worlds 5 to 8 levels (Hard & Expert tune + alarms).`,
-          phase: 'done',
-        });
-        terminateWorker();
-        return;
-      }
+          if (nextStepIdx < 0) {
+            setRunning(false);
+            setBatchRunning(false);
+            setActiveMode(null);
+            setProgress({
+              completedUnits: stepList.length,
+              totalUnits: stepList.length,
+              label: `Finished all ${PLANNED_W5_TO_W8_ORDER.length} Worlds 5 to 8 levels (Hard & Expert tune + alarms).`,
+              phase: 'done',
+            });
+            return;
+          }
 
-      const step = stepList[nextStepIdx];
-      const cellKey = `${step.levelId}:${step.difficulty}`;
-      const scale =
-        step.mode === 'tune'
-          ? PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]
-          : (curState.tunedScales[cellKey] ??
-            PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]);
+          const step = stepList[nextStepIdx];
+          const cellKey = `${step.levelId}:${step.difficulty}`;
+          const scale =
+            step.mode === 'tune'
+              ? PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]
+              : (curState.tunedScales[cellKey] ??
+                PLANNED_DEFAULT_BALANCE[step.levelId][step.difficulty]);
 
-      const nextRunId = runIdRef.current + 1;
-      runIdRef.current = nextRunId;
-      setActiveMode(step.mode);
+          setActiveMode(step.mode);
 
-      const stepNum = doneSet.size + 1;
-      const prefix = `W5-W8 batch (${stepNum}/${stepList.length}) · ${step.levelId.toUpperCase()} ${DIFFICULTIES[step.difficulty].label} · `;
+          const stepNum = doneSet.size + 1;
+          const prefix = `W5-W8 batch (${stepNum}/${stepList.length}) · ${step.levelId.toUpperCase()} ${DIFFICULTIES[step.difficulty].label} · `;
 
-      setProgress({
-        completedUnits: doneSet.size,
-        totalUnits: stepList.length,
-        label: `${prefix}${step.mode}...`,
-        phase: 'running',
-      });
-
-      worker.onmessage = (event: MessageEvent<LabWorkerMessage>) => {
-        const msg = event.data;
-        if (!msg || msg.runId !== runIdRef.current || batchCancelledRef.current) return;
-
-        if (msg.type === 'power_plan_progress') {
-          const frac =
-            msg.totalUnits > 0 ? Math.min(0.99, msg.completedUnits / msg.totalUnits) : 0;
           setProgress({
-            completedUnits: doneSet.size + frac,
+            completedUnits: doneSet.size,
             totalUnits: stepList.length,
-            label: `${prefix}${msg.label}`,
+            label: `${prefix}${step.mode}...`,
             phase: 'running',
           });
-        } else if (msg.type === 'power_plan_done') {
-          const result = msg.result;
-          setRuns((prev) => {
-            const next = [result, ...prev].slice(0, MAX_SAVED_RUNS);
-            saveRunsToStorage(next);
-            return next;
-          });
+
+          const result = await runPowerPlan(
+            {
+              config: {
+                levelId: step.levelId,
+                difficulty: step.difficulty,
+                balanceScale: scale,
+                mode: step.mode,
+              },
+              onProgress: (info) => {
+                if (isStale()) return;
+                const frac =
+                  info.totalUnits > 0
+                    ? Math.min(0.99, info.completedUnits / info.totalUnits)
+                    : 0;
+                setProgress({
+                  completedUnits: doneSet.size + frac,
+                  totalUnits: stepList.length,
+                  label: `${prefix}${info.label}`,
+                  phase: 'running',
+                });
+              },
+            },
+            pool.getParts
+          );
+          if (isStale()) return;
+
+          commitRuns([result, ...runsRef.current].slice(0, MAX_SAVED_RUNS));
 
           const updatedDone = Array.from(
             new Set([...batchStateRef.current.completedStepKeys, step.key])
@@ -460,47 +492,34 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
           batchStateRef.current = nextBatchState;
           saveBatchState(nextBatchState);
           setBatchState(nextBatchState);
-
-          runNextBatchStep(worker, stepList);
-        } else if (msg.type === 'error') {
-          setErrorMsg(msg.message);
-          setRunning(false);
-          setBatchRunning(false);
-          setActiveMode(null);
-          setProgress((prev) => ({ ...prev, phase: 'stopped' }));
-          terminateWorker();
         }
-      };
-
-      worker.onerror = (err) => {
-        setErrorMsg(err.message || 'Power Plan batch worker encountered an error.');
+      } catch (err) {
+        if (isStale()) return;
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Power Plan batch worker encountered an error.'
+        );
         setRunning(false);
         setBatchRunning(false);
         setActiveMode(null);
         setProgress((prev) => ({ ...prev, phase: 'stopped' }));
-        terminateWorker();
-      };
-
-      worker.postMessage({
-        type: 'run_power_plan',
-        runId: nextRunId,
-        config: {
-          levelId: step.levelId,
-          difficulty: step.difficulty,
-          balanceScale: scale,
-          mode: step.mode,
-        },
-      });
+      } finally {
+        pool.terminate();
+        if (poolRef.current === pool) poolRef.current = null;
+      }
     },
-    [terminateWorker]
+    [commitRuns]
   );
 
   const handleStartOrResumeBatch = useCallback(
     (forceRestart = false) => {
-      terminateWorker();
+      terminatePool();
       setErrorMsg(null);
       setCopied(false);
-      batchCancelledRef.current = false;
+
+      const nextRunId = runIdRef.current + 1;
+      runIdRef.current = nextRunId;
 
       if (forceRestart || batchLevelStatus.doneSteps >= allBatchSteps.length) {
         const fresh = { ...EMPTY_BATCH_STATE, updatedAt: new Date().toISOString() };
@@ -514,14 +533,12 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
       startedAtRef.current = Date.now();
       setElapsedMs(0);
 
-      const worker = new Worker(
-        new URL('../balance/labWorker.ts', import.meta.url),
-        { type: 'module' }
-      );
-      workerRef.current = worker;
-      runNextBatchStep(worker, allBatchSteps);
+      const pool = createPowerPlanSeedPool(getPoolSize());
+      poolRef.current = pool;
+      setPoolCores(pool.size);
+      void runBatch(pool, allBatchSteps, nextRunId);
     },
-    [allBatchSteps, batchLevelStatus.doneSteps, runNextBatchStep, terminateWorker]
+    [allBatchSteps, batchLevelStatus.doneSteps, runBatch, terminatePool]
   );
 
   const handleResetBatch = useCallback(() => {
@@ -544,7 +561,9 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
   }, [copyTextToClipboard, runs]);
 
   const handleClearSaved = useCallback(() => {
+    runsRef.current = [];
     setRuns([]);
+    setSaveFailed(false);
     batchStateRef.current = EMPTY_BATCH_STATE;
     setBatchState(EMPTY_BATCH_STATE);
     try {
@@ -555,13 +574,12 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
     }
   }, []);
 
-  const handleRemoveRun = useCallback((id: string) => {
-    setRuns((prev) => {
-      const next = prev.filter((r) => r.id !== id);
-      saveRunsToStorage(next);
-      return next;
-    });
-  }, []);
+  const handleRemoveRun = useCallback(
+    (id: string) => {
+      commitRuns(runsRef.current.filter((r) => r.id !== id));
+    },
+    [commitRuns]
+  );
 
   const pctRatio =
     progress.totalUnits > 0
@@ -836,6 +854,11 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
             <div className="flex items-center gap-3 font-mono tabular-nums text-slate-300 shrink-0">
               <span>{pctDisplay}%</span>
               <span className="text-slate-500">{(elapsedMs / 1000).toFixed(1)}s</span>
+              {running && poolCores !== null && (
+                <span className="text-slate-500">
+                  Using {poolCores} {poolCores === 1 ? 'core' : 'cores'}
+                </span>
+              )}
             </div>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-sm bg-slate-800">
@@ -856,6 +879,15 @@ export const PowerPlanPanel: React.FC<PowerPlanPanelProps> = ({
       {errorMsg && (
         <div className="border-b border-rose-500/40 bg-rose-950/50 px-4 xl:px-6 py-2.5 text-xs text-rose-200 shrink-0">
           {errorMsg}
+        </div>
+      )}
+
+      {saveFailed && (
+        <div
+          role="alert"
+          className="border-b border-rose-500/40 bg-rose-950/50 px-4 xl:px-6 py-2.5 text-xs font-semibold text-rose-200 shrink-0"
+        >
+          {SAVE_FAILED_MESSAGE}
         </div>
       )}
 

@@ -5,7 +5,7 @@
 
 import { runBalanceLab } from './labRunner';
 import { LabWorkerMessage, LabWorkerRequest } from './labTypes';
-import { runPowerPlan } from './powerPlanRunner';
+import { computePowerPlanSeedPart, runPowerPlan } from './powerPlanRunner';
 import { runSizeCheck } from './sizeCheck';
 import { runTestPlans } from './testPlans';
 
@@ -79,6 +79,15 @@ self.onmessage = async (event: MessageEvent<LabWorkerRequest>) => {
         type: 'power_plan_done',
         runId: req.runId,
         result,
+      });
+    } else if (req.type === 'run_power_plan_seed') {
+      // One seed of a Power Plan pass (S-112). The part is posted exactly as computed.
+      const part = computePowerPlanSeedPart(req.job, req.baseSeed);
+      post({
+        type: 'power_plan_seed_done',
+        runId: req.runId,
+        jobId: req.jobId,
+        part,
       });
     }
   } catch (err) {

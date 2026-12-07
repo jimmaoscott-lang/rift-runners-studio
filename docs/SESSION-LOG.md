@@ -2,6 +2,18 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-113): Lab stays awake during long runs and warns when Power Plan save fails (`keepAwake.ts`, Lab only).
+
+- Copied the three prewritten and verified files byte-for-byte from `studio-code/S-113` in `jimmaoscott-lang/rift-runners` after verifying all 13 hunks of `S-113.patch` matched the local files cleanly: `src/balance/keepAwake.ts` (new), `src/components/PowerPlanPanel.tsx`, and `src/components/BalanceLabScreen.tsx`.
+- Active Lab and Power Plan runs now hold a shared Web Lock (`rift-lab-run`) and a screen wake lock (re-requested on `visibilitychange`), update elapsed time once per second (`1000 ms`), and display the red storage-full warning bar above Power Plan results whenever saving fails until the next successful save or clear.
+- Verified clean `npm run lint` and `npm run build` with no other source files touched.
+
+## 2026-12-07 (S-112): Lab speed 5, Power Plan runs one Web Worker per core (`powerPlanPool.ts`, Lab only).
+
+- Copied the four prewritten and verified files byte-for-byte from `studio-code/S-112` in `jimmaoscott-lang/rift-runners` after verifying all 16 hunks of `S-112.patch` matched the local files cleanly: `src/balance/powerPlanPool.ts` (new), `src/balance/labTypes.ts`, `src/balance/labWorker.ts`, and `src/components/PowerPlanPanel.tsx`.
+- Power Plan single runs and Run all Worlds 5 to 8 now run seed jobs side by side across up to `min(hardwareConcurrency, 8)` workers via `createPowerPlanSeedPool`, combining parts strictly in seed order (`Promise.all`), displaying `Using N cores`, and cleanly terminating workers on Stop, error, or Lab close.
+- Verified clean `npm run lint` and `npm run build` with no other source files touched.
+
 ## 2026-12-06 (S-111): Lab speed 4, split Power Plan per-seed work into `computePowerPlanSeedPart` (Lab only).
 
 - Added exported `PowerPlanSeedJob`, `PowerPlanSeedPart`, `computePowerPlanSeedPart`, and `SeedPartsFn` in `src/balance/powerPlanRunner.ts`, updated `evaluateSinglePass` to aggregate precomputed seed parts strictly in seed order, and converted `runPowerPlan` to `async` with default `computePartsHere`.

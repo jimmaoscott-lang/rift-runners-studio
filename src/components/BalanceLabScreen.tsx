@@ -48,6 +48,7 @@ import {
 } from '../balance/labTypes';
 import { ReadingAccuracy, SimDials } from '../balance/sim';
 import { TEST_PLAN_NAMES, TEST_PLAN_ORDER } from '../balance/testPlans';
+import { startKeepAwake } from '../balance/keepAwake';
 import { PowerPlanPanel } from './PowerPlanPanel';
 import { SizeCheckPanel } from './SizeCheckPanel';
 
@@ -216,8 +217,15 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
     if (!running) return;
     const id = window.setInterval(() => {
       setElapsedMs(Date.now() - startedAtRef.current);
-    }, 200);
+    }, 1000);
     return () => window.clearInterval(id);
+  }, [running]);
+
+  // Keep the tab awake while a run is going (S-113).
+  useEffect(() => {
+    if (!running) return;
+    const awake = startKeepAwake();
+    return () => awake.release();
   }, [running]);
 
   const handleStop = useCallback(() => {

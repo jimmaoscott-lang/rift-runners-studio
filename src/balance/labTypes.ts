@@ -14,6 +14,8 @@ import type { SizeCheckConfig, SizeCheckMapResult } from './sizeCheck';
 import type {
   PowerPlanRunConfig,
   PowerPlanRunResult,
+  PowerPlanSeedJob,
+  PowerPlanSeedPart,
 } from './powerPlanRunner';
 
 export const LAB_ROBOT_VERSION = 'v2.8 (S-88, Dec 4 2026)';
@@ -619,11 +621,20 @@ export interface LabWorkerPowerPlanRequest {
   config: PowerPlanRunConfig;
 }
 
+export interface LabWorkerPowerPlanSeedRequest {
+  type: 'run_power_plan_seed';
+  runId: number;
+  jobId: number;
+  job: PowerPlanSeedJob;
+  baseSeed: number;
+}
+
 export type LabWorkerRequest =
   | LabWorkerRunRequest
   | LabWorkerTestPlansRequest
   | LabWorkerSizeCheckRequest
-  | LabWorkerPowerPlanRequest;
+  | LabWorkerPowerPlanRequest
+  | LabWorkerPowerPlanSeedRequest;
 
 export type LabWorkerMessage =
   | {
@@ -725,6 +736,12 @@ export type LabWorkerMessage =
       type: 'power_plan_done';
       runId: number;
       result: PowerPlanRunResult;
+    }
+  | {
+      type: 'power_plan_seed_done';
+      runId: number;
+      jobId: number;
+      part: PowerPlanSeedPart;
     }
   | {
       type: 'error';
