@@ -15,6 +15,7 @@ import {
   DIFFICULTIES,
   DIFFICULTY_ORDER,
   DifficultyId,
+  getPatternRule,
   LevelConfig,
   LevelId,
   LEVELS,
@@ -29,6 +30,9 @@ import {
   PatternLockStatus,
   StoredProgress,
 } from '../lib/metrics';
+
+// Levels that are the boss of their world (the card says Boss).
+const BOSS_LEVEL_IDS = new Set(['w1-l5', 'w2-l5', 'w3-l6']);
 
 interface TitleScreenProps {
   activeLevel: LevelConfig;
@@ -247,7 +251,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </span>
             </div>
 
-            <div className="relative grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div
+              className={`relative grid grid-cols-2 gap-2 ${
+                worldLevelIds.length >= 6 ? 'sm:grid-cols-6' : 'sm:grid-cols-5'
+              }`}
+            >
               <div
                 aria-hidden="true"
                 className={`pointer-events-none hidden sm:block absolute left-8 right-8 top-5 h-0.5 ${
@@ -261,15 +269,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 const isUnlocked = unlockedIds.has(lv.id);
                 const lvStars =
                   progress.levelStars?.[lv.id] ?? (lv.id === 'w1-l1' ? progress.bestStars : 0);
+                const isBoss = BOSS_LEVEL_IDS.has(lv.id);
                 const shortSkill = isUpcoming
-                  ? lv.num === 5
+                  ? isBoss
                     ? 'Boss · Next'
                     : `${lv.vowels.slice(0, 3).join(' · ')} · Next`
-                  : lv.num === 5
+                  : isBoss
                   ? `Boss · ${lv.vowels.length > 3 ? `All ${lv.vowels.length}` : lv.vowels.join(' · ')}`
                   : lv.vowels.length >= 5
                   ? `All ${lv.vowels.length}`
-                  : lv.vowels.join(' · ');
+                  : lv.vowels.map((k) => getPatternRule(k).shortLabel || k).join(' · ');
 
                 return (
                   <button
@@ -334,7 +343,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="mt-1.5 text-xs font-bold leading-tight truncate w-full">
+                    <div
+                      className={`mt-1.5 font-bold leading-tight truncate w-full ${
+                        worldLevelIds.length >= 6 ? 'text-[11px]' : 'text-xs'
+                      }`}
+                    >
                       {lv.name}
                     </div>
                     <div

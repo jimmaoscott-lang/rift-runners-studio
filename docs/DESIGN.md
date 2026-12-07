@@ -80,7 +80,7 @@ Status: **Complete (Levels 1 to 5 Shipped)**
 
 ## 7. World 3: The Silver Spires (Silent-E, Long Vowels, Blends and Endings)
 
-Status: **In Progress (Levels 1 to 5 Shipped)**
+Status: **In Progress (Levels 1 to 6 Shipped)**
 
 | Level | ID | Name | Status | Phonics Focus | Enemies | Unlocks / Notes |
 | :---: | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -89,6 +89,7 @@ Status: **In Progress (Levels 1 to 5 Shipped)**
 | 3 | `w3-l3` | Skyreach Bridge | **Shipped** | Silent-E long `u` (`u_e`, both `/yoo/` and `/oo/`) and long `e` (`e_e`), with `a_e`, `i_e`, `o_e` review + VCe runes | Rime Hounds, Spire Wyverns, Crag Trolls, Granite Shellbacks, Gale Wraiths, Shieldbearers, Rift Shriekers, Forge Weavers, Brutes | Three-spire rope bridge map with Rift Crystal Launcher unlocked. Two Rift Locks (`u_e`, `e_e`); 6 review words have no lock; `rupe` and `vede` marked `noSpeak: true`. |
 | 4 | `w3-l4` | Mistveil Gorge | **Shipped (Words & Clips)** | Endings `ng`, `nk`, `tch`, and double letters (`ff`, `ll`, `ss`), with end blends (`lp`, `ft`, `xt`, `sk`, `st`) and silent-e review + runes | Borrows Skyreach Bridge map and waves until its own map, defender, and creatures arrive | 62 real words (12 `ng`); four Rift Locks (`ng`, `nk`, `tch`, `floss`); 12 review words have no lock. Leda word bank, pure `snd:ng`, `snd:nk`, `snd:lp`, `snd:ft`, `snd:sk`, `snd:xt`, sound aliases, four rule clips, and Spanish ELL support active; `theng`, `tenk`, and `jonk` marked `noSpeak: true` from Azure benchmark. |
 | 5 | `w3-l5` | The Silver Crown | **Shipped (Words & Clips)** | Soft `c` (`soft_c`), soft `g` (`soft_g`), three-letter blends (`blend3`), and long vowels with no silent e (`long_closed`), with start-blend review (`br`, `dr`, `gl`, `sm`, `fl` and remaining start blends inside locked words) + runes | Borrows W3-L4 (Skyreach Bridge) map and waves until its own map, Flak Cannon, Storm Hawk, and Ice Gargoyle arrive | 60 real words, 25 runes; four Rift Locks (`soft_c`, `soft_g`, `blend3`, `long_closed`); 5 start-blend review words have no lock. 199 new Leda clips, 21 new pure sounds plus aliases (`snd:sc`, `snd:ce`, `snd:ge`, `snd:dge`), four rule clips, and Spanish ELL support active; `thace` marked `noSpeak: true` from Azure benchmark. |
+| 6 | `w3-l6` | Stormspire Keep | **Shipped (Words & Clips)** | Boss Finale: silent-e long vowels (`a_e`, `i_e`, `o_e`, `u_e`) with World 2 and 3 blends and digraphs + runes (no new pattern) | Borrows The Silver Crown map and waves until its own boss map, Flamethrower, boss creature, battle orders, and Rift Seal arrive | 61 real words, 23 runes; four Rift Locks (`a_e`, `i_e`, `o_e`, `u_e`). 115 new Leda word/choice/rune clips packed into `sprite.mp3`, 32 new Spanish word glosses, and 3 Spanish cutscene lines; multi-voice Azure benchmark passed 244/244 real words, 92/92 runes, and 136/136 short-vowel swaps. |
 
 ## 8. Runner Basic Training (Adaptive Skill Placement)
 

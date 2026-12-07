@@ -18,6 +18,9 @@ const TILE_START_BLENDS = new Set([
   'br', 'cr', 'dr', 'tr', 'pr', 'gl', 'pl', 'sl', 'sm', 'sn', 'sw', 'sk', 'sc', 'fl', 'tw',
 ]);
 
+// Words where the s before a final silent e says z (the s tile plays the z sound).
+const VOICED_S_E_WORDS = new Set(['use', 'fuse', 'these', 'chose', 'rise', 'rose']);
+
 function normalizeTileSound(raw: string): string {
   const k = raw.toLowerCase();
   if (k === 'll') return 'l';
@@ -69,6 +72,13 @@ export function tileSoundKey(
     const isTarget = idx === (targetIdx ?? (hasSilentEShape(tiles) ? tiles.length - 3 : 1));
     if (isTarget || isSilentE) {
       return vowelSound || pat;
+    }
+    if (
+      rawTile === 's' &&
+      idx === tiles.length - 2 &&
+      VOICED_S_E_WORDS.has(tiles.join('').toLowerCase())
+    ) {
+      return 'z';
     }
     return normalizeTileSound(rawTile);
   }

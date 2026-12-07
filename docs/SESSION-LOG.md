@@ -2,6 +2,45 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-120): S-120: Stormspire Keep (W3-L6, the World 3 boss level) added: 61 real words, 23 runes, 115 clips.
+
+- Applied all 9 hunks of `studio-code/S-120/S-120.patch` verbatim (`W3_L6_REAL_WORDS`, `W3_L6_RUNES`, `W3_L6_CUTSCENES`, `W3_LEVEL6`, `LevelId`, `W3_LEVEL5.nextLevelId`, `LEVELS`, `LEVEL_ORDER`, `WORLDS.w3.levelIds` in `src/data/level1.ts`; 32 word glosses and 3 Spanish cutscene lines in `src/data/ellSpanish.ts`; `MAP_URLS['w3-l6']` in `src/game/sprites.ts`) with zero mismatches and no other source files changed.
+- Recorded all 115 new word, choice, rune, and rune-choice clips in Leda's voice following `docs/word-ipa.json`, audited every clip against Azure Pronunciation Assessment (re-recording `vroke`, `blize`, `snof`, `bafe`, `crafe`, and `clal` for crisp vowels and consonants), and losslessly appended them to `public/assets/audio/words/sprite.mp3` (+0.92 MB, 1,217 `en` entries total in `manifest.json`) without modifying any existing clip.
+- Verified `npm run check:audio` (`0 problem clips`, min word peak `-5.6 dB`, min snd peak `-7.8 dB`, max start silence `0.048s`, worst tail `-40.2 dB rel`), `0` missing clips across all `w3-l6` words/choices/tiles, and clean `npm run lint` and `npm run build`.
+
+### S-120 Multi-Voice Azure Speech Benchmark (`female`, `male -4st`, `teen +3st`, `chromebook`)
+
+- **Real words (61 x 4 = 244)**: **244 / 244 passed (`100%`)**, 0 misses, 0 retries. Every word passed 4/4.
+- **Runes (23 x 4 = 92)**: **92 / 92 passed (`100%`)**, 0 misses, 0 retries. Every rune passed 4/4, including `fluze`, `trute`, `lufe`, `sluze`, and `mume`; none of the 23 runes need `noSpeak: true`.
+- **Short-vowel swaps (34 pairs x 4 = 136)**: **136 / 136 missed (`100%`)**, 0 false passes, 0 retries. Every pair missed 4/4 (`tap -> take`, `sad -> same`, `lift -> life`, `sit -> side`, `fib -> five`, `fin -> fine`, `win -> wide`, `rid -> rise`, `prim -> prime`, `print -> prize`, `slit -> slide`, `trip -> tribe`, `hop -> hope`, `rob -> rose`, `stop -> stove`, `smog -> smoke`, `shop -> shape`, `scab -> scale`, `grab -> grade`, `plan -> plate`, `skip -> skate`, `can -> crane`, `wag -> wave`, `bat -> base`, `dam -> date`, `gab -> gave`, `sag -> safe`, `stag -> state`, `trap -> trade`, `cod -> code`, `not -> note`, `up -> use`, `cub -> cube`, `cut -> cute`).
+- **Spanish swaps (5 pairs x 4 = 20, report only; `speech.ts` untouched)**:
+  - Plain mode: **18 / 20 missed, 2 / 20 passed** (`vrave -> brave` passed on `male` and `chromebook` where Azure scored `b` at 76 and 83 while hearing `v`).
+  - Spanish L1 mode: **12 / 20 passed, 8 / 20 missed** (`bote -> vote`, `vrave -> brave`, and `shose -> chose` passed 4/4 by design; `vroke -> broke` and `vlaze -> blaze` missed 4/4).
+
+| Spanish Swap | Mode | Female | Male (-4st) | Teen (+3st) | Chromebook | Key Phoneme |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `bote -> vote` | Plain | miss (96) | miss (96) | miss (96) | miss (94) | `v:41-53(b)` |
+| `bote -> vote` | Spanish L1 | match (96) | match (96) | match (96) | match (94) | `v:41-53(b)` |
+| `vroke -> broke` | Plain | miss (92) | miss (92) | miss (96) | miss (95) | `b:66-86(ɹ)` |
+| `vroke -> broke` | Spanish L1 | miss (92) | miss (92) | miss (96) | miss (95) | `b:66-86(ɹ)` |
+| `vrave -> brave` | Plain | miss (96) | match (96) | miss (94) | match (97) | `b:64-83(v)` |
+| `vrave -> brave` | Spanish L1 | match (96) | match (96) | match (94) | match (97) | `b:64-83(v)` |
+| `vlaze -> blaze` | Plain | miss (86) | miss (84) | miss (87) | miss (86) | `b:25-42(v)` |
+| `vlaze -> blaze` | Spanish L1 | miss (86) | miss (84) | miss (87) | miss (86) | `b:25-42(v)` |
+| `shose -> chose` | Plain | miss (88) | miss (89) | miss (90) | miss (90) | `tʃ:55-61(ʃ)` |
+| `shose -> chose` | Spanish L1 | match (88) | match (89) | match (90) | match (90) | `tʃ:55-61(ʃ)` |
+
+## 2026-12-07 (S-119): S-119: silent e miss hint says 'silent e'; the s in use, fuse, these, chose, rise and rose plays z; Boss label comes from a list of boss level ids; level grid fits six cards.
+
+- Copied `hintSoundPhrase` (`src/components/RuneForgePanel.tsx`) and `VOICED_S_E_WORDS` plus `tileSoundKey` (`src/lib/audio.ts`) verbatim from `studio-code/S-119` in `jimmaoscott-lang/rift-runners`, and applied the five tested changes from `TitleScreen-suggestion.tsx` in `src/components/TitleScreen.tsx` after verifying all 8 hunks of `S-119.patch` matched cleanly.
+- Verified all 12 expected clip-key words (`use`, `fuse`, `these`, `rose`, `rise`, `chose`, `base`, `prize`, `make`, `rule`, `throne`, `scale`), confirmed `snd:z` exists in the word manifest, and verified clean `npm run lint` and `npm run build` with no other source files touched.
+
+## 2026-12-07 (S-123): Keep the Level Report buttons pinned on screen (`LevelReportOverlay.tsx`).
+
+- Moved the Level Report "Bottom Action Buttons" row (`Next` on win; `Map` and `Play again` on loss) out of the scrolling column into a solid pinned footer (`shrink-0 border-t border-slate-700 bg-[#0b1020] px-4 py-3`) below the `min-h-0 flex-1 overflow-y-auto` card area inside a full-height flex column (`relative z-10 flex h-full w-full flex-col`).
+- Kept all button labels, styles, icons, sounds, click actions, Tab order, the header `Hide report` button, the frozen battlefield image, and the dark scrim unchanged, removing only `pt-1` from the button row.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build` with no other files changed.
+
 ## 2026-12-07 (S-113): Lab stays awake during long runs and warns when Power Plan save fails (`keepAwake.ts`, Lab only).
 
 - Copied the three prewritten and verified files byte-for-byte from `studio-code/S-113` in `jimmaoscott-lang/rift-runners` after verifying all 13 hunks of `S-113.patch` matched the local files cleanly: `src/balance/keepAwake.ts` (new), `src/components/PowerPlanPanel.tsx`, and `src/components/BalanceLabScreen.tsx`.

@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -5536,12 +5536,192 @@ export const W3_LEVEL5: LevelConfig = {
     'A road climbs to a fortress of silver towers at the top of the world. Hold the summit while you master soft c and g, three-letter blends and long vowels with no silent e.',
   wordsSummary: 'soft c and g, three-letter blends and long vowels with no silent e, with more start blends, plus runes',
   rewardSummary: 'Silver Crown sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w3-l6',
   vowels: ['soft_c', 'soft_g', 'blend3', 'long_closed'],
   runeRate: 0.33,
   realWords: W3_L5_REAL_WORDS,
   runes: W3_L5_RUNES,
   cutscenes: W3_L5_CUTSCENES,
+};
+
+// ---------------------------------------------------------------------------
+// World 3 · Level 6: Stormspire Keep (the World 3 boss level: silent e a_e, i_e, o_e, u_e)
+// Word list by Claude (S-120). Do not change a word, rune or choice without Claude.
+// ---------------------------------------------------------------------------
+export const W3_L6_REAL_WORDS: WordEntry[] = [
+  // Long a (a_e)
+  { w: 'make', kind: 'real', pattern: 'a_e', tiles: ['m', 'a', 'k', 'e'], targetTileIdx: 1, options: ['mike', 'mad'], es: 'hacer' },
+  { w: 'made', kind: 'real', pattern: 'a_e', tiles: ['m', 'a', 'd', 'e'], targetTileIdx: 1, options: ['mad', 'mud'], es: 'hizo' },
+  { w: 'take', kind: 'real', pattern: 'a_e', tiles: ['t', 'a', 'k', 'e'], targetTileIdx: 1, options: ['tap', 'tame'], es: 'tomar o llevar' },
+  { w: 'same', kind: 'real', pattern: 'a_e', tiles: ['s', 'a', 'm', 'e'], targetTileIdx: 1, options: ['sad', 'safe'], es: 'mismo o igual' },
+  { w: 'state', kind: 'real', pattern: 'a_e', tiles: ['st', 'a', 't', 'e'], targetTileIdx: 1, options: ['stag', 'stage'], es: 'estado', cognate: true },
+  { w: 'game', kind: 'real', pattern: 'a_e', tiles: ['g', 'a', 'm', 'e'], targetTileIdx: 1, options: ['gum', 'gem'], es: 'juego' },
+  { w: 'name', kind: 'real', pattern: 'a_e', tiles: ['n', 'a', 'm', 'e'], targetTileIdx: 1, options: ['nine', 'nap'], es: 'nombre' },
+  { w: 'late', kind: 'real', pattern: 'a_e', tiles: ['l', 'a', 't', 'e'], targetTileIdx: 1, options: ['let', 'lot'], es: 'tarde' },
+  { w: 'gave', kind: 'real', pattern: 'a_e', tiles: ['g', 'a', 'v', 'e'], targetTileIdx: 1, options: ['gab', 'gate'], es: 'dio' },
+  { w: 'date', kind: 'real', pattern: 'a_e', tiles: ['d', 'a', 't', 'e'], targetTileIdx: 1, options: ['dam', 'dime'], es: 'fecha' },
+  { w: 'trade', kind: 'real', pattern: 'a_e', tiles: ['tr', 'a', 'd', 'e'], targetTileIdx: 1, options: ['trap', 'trail'], es: 'cambiar o intercambio' },
+  { w: 'safe', kind: 'real', pattern: 'a_e', tiles: ['s', 'a', 'f', 'e'], targetTileIdx: 1, options: ['sag', 'save'], es: 'seguro' },
+  { w: 'base', kind: 'real', pattern: 'a_e', tiles: ['b', 'a', 's', 'e'], targetTileIdx: 1, options: ['bat', 'bake'], es: 'base', cognate: true },
+  { w: 'lake', kind: 'real', pattern: 'a_e', tiles: ['l', 'a', 'k', 'e'], targetTileIdx: 1, options: ['like', 'lock'], es: 'lago' },
+  { w: 'scale', kind: 'real', pattern: 'a_e', tiles: ['sc', 'a', 'l', 'e'], targetTileIdx: 1, options: ['scab', 'scrape'], es: 'escala o escama' },
+  { w: 'grade', kind: 'real', pattern: 'a_e', tiles: ['gr', 'a', 'd', 'e'], targetTileIdx: 1, options: ['grab', 'gate'], es: 'grado o calificación', cognate: true },
+  { w: 'wave', kind: 'real', pattern: 'a_e', tiles: ['w', 'a', 'v', 'e'], targetTileIdx: 1, options: ['wag', 'wade'], es: 'ola o saludar con la mano' },
+  { w: 'frame', kind: 'real', pattern: 'a_e', tiles: ['fr', 'a', 'm', 'e'], targetTileIdx: 1, options: ['fram', 'flame'], es: 'marco' },
+  { w: 'plate', kind: 'real', pattern: 'a_e', tiles: ['pl', 'a', 't', 'e'], targetTileIdx: 1, options: ['plan', 'place'], es: 'plato', cognate: true },
+  { w: 'brave', kind: 'real', pattern: 'a_e', tiles: ['br', 'a', 'v', 'e'], targetTileIdx: 1, options: ['vrave', 'brive'], es: 'valiente' },
+  { w: 'flame', kind: 'real', pattern: 'a_e', tiles: ['fl', 'a', 'm', 'e'], targetTileIdx: 1, options: ['flap', 'blame'], es: 'llama' },
+  { w: 'crane', kind: 'real', pattern: 'a_e', tiles: ['cr', 'a', 'n', 'e'], targetTileIdx: 1, options: ['can', 'crave'], es: 'grúa' },
+  { w: 'skate', kind: 'real', pattern: 'a_e', tiles: ['sk', 'a', 't', 'e'], targetTileIdx: 1, options: ['skip', 'state'], es: 'patinar o patín' },
+  { w: 'blaze', kind: 'real', pattern: 'a_e', tiles: ['bl', 'a', 'z', 'e'], targetTileIdx: 1, options: ['vlaze', 'blize'], es: 'llamarada o incendio' },
+  { w: 'shape', kind: 'real', pattern: 'a_e', tiles: ['sh', 'a', 'p', 'e'], targetTileIdx: 1, options: ['shop', 'shade'], es: 'forma' },
+  // Long i (i_e)
+  { w: 'time', kind: 'real', pattern: 'i_e', tiles: ['t', 'i', 'm', 'e'], targetTileIdx: 1, options: ['tame', 'tin'], es: 'tiempo' },
+  { w: 'life', kind: 'real', pattern: 'i_e', tiles: ['l', 'i', 'f', 'e'], targetTileIdx: 1, options: ['lift', 'like'], es: 'vida' },
+  { w: 'side', kind: 'real', pattern: 'i_e', tiles: ['s', 'i', 'd', 'e'], targetTileIdx: 1, options: ['sit', 'sad'], es: 'lado' },
+  { w: 'line', kind: 'real', pattern: 'i_e', tiles: ['l', 'i', 'n', 'e'], targetTileIdx: 1, options: ['lane', 'lip'], es: 'línea', cognate: true },
+  { w: 'five', kind: 'real', pattern: 'i_e', tiles: ['f', 'i', 'v', 'e'], targetTileIdx: 1, options: ['fib', 'fire'], es: 'cinco' },
+  { w: 'fine', kind: 'real', pattern: 'i_e', tiles: ['f', 'i', 'n', 'e'], targetTileIdx: 1, options: ['fin', 'fan'], es: 'bien o fino' },
+  { w: 'drive', kind: 'real', pattern: 'i_e', tiles: ['dr', 'i', 'v', 'e'], targetTileIdx: 1, options: ['drip', 'dive'], es: 'conducir' },
+  { w: 'size', kind: 'real', pattern: 'i_e', tiles: ['s', 'i', 'z', 'e'], targetTileIdx: 1, options: ['sit', 'side'], es: 'tamaño' },
+  { w: 'wide', kind: 'real', pattern: 'i_e', tiles: ['w', 'i', 'd', 'e'], targetTileIdx: 1, options: ['win', 'wipe'], es: 'ancho' },
+  { w: 'ride', kind: 'real', pattern: 'i_e', tiles: ['r', 'i', 'd', 'e'], targetTileIdx: 1, options: ['rid', 'red'], es: 'montar' },
+  { w: 'prime', kind: 'real', pattern: 'i_e', tiles: ['pr', 'i', 'm', 'e'], targetTileIdx: 1, options: ['prim', 'price'], es: 'principal o primero', cognate: true },
+  { w: 'rise', kind: 'real', pattern: 'i_e', tiles: ['r', 'i', 's', 'e'], targetTileIdx: 1, options: ['rid', 'ride'], es: 'subir o levantarse' },
+  { w: 'smile', kind: 'real', pattern: 'i_e', tiles: ['sm', 'i', 'l', 'e'], targetTileIdx: 1, options: ['smell', 'mile'], es: 'sonreír o sonrisa' },
+  { w: 'prize', kind: 'real', pattern: 'i_e', tiles: ['pr', 'i', 'z', 'e'], targetTileIdx: 1, options: ['print', 'price'], es: 'premio' },
+  { w: 'slide', kind: 'real', pattern: 'i_e', tiles: ['sl', 'i', 'd', 'e'], targetTileIdx: 1, options: ['slit', 'slice'], es: 'deslizar o resbalar' },
+  { w: 'tribe', kind: 'real', pattern: 'i_e', tiles: ['tr', 'i', 'b', 'e'], targetTileIdx: 1, options: ['trip', 'tide'], es: 'tribu', cognate: true },
+  // Long o (o_e)
+  { w: 'home', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'm', 'e'], targetTileIdx: 1, options: ['hum', 'hike'], es: 'casa' },
+  { w: 'hope', kind: 'real', pattern: 'o_e', tiles: ['h', 'o', 'p', 'e'], targetTileIdx: 1, options: ['hop', 'hate'], es: 'esperanza' },
+  { w: 'vote', kind: 'real', pattern: 'o_e', tiles: ['v', 'o', 't', 'e'], targetTileIdx: 1, options: ['bote', 'vite'], es: 'votar', cognate: true },
+  { w: 'code', kind: 'real', pattern: 'o_e', tiles: ['c', 'o', 'd', 'e'], targetTileIdx: 1, options: ['cod', 'cake'], es: 'código', cognate: true },
+  { w: 'note', kind: 'real', pattern: 'o_e', tiles: ['n', 'o', 't', 'e'], targetTileIdx: 1, options: ['not', 'nine'], es: 'nota', cognate: true },
+  { w: 'broke', kind: 'real', pattern: 'o_e', tiles: ['br', 'o', 'k', 'e'], targetTileIdx: 1, options: ['vroke', 'brike'], es: 'se rompió o sin dinero' },
+  { w: 'rose', kind: 'real', pattern: 'o_e', tiles: ['r', 'o', 's', 'e'], targetTileIdx: 1, options: ['rob', 'rope'], es: 'rosa', cognate: true },
+  { w: 'stone', kind: 'real', pattern: 'o_e', tiles: ['st', 'o', 'n', 'e'], targetTileIdx: 1, options: ['stun', 'stem'], es: 'piedra' },
+  { w: 'zone', kind: 'real', pattern: 'o_e', tiles: ['z', 'o', 'n', 'e'], targetTileIdx: 1, options: ['zip', 'zap'], es: 'zona', cognate: true },
+  { w: 'smoke', kind: 'real', pattern: 'o_e', tiles: ['sm', 'o', 'k', 'e'], targetTileIdx: 1, options: ['smog', 'smile'], es: 'humo' },
+  { w: 'spoke', kind: 'real', pattern: 'o_e', tiles: ['sp', 'o', 'k', 'e'], targetTileIdx: 1, options: ['spun', 'spin'], es: 'habló' },
+  { w: 'chose', kind: 'real', pattern: 'o_e', tiles: ['ch', 'o', 's', 'e'], targetTileIdx: 1, options: ['shose', 'chise'], es: 'eligió' },
+  { w: 'globe', kind: 'real', pattern: 'o_e', tiles: ['gl', 'o', 'b', 'e'], targetTileIdx: 1, options: ['glob', 'glove'], es: 'globo terráqueo', cognate: true },
+  { w: 'throne', kind: 'real', pattern: 'o_e', tiles: ['thr', 'o', 'n', 'e'], targetTileIdx: 1, options: ['thorn', 'throw'], es: 'trono' },
+  { w: 'stove', kind: 'real', pattern: 'o_e', tiles: ['st', 'o', 'v', 'e'], targetTileIdx: 1, options: ['stop', 'stone'], es: 'estufa' },
+  // Long u (u_e)
+  { w: 'use', kind: 'real', pattern: 'u_e', tiles: ['u', 's', 'e'], targetTileIdx: 0, options: ['up', 'yes'], es: 'usar', cognate: true },
+  { w: 'rule', kind: 'real', pattern: 'u_e', tiles: ['r', 'u', 'l', 'e'], targetTileIdx: 1, options: ['role', 'rail'], es: 'regla', vowelSound: 'u_e_oo' },
+  { w: 'tune', kind: 'real', pattern: 'u_e', tiles: ['t', 'u', 'n', 'e'], targetTileIdx: 1, options: ['tone', 'tan'], es: 'melodía', vowelSound: 'u_e_oo' },
+  { w: 'cube', kind: 'real', pattern: 'u_e', tiles: ['c', 'u', 'b', 'e'], targetTileIdx: 1, options: ['cub', 'cab'], es: 'cubo', cognate: true },
+  { w: 'cute', kind: 'real', pattern: 'u_e', tiles: ['c', 'u', 't', 'e'], targetTileIdx: 1, options: ['cut', 'cat'], es: 'lindo' },
+];
+
+export const W3_L6_RUNES: WordEntry[] = [
+  // a_e runes
+  { w: 'frafe', kind: 'rune', pattern: 'a_e', tiles: ['fr', 'a', 'f', 'e'], targetTileIdx: 1, options: ['frife', 'fraf'], azureRef: 'frafe' },
+  { w: 'dafe', kind: 'rune', pattern: 'a_e', tiles: ['d', 'a', 'f', 'e'], targetTileIdx: 1, options: ['dife', 'daf'], azureRef: 'dafe' },
+  { w: 'clale', kind: 'rune', pattern: 'a_e', tiles: ['cl', 'a', 'l', 'e'], targetTileIdx: 1, options: ['clile', 'clal'], azureRef: 'clale' },
+  { w: 'snade', kind: 'rune', pattern: 'a_e', tiles: ['sn', 'a', 'd', 'e'], targetTileIdx: 1, options: ['snide', 'snad'], azureRef: 'snade' },
+  { w: 'prane', kind: 'rune', pattern: 'a_e', tiles: ['pr', 'a', 'n', 'e'], targetTileIdx: 1, options: ['prine', 'pran'], azureRef: 'prane' },
+  { w: 'spame', kind: 'rune', pattern: 'a_e', tiles: ['sp', 'a', 'm', 'e'], targetTileIdx: 1, options: ['speme', 'spam'], azureRef: 'spame' },
+  // i_e runes
+  { w: 'smipe', kind: 'rune', pattern: 'i_e', tiles: ['sm', 'i', 'p', 'e'], targetTileIdx: 1, options: ['smape', 'smip'], azureRef: 'smipe' },
+  { w: 'plipe', kind: 'rune', pattern: 'i_e', tiles: ['pl', 'i', 'p', 'e'], targetTileIdx: 1, options: ['plape', 'plip'], azureRef: 'plipe' },
+  { w: 'sife', kind: 'rune', pattern: 'i_e', tiles: ['s', 'i', 'f', 'e'], targetTileIdx: 1, options: ['sofe', 'sif'], azureRef: 'sife' },
+  { w: 'spime', kind: 'rune', pattern: 'i_e', tiles: ['sp', 'i', 'm', 'e'], targetTileIdx: 1, options: ['spome', 'spim'], azureRef: 'spime' },
+  { w: 'nibe', kind: 'rune', pattern: 'i_e', tiles: ['n', 'i', 'b', 'e'], targetTileIdx: 1, options: ['nabe', 'nib'], azureRef: 'nibe' },
+  { w: 'crife', kind: 'rune', pattern: 'i_e', tiles: ['cr', 'i', 'f', 'e'], targetTileIdx: 1, options: ['crafe', 'crif'], azureRef: 'crife' },
+  // o_e runes
+  { w: 'bofe', kind: 'rune', pattern: 'o_e', tiles: ['b', 'o', 'f', 'e'], targetTileIdx: 1, options: ['bafe', 'bof'], azureRef: 'bofe' },
+  { w: 'drode', kind: 'rune', pattern: 'o_e', tiles: ['dr', 'o', 'd', 'e'], targetTileIdx: 1, options: ['drade', 'drod'], azureRef: 'drode' },
+  { w: 'plone', kind: 'rune', pattern: 'o_e', tiles: ['pl', 'o', 'n', 'e'], targetTileIdx: 1, options: ['plune', 'plon'], azureRef: 'plone' },
+  { w: 'snofe', kind: 'rune', pattern: 'o_e', tiles: ['sn', 'o', 'f', 'e'], targetTileIdx: 1, options: ['snafe', 'snof'], azureRef: 'snofe' },
+  { w: 'snote', kind: 'rune', pattern: 'o_e', tiles: ['sn', 'o', 't', 'e'], targetTileIdx: 1, options: ['snate', 'snop'], azureRef: 'snote' },
+  { w: 'joze', kind: 'rune', pattern: 'o_e', tiles: ['j', 'o', 'z', 'e'], targetTileIdx: 1, options: ['jaze', 'joz'], azureRef: 'joze' },
+  // u_e runes
+  { w: 'fluze', kind: 'rune', pattern: 'u_e', tiles: ['fl', 'u', 'z', 'e'], targetTileIdx: 1, options: ['flaze', 'fluz'], azureRef: 'fluze', vowelSound: 'u_e_oo' },
+  { w: 'trute', kind: 'rune', pattern: 'u_e', tiles: ['tr', 'u', 't', 'e'], targetTileIdx: 1, options: ['trate', 'trut'], azureRef: 'trute', vowelSound: 'u_e_oo' },
+  { w: 'lufe', kind: 'rune', pattern: 'u_e', tiles: ['l', 'u', 'f', 'e'], targetTileIdx: 1, options: ['lafe', 'luf'], azureRef: 'lufe', vowelSound: 'u_e_oo' },
+  { w: 'mume', kind: 'rune', pattern: 'u_e', tiles: ['m', 'u', 'm', 'e'], targetTileIdx: 1, options: ['mame', 'mum'], azureRef: 'mume' },
+  { w: 'sluze', kind: 'rune', pattern: 'u_e', tiles: ['sl', 'u', 'z', 'e'], targetTileIdx: 1, options: ['slaze', 'sluz'], azureRef: 'sluze', vowelSound: 'u_e_oo' },
+];
+
+export const W3_L6_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Stormspire Keep',
+    subtitle: 'World 3 · Level 6 Opening',
+    beats: [
+      {
+        id: 'w3-l06-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Stormspire Keep. Read every silent e word to hold the keep.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Stormspire Keep Sealed',
+    subtitle: 'World 3 · Level 6 Victory',
+    beats: [
+      {
+        id: 'w3-l06-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Stormspire Keep is sealed. The Silver Spires are yours.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'Keep Breached',
+    subtitle: 'World 3 · Level 6 Defeat',
+    beats: [
+      {
+        id: 'w3-l06-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The rift creatures stormed the keep. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W3_LEVEL6: LevelConfig = {
+  ...W3_LEVEL5,
+  id: 'w3-l6',
+  num: 6,
+  name: 'Stormspire Keep',
+  headline: 'Hold Stormspire Keep',
+  description:
+    'Storm clouds ring a keep at the top of the Silver Spires. Hold the keep while you read every silent e long vowel, with all the blends and endings you have learned.',
+  wordsSummary: 'silent e long vowels (a_e, i_e, o_e, u_e) with the blends and digraphs from Worlds 2 and 3, plus runes',
+  rewardSummary: 'Stormspire Keep sealed',
+  nextLevelId: undefined,
+  vowels: ['a_e', 'i_e', 'o_e', 'u_e'],
+  runeRate: 0.30,
+  realWords: W3_L6_REAL_WORDS,
+  runes: W3_L6_RUNES,
+  cutscenes: W3_L6_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -5593,6 +5773,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w3-l3': W3_LEVEL3,
   'w3-l4': W3_LEVEL4,
   'w3-l5': W3_LEVEL5,
+  'w3-l6': W3_LEVEL6,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -5611,6 +5792,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w3-l3',
   'w3-l4',
   'w3-l5',
+  'w3-l6',
 ];
 
 export interface WorldDef {
@@ -5641,7 +5823,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 3,
     name: 'World 3: The Silver Spires',
     subtitle: 'Silent-E, Long Vowels, Blends and Endings · Free Placement',
-    levelIds: ['w3-l1', 'w3-l2', 'w3-l3', 'w3-l4', 'w3-l5'],
+    levelIds: ['w3-l1', 'w3-l2', 'w3-l3', 'w3-l4', 'w3-l5', 'w3-l6'],
   },
 };
 

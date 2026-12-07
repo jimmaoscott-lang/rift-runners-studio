@@ -93,6 +93,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Soft c, soft g, three-letter blends and long vowels with no silent e are taught in World 3 Level 5 (The Silver Crown). A soft c word sets vowelSound to s and a soft g word sets it to j; a long vowel with no e sets it to i_e or o_e. The other start blends (br cr dr tr pr gl pl sl sm sn sw sk sc fl tw) are taught there with no lock. (Claude, Dec 6, S-106)
 - The Silver Crown (W3-L5) locks soft c, soft g, three-letter blends and long vowels with no silent e. It borrows the W3-L4 map for now. Battle orders wait for the Lab rule. (Claude, Dec 6, S-107)
 - The Sound Rule card for soft c, soft g and long vowels with no silent e looks up its rule by the word's pattern, not its vowelSound. (Claude, Dec 6, S-115)
+- The Level Report's Next, Map and Play again buttons stay pinned at the bottom of the screen so they are always visible (S-123).
+- The Forge hint for silent e words says 'silent e', never a_e or u_e. The s tile before a final silent e plays z in use, fuse, these, chose, rise and rose (VOICED_S_E_WORDS in audio.ts; add a word there when a new silent e word has a z sound spelled s). The title screen shows Boss only for the ids in BOSS_LEVEL_IDS. (Claude, Dec 6, S-119)
+- World 3 Level 6 (Stormspire Keep), the World 3 boss level, locks a_e, i_e, o_e and u_e with 61 real words and 23 runes. Its word list is Claude's and must not change without Claude. It borrows the Silver Crown map and waves until its own are built. The Flamethrower, a boss creature, battle orders and the Rift Seal come later. Mr. Scott confirmed the name (Dec 6). (Claude, Dec 6, S-120)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

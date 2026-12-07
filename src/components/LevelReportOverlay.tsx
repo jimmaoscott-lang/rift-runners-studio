@@ -230,8 +230,9 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
       />
 
       {/* Solid report cards layered cleanly on top */}
-      <div className="relative z-10 flex h-full w-full flex-col items-center overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
-        <div className="my-auto flex w-full max-w-4xl flex-col gap-4">
+      <div className="relative z-10 flex h-full w-full flex-col">
+        <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
+          <div className="my-auto flex w-full max-w-4xl flex-col gap-4">
           {/* Header Banner Card (Solid) */}
           <header className="rounded-2xl border border-slate-700 bg-[#0f172a] px-5 py-4 shadow-2xl">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -490,9 +491,12 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
               </div>
             )}
           </section>
+          </div>
+        </div>
 
-          {/* Bottom Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        {/* Bottom Action Buttons */}
+        <footer className="shrink-0 border-t border-slate-700 bg-[#0b1020] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {result.win ? (
               <button
                 type="button"
@@ -532,7 +536,7 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
               </>
             )}
           </div>
-        </div>
+        </footer>
       </div>
 
       {/* Existing creature intel card opened when tapping a "Got past" row */}
