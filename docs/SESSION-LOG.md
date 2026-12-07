@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-135): S-135: Mistveil Gorge has its own gorge map; words, waves and balance unchanged.
+
+- Created `src/assets/images/map_w3_l4_mistveil_gorge_1796678816761.jpg` (`1400 x 782`, `152 KB` JPG) in the Mistveil Gorge hand-inked World 3 palette (`plate_w3_l4_mistveil_gorge_1796657552510.jpg` style), featuring sheer top and right cliffs, a top-left waterfall and round water pool, a purple rift cave mouth at top right, an unbroken S-shaped pale cobblestone road (`1,907 px` center length across 28 points) leading to the Rift Anchor at lower right, cliff-edge mist only, open grass inside both bends, and a plain bottom-left cliff ledge keeping the Rift Locks bar clear.
+- Wired `'w3-l4'` in `src/game/sprites.ts` and added `W3_LEVEL4`'s own map fields (`noBuildPolys`, `backdropImage`, `pathUv`, `riverUv`, `riftUv`, `campUv`, `wardenUv`, `pads`) right after `nextLevelId: 'w3-l5'` in `src/data/level1.ts`, leaving all other levels, words, waves, balance, defenders, creatures, and Balance Lab files untouched.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-07 (S-131): S-131: Forge score readout shows only in Teacher Mode; Forge button shows +18 during a first-try sound check. Code from studio-code/S-131.
 
 - Applied both prewritten edits from `studio-code/S-131/RuneForgePanel.tsx.edits.txt` verbatim to `src/components/RuneForgePanel.tsx` with zero mismatches and zero offsets.
