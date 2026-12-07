@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07: Art bank: added sprite_sentinel_lens_1796656766483.jpg (not wired in).
+
 ## 2026-12-07 (S-125): S-125: speech fixes from Mr. Scott's mic test (first sound limit 45, tch own sound, x needs its k, veng and freng tap only).
 
 - Applied all 4 edits from `studio-code/S-125/speech.ts.edits.txt` verbatim to `src/lib/speech.ts` (constants `ONSET_SWAP_MAX = 45`, `SH_CH_OWN_FIRST_MIN = 90`, `SH_CH_OWN_FIRST_FLOOR = 40`, `X_K_MIN = 70` and the three `scoreAzureWord` checks) and both edits from `studio-code/S-125/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (`noSpeak: true` on `freng` and `veng` in `W3_L4_RUNES`), verified against `studio-code/S-125/S-125.patch` with zero mismatches and no other source files touched.
