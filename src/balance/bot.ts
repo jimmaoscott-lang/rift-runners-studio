@@ -751,6 +751,15 @@ function canPlaceAtSpot(
   return true;
 }
 
+// S-136: a wave with a camo creature cannot be shot at without a detecting defender (the Sentinel Lens).
+function waveHasCamo(threat: WaveThreatProfile): boolean {
+  return threat.entries.some((e) => Boolean(getCr(e.type)?.camo));
+}
+
+function detectorTypes(level: LevelConfig): DefenderType[] {
+  return level.defenders.filter((t) => getDef(t).kind === 'tower' && Boolean(getDef(t).detects));
+}
+
 function canAddDefenderType(
   type: DefenderType,
   existing: InternalTowerGene[],
@@ -1489,6 +1498,14 @@ function generateRandomGenes(
         const airPool = availableTowers.filter((t) => canTowerDamageAir(t));
         const chosen = pickWeightedCounterType(rng, airPool, threat.flyingTypes, false);
         if (chosen) addTower(chosen, w);
+      }
+    }
+
+    // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
+    if (waveHasCamo(threat)) {
+      const detectors = detectorTypes(level);
+      if (detectors.length > 0 && !ownedByWave().some((g) => Boolean(getDef(g.type)?.detects))) {
+        addTower(pick(rng, detectors), w);
       }
     }
 
@@ -2267,6 +2284,14 @@ function generateRandomGenesMrScott(
         const airPool = availableTowers.filter((t) => canTowerDamageAir(t));
         const chosen = pickWeightedCounterType(rng, airPool, threat.flyingTypes, false);
         if (chosen) addTower(chosen, w);
+      }
+    }
+
+    // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
+    if (waveHasCamo(threat)) {
+      const detectors = detectorTypes(level);
+      if (detectors.length > 0 && !ownedByWave().some((g) => Boolean(getDef(g.type)?.detects))) {
+        addTower(pick(rng, detectors), w);
       }
     }
 

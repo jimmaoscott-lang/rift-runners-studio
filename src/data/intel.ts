@@ -150,6 +150,26 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esBeats:
       'Los Archers, las Tesla Spires y las Rail Turrets pueden darle en el aire, así que combínalos con tus cristales.',
   },
+  miststalker: {
+    id: 'miststalker',
+    does: 'The Mist Stalker hides in the fog. No tower can aim at it unless it walks inside the ring of a Sentinel Lens.',
+    beats:
+      'Build a Sentinel Lens beside the road. While the Stalker is inside the ring, every tower can shoot it.',
+    esDoes:
+      'El Mist Stalker se esconde en la niebla. Ninguna torre puede apuntarle a menos que entre al círculo de un Sentinel Lens.',
+    esBeats:
+      'Construye un Sentinel Lens junto al camino. Mientras el Stalker esté dentro del círculo, todas las torres le pueden disparar.',
+  },
+  avalancheram: {
+    id: 'avalancheram',
+    does: 'The Avalanche Ram charges down the gorge with a thick stone hide. Frost and gravity barely slow it.',
+    beats:
+      'Acid melts its hide so every tower hits at full power. A Rail Turret punches right through it.',
+    esDoes:
+      'El Avalanche Ram baja corriendo por el desfiladero con una piel gruesa de piedra. El hielo y la gravedad casi no lo frenan.',
+    esBeats:
+      'El ácido derrite su piel para que todas las torres le hagan daño completo. Una Rail Turret la atraviesa.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

@@ -2,6 +2,21 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-137): S-137: Mistveil Gorge waves (Mist Stalker scout in Wave 2, Stalker rush in Wave 7, Avalanche Rams from Wave 3) and balance. Code from studio-code/S-137.
+
+- Applied both prewritten edits from `studio-code/S-137/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (7 Mistveil Gorge waves with Mist Stalkers and Avalanche Rams plus health scales `0.32 / 0.44 / 0.33 / 0.355`, and pinned `W3_LEVEL5` and `W3_LEVEL6` to `W3_LEVEL3.waves` and `W3_LEVEL3.balance`).
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build` with no other source files touched.
+
+## 2026-12-07 (S-136): S-136: Balance Lab models camo (Sentinel Lens rings) and the robot buys a Lens when a level has camo. Code from studio-code/S-136.
+
+- Applied all prewritten edits from `studio-code/S-136/` verbatim across `src/balance/sim.ts` (12) and `src/balance/bot.ts` (3) with zero mismatches and zero offsets, leaving all live-game files and other Balance Lab files untouched.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-07 (S-134): S-134: Sentinel Lens, camo rule (src/game/camo.ts), Mist Stalker, Avalanche Ram. Code from studio-code/S-134.
+
+- Copied `src/game/camo.ts` byte-for-byte from `studio-code/S-134/camo.ts` and applied all prewritten edits verbatim across `src/data/level1.ts` (8), `src/game/CanvasBattleEngine.ts` (17), `src/game/sprites.ts` (4), `src/data/intel.ts` (1), `src/data/ellSpanish.ts` (1), `src/components/BattleHUD.tsx` (1), and `src/balance/testPlans.ts` (1) with zero mismatches and zero offsets.
+- Passed all 21 checks in `camo-engine.test.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-07 (S-135): S-135: Mistveil Gorge has its own gorge map; words, waves and balance unchanged.
 
 - Created `src/assets/images/map_w3_l4_mistveil_gorge_1796678816761.jpg` (`1400 x 782`, `152 KB` JPG) in the Mistveil Gorge hand-inked World 3 palette (`plate_w3_l4_mistveil_gorge_1796657552510.jpg` style), featuring sheer top and right cliffs, a top-left waterfall and round water pool, a purple rift cave mouth at top right, an unbroken S-shaped pale cobblestone road (`1,907 px` center length across 28 points) leading to the Rift Anchor at lower right, cliff-edge mist only, open grass inside both bends, and a plain bottom-left cliff ledge keeping the Rift Locks bar clear.

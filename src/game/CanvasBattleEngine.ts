@@ -27,6 +27,7 @@ import {
 import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS } from '../balance/sim';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
+import { isTargetable, LensRing } from './camo';
 
 export type CameraPreset = 'tactical' | 'action' | 'rift' | 'camp';
 
@@ -551,6 +552,7 @@ export class BattleEngine {
   // Scale conversion: 1 world unit in level1.ts stats -> 26px in 1600x900 map space
   // Keeps Level 1 towers focused on their local curve and Level 3 / Sharpshooter genuinely tactical.
   private readonly RANGE_UNIT_PX = 26;
+  private lensRings: LensRing[] = [];
 
   constructor(
     container: HTMLElement,
@@ -1836,6 +1838,21 @@ export class BattleEngine {
     return { ...cfg.levels[Math.min(def.level - 1, cfg.levels.length - 1)] };
   }
 
+  // S-134 camo rule. Detection rings of every Sentinel Lens on the map (a Lens ring = its current attack range).
+  private getLensRings(): LensRing[] {
+    const rings: LensRing[] = [];
+    for (const d of this.defenders) {
+      if (!DEFENDERS[d.type].detects) continue;
+      rings.push({ x: d.pad.x, y: d.pad.y, r: (this.getDefenderStats(d).range || 8) * this.RANGE_UNIT_PX });
+    }
+    return rings;
+  }
+
+  // Use this at EVERY place a defender picks a target. Area effects (splash, auras, pools, trail defenders) do not call it.
+  private canTarget(cr: CreatureRuntime): boolean {
+    return isTargetable(CREATURES[cr.type].camo, cr.x, cr.y, this.lensRings);
+  }
+
   private sortTargetsByPriority(
     candidates: CreatureRuntime[],
     mode: TargetPriority,
@@ -3059,22 +3076,28 @@ export class BattleEngine {
 
     // Update defenders
     const rateBoost = this.rallyTimer > 0 ? 2 : 1;
+    this.lensRings = this.getLensRings();
     for (const def of this.defenders) {
       def.pulsePhase += dt * 3;
       if (def.recoil > 0) def.recoil = Math.max(0, def.recoil - dt * 2.6);
 
       const st = this.getDefenderStats(def);
 
-      if (def.type === 'archer') {
+      if (def.type === 'archer' || def.type === 'lens') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 6.8) * this.RANGE_UNIT_PX;
           const inRange = this.sortTargetsByPriority(
             this.creatures.filter(
-              (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+              (cr) =>
+                cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
           );
+          // Hunter Lens: camo creatures first (stable sort keeps the chosen priority inside each group)
+          if (def.type === 'lens' && def.spec === 'b') {
+            inRange.sort((a, b) => Number(!!CREATURES[b.type].camo) - Number(!!CREATURES[a.type].camo));
+          }
           const maxShots = st.multi || 1;
           const targets = inRange.slice(0, maxShots);
           if (targets.length > 0) {
@@ -3109,7 +3132,8 @@ export class BattleEngine {
           const rangePx = (st.range || 6.6) * this.RANGE_UNIT_PX;
           const inRange = this.sortTargetsByPriority(
             this.creatures.filter(
-              (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+              (cr) =>
+                cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
           );
@@ -3149,6 +3173,7 @@ export class BattleEngine {
             this.creatures.filter(
               (cr) =>
                 cr.alive &&
+                this.canTarget(cr) &&
                 !CREATURES[cr.type].flying &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
@@ -3194,6 +3219,7 @@ export class BattleEngine {
             this.creatures.filter(
               (cr) =>
                 cr.alive &&
+                this.canTarget(cr) &&
                 !CREATURES[cr.type].flying &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
@@ -3250,6 +3276,7 @@ export class BattleEngine {
               const existing = this.creatures.find(
                 (cr) =>
                   cr.alive &&
+                  this.canTarget(cr) &&
                   cr.id === def.beamTargetId &&
                   Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
               );
@@ -3258,7 +3285,8 @@ export class BattleEngine {
             if (!target) {
               const inRange = this.sortTargetsByPriority(
                 this.creatures.filter(
-                  (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+                  (cr) =>
+                    cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
                 ),
                 def.targetMode
               );
@@ -3316,7 +3344,8 @@ export class BattleEngine {
             // Chain Lightning mode (hits primary target and arcs across nearby enemies, ground & air)
             const inRange = this.sortTargetsByPriority(
               this.creatures.filter(
-                (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+                (cr) =>
+                  cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
               ),
               def.targetMode
             );
@@ -3336,7 +3365,7 @@ export class BattleEngine {
                 let nextTarget: CreatureRuntime | null = null;
                 let bestDist = chainRangePx;
                 for (const cand of this.creatures) {
-                  if (!cand.alive || struckIds.has(cand.id)) continue;
+                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand)) continue;
                   const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
                   if (d <= bestDist) {
                     bestDist = d;
@@ -3406,7 +3435,8 @@ export class BattleEngine {
           const rangePx = (st.range || 8.6) * this.RANGE_UNIT_PX;
           const inRange = this.sortTargetsByPriority(
             this.creatures.filter(
-              (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+              (cr) =>
+                cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode,
             true
@@ -4667,6 +4697,19 @@ export class BattleEngine {
     const wantKind = this.buildSel ? DEFENDERS[this.buildSel].kind : null;
     const pulse = 0.5 + 0.5 * Math.sin(this.clock * 4.5);
 
+    // S-134 look: AI Studio may restyle. Faint detection ring around every placed Sentinel Lens.
+    for (const d of this.defenders) {
+      if (!DEFENDERS[d.type].detects || d === this.selectedDef) continue;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 10]);
+      ctx.beginPath();
+      ctx.arc(d.pad.x, d.pad.y, (this.getDefenderStats(d).range || 8) * this.RANGE_UNIT_PX, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Draw range circle for hovered pad while placing, or selected placed defender
     if (this.selectedDef) {
       const st = this.getDefenderStats(this.selectedDef);
@@ -4742,7 +4785,7 @@ export class BattleEngine {
       if (ghostSprite) {
         const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity';
         const targetH =
-          this.buildSel === 'archer'
+          this.buildSel === 'archer' || this.buildSel === 'lens'
             ? 106
             : this.buildSel === 'rail'
             ? 104
@@ -5060,7 +5103,7 @@ export class BattleEngine {
     const idleBob = def.type === 'golem' ? Math.sin(def.pulsePhase) * 2 : 0;
 
     const targetH =
-      def.type === 'archer'
+      def.type === 'archer' || def.type === 'lens'
         ? 106
         : def.type === 'rail'
         ? 104
@@ -5183,6 +5226,8 @@ export class BattleEngine {
 
     ctx.save();
     ctx.translate(cr.x, cr.y);
+    // S-134 look: AI Studio may restyle. Hidden (camo) creatures outside every Lens ring are drawn faint.
+    if (!this.canTarget(cr)) ctx.globalAlpha = 0.35;
 
     const facingLeft = cr.vx < -0.05;
     const isFrozen = cr.freezeTimer > 0;

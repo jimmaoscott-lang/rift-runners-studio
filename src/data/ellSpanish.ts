@@ -791,6 +791,20 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  lens: {
+    nameEs: 'Lente Centinela',
+    descEs: 'Dispara flechas constantes. El círculo a su alrededor muestra a las criaturas escondidas, así que todas las torres les pueden disparar mientras estén dentro.',
+    spec: {
+      a: {
+        nameEs: 'Lente Faro',
+        descEs: 'Un círculo mucho más grande muestra a las criaturas escondidas desde lejos.',
+      },
+      b: {
+        nameEs: 'Lente Cazador',
+        descEs: 'Disparos lentos y fuertes que van primero por las criaturas escondidas.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

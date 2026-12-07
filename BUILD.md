@@ -107,6 +107,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Teacher note (Claude, Dec 7, S-130): the results support box and the Settings progress snapshot show only in Teacher Mode; students see only a Teacher note button that opens Settings. Teacher-facing support names: Spanish voice fit, Slow Blend, Spanish word meanings, Spanish sound tips, Spanish captions, under 'Spanish help on (emergent bilingual supports)'. The note counts sound checks (asked, right), Spanish voice fit words (only when the fit changed a miss to a pass) and personal voice fit words, and ends with the caution line. Code from studio-code/S-130.
 - Forge score readout (Claude, Dec 7, S-131): the speech score line under the Forge feedback shows only in Teacher Mode. Students never see Azure numbers.
 - Mistveil Gorge (W3-L4) map: a deep gorge with a waterfall pool at the top left; the road leaves a cave in the right cliff and winds in an S along the gorge floor to the Anchor at the bottom right. Mist only at the cliff edges; Mist Stalkers are hidden everywhere unless a Sentinel Lens ring covers them (S-135).
+- Camo (Claude, Dec 7, S-134): a camo creature can be targeted only inside a Sentinel Lens ring (the Lens's current range). Splash, trail defenders, Frost, acid, foam and hero powers still reach it; Tesla chains do not jump to it; a Rail must aim at a visible creature but its beam still hurts hidden ones it passes.
+- Lab camo (Claude, Dec 7, S-136): the Lab uses the same camo rule as the game. Levels with no camo creatures give the same results as before.
+- Mistveil Gorge waves (Claude, Dec 7, S-137): its own seven waves; balance Easy 0.32, Normal 0.44, Hard 0.33, Expert 0.355. W3-L5 and W3-L6 keep W3-L3's waves and balance until they get their own.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

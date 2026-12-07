@@ -120,7 +120,8 @@ export type DefenderType =
   | 'rail'
   | 'gravity'
   | 'acid'
-  | 'foam';
+  | 'foam'
+  | 'lens';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -132,6 +133,8 @@ export interface DefenderDef {
   up: [number, number];
   respawn?: number;
   regen?: number;
+  // S-134: Sentinel Lens. Its attack range is also its camo detection ring.
+  detects?: boolean;
   levels: [DefenderLevelStats, DefenderLevelStats, DefenderLevelStats];
   spec: {
     a: DefenderSpec;
@@ -156,7 +159,9 @@ export type CreatureType =
   | 'cragtroll'
   | 'shellback'
   | 'rimehound'
-  | 'wyvern';
+  | 'wyvern'
+  | 'miststalker'
+  | 'avalancheram';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -168,6 +173,8 @@ export interface CreatureDef {
   hit: number;
   size: number;
   flying?: boolean;
+  // S-134: camo creatures can only be targeted inside a Sentinel Lens ring (see src/game/camo.ts).
+  camo?: boolean;
   isBoss?: boolean;
   frostproof?: boolean;
   slowResist?: number;
@@ -1168,6 +1175,37 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  lens: {
+    id: 'lens',
+    name: 'Sentinel Lens',
+    shortName: 'Sentinel',
+    desc: 'Fires steady arrows. The ring around it shows hidden creatures, so every tower can shoot them while they are inside it.',
+    kind: 'tower',
+    cost: 90,
+    up: [60, 95],
+    detects: true,
+    levels: [
+      { dmg: 6, range: 8.0, rate: 1.0 },
+      { dmg: 8.64, range: 8.0, rate: 1.0 },
+      { dmg: 12, range: 8.0, rate: 1.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Beacon Lens',
+        desc: 'A much bigger ring shows hidden creatures from far away.',
+        cost: 150,
+        stats: { dmg: 12, range: 10.5, rate: 1.0 },
+      },
+      b: {
+        id: 'b',
+        name: 'Hunter Lens',
+        desc: 'Slow, heavy shots that go for hidden creatures first.',
+        cost: 150,
+        stats: { dmg: 40, range: 10.0, rate: 0.8 },
+      },
+    },
+  },
 };
 
 export const DEFENDER_ORDER: DefenderType[] = ['archer', 'spike', 'golem', 'frost'];
@@ -1182,6 +1220,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'gravity',
   'acid',
   'foam',
+  'lens',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -1396,6 +1435,30 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     flying: true,
     armor: 0.3,
     gravityResist: 0.6,
+  },
+  miststalker: {
+    id: 'miststalker',
+    name: 'Mist Stalker',
+    hp: 120,
+    speed: 1.5,
+    anchor: 2,
+    shards: 5,
+    hit: 10,
+    size: 1.0,
+    camo: true,
+  },
+  avalancheram: {
+    id: 'avalancheram',
+    name: 'Avalanche Ram',
+    hp: 230,
+    speed: 1.9,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.0,
+    armor: 0.45,
+    slowResist: 0.5,
+    gravityResist: 0.8,
   },
 };
 
@@ -5354,6 +5417,18 @@ export const W3_LEVEL4: LevelConfig = {
   ...W3_LEVEL3,
   id: 'w3-l4',
   num: 4,
+  defenders: [...W3_LEVEL3.defenders, 'lens'],
+  // S-137 (Claude, Dec 7): Mistveil Gorge waves. Mist Stalkers scout alone in Wave 2 and close the level with a rush; Avalanche Rams from Wave 3.
+  balance: { easy: 0.32, normal: 0.44, hard: 0.33, expert: 0.355 },
+  waves: [
+    { hp: 1.12, groups: [{ type: 'shieldbearer', count: 4, gap: 2.7 }, { type: 'galewraith', count: 4, gap: 2.1, delay: 3.5 }, { type: 'rimehound', count: 1, gap: 1, delay: 9 }] },
+    { hp: 1.3, groups: [{ type: 'galewraith', count: 6, gap: 1.75 }, { type: 'shrieker', count: 3, gap: 1.85, delay: 3 }, { type: 'shieldbearer', count: 4, gap: 2.4, delay: 6.5 }, { type: 'wyvern', count: 1, gap: 1, delay: 10 }, { type: 'rimehound', count: 4, gap: 0.8, delay: 13 }, { type: 'miststalker', count: 1, gap: 1, delay: 16 }] },
+    { hp: 1.5, groups: [{ type: 'galewraith', count: 7, gap: 1.5 }, { type: 'weaver', count: 4, gap: 3, delay: 2.5 }, { type: 'wyvern', count: 3, gap: 2.2, delay: 5.5 }, { type: 'avalancheram', count: 2, gap: 3, delay: 8 }, { type: 'miststalker', count: 3, gap: 1.6, delay: 12 }] },
+    { hp: 1.74, groups: [{ type: 'shieldbearer', count: 6, gap: 1.95 }, { type: 'shellback', count: 2, gap: 2.6, delay: 2.5 }, { type: 'galewraith', count: 8, gap: 1.35, delay: 4.5 }, { type: 'wyvern', count: 4, gap: 1.9, delay: 7 }, { type: 'avalancheram', count: 2, gap: 2.6, delay: 9 }, { type: 'miststalker', count: 5, gap: 1.2, delay: 12 }] },
+    { hp: 2, groups: [{ type: 'galewraith', count: 9, gap: 1.2 }, { type: 'shellback', count: 3, gap: 2.4, delay: 2.2 }, { type: 'avalancheram', count: 3, gap: 2.6, delay: 5 }, { type: 'weaver', count: 4, gap: 2.5, delay: 7.5 }, { type: 'wyvern', count: 5, gap: 1.7, delay: 9.5 }, { type: 'miststalker', count: 6, gap: 1, delay: 12 }, { type: 'brute', count: 3, gap: 2.8, delay: 14 }] },
+    { hp: 2.28, groups: [{ type: 'galewraith', count: 10, gap: 1.1 }, { type: 'shieldbearer', count: 7, gap: 1.7, delay: 2 }, { type: 'shellback', count: 4, gap: 2.2, delay: 4.5 }, { type: 'wyvern', count: 6, gap: 1.5, delay: 7 }, { type: 'shrieker', count: 5, gap: 1.2, delay: 9 }, { type: 'avalancheram', count: 3, gap: 2.2, delay: 11.5 }, { type: 'miststalker', count: 8, gap: 0.9, delay: 14.5 }] },
+    { hp: 2.55, groups: [{ type: 'galewraith', count: 10, gap: 1 }, { type: 'shellback', count: 5, gap: 2, delay: 2 }, { type: 'shieldbearer', count: 7, gap: 1.6, delay: 4 }, { type: 'weaver', count: 5, gap: 2.1, delay: 6.5 }, { type: 'wyvern', count: 7, gap: 1.4, delay: 8.5 }, { type: 'avalancheram', count: 3, gap: 2.35, delay: 11 }, { type: 'miststalker', count: 6, gap: 1.1, delay: 20 }] },
+  ],
   name: 'Mistveil Gorge',
   headline: 'Hold Mistveil Gorge',
   description:
@@ -5579,6 +5654,9 @@ export const W3_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
 
 export const W3_LEVEL5: LevelConfig = {
   ...W3_LEVEL4,
+  // S-137: W3-L5 and W3-L6 copy W3-L4, so they keep the waves and balance they had before Mistveil Gorge got its own.
+  waves: W3_LEVEL3.waves,
+  balance: W3_LEVEL3.balance,
   id: 'w3-l5',
   num: 5,
   name: 'The Silver Crown',
