@@ -142,8 +142,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [scoreDetail, setScoreDetail] = useState<string>('');
   const [streak, setStreak] = useState(0);
   const [recent, setRecent] = useState<RecentForgeItem[]>([]);
+  const tapOnlyMode = settings.tapOnlyMode === true;
   const [feedback, setFeedback] = useState<string>(
-    'Read the word. Say it into the mic or tap each sound to pick the match.'
+    tapOnlyMode
+      ? 'Read the word. Tap the sound that matches it, then press Forge.'
+      : 'Read the word. Say it into the mic or tap each sound to pick the match.'
   );
   const [heatLeft, setHeatLeft] = useState(0);
   const [ruleModal, setRuleModal] = useState<{
@@ -281,6 +284,20 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     }, 1000);
     return () => clearInterval(t);
   }, [heatLeft]);
+
+  // If a teacher turns Tap only mode on while a battle is open, clear any leftover mic state and text.
+  const lastTapOnlyRef = useRef(tapOnlyMode);
+  useEffect(() => {
+    if (lastTapOnlyRef.current === tapOnlyMode) return;
+    lastTapOnlyRef.current = tapOnlyMode;
+    if (tapOnlyMode) {
+      setListening(false);
+      setMicReady(false);
+      setMicLevel(0);
+      setScoreDetail('');
+      setFeedback('Read the word. Tap the sound that matches it, then press Forge.');
+    }
+  }, [tapOnlyMode]);
 
   const liveEngine = azureStatus === 'checking' ? 'checking' : speech.engine();
 
@@ -606,6 +623,13 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setMicReady(false);
     setMicLevel(0);
 
+    // A teacher turned Tap only mode on while the mic was open: drop the result, show the tap text.
+    if (speech.isTapOnly()) {
+      setScoreDetail('');
+      setFeedback('Read the word. Tap the sound that matches it, then press Forge.');
+      return;
+    }
+
     const detailLine = res.heard
       ? `Heard "${res.heard}" · ${res.engine}: ${res.note}`
       : `${res.engine}: ${res.note}`;
@@ -678,7 +702,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       setShowTiles(true);
       const correctIdx = choices.indexOf(cur.w);
       if (correctIdx >= 0) setSelectedIdx(correctIdx);
-      setFeedback('Listen to the word, then say it or tap Forge.');
+      setFeedback(
+        tapOnlyMode ? 'Listen to the word, then tap Forge.' : 'Listen to the word, then say it or tap Forge.'
+      );
       sound.speakWord(cur.w);
     }
   };
@@ -998,6 +1024,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         )}
 
         {/* Voice Verification Engine Note */}
+        {!tapOnlyMode && (
         <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-purple-200/75 shrink-0">
           <span>
             {liveEngine === 'azure'
@@ -1040,6 +1067,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             </span>
           ) : null}
         </div>
+        )}
 
         {/* Tap Mode: 3 Sound Choices + Forge Button */}
         {!hideTapChoices && (
@@ -1245,7 +1273,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             setSessionShowChoices(true);
             setVoiceCheckModal(null);
             setVoiceCheckOffer(null);
-            setFeedback('Listen & Pick choices are open below. You can still use SAY IT anytime.');
+            setFeedback(
+              tapOnlyMode
+                ? 'Listen & Pick choices are open below.'
+                : 'Listen & Pick choices are open below. You can still use SAY IT anytime.'
+            );
             onRuleHold(false);
           }}
           onClose={(passedOrCalibrated) => {

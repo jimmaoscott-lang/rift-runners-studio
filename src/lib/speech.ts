@@ -1895,6 +1895,8 @@ class SpeechVerifier {
   public azureChecked = false;
   public micBlockedReason: string | null = null;
   public busy = false;
+  // Tap only mode (Stage 1 setting, OFF by default). The flag starts true as a safe start, so no speech or health call can run before App has read the saved setting. App sets it right away at startup.
+  private tapOnly = true;
   private activeCancel: (() => void) | null = null;
   private activeSubmitNow: (() => void) | null = null;
   private azureFailures = 0;
@@ -1927,7 +1929,21 @@ class SpeechVerifier {
     );
   }
 
+  setTapOnly(on: boolean): void {
+    this.tapOnly = on;
+    if (on) {
+      this.stop();
+      this.releaseMicStream();
+      this.azureOnline = false;
+    }
+  }
+
+  isTapOnly(): boolean {
+    return this.tapOnly;
+  }
+
   private async ensureWarmPipeline(): Promise<{ sampleRate: number }> {
+    if (this.tapOnly) throw new Error('Tap only mode');
     clearTimeout(this.warmIdleTimer);
 
     const hasLiveStream = Boolean(
@@ -2061,6 +2077,11 @@ class SpeechVerifier {
   }
 
   async initAzure(): Promise<boolean> {
+    if (this.tapOnly) {
+      this.azureOnline = false;
+      this.azureChecked = true;
+      return false;
+    }
     if (!this.canRecord) {
       this.azureOnline = false;
       this.azureChecked = true;
@@ -2094,6 +2115,7 @@ class SpeechVerifier {
   }
 
   engine(): SpeechEngineMode {
+    if (this.tapOnly) return 'off';
     if (this.micBlockedReason) return 'off';
     if (this.azureOnline && this.canRecord && performance.now() >= this.azureCooldownUntil) {
       return 'azure';

@@ -131,6 +131,11 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Adapts Speak Mode for common Spanish-to-English transfers (ch/sh, short i/ee, v/b, th/t/d, and opening s-blends like estop) while grading the rest of every word.
                 </p>
+                {settings.tapOnlyMode === true && (
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Needs the microphone, so it has no effect while Tap only mode is on.
+                  </p>
+                )}
               </div>
               <button
                 type="button"

@@ -18,6 +18,7 @@ interface SpotlightTutorialProps {
   totalSteps: number;
   engineRef: React.RefObject<BattleEngine | null>;
   spanishCaptions: boolean;
+  tapOnly: boolean;
   buildSel: DefenderType | null;
   hasSelectedDef: boolean;
   canAdvanceNext: boolean;
@@ -184,6 +185,7 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
   totalSteps,
   engineRef,
   spanishCaptions,
+  tapOnly,
   buildSel,
   hasSelectedDef,
   canAdvanceNext,
@@ -204,10 +206,16 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
   const skipStepRef = useRef(onSkipStep);
   skipStepRef.current = onSkipStep;
 
+  // In Tap only mode a step with its own tap only text is silent: no clip and no computer voice.
+  const silentStep = tapOnly && Boolean(step.tapOnlyEn);
+  const shownEn = silentStep ? (step.tapOnlyEn as string) : step.en;
+  const shownEs = silentStep ? step.tapOnlyEs || step.es : step.es;
+
   // Speak the step text aloud whenever the step changes
   useEffect(() => {
+    if (silentStep) return;
     void sound.speakNarration(step.audioId, step.en);
-  }, [step.id, step.audioId, step.en]);
+  }, [step.id, step.audioId, step.en, silentStep]);
 
   // Measure target rect on every animation frame so resizes and dynamic popups stay locked on target
   useEffect(() => {
@@ -429,7 +437,7 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
             type="button"
             onClick={() => {
               sound.sfx('tap');
-              void sound.speakNarration(step.audioId, step.en);
+              if (!silentStep) void sound.speakNarration(step.audioId, step.en);
             }}
             aria-label="Hear this step again"
             title="Hear this step again"
@@ -440,7 +448,7 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
         </div>
 
         <p className="mt-2 font-reading text-[15px] sm:text-base font-bold leading-snug text-white">
-          {step.en}
+          {shownEn}
         </p>
 
         {spanishCaptions && (
@@ -449,7 +457,7 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
               type="button"
               onClick={() => {
                 sound.sfx('tap');
-                void sound.speakFallback(step.es, 'es-MX');
+                if (!silentStep) void sound.speakFallback(step.es, 'es-MX');
               }}
               aria-label="Escuchar este paso en español"
               title="Escuchar este paso en español"
@@ -457,7 +465,7 @@ export const SpotlightTutorial: React.FC<SpotlightTutorialProps> = ({
             >
               <Volume2 className="h-3.5 w-3.5" />
             </button>
-            <span>{step.es}</span>
+            <span>{shownEs}</span>
           </div>
         )}
 

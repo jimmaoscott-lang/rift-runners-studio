@@ -28,6 +28,9 @@ export interface TutorialStep {
   secondaryTarget?: TutorialTargetSpec;
   en: string;
   es: string;
+  /** Used instead of en and es while Tap only mode is on. The step then has no narration. */
+  tapOnlyEn?: string;
+  tapOnlyEs?: string;
   advance: TutorialAdvanceRule;
 }
 
@@ -84,6 +87,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     primaryTarget: { kind: 'dom', target: 'forge-controls' },
     en: 'Press Say It and read the word out loud. Or tap each sound, then press Forge.',
     es: 'Presiona Say It y lee la palabra en voz alta. O toca cada sonido y luego presiona Forge.',
+    tapOnlyEn: 'Read the word. Tap the sound that matches it, then press Forge.',
+    tapOnlyEs: 'Lee la palabra. Toca el sonido que coincide y luego presiona Forge.',
     advance: 'wordForged',
   },
   {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ClipboardCopy,
@@ -43,6 +43,12 @@ import {
   StoredProgress,
 } from '../lib/metrics';
 import { PatternVoiceProfile, speech, WordVoiceOverride } from '../lib/speech';
+import {
+  checkTeacherCodeChange,
+  TEACHER_CODE_SUCCESS_MESSAGE,
+  unlockResult,
+  usesStartingCode,
+} from '../lib/teacherCode';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 
 interface SettingsModalProps {
@@ -118,11 +124,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     heard: string;
     heardIpa?: string;
   } | null>(null);
+  const tapOnlyMode = settings.tapOnlyMode === true;
   const [showTeacherPrompt, setShowTeacherPrompt] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState('');
-  const [newCodeInput, setNewCodeInput] = useState(settings.teacherCode || 'rift2026');
+  const [currentCodeInput, setCurrentCodeInput] = useState('');
+  const [newCodeInput, setNewCodeInput] = useState('');
+  const [newCodeAgainInput, setNewCodeAgainInput] = useState('');
+  const [showCodes, setShowCodes] = useState(false);
   const [changeCodeMsg, setChangeCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Whenever Teacher Mode turns on or off, the code form starts empty again.
+  useEffect(() => {
+    setCurrentCodeInput('');
+    setNewCodeInput('');
+    setNewCodeAgainInput('');
+    setShowCodes(false);
+    setChangeCodeMsg(null);
+  }, [teacherMode]);
 
   const refreshVoiceAdaptations = () => {
     setGraceList(speech.getAllPatternGrace());
@@ -220,6 +239,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     sound.duck(0);
     setMicTesting(false);
     setMicLevel(0);
+    if (speech.isTapOnly()) {
+      // A teacher turned Tap only mode on while the test was running: drop the result.
+      setMicMessage('');
+      return;
+    }
     if (res.outcome === 'match') {
       sound.sfx('hit');
       setLastMicMiss(null);
@@ -681,12 +705,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </section>
 
           {/* Voice Verification & Speak Mode */}
+          {(!tapOnlyMode || teacherMode) && (
           <section className="space-y-4 pt-4 border-t border-slate-800">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-cyan-300">Voice Verification</h3>
               <span className="text-xs text-slate-400">
                 Engine:{' '}
-                {azureStatus === 'azure'
+                {tapOnlyMode
+                  ? 'Tap Mode Only (no microphone)'
+                  : azureStatus === 'azure'
                   ? 'Azure Pronunciation Assessment (Connected)'
                   : azureStatus === 'chrome'
                   ? 'Browser Speech Backup'
@@ -694,6 +721,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </span>
             </div>
 
+            {teacherMode && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-950/20 p-3">
+                <div className="min-w-0 max-w-xl">
+                  <div className="text-sm font-semibold text-white">Tap only mode (no microphone)</div>
+                  <div className="text-xs text-slate-300">
+                    On: no speak buttons, no microphone and no calls to the speech worker or Azure. Reading works by tapping. This is the setting for Stage 1 school approval.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tap only mode (no microphone)"
+                  onClick={() => {
+                    const next = !tapOnlyMode;
+                    sound.sfx('select');
+                    if (next) {
+                      // Turning it on ends any running microphone test. App stops the microphone itself
+                      // (speech.setTapOnly) as soon as the setting changes.
+                      setMicTesting(false);
+                      setMicLevel(0);
+                      setMicMessage('');
+                      setLastMicMiss(null);
+                    }
+                    update('tapOnlyMode', next);
+                  }}
+                  className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    tapOnlyMode
+                      ? 'bg-cyan-500 text-slate-950'
+                      : 'border border-slate-700 bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  {tapOnlyMode ? 'On' : 'Off'}
+                </button>
+              </div>
+            )}
+
+            {tapOnlyMode && teacherMode && (
+              <p className="text-xs text-slate-400">Microphone settings are hidden while Tap only mode is on.</p>
+            )}
+
+            {!tapOnlyMode && (
+              <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-medium text-white">Speak First Tries</div>
@@ -967,7 +1035,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               )}
             </div>
+              </>
+            )}
           </section>
+          )}
 
           {/* Teacher Progress & Accommodation Snapshot */}
           <section className="space-y-3 pt-4 border-t border-slate-800">
@@ -1291,6 +1362,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setShowTeacherPrompt(false);
                       setCodeInput('');
                       setCodeError('');
+                      setCurrentCodeInput('');
+                      setNewCodeInput('');
+                      setNewCodeAgainInput('');
+                      setShowCodes(false);
                       setChangeCodeMsg(null);
                       setDialDrafts({});
                     }}
@@ -1303,50 +1378,104 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const cleaned = newCodeInput.trim();
-                    if (!/^[A-Za-z0-9]{4,20}$/.test(cleaned)) {
-                      setChangeCodeMsg({
-                        ok: false,
-                        text: 'Use 4 to 20 letters or numbers.',
-                      });
+                    const result = checkTeacherCodeChange(
+                      settings.teacherCode,
+                      currentCodeInput,
+                      newCodeInput,
+                      newCodeAgainInput
+                    );
+                    if (!result.ok) {
+                      setChangeCodeMsg({ ok: false, text: result.message });
                       return;
                     }
                     sound.sfx('select');
-                    update('teacherCode', cleaned);
-                    setNewCodeInput(cleaned);
-                    setChangeCodeMsg({ ok: true, text: 'Teacher code saved.' });
+                    update('teacherCode', result.code);
+                    setCurrentCodeInput('');
+                    setNewCodeInput('');
+                    setNewCodeAgainInput('');
+                    setShowCodes(false);
+                    setChangeCodeMsg({ ok: true, text: TEACHER_CODE_SUCCESS_MESSAGE });
                   }}
                   className="space-y-2 pt-2 border-t border-amber-400/20"
                 >
-                  <label
-                    htmlFor="change-teacher-code-input"
-                    className="block text-xs font-semibold text-amber-100"
-                  >
-                    Change teacher code
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      id="change-teacher-code-input"
-                      type="text"
-                      value={newCodeInput}
-                      onChange={(e) => {
-                        setNewCodeInput(e.target.value);
-                        if (changeCodeMsg) setChangeCodeMsg(null);
-                      }}
-                      minLength={4}
-                      maxLength={20}
-                      placeholder="4 to 20 letters or numbers"
-                      autoComplete="off"
-                      className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="rounded-lg border border-amber-400/70 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-amber-500/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      Save code
-                    </button>
+                  <div className="text-xs font-semibold text-amber-100">Teacher code</div>
+                  {usesStartingCode(settings.teacherCode) && (
+                    <p className="text-xs font-semibold text-amber-300">
+                      This device still uses the starting teacher code. It is published in the game&apos;s public source, so students could find it. Choose your own code below.
+                    </p>
+                  )}
+                  <div className="space-y-2">
+                    <div>
+                      <label
+                        htmlFor="current-teacher-code-input"
+                        className="block text-xs font-semibold text-amber-100"
+                      >
+                        Current teacher code
+                      </label>
+                      <input
+                        id="current-teacher-code-input"
+                        type={showCodes ? 'text' : 'password'}
+                        value={currentCodeInput}
+                        onChange={(e) => setCurrentCodeInput(e.target.value)}
+                        maxLength={20}
+                        autoComplete="off"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="new-teacher-code-input"
+                        className="block text-xs font-semibold text-amber-100"
+                      >
+                        New teacher code
+                      </label>
+                      <input
+                        id="new-teacher-code-input"
+                        type={showCodes ? 'text' : 'password'}
+                        value={newCodeInput}
+                        onChange={(e) => setNewCodeInput(e.target.value)}
+                        maxLength={20}
+                        placeholder="4 to 20 letters or numbers"
+                        autoComplete="off"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="new-teacher-code-again-input"
+                        className="block text-xs font-semibold text-amber-100"
+                      >
+                        Type the new code again
+                      </label>
+                      <input
+                        id="new-teacher-code-again-input"
+                        type={showCodes ? 'text' : 'password'}
+                        value={newCodeAgainInput}
+                        onChange={(e) => setNewCodeAgainInput(e.target.value)}
+                        maxLength={20}
+                        autoComplete="off"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-400">4 to 20 letters or numbers.</p>
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showCodes}
+                      onChange={(e) => setShowCodes(e.target.checked)}
+                      className="h-4 w-4 cursor-pointer"
+                    />
+                    <span>Show codes</span>
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded-lg border border-amber-400/70 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-amber-500/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Change code
+                  </button>
+                  <p className="text-[11px] text-slate-400">
+                    Letters and numbers only, 4 to 20 characters. Capital letters count.
+                  </p>
                   {changeCodeMsg && (
                     <p
                       className={`text-xs font-semibold ${
@@ -1356,27 +1485,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {changeCodeMsg.text}
                     </p>
                   )}
+                  <p className="text-[11px] leading-relaxed text-slate-400">
+                    If you forget the code, there is no reset inside the game, so students cannot use one either. The only way back in is to clear this site&apos;s data in Chrome (Settings, Privacy and security, Site settings, View permissions and data stored across sites). That erases this device&apos;s saved progress and puts the starting code back. This lock keeps students out of teacher tools during normal play. It is not a security system.
+                  </p>
                 </form>
               </div>
             ) : showTeacherPrompt ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const entered = codeInput.trim();
-                  const expected = settings.teacherCode || 'rift2026';
-                  if (entered === BUILDER_CODE) {
+                  const outcome = unlockResult(settings.teacherCode, codeInput, BUILDER_CODE);
+                  if (outcome === 'builder') {
                     sound.sfx('select');
                     setCodeInput('');
                     setCodeError('');
                     setShowTeacherPrompt(false);
-                    setNewCodeInput(expected);
                     onEnterBuilderMode();
-                  } else if (entered === expected) {
+                  } else if (outcome === 'teacher') {
                     sound.sfx('select');
                     setCodeInput('');
                     setCodeError('');
                     setShowTeacherPrompt(false);
-                    setNewCodeInput(expected);
                     onEnterTeacherMode();
                   } else {
                     sound.sfx('tap');

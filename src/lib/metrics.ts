@@ -96,6 +96,7 @@ export interface GameSettings {
   readIntelAloud: boolean;
   showLevelReport: boolean;
   teacherCode: string;
+  tapOnlyMode: boolean;
 }
 
 export interface PatternHistory {
@@ -319,6 +320,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   readIntelAloud: false,
   showLevelReport: true,
   teacherCode: 'rift2026',
+  tapOnlyMode: false,
 };
 
 export function countActiveEllSupports(s: GameSettings): number {
@@ -363,6 +365,7 @@ export function buildAccommodationSnapshot(
   if (settings.reducedMotion) readingSupports.push('Reduced Motion');
   if (settings.speakFirst > 0) readingSupports.push(`Speak First (${settings.speakFirst} tries)`);
   if (!settings.speakRunes) readingSupports.push('Tap Mode for Runes');
+  if (settings.tapOnlyMode) readingSupports.push('Tap only mode (no microphone)');
 
   const voiceAdaptations: string[] = [];
   for (const vp of voiceProfiles) {
@@ -627,6 +630,7 @@ export function loadProgress(): StoredProgress {
     const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
     mergedSettings.readIntelAloud = Boolean(mergedSettings.readIntelAloud);
     mergedSettings.showLevelReport = mergedSettings.showLevelReport !== false;
+    mergedSettings.tapOnlyMode = mergedSettings.tapOnlyMode === true;
     if (
       typeof mergedSettings.teacherCode !== 'string' ||
       !/^[A-Za-z0-9]{4,20}$/.test(mergedSettings.teacherCode)

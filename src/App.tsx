@@ -320,7 +320,9 @@ export default function App() {
 
   const activeLevel = getLevelConfigById(state.activeLevelId);
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
-  const [azureStatus, setAzureStatus] = useState<'checking' | 'azure' | 'chrome' | 'off'>('checking');
+  const [azureStatus, setAzureStatus] = useState<'checking' | 'azure' | 'chrome' | 'off'>(
+    progress.settings.tapOnlyMode === true ? 'off' : 'checking'
+  );
   const [snap, setSnap] = useState<BattleSnapshot>(() => makeInitialSnapshot(LEVELS['w1-l1']));
   const [toast, setToast] = useState<string>('');
   const [customVideos, setCustomVideos] = useState<Partial<Record<string, string>>>({});
@@ -563,10 +565,16 @@ export default function App() {
   // Preload cutout sprites, audio manifests, and Azure voice verification once on startup
   useEffect(() => {
     sound.init();
-    speech.initAzure().then((ok) => {
-      if (ok) setAzureStatus('azure');
-      else setAzureStatus(speech.engine());
-    });
+    speech.setTapOnly(settings.tapOnlyMode === true);
+    if (settings.tapOnlyMode === true) {
+      setAzureStatus('off');
+    } else {
+      speech.initAzure().then((ok) => {
+        if (speech.isTapOnly()) return;
+        if (ok) setAzureStatus('azure');
+        else setAzureStatus(speech.engine());
+      });
+    }
     loadGameSprites()
       .then((bank) => {
         const thumbs: Partial<Record<DefenderType, string>> = {};
@@ -581,6 +589,26 @@ export default function App() {
         // Fallback thumbnails handled cleanly
       });
   }, []);
+
+  // Tap only mode (Stage 1) turned on or off by the teacher while the game is open. No reload needed.
+  const lastTapOnlyRef = useRef(settings.tapOnlyMode === true);
+  useEffect(() => {
+    const nowOn = settings.tapOnlyMode === true;
+    if (nowOn === lastTapOnlyRef.current) return; // first run, or nothing changed: the startup effect owns it
+    lastTapOnlyRef.current = nowOn;
+    if (nowOn) {
+      speech.setTapOnly(true);
+      setAzureStatus('off');
+    } else {
+      speech.setTapOnly(false);
+      setAzureStatus('checking');
+      speech.initAzure().then((ok) => {
+        if (speech.isTapOnly()) return;
+        if (ok) setAzureStatus('azure');
+        else setAzureStatus(speech.engine());
+      });
+    }
+  }, [settings.tapOnlyMode]);
 
   const showToast = useCallback((msg: string, speakId?: string) => {
     setToast(msg);
@@ -1553,6 +1581,7 @@ export default function App() {
               totalSteps={TUTORIAL_STEPS.length}
               engineRef={engineRef}
               spanishCaptions={settings.spanishCaptions}
+              tapOnly={settings.tapOnlyMode === true}
               buildSel={snap.buildSel}
               hasSelectedDef={snap.selectedDef !== null}
               canAdvanceNext={canAdvanceTutorialNext}

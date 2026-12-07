@@ -2,6 +2,25 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-122): Teacher can change the teacher code (three password boxes, confirm twice, Builder code locked once custom code is set).
+
+- Copied `src/lib/teacherCode.ts` byte-for-byte from `studio-code/S-122/teacherCode.ts` in `jimmaoscott-lang/rift-runners` and applied all 6 hunks of `studio-code/S-122/S-122.patch` verbatim to `src/components/SettingsModal.tsx` with zero mismatches and no adjustments needed.
+- Passed Claude's 62-check `teacher_code_rule_test.mts` unit suite against `src/lib/teacherCode.ts`, confirming all five validation error cases, starting-code reminder, Builder code gating, and unlock rules.
+- Updated `BUILD.md` with the teacher code decision and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-07 (S-121): Tap only mode (no microphone), teacher-locked setting for Stage 1 school approval.
+
+- Copied the code verbatim from `studio-code/S-121/` in `jimmaoscott-lang/rift-runners` (`S-121.patch`, matching all 34 hunks with zero mismatches across `src/lib/metrics.ts`, `src/lib/speech.ts`, `src/App.tsx`, `src/components/SettingsModal.tsx`, `src/components/RuneForgePanel.tsx`, `src/data/tutorial.ts`, `src/components/SpotlightTutorial.tsx`, and `src/components/EllSupportModal.tsx`; every edit fit cleanly with no adjustments needed, only a +1 line shift in `RuneForgePanel.tsx` from S-119).
+- Passed Claude's `s121_speech_unit.mts` unit suite against `src/lib/speech.ts`, confirming safe-start tap-only behavior (no `fetch`, `getUserMedia`, or `SpeechRecognition` calls when on, and normal `/health` behavior when off) and untouched scoring logic above `class SpeechVerifier`.
+- Updated `BUILD.md` with the Stage 1 school IT approval decision and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-07 (S-126): S-126: re-recorded shash, fraf, daf, juff and jaze
+
+- Recorded fresh American English Leda takes for `shash`, `fraf`, `daf`, `juff`, and `jaze` using rhyming anchor contexts (`cash/dash/mash/shash`, `staff/graph/laugh/fraff`, `staff/graph/daft/daff`, `judge/puff/cuff/djuff`, `haze/maze/blaze/jays`), cleaned each clip to start within `0.018s`, peak around `-3.1` to `-3.5 dB` after MP3 encoding, and end with `~0.17s` of quiet tail.
+- Verified every new take against live Azure Pronunciation Assessment on both the target word and every contrast word before packing: `shash` (`ʃ:100 æ:100 ʃ:100`, clear of `shosh`/`shush`/`sash`/`shatch`), `fraf` (`f:94 ɹ:100 æ:100 f:100`, clear of `frof`/`fruff`), `daf` (`d:100 æ:100 f:100`, clear of `doff`/`duff`/`deaf`), `juff` (`dʒ:100 ʌ:84 f:100`, top heard `dʒ ʌ f` across `juff`/`jeff`/`yuff`/`chuff`/`jiff`/`huff`), and `jaze` (`dʒ:100 eɪ:100 z:100`, clear of `jaws`/`jazz`/`joze`).
+- Losslessly appended the five new takes to `public/assets/audio/words/sprite.mp3` and updated only those five `en` spans in `public/assets/audio/words/manifest.json`, keeping every other `en` and `es` clip byte-for-byte identical with unchanged lengths and timestamps.
+- `npm run check:audio` output: `Checked 1217 "en" clips in sprite.mp3 (1118.98s, 8.54 MB). Stats: min word peak -5.6 dB | min snd peak -7.8 dB | max start silence 0.048s | worst tail -40.2 dB rel` -> `0 problem clips`. Verified clean `npm run lint` and `npm run build` with no source files touched.
+
 ## 2026-12-07 (S-120): S-120: Stormspire Keep (W3-L6, the World 3 boss level) added: 61 real words, 23 runes, 115 clips.
 
 - Applied all 9 hunks of `studio-code/S-120/S-120.patch` verbatim (`W3_L6_REAL_WORDS`, `W3_L6_RUNES`, `W3_L6_CUTSCENES`, `W3_LEVEL6`, `LevelId`, `W3_LEVEL5.nextLevelId`, `LEVELS`, `LEVEL_ORDER`, `WORLDS.w3.levelIds` in `src/data/level1.ts`; 32 word glosses and 3 Spanish cutscene lines in `src/data/ellSpanish.ts`; `MAP_URLS['w3-l6']` in `src/game/sprites.ts`) with zero mismatches and no other source files changed.
