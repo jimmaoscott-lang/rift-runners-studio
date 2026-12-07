@@ -1,0 +1,190 @@
+// Tap check for the Spanish voice fit (S-128, prewritten by Claude, DESIGN.md section 8.1).
+// Copy this file exactly. Do not retype, reorder or rename anything.
+//
+// With the Spanish voice fit on, some speech results cannot tell an accent from a decoding slip.
+// In those cases the game asks the student to tap one of two sound choices in place of
+// passing or missing the word:
+//   1. The level teaches sh, ch, tch or th (a lock in this level), and the fit was the only
+//      reason the word passed: Azure heard the Spanish swap (ship said as chip, thin as tin).
+//   2. Any level: the word missed only because Azure heard short a for short o (or o for a),
+//      or short i for short e (or e for i). Never before m or n (pin and pen sound alike).
+// Outside these cases the fit works as before.
+
+export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e';
+
+export interface TapCheck {
+  target: string;
+  partner: string;
+  reason: TapCheckReason;
+  expected: string;
+  heard: string;
+}
+
+export interface TapCheckScore {
+  outcome: 'match' | 'miss' | 'nothing';
+  diagnostic?: { kind: string; expected?: string; heard?: string } | null;
+}
+
+export interface TapCheckInput {
+  target: string;
+  isRune?: boolean;
+  pattern?: string;
+  taughtPatterns?: string[];
+  spanishL1: boolean;
+  // Score with the Spanish voice fit on (what the game uses today).
+  fitScore: TapCheckScore;
+  // The same Azure result scored with the Spanish voice fit off. Needed only for case 1.
+  plainScore?: TapCheckScore | null;
+}
+
+// Lock keys that make case 1 apply when the level teaches them.
+export const TAP_CHECK_DIGRAPH_LOCKS = ['sh', 'ch', 'tch', 'th'];
+
+// Sounds the Spanish voice fit accepts for th (unvoiced th heard as t, s or f; voiced th as d, z or t).
+const TH_HEARD = ['t', 's', 'f', 'd', 'z'];
+
+const VOWEL_PAIRS: Record<string, string> = {
+  'short a': 'short o',
+  'short o': 'short a',
+  'short i': 'short e',
+  'short e': 'short i',
+};
+
+const VOWEL_LETTER: Record<string, string> = {
+  'short a': 'a',
+  'short o': 'o',
+  'short i': 'i',
+  'short e': 'e',
+};
+
+function countOf(word: string, part: string): number {
+  let n = 0;
+  let i = word.indexOf(part);
+  while (i >= 0) {
+    n += 1;
+    i = word.indexOf(part, i + part.length);
+  }
+  return n;
+}
+
+// Builds the word the student's speech sounded like by swapping one spelling.
+// Returns null when the swap is unclear (the word has the spelling twice, or has both sh and ch).
+export function tapCheckPartner(target: string, expected: string, heard: string): string | null {
+  const w = String(target || '').toLowerCase();
+  if (!/^[a-z]+$/.test(w)) return null;
+
+  if ((expected === 'sh' && heard === 'ch') || (expected === 'ch' && heard === 'sh')) {
+    if (w.includes('sh') && w.includes('ch')) return null;
+    if (expected === 'sh') {
+      if (countOf(w, 'sh') !== 1) return null;
+      return w.replace('sh', 'ch');
+    }
+    if (countOf(w, 'ch') !== 1) return null;
+    return w.includes('tch') ? w.replace('tch', 'sh') : w.replace('ch', 'sh');
+  }
+
+  if (expected === 'th' && TH_HEARD.includes(heard)) {
+    if (countOf(w, 'th') !== 1) return null;
+    return w.replace('th', heard);
+  }
+
+  if (VOWEL_PAIRS[expected] === heard) {
+    const vi = w.search(/[aeiou]/);
+    if (vi < 0) return null;
+    if (w[vi] !== VOWEL_LETTER[expected]) return null;
+    const next = w[vi + 1] || '';
+    // Short vowels only: no vowel team, no silent e word.
+    if (/[aeiouy]/.test(next)) return null;
+    if (/[aeiou][bcdfghjklmnpqrstvwxz]e$/.test(w.slice(vi))) return null;
+    // Pin and pen sound alike for many Gulf Coast students: no i and e choice before m or n.
+    if ((expected === 'short i' || expected === 'short e') && (next === 'm' || next === 'n')) return null;
+    return w.slice(0, vi) + VOWEL_LETTER[heard] + w.slice(vi + 1);
+  }
+
+  return null;
+}
+
+export function decideTapCheck(input: TapCheckInput): TapCheck | null {
+  if (!input.spanishL1) return null;
+  const target = String(input.target || '').toLowerCase();
+  const fit = input.fitScore;
+  const fitDiag = fit?.diagnostic || null;
+
+  // Case 1: the fit passed a swap on the sound this level teaches.
+  if (fit?.outcome === 'match' && input.plainScore) {
+    const pattern = String(input.pattern || '').toLowerCase();
+    const taught = (input.taughtPatterns || []).map((p) => String(p).toLowerCase());
+    const plainDiag = input.plainScore.diagnostic || null;
+    if (
+      TAP_CHECK_DIGRAPH_LOCKS.includes(pattern) &&
+      taught.includes(pattern) &&
+      input.plainScore.outcome === 'miss' &&
+      plainDiag &&
+      (plainDiag.kind === 'digraph_swap' || plainDiag.kind === 'borderline') &&
+      plainDiag.expected &&
+      plainDiag.heard
+    ) {
+      const expected = plainDiag.expected;
+      const heard = plainDiag.heard;
+      const shCh = (expected === 'sh' && heard === 'ch') || (expected === 'ch' && heard === 'sh');
+      const th = expected === 'th' && TH_HEARD.includes(heard);
+      const fitsPattern = pattern === 'th' ? th : shCh;
+      if (fitsPattern) {
+        const partner = tapCheckPartner(target, expected, heard);
+        if (partner && partner !== target) {
+          return { target: input.target, partner, reason: th ? 'th' : 'sh_ch', expected, heard };
+        }
+      }
+    }
+    return null;
+  }
+
+  // Case 2: a short a and o, or short i and e, vowel miss.
+  if (fit?.outcome === 'miss' && fitDiag && fitDiag.kind === 'vowel_swap' && fitDiag.expected && fitDiag.heard) {
+    const expected = fitDiag.expected;
+    const heard = fitDiag.heard;
+    if (VOWEL_PAIRS[expected] !== heard) return null;
+    const partner = tapCheckPartner(target, expected, heard);
+    if (partner && partner !== target) {
+      return {
+        target: input.target,
+        partner,
+        reason: expected === 'short a' || expected === 'short o' ? 'short_a_o' : 'short_i_e',
+        expected,
+        heard,
+      };
+    }
+  }
+
+  return null;
+}
+
+// Partner words Claude checked for this use (Dec 7, levels W1-L1 to W3-L6): each has a Leda clip,
+// is classroom safe, does not sound like its word, and is never a pin and pen pair.
+// Only Claude adds to this list, when a new level's words are checked.
+export const TAP_CHECK_PARTNERS: readonly string[] = [
+  'bad', 'baf', 'bas', 'bash', 'bat', 'bax', 'big', 'bip', 'black', 'block', 'bof', 'cab', 'cash',
+  'chab', 'chap', 'chat', 'chep', 'chib', 'chin', 'chip', 'chog', 'chom', 'chop', 'chot', 'chup',
+  'clep', 'clip', 'clish', 'clush', 'cob', 'dab', 'deg', 'den', 'detch', 'din', 'dip', 'dis',
+  'dish', 'disk', 'dog', 'fesh', 'fet', 'fib', 'fid', 'fin', 'fog', 'fong', 'gas', 'gos', 'grab',
+  'grob', 'gross', 'hash', 'hat', 'het', 'hong', 'hot', 'jab', 'jesh', 'jit', 'job', 'josh', 'keb',
+  'kid', 'lag', 'lang', 'lash', 'lift', 'mad', 'map', 'mash', 'mass', 'mat', 'math', 'meb', 'mess',
+  'mip', 'mob', 'mop', 'moth', 'nank', 'nit', 'nonk', 'nosh', 'pad', 'pash', 'past', 'pat', 'pig',
+  'pish', 'pod', 'rack', 'rep', 'rid', 'sab', 'sang', 'sat', 'shab', 'shep', 'shib', 'shin',
+  'ship', 'shop', 'shot', 'shup', 'sin', 'sip', 'sit', 'sog', 'spat', 'spid', 'spill', 'spush',
+  'stell', 'stesh', 'stetch', 'stitch', 'tab', 'tap', 'ten', 'thag', 'thonk', 'tib', 'tin', 'tip',
+  'vit', 'whep', 'whip', 'wib', 'will', 'yet', 'zat', 'zep', 'zip',
+];
+
+const PARTNER_SET = new Set(TAP_CHECK_PARTNERS);
+
+// The sound choices to show. The partner is used only when it is on Claude's list and its clip
+// is loaded. Otherwise the word's own three tap choices are used, so the student still answers by sound.
+export function tapCheckChoices(
+  tc: TapCheck,
+  wordOptions: [string, string],
+  hasClip: (word: string) => boolean
+): string[] {
+  if (PARTNER_SET.has(tc.partner) && hasClip(tc.partner)) return [tc.target, tc.partner];
+  return [tc.target, wordOptions[0], wordOptions[1]];
+}

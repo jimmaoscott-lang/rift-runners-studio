@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-128): S-128: tap check for the Spanish voice fit (sh, ch, tch, th on the taught sound; short a/o and i/e anywhere, not before m or n). Code from studio-code/S-128.
+
+- Copied `src/lib/tapCheck.ts` byte-for-byte from `studio-code/S-128/tapCheck.ts` and applied all 19 prewritten edits verbatim across `src/lib/speech.ts` (6), `src/lib/audio.ts` (1), and `src/components/RuneForgePanel.tsx` (12) with zero mismatches, passing all 31 checks in `test_tapCheck.mts`.
+- Added the tap-check UI presentation in `RuneForgePanel.tsx` (2-column grid when 2 sound choices are shown, `Sound check` label above the choices, and disabled greyed `SAY IT` button while a tap check is open).
+- Recorded `TAP_CHECK_LINE` in Leda's voice and appended it as `forge.tapCheck` to `public/assets/audio/ui/sprite.mp3` and `public/assets/audio/ui/manifest.json`. Verified `npm run check:audio` (`0 problem clips`), `npm run lint`, and `npm run build`.
+
 ## 2026-12-07 (S-127): S-127: fix round 3 (Tune to ramp on 8 seeds, Ion Beam Phase Break, Jet Trooper speed 2.0, W7-L4, W8-L3 and W8-L4 wave cuts, new starting health for Worlds 4 to 8). Lab only.
 
 - Applied all 14 hunks of `studio-code/S-127/S-127.patch` verbatim across `src/balance/powerPlanRunner.ts`, `src/balance/sim.ts`, `src/balance/bot.ts`, `src/balance/planned/plannedDefs.ts`, `src/balance/planned/plannedCreatures.ts`, `src/balance/planned/plannedLevels.ts`, and `src/components/PowerPlanPanel.tsx` with zero mismatches and zero offsets, leaving all live-game files untouched.

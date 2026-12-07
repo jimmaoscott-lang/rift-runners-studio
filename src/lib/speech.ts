@@ -1,5 +1,6 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
+import { decideTapCheck, TapCheck } from './tapCheck';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
 
@@ -23,17 +24,21 @@ export interface SpeechDiagnostic {
 }
 
 export interface ListenResult {
-  outcome: 'match' | 'miss' | 'nothing' | 'down' | 'again' | 'switch';
+  outcome: 'match' | 'miss' | 'nothing' | 'down' | 'again' | 'switch' | 'tapcheck';
   engine: SpeechEngineMode;
   heard: string;
   note: string;
   reason?: string;
   diagnostic?: SpeechDiagnostic;
+  // S-128: set only when outcome is 'tapcheck'.
+  tapCheck?: TapCheck;
 }
 
 export interface ListenOptions {
   onLevel?: (level01: number) => void;
   onReady?: () => void;
+  // S-128: the level's lock patterns. Only the Forge passes this; it turns the tap check on.
+  taughtPatterns?: string[];
 }
 
 export interface PatternVoiceProfile {
@@ -2503,7 +2508,33 @@ class SpeechVerifier {
           const spanishSBlendMatch = getSpanishL1Mode()
             ? matchesSpanishSBlendEpenthesis(word.w, [json.heard || '', ...chromeHeard])
             : null;
-          if (scored.outcome === 'match') {
+          // S-128: tap check (Spanish voice fit on, Forge only).
+          const tapCheck =
+            Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()
+              ? decideTapCheck({
+                  target: word.w,
+                  isRune: word.kind === 'rune',
+                  pattern: word.pattern,
+                  taughtPatterns: options?.taughtPatterns,
+                  spanishL1: true,
+                  fitScore: scored,
+                  plainScore:
+                    scored.outcome === 'match'
+                      ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false })
+                      : null,
+                })
+              : null;
+          if (scored.outcome === 'match' && tapCheck) {
+            this.azureFailures = 0;
+            finish({
+              outcome: 'tapcheck',
+              engine: 'azure',
+              heard: heardText,
+              note: `tap check ${tapCheck.expected}>${tapCheck.heard} (${scored.note})`,
+              diagnostic: scored.diagnostic,
+              tapCheck,
+            });
+          } else if (scored.outcome === 'match') {
             this.azureFailures = 0;
             finish({
               outcome: 'match',
@@ -2577,6 +2608,16 @@ class SpeechVerifier {
               engine: 'azure',
               heard: heardText,
               note: `aligner glitch (${scored.note})`,
+            });
+          } else if (tapCheck) {
+            this.azureFailures = 0;
+            finish({
+              outcome: 'tapcheck',
+              engine: 'azure',
+              heard: heardText,
+              note: `tap check ${tapCheck.expected}>${tapCheck.heard} (${scored.note})`,
+              diagnostic: scored.diagnostic,
+              tapCheck,
             });
           } else {
             finish({

@@ -581,6 +581,12 @@ class SoundManager {
     }
   }
 
+  // S-128: true when an English word clip is in the loaded word manifest.
+  hasWordClip(word: string): boolean {
+    const map = this.wordManifest.en || {};
+    return Boolean(map[String(word || '').toLowerCase()] || map[word]);
+  }
+
   async speakWord(word: string, lang: 'en' | 'es' = 'en'): Promise<void> {
     const release = this.enterWordAudio();
     try {

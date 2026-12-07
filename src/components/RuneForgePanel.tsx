@@ -21,6 +21,7 @@ import { getWordGloss } from '../data/ellSpanish';
 import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
+import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
 
@@ -36,7 +37,12 @@ export interface ForgeStats {
   slowBlendUsed?: number;
   meaningTapped?: number;
   voiceFitMatches?: number;
+  tapChecks?: number;
+  tapCheckRight?: number;
 }
+
+// S-128: the line shown when a tap check opens.
+export const TAP_CHECK_LINE = 'The mic could not tell those sounds apart. Tap the sound that matches the word, then press Forge.';
 
 interface RecentForgeItem {
   word: string;
@@ -167,6 +173,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   } | null>(null);
   const [sessionShowChoices, setSessionShowChoices] = useState(false);
   const [graceVersion, setGraceVersion] = useState(0);
+  const [tapCheck, setTapCheck] = useState<TapCheck | null>(null);
 
   const statsRef = useRef<ForgeStats>({
     forged: 0,
@@ -180,6 +187,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     slowBlendUsed: 0,
     meaningTapped: 0,
     voiceFitMatches: 0,
+    tapChecks: 0,
+    tapCheckRight: 0,
   });
   const recentWordsRef = useRef<string[]>([]);
   const fastGuessesRef = useRef<number[]>([]);
@@ -198,6 +207,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     recentWordsRef.current = [next.w, ...recentWordsRef.current].slice(0, 6);
     setCur(next);
     setChoices(shuffle([next.w, next.options[0], next.options[1]]));
+    setTapCheck(null);
     setSelectedIdx(null);
     setEliminated([]);
     setShakeIdx(null);
@@ -325,7 +335,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const hasActiveVoiceFit = activePatternHasGrace || Boolean(activeWordOverride);
 
   const hideTapChoices =
-    canUseMic && !revealed && !sessionShowChoices && speakTries < settings.speakFirst;
+    canUseMic && !revealed && !sessionShowChoices && !tapCheck && speakTries < settings.speakFirst;
 
   const calcPayout = useCallback(
     (
@@ -531,7 +541,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   };
 
   const handlePickSound = (idx: number) => {
-    if (disabled || heatLeft > 0 || listening || eliminated.includes(idx)) return;
+    if (disabled || heatLeft > 0 || listening || eliminated.includes(idx) || idx >= choices.length) return;
     setSelectedIdx(idx);
     sound.sfx('tap');
     sound.speakWord(choices[idx]);
@@ -555,6 +565,10 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const handleForgeTap = () => {
     if (disabled || heatLeft > 0 || listening || selectedIdx === null) return;
     const picked = choices[selectedIdx];
+    if (tapCheck) {
+      handleTapCheckAnswer(picked);
+      return;
+    }
     if (picked === cur.w) {
       completeForge('tap');
       return;
@@ -586,6 +600,39 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     }
   };
 
+  // S-128: the student answers a tap check. Right counts as this try read aloud (first try pays
+  // like a first-try spoken read). Wrong is a normal miss, and the word's own three choices come back.
+  const handleTapCheckAnswer = (picked: string) => {
+    setTapCheck(null);
+    if (picked === cur.w) {
+      statsRef.current.tapCheckRight = (statsRef.current.tapCheckRight || 0) + 1;
+      completeForge('speak', false);
+      return;
+    }
+    const nextTries = tries + 1;
+    setTries(nextTries);
+    setSpeakTries((n) => n + 1);
+    statsRef.current.misses += 1;
+    const normal = shuffle([cur.w, cur.options[0], cur.options[1]]);
+    setChoices(normal);
+    setEliminated([]);
+    setSelectedIdx(null);
+    sound.sfx('soft');
+    triggerOverheatIfSpamming();
+    const pat = getWordPattern(cur, level.vowels[0]);
+    if (nextTries === 1) {
+      setShowTiles(true);
+      setFeedback(`Look at the ${hintSoundPhrase(cur, pat)}, then try again.`);
+      openRuleForCurrent(false);
+    } else {
+      setRevealed(true);
+      setShowTiles(true);
+      setSelectedIdx(normal.indexOf(cur.w));
+      setFeedback('Here it is. Listen, then tap Forge.');
+      sound.speakWord(cur.w);
+    }
+  };
+
   const openVoiceCheck = (pat: PatternKey, word?: string) => {
     sound.stopSpeaking();
     speech.stop();
@@ -594,7 +641,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   };
 
   const handleSpeak = async () => {
-    if (disabled || heatLeft > 0 || !canUseMic) return;
+    if (disabled || heatLeft > 0 || !canUseMic || tapCheck) return;
     if (listening) {
       // Clicking again while listening submits right away for fast readers
       speech.submitNow();
@@ -611,6 +658,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     const res = await speech.listen(
       { ...cur, pattern: pat },
       {
+        taughtPatterns: level.vowels,
         onReady: () => {
           setMicReady(true);
           setFeedback('Speak now... tap again when done.');
@@ -637,6 +685,18 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
     if (res.outcome === 'match') {
       completeForge('speak', Boolean(res.diagnostic?.usedProfile));
+      return;
+    }
+
+    // S-128: speech could not tell an accent from a decoding slip. Ask with two sound choices.
+    if (res.outcome === 'tapcheck' && res.tapCheck) {
+      statsRef.current.tapChecks = (statsRef.current.tapChecks || 0) + 1;
+      setTapCheck(res.tapCheck);
+      setChoices(shuffle(tapCheckChoices(res.tapCheck, cur.options, (w) => sound.hasWordClip(w))));
+      setEliminated([]);
+      setSelectedIdx(null);
+      setFeedback(TAP_CHECK_LINE);
+      sound.speakUI('forge.tapCheck', TAP_CHECK_LINE);
       return;
     }
 
@@ -995,13 +1055,15 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         {canUseMic && (
           <button
             type="button"
-            disabled={disabled || heatLeft > 0}
+            disabled={disabled || heatLeft > 0 || Boolean(tapCheck)}
             onClick={handleSpeak}
             className={`relative mt-2 flex w-full shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide transition-colors cursor-pointer shadow-lg ${
               listening
                 ? 'border-rose-300 bg-rose-600 text-white'
+                : tapCheck
+                ? 'border-slate-600/60 bg-slate-700/60 text-slate-300/70'
                 : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
-            } ${disabled || heatLeft > 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+            } ${disabled || heatLeft > 0 || tapCheck ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <div className="relative z-10 flex items-center justify-center gap-2">
               <Mic className="h-4 w-4" />
@@ -1072,7 +1134,12 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         {/* Tap Mode: 3 Sound Choices + Forge Button */}
         {!hideTapChoices && (
           <div className="mt-2 space-y-2 shrink-0">
-            <div className="grid grid-cols-3 gap-1.5">
+            {tapCheck && (
+              <div className="text-[11px] font-bold tracking-wide text-cyan-200">
+                Sound check
+              </div>
+            )}
+            <div className={`grid ${choices.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5`}>
               {choices.map((ch, idx) => {
                 const isSelected = selectedIdx === idx;
                 const isElim = eliminated.includes(idx);
