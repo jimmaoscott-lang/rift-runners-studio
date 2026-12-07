@@ -55,6 +55,8 @@ export interface SimExtraDefenderDef extends Omit<DefenderDef, 'id'> {
   fieldLimit?: number;
   detects?: boolean;
   slowsAir?: boolean;
+  /** Fix round 3: seconds a phase creature stays solid after this tower hits it (Power Plan rules only). */
+  breaksPhase?: number;
 }
 
 export interface SimExtraCreatureDef extends Omit<CreatureDef, 'id' | 'splitsInto'> {
@@ -321,6 +323,7 @@ interface CreatureRuntime {
   attackCd: number;
   groundUntil: number;
   groundNext: number;
+  phaseBrokenUntil: number;
   supportTrackedBy: Set<string>;
 }
 
@@ -1711,6 +1714,7 @@ class HeadlessBattleSim {
       attackCd: 0.8,
       groundUntil: 0,
       groundNext: 0,
+      phaseBrokenUntil: 0,
       supportTrackedBy: new Set<string>(),
     };
     this.creatures.push(cr);
@@ -1742,7 +1746,19 @@ class HeadlessBattleSim {
     const armorActive = effectiveArmor > 0;
     let dType: SimDamageType = opts?.damageType || 'physical';
     if (ownerCfg?.damageType && dType !== 'true') dType = ownerCfg.damageType;
-    if (this.powerPlanRules && cfg.phase && dType !== 'laser' && dType !== 'true') return;
+    if (
+      this.powerPlanRules &&
+      cfg.phase &&
+      dType !== 'laser' &&
+      dType !== 'true' &&
+      !(cr.phaseBrokenUntil > this.simClock)
+    ) {
+      return;
+    }
+    // Fix round 3: an Ion Beam hit makes a phase creature solid for a few seconds (Phase Break).
+    if (this.powerPlanRules && cfg.phase && ownerCfg?.breaksPhase) {
+      cr.phaseBrokenUntil = Math.max(cr.phaseBrokenUntil, this.simClock + ownerCfg.breaksPhase);
+    }
     if (ownerCfg?.airBonus && isFlying) dmg = dmg * ownerCfg.airBonus;
     if (dType === 'acid' && ownerCfg?.behavior === 'spike') {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, 1.0);

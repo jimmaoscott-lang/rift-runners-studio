@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-127): S-127: fix round 3 (Tune to ramp on 8 seeds, Ion Beam Phase Break, Jet Trooper speed 2.0, W7-L4, W8-L3 and W8-L4 wave cuts, new starting health for Worlds 4 to 8). Lab only.
+
+- Applied all 14 hunks of `studio-code/S-127/S-127.patch` verbatim across `src/balance/powerPlanRunner.ts`, `src/balance/sim.ts`, `src/balance/bot.ts`, `src/balance/planned/plannedDefs.ts`, `src/balance/planned/plannedCreatures.ts`, `src/balance/planned/plannedLevels.ts`, and `src/components/PowerPlanPanel.tsx` with zero mismatches and zero offsets, leaving all live-game files untouched.
+- Updated `BUILD.md` under the Balance Lab notes with the Fix round 3 summary and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-07: Art bank: added plate_w3_l6_stormspire_keep_1796668244570.jpg (not wired in).
 
 ## 2026-12-07: Art bank: added sprite_frost_witch_1796668130445.jpg (not wired in).

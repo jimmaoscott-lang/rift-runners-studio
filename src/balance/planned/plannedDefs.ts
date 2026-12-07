@@ -78,6 +78,7 @@ export interface PlannedDefenderDef {
   groundOnly?: boolean;
   airBonus?: number;
   fieldLimit?: number;
+  breaksPhase?: number;
   detects?: boolean;
   slowsAir?: boolean;
   reward?: ['a' | 'b', string];
@@ -1548,7 +1549,8 @@ export const PLANNED_DEFENDERS: Record<PlannedDefenderType, PlannedDefenderDef> 
       "a",
       "w8-l1"
     ],
-    "problem": "phase"
+    "problem": "phase",
+    "breaksPhase": 3
   },
   "phasesniper": {
     "id": "phasesniper",

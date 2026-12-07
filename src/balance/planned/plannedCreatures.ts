@@ -533,7 +533,7 @@ export const PLANNED_CREATURES: Record<PlannedCreatureType, PlannedCreatureDef> 
     "name": "Jet Trooper",
     "first": "w6-l2",
     "hp": 200,
-    "speed": 2.4,
+    "speed": 2.0,
     "anchor": 2,
     "shards": 5,
     "hit": 18,

@@ -1135,6 +1135,8 @@ function towerDataEffect(t: DefenderType, creatures: CreatureType[], pack: boole
     const w = Math.max(20, cfg.hp);
     const m = towerDamageMult(t, c);
     let v = m > 0 ? towerPowerPerCrystal(t, pack) * m : 0;
+    // Fix round 3: a phase breaker lets every other tower hit phase creatures.
+    if (m > 0 && activePowerPlanCtx && cfg.phase && (getDef(t) as any)?.breaksPhase) v *= 2;
     // Armor shred lets every other tower hit at full power: worth the armor share of an average tower.
     if (m > 0 && towerShredsArmor(t)) v += 0.09 * Math.min(0.65, cfg.armor || 0);
     // Regen stops under fire or acid (sim rule): damage that stops healing counts extra.
