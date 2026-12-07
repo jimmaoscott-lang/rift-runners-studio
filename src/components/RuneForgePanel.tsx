@@ -833,7 +833,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                     sound.sfx('tap');
                     onOpenEll();
                   }}
-                  title="Español / ELL Accommodations"
+                  title="Spanish help"
                   className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 ${
                     ellCount > 0
                       ? 'border-emerald-400/75 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'
@@ -1119,9 +1119,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
               disabled={disabled || listening}
               onClick={onOpenEll}
               className="text-emerald-300 hover:text-emerald-200 font-semibold cursor-pointer disabled:opacity-50"
-              title="Spanish L1 Voice Fit is active. Click to adjust."
+              title="Spanish voice fit is on. Click to change it."
             >
-              Spanish L1 fit
+              Spanish fit
             </button>
           ) : hideTapChoices ? (
             <span className="text-cyan-300">

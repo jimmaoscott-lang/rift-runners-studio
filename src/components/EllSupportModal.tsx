@@ -73,11 +73,11 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
                 id="ell-support-title"
                 className="font-display text-lg md:text-xl font-bold text-white"
               >
-                Español / ELL Support
+                Spanish help / Ayuda en español
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-300">
-              Turn on Spanish and English-learner accommodations below. Changes apply right away and stay saved on this device.
+              Turn on any Spanish help you want. Changes apply right away and stay saved on this device.
             </p>
           </div>
           <button
@@ -86,7 +86,7 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
               sound.sfx('tap');
               onClose();
             }}
-            aria-label="Close Español / ELL Support"
+            aria-label="Close Spanish help"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -99,10 +99,10 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-sm font-bold text-emerald-200">
                 <Sparkles className="h-4 w-4 text-emerald-300" />
-                <span>Full Spanish ELL Support</span>
+                <span>Spanish help: all on</span>
               </div>
               <div className="mt-0.5 text-xs text-slate-300">
-                Soporte completo en español ({activeCount} of 5 active)
+                Ayuda en español ({activeCount} of 5 on)
               </div>
             </div>
             <button
@@ -125,7 +125,7 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-white">
                   <Mic className="h-4 w-4 text-cyan-300 shrink-0" />
-                  <span>Spanish L1 Voice Fit</span>
+                  <span>Spanish voice fit</span>
                   <span className="text-[11px] font-medium text-cyan-300/90">(Ajuste de voz)</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
@@ -255,7 +255,7 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
             <div className="flex items-start gap-2 rounded-xl border border-emerald-500/35 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-100">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
               <span>
-                Spanish L1 Voice Fit is active across all levels and in the Settings mic tester. Reads matched through this fit show [Spanish L1 fit].
+                Spanish voice fit is on in every level and in the Settings mic tester.
               </span>
             </div>
           )}

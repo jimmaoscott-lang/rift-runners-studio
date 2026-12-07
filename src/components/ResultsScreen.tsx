@@ -414,7 +414,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             <div className="mt-2.5 space-y-1.5 text-xs text-slate-200">
               {snapshot.ellSupports.length > 0 && (
                 <div>
-                  <span className="font-semibold text-emerald-300">ELL supports: </span>
+                  <span className="font-semibold text-emerald-300">Spanish help: </span>
                   <span>{snapshot.ellSupports.join(', ')}</span>
                 </div>
               )}
@@ -433,7 +433,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             </div>
           ) : (
             <p className="mt-2 text-xs text-slate-300">
-              Standard settings were used for this battle (no ELL or display accommodations active).
+              Standard settings were used for this battle (no Spanish help or display supports on).
             </p>
           )}
 

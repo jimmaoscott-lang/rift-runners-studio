@@ -54,6 +54,8 @@ import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
 import { CutscenePlayer } from './components/CutscenePlayer';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
+import { LanguageQuestionCard } from './components/LanguageQuestionCard';
+import { applyLanguageAnswer, shouldAskLanguage } from './lib/languageQuestion';
 const BalanceLabScreen = lazy(() =>
   import('./components/BalanceLabScreen').then((m) => ({
     default: m.BalanceLabScreen,
@@ -1317,6 +1319,14 @@ export default function App() {
           onOpenEll={openEllModal}
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
           onClearLocks={(pattern) => handleClearLocks(false, pattern)}
+        />
+      )}
+
+      {state.scene === 'title' && shouldAskLanguage(progress.settings) && (
+        <LanguageQuestionCard
+          onAnswer={(wantsSpanish) =>
+            handleSettingsChange(applyLanguageAnswer(progress.settings, wantsSpanish))
+          }
         />
       )}
 

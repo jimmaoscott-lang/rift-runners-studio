@@ -2,6 +2,13 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-129): S-129: first-launch Spanish help question (asked once per device, Yes turns on all five Spanish switches, No changes nothing) and the neutral name Spanish help on student screens. Logic from studio-code/S-129.
+
+- Copied `src/lib/languageQuestion.ts` byte-for-byte from `studio-code/S-129/languageQuestion.ts` and applied both prewritten edits from `studio-code/S-129/metrics.ts.edits.txt` verbatim to `src/lib/metrics.ts`, passing all 11 checks in `test_languageQuestion.mts`.
+- Added `src/components/LanguageQuestionCard.tsx` and wired it over `TitleScreen` in `src/App.tsx` whenever `shouldAskLanguage(progress.settings)` is true, using exact `LANGUAGE_QUESTION_TEXT` copy, dedicated English and Spanish speaker buttons, large Lexend text, `>= 44px` buttons, and `Escape` / close handling.
+- Updated student-facing labels across `EllSupportModal.tsx`, `RuneForgePanel.tsx`, `CutscenePlayer.tsx`, `SettingsModal.tsx` (student row only), and `ResultsScreen.tsx` to use neutral `Spanish help` wording with zero `ELL` or `L1` labels visible to students while leaving Teacher Tools and Copy Teacher Note untouched.
+- Recorded the English question line in Leda's voice and losslessly appended it as `lang.ask` to `public/assets/audio/ui/sprite.mp3` and `public/assets/audio/ui/manifest.json`. Verified `npm run check:audio` (`0 problem clips`), `npm run lint`, and `npm run build`.
+
 ## 2026-12-07 (S-128): S-128: tap check for the Spanish voice fit (sh, ch, tch, th on the taught sound; short a/o and i/e anywhere, not before m or n). Code from studio-code/S-128.
 
 - Copied `src/lib/tapCheck.ts` byte-for-byte from `studio-code/S-128/tapCheck.ts` and applied all 19 prewritten edits verbatim across `src/lib/speech.ts` (6), `src/lib/audio.ts` (1), and `src/components/RuneForgePanel.tsx` (12) with zero mismatches, passing all 31 checks in `test_tapCheck.mts`.

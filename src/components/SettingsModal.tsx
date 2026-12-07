@@ -623,9 +623,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-medium text-white">Español / ELL Support</div>
+                <div className="text-sm font-medium text-white">Spanish help (Ayuda en español)</div>
                 <div className="text-xs text-slate-400">
-                  Spanish L1 voice fit, slow blend audio, word meanings, bilingual sound rules, and dual-language captions.
+                  Spanish voice fit, Slow Blend, word meanings, Spanish sound tips and Spanish captions.
                 </div>
               </div>
               <button

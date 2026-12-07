@@ -240,7 +240,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
                 sound.sfx('tap');
                 onOpenEll();
               }}
-              title="Español / ELL Support"
+              title="Spanish help"
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 spanishCaptions
                   ? 'border-emerald-400/75 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'

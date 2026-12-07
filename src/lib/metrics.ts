@@ -97,6 +97,7 @@ export interface GameSettings {
   showLevelReport: boolean;
   teacherCode: string;
   tapOnlyMode: boolean;
+  languageAsked: boolean; // S-129: the first-launch Spanish help question was answered on this device
 }
 
 export interface PatternHistory {
@@ -321,6 +322,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showLevelReport: true,
   teacherCode: 'rift2026',
   tapOnlyMode: false,
+  languageAsked: false,
 };
 
 export function countActiveEllSupports(s: GameSettings): number {
