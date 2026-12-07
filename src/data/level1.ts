@@ -5270,10 +5270,10 @@ export const W3_L4_REAL_WORDS: WordEntry[] = [
 ];
 
 export const W3_L4_RUNES: WordEntry[] = [
-  { w: 'freng', kind: 'rune', pattern: 'ng', tiles: ['fr', 'e', 'ng'], targetTileIdx: 2, options: ['fren', 'frog'], azureRef: 'freng' },
+  { w: 'freng', kind: 'rune', pattern: 'ng', tiles: ['fr', 'e', 'ng'], targetTileIdx: 2, options: ['fren', 'frog'], azureRef: 'freng', noSpeak: true },
   { w: 'sping', kind: 'rune', pattern: 'ng', tiles: ['sp', 'i', 'ng'], targetTileIdx: 2, options: ['spin', 'spit'], azureRef: 'sping' },
   { w: 'grong', kind: 'rune', pattern: 'ng', tiles: ['gr', 'o', 'ng'], targetTileIdx: 2, options: ['gron', 'grog'], azureRef: 'grong' },
-  { w: 'veng', kind: 'rune', pattern: 'ng', tiles: ['v', 'e', 'ng'], targetTileIdx: 2, options: ['ven', 'vet'], azureRef: 'veng' },
+  { w: 'veng', kind: 'rune', pattern: 'ng', tiles: ['v', 'e', 'ng'], targetTileIdx: 2, options: ['ven', 'vet'], azureRef: 'veng', noSpeak: true },
   { w: 'frung', kind: 'rune', pattern: 'ng', tiles: ['fr', 'u', 'ng'], targetTileIdx: 2, options: ['frun', 'frug'], azureRef: 'frung' },
   { w: 'theng', kind: 'rune', pattern: 'ng', tiles: ['th', 'e', 'ng'], targetTileIdx: 2, options: ['then', 'thud'], azureRef: 'theng', noSpeak: true },
   { w: 'grank', kind: 'rune', pattern: 'nk', tiles: ['gr', 'a', 'nk'], targetTileIdx: 2, options: ['gran', 'grab'], azureRef: 'grank' },

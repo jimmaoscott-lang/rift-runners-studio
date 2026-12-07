@@ -2,6 +2,18 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-07 (S-125): S-125: speech fixes from Mr. Scott's mic test (first sound limit 45, tch own sound, x needs its k, veng and freng tap only).
+
+- Applied all 4 edits from `studio-code/S-125/speech.ts.edits.txt` verbatim to `src/lib/speech.ts` (constants `ONSET_SWAP_MAX = 45`, `SH_CH_OWN_FIRST_MIN = 90`, `SH_CH_OWN_FIRST_FLOOR = 40`, `X_K_MIN = 70` and the three `scoreAzureWord` checks) and both edits from `studio-code/S-125/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (`noSpeak: true` on `freng` and `veng` in `W3_L4_RUNES`), verified against `studio-code/S-125/S-125.patch` with zero mismatches and no other source files touched.
+- Verified unit checks for onset consonant swap threshold (`< 45` vs `>= 45`), `ch`/`sh`/`tch` own-sound-first pass (`>= 90` with sound score `>= 40`), `x` missing-`k` catch (`nest` for `next`), and `W3_L4_RUNES` tap-only flags (`freng`/`veng` tap only; `sping`/`grong`/`frung` still spoken).
+- Updated `BUILD.md` with the S-125 Speak mode decision and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-07 (S-124): S-124: the Balance Lab counts battle orders, scout reports and Rift Seals as word reads (crystals only).
+
+- Copied `src/balance/readingExtras.ts` byte-for-byte from `studio-code/S-124/readingExtras.ts` and applied all 8 hunks of `studio-code/S-124/sim.ts.patch` verbatim to `src/balance/sim.ts` with zero mismatches and no other source files touched.
+- Verified the card schedule across Worlds 3 through 8 (`w3-l4` none; `w3-l5` and `w3-l6` orders before Waves 3, 5, 7 plus the 90-crystal Rift Seal on `w3-l6`; World 4 before 3, 4, 6, 7; `w5-l1` before 3 to 7; `w5-l2` alternating scout/order starting with scout before 3 to 7; Worlds 6 to 8 alternating before 2 to 7; nothing past Wave 7).
+- Verified `w3-l4` snapshots omit `crystalsFromExtras`, `w3-l5` pays `27` on Waves 3, 5, and 7 (`81` total at 100% accuracy), `w3-l6` pays `27` on Waves 3 and 5 plus `27 + 90 = 117` on Wave 7 (`171` total with the Rift Seal), and `npm run lint` and `npm run build` pass.
+
 ## 2026-12-07 (S-122): Teacher can change the teacher code (three password boxes, confirm twice, Builder code locked once custom code is set).
 
 - Copied `src/lib/teacherCode.ts` byte-for-byte from `studio-code/S-122/teacherCode.ts` in `jimmaoscott-lang/rift-runners` and applied all 6 hunks of `studio-code/S-122/S-122.patch` verbatim to `src/components/SettingsModal.tsx` with zero mismatches and no adjustments needed.

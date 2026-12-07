@@ -735,6 +735,11 @@ export function matchesChromeTranscript(
 // S-103: first-letter limits for start blends (bl, cl, fr, gr and the rest), set by Claude from the S-103 benchmark table (Dec 6).
 // First letter heard as the l or r after it: dropped-letter readings (lack, lock) topped out at 88; correct blank scored 94 and 95.
 const BLEND_LEAD_SWALLOW_FLOOR = 92;
+// S-125 (Claude, Dec 6, from Mr. Scott's 82d82d1 mic test).
+const ONSET_SWAP_MAX = 45; // first consonant of the word counts as swapped only under this score
+const SH_CH_OWN_FIRST_MIN = 90; // ch, sh or tch passes when Azure's first guess is that sound at this score or more...
+const SH_CH_OWN_FIRST_FLOOR = 40; // ...and the sound itself scored at least this
+const X_K_MIN = 70; // the k in x fails under this score when Azure did not guess k or g at all
 // First letter heard as some other sound while the l or r is clean (95 or more): its limit drops from 95 (grace 84) to 75.
 const BLEND_CLEAN_LIQUID = 95;
 const BLEND_LEAD_CLEAN_LIQUID_FLOOR = 75;
@@ -1028,7 +1033,9 @@ export function scoreAzureWord(
                 (expected === 'tʃ' && (topC === 's' || topC === 't' || topC === 'dʒ'))));
           const baseFloor = dgProfile ? dgProfile.targetFloor : dgGrace ? 55 : 70;
           const swapFloor = dgGrace ? 78 : 82;
-          if (sc < baseFloor || (swappedWithNeighbor && sc < swapFloor)) {
+          // S-125: Azure's own first guess is the right sound at 90 or more (jetch: tʃ 66 but tʃ 93 first).
+          const ownSoundFirst = topC === expected && ((cp.best?.[0]?.score) || 0) >= SH_CH_OWN_FIRST_MIN && sc >= SH_CH_OWN_FIRST_FLOOR;
+          if (!ownSoundFirst && (sc < baseFloor || (swappedWithNeighbor && sc < swapFloor))) {
             digraphSwapMiss = true;
             digraphBorderlineMiss = !swappedWithNeighbor && sc >= 36;
             digraphExpected = ipaToPlainSound(expected);
@@ -1627,6 +1634,21 @@ export function scoreAzureWord(
     }
   }
 
+  // S-125: x says k + s. A missing k (under 70 and not in Azure's guesses at all, nest for next) is a consonant miss.
+  let xKMissing: { want: string; heard: string; score: number } | null = null;
+  if (targetLower.includes('x')) {
+    for (let ci = 0; ci < consPh.length - 1; ci++) {
+      const kp = consPh[ci];
+      if (kp.p !== 'k' || consPh[ci + 1].p !== 's') continue;
+      const kBest = Array.isArray(kp.best) ? kp.best.map((b) => b.p) : [];
+      if ((effectiveCons[ci] ?? 0) < X_K_MIN && !kBest.includes('k') && !kBest.includes('g')) {
+        xKMissing = { want: 'k', heard: 's', score: Math.round(kp.score || 0) };
+        digraphDetail += `, x k ${Math.round(kp.score || 0)} (missing)`;
+      }
+      break;
+    }
+  }
+
   const avg = effectiveCons.length
     ? effectiveCons.reduce((a, b) => a + b, 0) / effectiveCons.length
     : 100;
@@ -1667,11 +1689,14 @@ export function scoreAzureWord(
     const same = CONS_SAME[cp.p] || [cp.p];
     if (same.includes(t1.p)) continue;
     const selfInList = nb.find((b) => same.includes(b.p));
-    if ((t1.score || 0) >= 85 && (cp.score || 0) < 60 && !(selfInList && (selfInList.score || 0) >= 60)) {
+    // S-125: Azure scores the first sound low when the mic clips the start; the word's first consonant needs under 45 to count as a swap.
+    const swapLimit = ci === 0 && vi > 0 ? ONSET_SWAP_MAX : 60;
+    if ((t1.score || 0) >= 85 && (cp.score || 0) < swapLimit && !(selfInList && (selfInList.score || 0) >= 60)) {
       consSwap = { want: cp.p, heard: t1.p, score: Math.round(cp.score || 0) };
       break;
     }
   }
+  if (!consSwap && xKMissing) consSwap = xKMissing;
   const consPass = avg >= consAvgMin && consEachOK && !digraphSwapMiss && !consSwap;
   const wordPass =
     usedSpanishL1 ||
