@@ -308,6 +308,7 @@ export interface StoredProgress {
   wins: number;
   losses: number;
   seenHalfSpeedTip: boolean;
+  seenKillCapTip: boolean;
   levelStars: Record<string, number>;
   levelWins: Record<string, number>;
   levelDifficultyStars: Record<string, Partial<Record<DifficultyId, number>>>;
@@ -656,6 +657,7 @@ function defaultProgress(): StoredProgress {
     wins: 0,
     losses: 0,
     seenHalfSpeedTip: false,
+    seenKillCapTip: false,
     levelStars: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
     levelWins: { 'w1-l1': 0, 'w1-l2': 0, 'w1-l3': 0, 'w1-l4': 0, 'w1-l5': 0 },
     levelDifficultyStars: {},
@@ -814,6 +816,7 @@ export function loadProgress(): StoredProgress {
       wins,
       losses: parsedLosses,
       seenHalfSpeedTip: Boolean(parsed.seenHalfSpeedTip),
+      seenKillCapTip: Boolean(parsed.seenKillCapTip),
       levelStars: parsedStars,
       levelWins: parsedWins,
       levelDifficultyStars: parsedLevelDifficultyStars,

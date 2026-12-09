@@ -147,36 +147,36 @@ export const PLANNED_LEVEL_ORDER: readonly PlannedLevelId[] = [
   ...PLANNED_W5_TO_W8_ORDER,
 ] as const;
 
-/** Default starting balance scales (W4 from Dec 5 rerun; W5-W8 Hard/Expert updated in S-100). */
+/** Default starting balance scales (Hard/Expert for Worlds 4 to 8 from fix round 4, S-141: Rail x0.85, Sentinel Lens in World 4, wave fixes for W5-L2, W7-L1, W8-L4). */
 export const PLANNED_DEFAULT_BALANCE: Record<
   PlannedLevelId,
   Record<DifficultyId, number>
 > = {
-  'w4-l1': { easy: 0.28, normal: 0.46, hard: 0.306, expert: 0.323 },
-  'w4-l2': { easy: 0.19, normal: 0.35, hard: 0.321, expert: 0.325 },
-  'w4-l3': { easy: 0.27, normal: 0.38, hard: 0.292, expert: 0.296 },
-  'w4-l4': { easy: 0.3, normal: 0.41, hard: 0.299, expert: 0.308 },
-  'w4-l5': { easy: 0.24, normal: 0.29, hard: 0.284, expert: 0.303 },
-  'w5-l1': { easy: 0.25, normal: 0.4, hard: 0.243, expert: 0.24 },
-  'w5-l2': { easy: 0.25, normal: 0.4, hard: 0.388, expert: 0.358 },
-  'w5-l3': { easy: 0.25, normal: 0.4, hard: 0.289, expert: 0.295 },
-  'w5-l4': { easy: 0.25, normal: 0.4, hard: 0.308, expert: 0.308 },
-  'w5-l5': { easy: 0.25, normal: 0.4, hard: 0.42, expert: 0.415 },
-  'w6-l1': { easy: 0.25, normal: 0.4, hard: 0.321, expert: 0.296 },
+  'w4-l1': { easy: 0.28, normal: 0.46, hard: 0.287, expert: 0.287 },
+  'w4-l2': { easy: 0.19, normal: 0.35, hard: 0.301, expert: 0.333 },
+  'w4-l3': { easy: 0.27, normal: 0.38, hard: 0.282, expert: 0.296 },
+  'w4-l4': { easy: 0.3, normal: 0.41, hard: 0.28, expert: 0.289 },
+  'w4-l5': { easy: 0.24, normal: 0.29, hard: 0.243, expert: 0.257 },
+  'w5-l1': { easy: 0.25, normal: 0.4, hard: 0.149, expert: 0.185 },
+  'w5-l2': { easy: 0.25, normal: 0.4, hard: 0.378, expert: 0.366 },
+  'w5-l3': { easy: 0.25, normal: 0.4, hard: 0.279, expert: 0.281 },
+  'w5-l4': { easy: 0.25, normal: 0.4, hard: 0.282, expert: 0.291 },
+  'w5-l5': { easy: 0.25, normal: 0.4, hard: 0.387, expert: 0.371 },
+  'w6-l1': { easy: 0.25, normal: 0.4, hard: 0.287, expert: 0.276 },
   'w6-l2': { easy: 0.25, normal: 0.4, hard: 0.314, expert: 0.321 },
-  'w6-l3': { easy: 0.25, normal: 0.4, hard: 0.516, expert: 0.479 },
-  'w6-l4': { easy: 0.25, normal: 0.4, hard: 0.382, expert: 0.377 },
-  'w6-l5': { easy: 0.25, normal: 0.4, hard: 0.327, expert: 0.358 },
-  'w7-l1': { easy: 0.25, normal: 0.4, hard: 0.423, expert: 0.418 },
-  'w7-l2': { easy: 0.25, normal: 0.4, hard: 0.581, expert: 0.531 },
-  'w7-l3': { easy: 0.25, normal: 0.4, hard: 0.551, expert: 0.542 },
+  'w6-l3': { easy: 0.25, normal: 0.4, hard: 0.488, expert: 0.454 },
+  'w6-l4': { easy: 0.25, normal: 0.4, hard: 0.369, expert: 0.346 },
+  'w6-l5': { easy: 0.25, normal: 0.4, hard: 0.299, expert: 0.325 },
+  'w7-l1': { easy: 0.25, normal: 0.4, hard: 0.423, expert: 0.451 },
+  'w7-l2': { easy: 0.25, normal: 0.4, hard: 0.525, expert: 0.531 },
+  'w7-l3': { easy: 0.25, normal: 0.4, hard: 0.559, expert: 0.529 },
   'w7-l4': { easy: 0.25, normal: 0.4, hard: 0.225, expert: 0.263 },
-  'w7-l5': { easy: 0.25, normal: 0.4, hard: 0.288, expert: 0.278 },
-  'w8-l1': { easy: 0.25, normal: 0.4, hard: 0.523, expert: 0.516 },
-  'w8-l2': { easy: 0.25, normal: 0.4, hard: 0.36, expert: 0.358 },
-  'w8-l3': { easy: 0.25, normal: 0.4, hard: 0.534, expert: 0.494 },
-  'w8-l4': { easy: 0.25, normal: 0.4, hard: 0.526, expert: 0.506 },
-  'w8-l5': { easy: 0.25, normal: 0.4, hard: 0.29, expert: 0.325 },
+  'w7-l5': { easy: 0.25, normal: 0.4, hard: 0.259, expert: 0.276 },
+  'w8-l1': { easy: 0.25, normal: 0.4, hard: 0.503, expert: 0.516 },
+  'w8-l2': { easy: 0.25, normal: 0.4, hard: 0.342, expert: 0.344 },
+  'w8-l3': { easy: 0.25, normal: 0.4, hard: 0.475, expert: 0.494 },
+  'w8-l4': { easy: 0.25, normal: 0.4, hard: 0.501, expert: 0.521 },
+  'w8-l5': { easy: 0.25, normal: 0.4, hard: 0.292, expert: 0.325 },
 };
 
 /** Fix D reach ratio from tools/power-plan/fix.ts. */
@@ -1405,6 +1405,7 @@ function makeW4Level(
         'gravity',
         'acid',
         'foam',
+        'lens', // S-141: the Sentinel Lens unlocks at W3-L4, so World 4 has it (W4-L5's Pirate Wraiths are camo)
         'flak',
         'flame',
       ] as Array<DefenderType | PlannedDefenderType>),
@@ -1611,14 +1612,18 @@ function buildW5ToW8Waves(
   return { waves, nextRecent };
 }
 
+// Fix round 4 (Dec 9, 2026, S-141): W5-L2 Lava Drake x0.6 (Rocket was a must-have), W7-L1 Gunship x0.5 (Chrono Tower),
+// W8-L4 Prism Drake 0.5 to 0.35 (Nova).
 const S98_WAVE_COUNT_FACTORS: Partial<
   Record<PlannedW5ToW8LevelId, Record<string, number>>
 > = {
+  'w5-l2': { lavadrake: 0.6 },
+  'w7-l1': { gunship: 0.5 },
   'w7-l4': { sandwraith: 0.25, shadowtwin: 0.4, glyphwisp: 0.5 },
   'w8-l1': { sandwraith: 0.4, riftwraith: 0.4, shadowtwin: 0.5, vaultdrake: 0.5 },
   'w8-l2': { riftwraith: 0.5, vaultdrake: 0.5, nullswarm: 0.5 },
   'w8-l3': { riftwraith: 0.35, nullswarm: 0.4, shadelord: 0.7, mirrorknight: 0.7 },
-  'w8-l4': { prismdrake: 0.5 },
+  'w8-l4': { prismdrake: 0.35 },
 };
 
 function applyS98WaveFixes(

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Gem, ScanEye, SlidersHorizontal, X } from 'lucide-react';
+import { Gauge, Gem, ScanEye, SlidersHorizontal, Volume2, X } from 'lucide-react';
 import {
   ALL_DEFENDER_ORDER,
   CutsceneId,
@@ -34,6 +34,7 @@ import {
   applyTeacherStartingLevel,
   buildAccommodationSnapshot,
   clearPatternLocks,
+  countActiveEllSupports,
   createDefaultDifficultyDials,
   DifficultyDials,
   formatCombatTrackingDebugPayload,
@@ -296,6 +297,8 @@ function makeInitialSnapshot(
     upgradedCount: 0,
     kills: 0,
     shards: 0,
+    waveKillCrystals: 0,
+    waveKillCap: 40,
     powers: { rally: 0, meteor: 0, freeze: 0 },
     rallyActive: false,
     freezeActive: false,
@@ -342,6 +345,8 @@ export default function App() {
     amount: number;
   } | null>(null);
   const [showHalfSpeedTip, setShowHalfSpeedTip] = useState(false);
+  const [killCapTipOpen, setKillCapTipOpen] = useState(false);
+  const [killCapTipCap, setKillCapTipCap] = useState(40);
   const [ellOpen, setEllOpen] = useState(false);
   const [loadoutOpen, setLoadoutOpen] = useState(false);
   const [intelOpen, setIntelOpen] = useState(false);
@@ -374,6 +379,7 @@ export default function App() {
   const victoryFinishingRef = useRef(false);
   const victoryFadeTimerRef = useRef<number | null>(null);
   const prevWaveRef = useRef<number>(0);
+  const pendingKillCapTipRef = useRef<{ wave: number; cap: number } | null>(null);
   const progressRef = useRef<StoredProgress>(progress);
   progressRef.current = progress;
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
@@ -414,10 +420,17 @@ export default function App() {
 
   const closeEllModal = useCallback(() => {
     setEllOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !loadoutOpen && !intelOpen && !balanceLabOpen) {
+    if (
+      state.scene === 'battle' &&
+      !state.settingsOpen &&
+      !loadoutOpen &&
+      !intelOpen &&
+      !balanceLabOpen &&
+      !killCapTipOpen
+    ) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, loadoutOpen, intelOpen, balanceLabOpen]);
+  }, [state.scene, state.settingsOpen, loadoutOpen, intelOpen, balanceLabOpen, killCapTipOpen]);
 
   const openBalanceLab = useCallback(() => {
     if (!builderMode) return;
@@ -429,10 +442,17 @@ export default function App() {
 
   const closeBalanceLab = useCallback(() => {
     setBalanceLabOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !loadoutOpen && !intelOpen) {
+    if (
+      state.scene === 'battle' &&
+      !state.settingsOpen &&
+      !ellOpen &&
+      !loadoutOpen &&
+      !intelOpen &&
+      !killCapTipOpen
+    ) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, intelOpen]);
+  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, intelOpen, killCapTipOpen]);
 
   const openLoadoutModal = useCallback(() => {
     sound.sfx('tap');
@@ -444,10 +464,17 @@ export default function App() {
 
   const closeLoadoutModal = useCallback(() => {
     setLoadoutOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !intelOpen && !balanceLabOpen) {
+    if (
+      state.scene === 'battle' &&
+      !state.settingsOpen &&
+      !ellOpen &&
+      !intelOpen &&
+      !balanceLabOpen &&
+      !killCapTipOpen
+    ) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, ellOpen, intelOpen, balanceLabOpen]);
+  }, [state.scene, state.settingsOpen, ellOpen, intelOpen, balanceLabOpen, killCapTipOpen]);
 
   const openIntelModal = useCallback(() => {
     sound.sfx('tap');
@@ -460,17 +487,107 @@ export default function App() {
   const closeIntelModal = useCallback(() => {
     sound.stopSpeaking();
     setIntelOpen(false);
-    if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !loadoutOpen && !balanceLabOpen) {
+    if (
+      state.scene === 'battle' &&
+      !state.settingsOpen &&
+      !ellOpen &&
+      !loadoutOpen &&
+      !balanceLabOpen &&
+      !killCapTipOpen
+    ) {
       engineRef.current?.setExternalHold(false);
     }
-  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, balanceLabOpen]);
+  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, balanceLabOpen, killCapTipOpen]);
+
+  const handleDismissKillCapTip = useCallback(() => {
+    sound.stopSpeaking();
+    sound.sfx('tap');
+    setKillCapTipOpen(false);
+    pendingKillCapTipRef.current = null;
+    setProgress((prev) => {
+      if (prev.seenKillCapTip) return prev;
+      const updated: StoredProgress = { ...prev, seenKillCapTip: true };
+      progressRef.current = updated;
+      saveProgress(updated);
+      return updated;
+    });
+    if (
+      state.scene === 'battle' &&
+      !state.settingsOpen &&
+      !ellOpen &&
+      !loadoutOpen &&
+      !intelOpen &&
+      !balanceLabOpen
+    ) {
+      engineRef.current?.setExternalHold(false);
+    }
+  }, [state.scene, state.settingsOpen, ellOpen, loadoutOpen, intelOpen, balanceLabOpen]);
 
   useEffect(() => {
     if (state.scene !== 'battle' && intelOpen) {
       sound.stopSpeaking();
       setIntelOpen(false);
     }
-  }, [state.scene, intelOpen]);
+    if (state.scene !== 'battle') {
+      if (killCapTipOpen) {
+        sound.stopSpeaking();
+        setKillCapTipOpen(false);
+      }
+      pendingKillCapTipRef.current = null;
+    }
+  }, [state.scene, intelOpen, killCapTipOpen]);
+
+  useEffect(() => {
+    pendingKillCapTipRef.current = null;
+    setKillCapTipOpen(false);
+  }, [state.battleKey]);
+
+  // One-time Kill Crystal Cap tip: pauses battle the first time the wave kill cap fills
+  // (deferred to the start of the next wave if the Level 1 spotlight tutorial is active).
+  useEffect(() => {
+    if (state.scene !== 'battle') return;
+    if (progress.seenKillCapTip || killCapTipOpen) return;
+    if (snap.phase === 'victory' || snap.phase === 'done' || snap.phase === 'milestone') return;
+
+    const cap = Math.max(0, Math.round(snap.waveKillCap));
+    const earned = Math.max(0, Math.round(snap.waveKillCrystals));
+
+    const openTipNow = (displayCap: number) => {
+      pendingKillCapTipRef.current = null;
+      setKillCapTipCap(displayCap);
+      setKillCapTipOpen(true);
+      engineRef.current?.setExternalHold(true);
+      sound.sfx('select');
+      void sound.speakNarration(
+        'kill-cap-tip',
+        `Kills pay up to ${displayCap} crystals each wave. Read words in the Forge to earn the rest.`
+      );
+    };
+
+    if (pendingKillCapTipRef.current !== null) {
+      if (tutorialIdx === null && snap.wave > pendingKillCapTipRef.current.wave) {
+        openTipNow(cap > 0 ? cap : pendingKillCapTipRef.current.cap);
+      }
+      return;
+    }
+
+    if (cap > 0 && earned >= cap) {
+      if (tutorialIdx !== null) {
+        pendingKillCapTipRef.current = { wave: snap.wave, cap };
+        return;
+      }
+      openTipNow(cap);
+    }
+  }, [
+    state.scene,
+    progress.seenKillCapTip,
+    killCapTipOpen,
+    snap.phase,
+    snap.wave,
+    snap.waveKillCap,
+    snap.waveKillCrystals,
+    tutorialIdx,
+  ]);
 
   // Track most-recently-used defenders so the bottom bar always shows the 6 most recent weapons
   // and Loadout holds all the others ready for one-tap selection.
@@ -498,7 +615,14 @@ export default function App() {
     (id: DefenderType) => {
       setRecentDefenders((prev) => [id, ...prev.filter((d) => d !== id)]);
       setLoadoutOpen(false);
-      if (state.scene === 'battle' && !state.settingsOpen && !ellOpen && !intelOpen && !balanceLabOpen) {
+      if (
+        state.scene === 'battle' &&
+        !state.settingsOpen &&
+        !ellOpen &&
+        !intelOpen &&
+        !balanceLabOpen &&
+        !killCapTipOpen
+      ) {
         engineRef.current?.setExternalHold(false);
       }
       if (snap.buildSel !== id) {
@@ -507,7 +631,7 @@ export default function App() {
         sound.sfx('tap');
       }
     },
-    [balanceLabOpen, ellOpen, intelOpen, snap.buildSel, state.scene, state.settingsOpen]
+    [balanceLabOpen, ellOpen, intelOpen, killCapTipOpen, snap.buildSel, state.scene, state.settingsOpen]
   );
 
   const quickPickIds =
@@ -1791,7 +1915,14 @@ export default function App() {
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
           onClose={() => {
             dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
-            if (state.scene === 'battle' && !ellOpen && !loadoutOpen && !intelOpen && !balanceLabOpen) {
+            if (
+              state.scene === 'battle' &&
+              !ellOpen &&
+              !loadoutOpen &&
+              !intelOpen &&
+              !balanceLabOpen &&
+              !killCapTipOpen
+            ) {
               engineRef.current?.setExternalHold(false);
             }
           }}
@@ -1937,6 +2068,61 @@ export default function App() {
           readIntelAloud={Boolean(settings.readIntelAloud)}
           onClose={closeIntelModal}
         />
+      )}
+
+      {killCapTipOpen && state.scene === 'battle' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kill crystal cap tip"
+          data-testid="kill-cap-tip"
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl border-2 border-amber-400/80 bg-[#151030] p-6 text-slate-100 shadow-2xl font-reading">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/60 bg-amber-500/15">
+                <Gauge className="h-5 w-5 text-amber-300" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base sm:text-lg font-bold leading-snug text-white">
+                  {`Kills pay up to ${killCapTipCap} crystals each wave. Read words in the Forge to earn the rest.`}
+                </p>
+                {countActiveEllSupports(settings) > 0 && (
+                  <p className="mt-2 text-sm sm:text-base font-medium leading-snug text-cyan-200/90">
+                    {`Las bajas dan hasta ${killCapTipCap} cristales por oleada. Lee palabras en la Forja para ganar el resto.`}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-3 pt-4 border-t border-purple-500/35">
+              <button
+                type="button"
+                data-testid="kill-cap-tip-speak"
+                aria-label="Read tip aloud"
+                onClick={() => {
+                  sound.sfx('tap');
+                  void sound.speakNarration(
+                    'kill-cap-tip',
+                    `Kills pay up to ${killCapTipCap} crystals each wave. Read words in the Forge to earn the rest.`
+                  );
+                }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-cyan-400/65 bg-cyan-500/15 px-4 py-2 text-sm font-bold text-cyan-100 hover:bg-cyan-500/25 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4 text-cyan-300" />
+                <span>Hear tip</span>
+              </button>
+              <button
+                type="button"
+                data-testid="kill-cap-tip-ok"
+                onClick={handleDismissKillCapTip}
+                className="inline-flex min-h-[44px] min-w-[96px] items-center justify-center rounded-xl bg-amber-400 px-6 py-2 text-sm font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer shadow-lg"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -41,8 +41,8 @@ import {
   runPowerPlan,
 } from '../balance/powerPlanRunner';
 
-const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_fr3';
-const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_fr3';
+const STORAGE_KEY = 'rift_runners_lab_power_plan_v1_fr4';
+const BATCH_STORAGE_KEY = 'rift_runners_lab_power_plan_batch_v1_fr4';
 const MAX_SAVED_RUNS = 250;
 
 // One Web Worker per processor core, at least 1, at most 8 (S-112).

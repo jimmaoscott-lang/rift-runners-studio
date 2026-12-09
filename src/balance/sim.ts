@@ -79,6 +79,13 @@ const PATH_UNIT_FACTOR = 0.055; // CanvasBattleEngine.ts line 2171
 
 // Shared trail defender placement rules (used by both CanvasBattleEngine and Balance Lab)
 export const TRAIL_MIN_PROGRESS = 0.25;
+// Fix round 4 (Dec 8, 2026): most crystals a wave's kills can pay (Mr. Scott's Dec 4 economy, by world on Dec 8):
+// 40 in Worlds 1 to 3, then 15% more each world (46, 53, 61, 70, 80 for Worlds 4 to 8).
+export const WAVE_KILL_CAP = 40;
+export function waveKillCapForWorld(worldId: string): number {
+  const worldNum = Number(String(worldId).replace('w', '')) || 1;
+  return Math.round(WAVE_KILL_CAP * (worldNum <= 3 ? 1 : Math.pow(1.15, worldNum - 3)));
+}
 export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   golem: 2,
   spike: 2,
@@ -703,7 +710,7 @@ class HeadlessBattleSim {
       this.waveKillCap = Math.round(40 * this.payMult);
     } else {
       this.payMult = 1;
-      this.waveKillCap = Infinity;
+      this.waveKillCap = waveKillCapForWorld(level.worldId);
     }
     this.rng = createRng(input.seed ?? 1);
     this.hpRng = createRng((((input.seed ?? 1) ^ 0x5bd1e995) >>> 0) || 7);
@@ -1863,9 +1870,7 @@ class HeadlessBattleSim {
       }
       this.kills += 1;
       this.waveKills += 1;
-      const kp = this.powerPlanRules
-        ? Math.max(0, Math.min(cr.shards, this.waveKillCap - this.waveKillCrystals))
-        : cr.shards;
+      const kp = Math.max(0, Math.min(cr.shards, this.waveKillCap - this.waveKillCrystals));
       this.shards += kp;
       this.crystals += kp;
       this.waveKillCrystals += kp;

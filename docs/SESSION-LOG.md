@@ -2,6 +2,23 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-08 (S-141): S-141: Power Plan after fix round 4 (Lab only). Worlds 4 to 8 Hard and Expert starting health at Rail x0.85; Sentinel Lens added to World 4's planned tower list; wave fixes W5-L2 Lava Drake x0.6, W7-L1 Gunship x0.5, W8-L4 Prism Drake x0.35; Power Plan saved-result keys end in _fr4. Code from studio-code/S-141.
+
+- Applied all 3 prewritten edits from `studio-code/S-141/plannedLevels.ts.edits.txt` to `src/balance/planned/plannedLevels.ts` and the 1 prewritten edit from `studio-code/S-141/PowerPlanPanel.tsx.edits.txt` to `src/components/PowerPlanPanel.tsx` verbatim with zero mismatches.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build` with no other files touched.
+
+## 2026-12-08 (S-140): S-140: kill crystal speedometer gauge on the left of the battle screen and one-time tip (seenKillCapTip).
+
+- Added a compact sci-fi speedometer gauge (`KillCrystalGauge`, `110px` wide) on the bottom-left side of `src/components/BattleHUD.tsx` above the Rift Locks bar, clear of every map path, top HUD control, defender bar, and Rune Forge at both `1366 x 768` and `1093 x 614`. It displays `waveKillCrystals` against `waveKillCap` in Lexend (`Kill crystals X/Y`), switches to warm amber with `Read to earn more!` when full, resets to `0` each wave, and reads its label aloud via `sound.speakNarration` when tapped.
+- Added `seenKillCapTip: boolean` to `StoredProgress` in `src/lib/metrics.ts` (defaulting to `false` in `defaultProgress` and `loadProgress` so older saves load cleanly).
+- Added the one-time tip modal in `src/App.tsx` that pauses the battle on first fill with sound, defers to the start of the next wave if the Level 1 spotlight tutorial is active, includes a speaker button, shows the Spanish help line when Spanish help is on, and saves `seenKillCapTip: true` on `OK`.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-08 (S-139): S-139: fix round 4. Rail damage x0.85; kill crystals capped per wave (40 in Worlds 1 to 3, 15% more each world after); battle snapshot carries waveKillCrystals and waveKillCap; Worlds 1 to 3 health retuned once; W3-L5 and W3-L6 have their own balance. Code from studio-code/S-139.
+
+- Applied all 29 prewritten edits from `studio-code/S-139/` verbatim across `src/data/level1.ts` (18), `src/balance/sim.ts` (3), `src/game/CanvasBattleEngine.ts` (7), and `src/App.tsx` (1) with zero mismatches.
+- Verified `waveKillCapForWorld` (`40 40 40 46 53 61 70 80`), Rail damages (`19.6, 28.9, 39.9, 52.7, 69.7`), separate `W3-L5`/`W3-L6` balances, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-07 (S-138): S-138: creature tints (frozen, hit, corroded, slowed) are drawn from a cached copy, not ctx.filter every frame; fixes the bonus-wave stutter. Code from studio-code/S-138.
 
 - Applied both prewritten edits from `studio-code/S-138/CanvasBattleEngine.ts.edits.txt` verbatim to `src/game/CanvasBattleEngine.ts` (`tintCache` WeakMap + `getTintedSprite` helper, replacing per-frame `ctx.filter` calls in `drawCreatureSprite`).

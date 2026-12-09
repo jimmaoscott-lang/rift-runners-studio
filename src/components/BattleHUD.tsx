@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   Check,
   Crosshair,
@@ -143,6 +143,158 @@ const VOWEL_LOCK_STYLES: Record<string, { icon: string; filled: string; btn: str
 
 function getLockStyle(pattern: PatternKey, index: number) {
   return VOWEL_LOCK_STYLES[pattern] || LOCK_STYLE_PALETTE[index % LOCK_STYLE_PALETTE.length];
+}
+
+function KillCrystalGauge({
+  earned,
+  cap,
+  calm,
+}: {
+  earned: number;
+  cap: number;
+  calm: boolean;
+}) {
+  const gradId = useId();
+  const safeCap = Math.max(1, Math.round(cap));
+  const shown = Math.max(0, Math.min(safeCap, Math.round(earned)));
+  const ratio = Math.max(0, Math.min(1, shown / safeCap));
+  const isFull = shown >= safeCap;
+
+  const radius = 36;
+  const arcLen = Math.PI * radius;
+  const dashOffset = arcLen * (1 - ratio);
+  const needleDeg = -90 + ratio * 180;
+
+  const visibleLabel = isFull ? 'Read to earn more!' : `Kill crystals ${shown}/${safeCap}`;
+  const spokenLabel = isFull
+    ? 'Read to earn more!'
+    : `Kill crystals, ${shown} of ${safeCap}`;
+
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+
+  return (
+    <button
+      type="button"
+      data-testid="kill-crystal-gauge"
+      aria-label={visibleLabel}
+      title="Tap to hear"
+      onClick={() => {
+        sound.sfx('tap');
+        void sound.speakNarration('hud-kill-gauge', spokenLabel);
+      }}
+      className={`pointer-events-auto absolute bottom-[66px] left-2 z-20 flex w-[110px] flex-col items-center rounded-xl border-2 px-2 pb-1.5 pt-1.5 text-center shadow-xl cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+        calm ? '' : 'transition-colors duration-200'
+      } ${
+        isFull
+          ? 'border-amber-400/90 bg-[#28160c]/95 shadow-[0_0_18px_rgba(251,191,36,0.38)] hover:border-amber-300'
+          : 'border-purple-500/75 bg-[#161030]/94 hover:border-cyan-300/80'
+      }`}
+    >
+      <Volume2
+        aria-hidden="true"
+        className={`absolute right-1.5 top-1.5 h-3 w-3 ${
+          isFull ? 'text-amber-300/90' : 'text-cyan-300/75'
+        }`}
+      />
+      <svg
+        viewBox="0 0 100 56"
+        className="h-[46px] w-[86px] overflow-visible"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${gradId}-fill`} x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor={isFull ? '#f59e0b' : '#22d3ee'} />
+            <stop offset="100%" stopColor={isFull ? '#fb923c' : '#818cf8'} />
+          </linearGradient>
+        </defs>
+
+        {ticks.map((t) => {
+          const angle = Math.PI * (1 - t);
+          const x1 = 50 + Math.cos(angle) * 41;
+          const y1 = 50 - Math.sin(angle) * 41;
+          const x2 = 50 + Math.cos(angle) * 45;
+          const y2 = 50 - Math.sin(angle) * 45;
+          return (
+            <line
+              key={t}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={isFull ? 'rgba(253, 224, 71, 0.55)' : 'rgba(148, 163, 184, 0.45)'}
+              strokeWidth={t === 0 || t === 0.5 || t === 1 ? '1.8' : '1.2'}
+              strokeLinecap="round"
+            />
+          );
+        })}
+
+        <path
+          d="M 14 50 A 36 36 0 0 1 86 50"
+          fill="none"
+          stroke="rgba(15, 23, 42, 0.9)"
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 14 50 A 36 36 0 0 1 86 50"
+          fill="none"
+          stroke={isFull ? 'rgba(251, 191, 36, 0.22)' : 'rgba(148, 163, 184, 0.22)'}
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+
+        <path
+          d="M 14 50 A 36 36 0 0 1 86 50"
+          fill="none"
+          stroke={`url(#${gradId}-fill)`}
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          strokeDasharray={arcLen}
+          strokeDashoffset={dashOffset}
+          className={`${calm ? '' : 'transition-[stroke-dashoffset] duration-200 ease-out'} ${
+            isFull
+              ? 'drop-shadow-[0_0_5px_rgba(251,191,36,0.75)]'
+              : 'drop-shadow-[0_0_4px_rgba(34,211,238,0.45)]'
+          }`}
+        />
+
+        <g
+          transform={`rotate(${needleDeg} 50 50)`}
+          className={calm ? '' : 'transition-transform duration-200 ease-out'}
+        >
+          <polygon
+            points="48.2,50 50,18 51.8,50"
+            fill={isFull ? '#fef08a' : '#e0f2fe'}
+          />
+        </g>
+
+        <circle
+          cx="50"
+          cy="50"
+          r="5"
+          fill="#0f172a"
+          stroke={isFull ? '#fbbf24' : '#38bdf8'}
+          strokeWidth="2"
+        />
+        <circle cx="50" cy="50" r="2" fill={isFull ? '#fef08a' : '#7dd3fc'} />
+      </svg>
+
+      <div className="mt-0.5 w-full font-reading leading-[1.15]">
+        {isFull ? (
+          <span className="block text-[12px] font-extrabold text-amber-200">
+            Read to earn more!
+          </span>
+        ) : (
+          <span className="block text-[12px] font-bold text-white">
+            Kill crystals{' '}
+            <span className="block font-tabular text-[14px] font-extrabold text-cyan-200">
+              {shown}/{safeCap}
+            </span>
+          </span>
+        )}
+      </div>
+    </button>
+  );
 }
 
 const TARGET_PRIORITY_OPTIONS: Array<{ id: TargetPriority; label: string; labelEs: string }> = [
@@ -609,6 +761,15 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             Resume
           </button>
         </div>
+      )}
+
+      {/* Left-Side Kill Crystal Speedometer Gauge */}
+      {snap.waveKillCap > 0 && (
+        <KillCrystalGauge
+          earned={snap.waveKillCrystals}
+          cap={snap.waveKillCap}
+          calm={Boolean(reducedMotion || focusMode)}
+        />
       )}
 
       {/* Compact Bottom-Left Bar: Placement Skill Ladder in Basic Training, or Rift Locks in Campaign */}

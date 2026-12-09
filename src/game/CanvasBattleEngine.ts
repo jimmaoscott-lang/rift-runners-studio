@@ -24,7 +24,7 @@ import {
   LevelCombatTracking,
   WeaponSourceId,
 } from '../lib/metrics';
-import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS } from '../balance/sim';
+import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS, waveKillCapForWorld } from '../balance/sim';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
 import { isTargetable, LensRing } from './camo';
@@ -77,6 +77,9 @@ export interface BattleSnapshot {
   upgradedCount: number;
   kills: number;
   shards: number;
+  /** Fix round 4: kill crystals paid so far this wave, and the most a wave's kills can pay (kill gauge). */
+  waveKillCrystals: number;
+  waveKillCap: number;
   powers: Record<HeroPowerId, number>;
   rallyActive: boolean;
   freezeActive: boolean;
@@ -487,6 +490,7 @@ export class BattleEngine {
   private supportByWeapon: Partial<Record<DefenderType, number>> = {};
   private leakedByCreature: Partial<Record<CreatureType, number>> = {};
   private shards = 0;
+  private waveKillCrystals = 0;
   private powersUsed = 0;
   private upgradedCount = 0;
   private locksReady = false;
@@ -1942,6 +1946,7 @@ export class BattleEngine {
 
   private startNextWave() {
     this.wave += 1;
+    this.waveKillCrystals = 0;
 
     const levelWaves = getLevelWaves(this.level, this.difficulty);
     let waveDef: WaveDef;
@@ -2254,8 +2259,10 @@ export class BattleEngine {
           this.killsByWeapon[src] = (this.killsByWeapon[src] ?? 0) + 1;
         }
       }
-      this.shards += cr.shards;
-      this.crystals += cr.shards;
+      const killPay = Math.max(0, Math.min(cr.shards, waveKillCapForWorld(this.level.worldId) - this.waveKillCrystals));
+      this.waveKillCrystals += killPay;
+      this.shards += killPay;
+      this.crystals += killPay;
 
       const burstCol =
         cr.type === 'wisp' || cr.type === 'bat'
@@ -2274,7 +2281,7 @@ export class BattleEngine {
           ? '#84cc16'
           : '#a3e635';
       this.spawnBurst(cr.x, cr.y - 12, burstCol, cfg.isBoss ? 36 : 14);
-      this.spawnFloatingText(cr.x, cr.y - 52, `+${cr.shards}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
+      if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
 
       if (cfg.splitsInto) {
         const childHpMult = Math.max(1, cr.maxHp / Math.max(1, cfg.hp));
@@ -6458,6 +6465,8 @@ export class BattleEngine {
       upgradedCount: this.upgradedCount,
       kills: this.kills,
       shards: this.shards,
+      waveKillCrystals: this.waveKillCrystals,
+      waveKillCap: waveKillCapForWorld(this.level.worldId),
       powers: { ...this.powers },
       rallyActive: this.rallyTimer > 0,
       freezeActive: this.freezeTimer > 0,

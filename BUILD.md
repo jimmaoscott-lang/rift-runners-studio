@@ -111,6 +111,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - Lab camo (Claude, Dec 7, S-136): the Lab uses the same camo rule as the game. Levels with no camo creatures give the same results as before.
 - Mistveil Gorge waves (Claude, Dec 7, S-137): its own seven waves; balance Easy 0.32, Normal 0.44, Hard 0.33, Expert 0.355. W3-L5 and W3-L6 keep W3-L3's waves and balance until they get their own.
 - Drawing speed (Claude, Dec 7, S-138): never set ctx.filter on a per-creature or per-frame draw; tint a sprite once and cache it.
+- Kill crystal cap (Mr. Scott, Dec 8): kills pay at most 40 crystals a wave in Worlds 1 to 3, then 46, 53, 61, 70 and 80 in Worlds 4 to 8 (waveKillCapForWorld in sim.ts). When the cap is reached, kills pay nothing more until the next wave. Reading has no cap.
+- Rail damage (Mr. Scott, Dec 8): Rail hits 15% less hard (x0.85 on every damage number). Range and speed unchanged.
+- One retune (Mr. Scott, Dec 8): the Rail cut and the kill cap shipped together with a single health retune of Worlds 1 to 3. Do not change level balance numbers without Claude.
+- Kill gauge (Mr. Scott, Dec 8): a speedometer gauge on the left of the battle screen shows kill crystals this wave against the cap; full shows 'Read to earn more!'. A one-time tip (seenKillCapTip) explains it the first time it fills.
+- Power Plan stand-in levels (Claude, Dec 9, S-141): every planned level offers every tower unlocked before it, including the Sentinel Lens from World 4 on. Starting health and wave fixes come from Claude's Lab runs; do not change them without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
