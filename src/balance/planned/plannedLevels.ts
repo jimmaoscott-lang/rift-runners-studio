@@ -190,40 +190,27 @@ export function reachRatio(r: number | undefined): number {
 }
 
 /**
- * Builds a fresh Lab-only defender map combining built towers (with Fix D applied
- * to towers with range > 8.6, plus Piercing Rail pierceCount 3 per w4_patch.py)
- * and planned towers (already sized with time-in-reach, never cut again).
+ * Builds a fresh Lab-only defender map combining built towers and planned towers
+ * (already sized with time-in-reach, never cut again).
  * Never mutates the game's DEFENDERS object.
+ * Power Plan step 5 (Dec 9, 2026, S-142): Fix D and Piercing Rail pierceCount 3 now live in the
+ * game's own DEFENDERS numbers, so built towers are copied as they are. applyFixD is kept so callers
+ * do not change; it no longer cuts anything (cutting again would count D twice).
  */
 export function buildPowerPlanDefenders(applyFixD = true): Record<string, SimExtraDefenderDef> {
   const out: Record<string, SimExtraDefenderDef> = {};
 
   for (const t of ALL_DEFENDER_ORDER) {
     const src = DEFENDERS[t];
-    const rs = src.levels.map((l) => l.range);
-    const levels = src.levels.map((l) => {
-      const copy = { ...l };
-      if (applyFixD && copy.range && copy.range > 8.6 && copy.dmg != null) {
-        copy.dmg = copy.dmg / reachRatio(copy.range);
-      }
-      return copy;
-    }) as [typeof src.levels[0], typeof src.levels[1], typeof src.levels[2]];
+    const levels = src.levels.map((l) => ({ ...l })) as [
+      typeof src.levels[0],
+      typeof src.levels[1],
+      typeof src.levels[2],
+    ];
 
     const cloneSpec = (sk: 'a' | 'b') => {
       const sp = src.spec[sk];
-      const stats = { ...sp.stats };
-      if (applyFixD) {
-        const range = stats.range ?? rs[2];
-        const f = reachRatio(range);
-        if (f > 1) {
-          if (stats.dmg != null) stats.dmg = stats.dmg / f;
-          if (stats.burnDps != null) stats.burnDps = stats.burnDps / f;
-        }
-      }
-      if (t === 'rail' && sk === 'a' && stats.pierceCount === 4) {
-        stats.pierceCount = 3;
-      }
-      return { ...sp, stats };
+      return { ...sp, stats: { ...sp.stats } };
     };
 
     out[t] = {

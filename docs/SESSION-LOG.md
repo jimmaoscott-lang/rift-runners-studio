@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-08 (S-142): S-142: Power Plan step 5. Long-range towers carry fix D in DEFENDERS (Archer level 3 14.5, Sharpshooter 20.8, Volley 10, Inferno Mortar 36.5, Storm Conduit 30, Overcharge Beam 22.7, Rail levels 2 and 3 24.7 and 29.9, Piercing Rail 34.3 with pierce 3, Shatter Coil 49.7); the Power Plan no longer cuts built towers; Worlds 1 to 3 health retuned once. Code from studio-code/S-142.
+
+- Applied all 19 prewritten edits from `studio-code/S-142/level1.ts.edits.txt` to `src/data/level1.ts` and the 1 prewritten edit from `studio-code/S-142/plannedLevels.ts.edits.txt` to `src/balance/planned/plannedLevels.ts` verbatim with zero mismatches.
+- Updated `BUILD.md` with the three Power Plan step 5 decisions and verified clean `npm run lint` and `npm run build` with no other files touched.
+
 ## 2026-12-08 (S-141): S-141: Power Plan after fix round 4 (Lab only). Worlds 4 to 8 Hard and Expert starting health at Rail x0.85; Sentinel Lens added to World 4's planned tower list; wave fixes W5-L2 Lava Drake x0.6, W7-L1 Gunship x0.5, W8-L4 Prism Drake x0.35; Power Plan saved-result keys end in _fr4. Code from studio-code/S-141.
 
 - Applied all 3 prewritten edits from `studio-code/S-141/plannedLevels.ts.edits.txt` to `src/balance/planned/plannedLevels.ts` and the 1 prewritten edit from `studio-code/S-141/PowerPlanPanel.tsx.edits.txt` to `src/components/PowerPlanPanel.tsx` verbatim with zero mismatches.
