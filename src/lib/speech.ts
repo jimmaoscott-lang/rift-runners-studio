@@ -1976,6 +1976,11 @@ class SpeechVerifier {
     return this.tapOnly;
   }
 
+  /** S-153: where the speech worker is (the Rift Seal's read-aloud check posts to its /passage). */
+  getSpeechApiBase(): string {
+    return this.speechApiBase;
+  }
+
   private async ensureWarmPipeline(): Promise<{ sampleRate: number }> {
     if (this.tapOnly) throw new Error('Tap only mode');
     clearTimeout(this.warmIdleTimer);

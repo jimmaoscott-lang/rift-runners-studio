@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Gauge, Gem, ScanEye, SlidersHorizontal, Volume2, X } from 'lucide-react';
+import { Gauge, Gem, ScanEye, ScrollText, SlidersHorizontal, Volume2, X } from 'lucide-react';
 import {
   ALL_DEFENDER_ORDER,
   CutsceneId,
@@ -53,12 +53,14 @@ import { speech } from './lib/speech';
 import { TUTORIAL_STEPS } from './data/tutorial';
 import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
 import { BattleOrderCard } from './components/BattleOrderCard';
+import { RiftSealScreen } from './components/RiftSealScreen';
 import {
   BattleOrder,
   BattleOrderRun,
   newBattleOrderRun,
   nextBattleOrder,
 } from './data/battleOrders';
+import { getRiftSeal } from './data/riftSeal';
 import { CutscenePlayer } from './components/CutscenePlayer';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
@@ -403,6 +405,9 @@ export default function App() {
     beforeWave: number;
   } | null>(null);
   const battleOrderRunRef = useRef<BattleOrderRun>(newBattleOrderRun());
+  const [sealOpen, setSealOpen] = useState(false);
+  const sealPaidRef = useRef<boolean>(false);
+  const sealWasPausedRef = useRef<boolean>(false);
   const progressRef = useRef<StoredProgress>(progress);
   progressRef.current = progress;
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
@@ -786,6 +791,8 @@ export default function App() {
     forgeStatsRef.current = { ...EMPTY_FORGE_STATS, practice: [] };
     battleOrderRunRef.current = newBattleOrderRun();
     setActiveOrder(null);
+    sealPaidRef.current = false;
+    setSealOpen(false);
     setSnap(makeInitialSnapshot(lv, settings.difficulty || 'normal', difficultyDialsRef.current));
     setForgedCount(0);
     setShowHalfSpeedTip(false);
@@ -1036,6 +1043,7 @@ export default function App() {
   useEffect(() => {
     if (state.scene !== 'battle' || snap.phase === 'done' || snap.phase === 'victory') {
       if (activeOrder) setActiveOrder(null);
+      if (sealOpen) setSealOpen(false);
       return;
     }
     if (activeOrder) return;
@@ -1051,6 +1059,7 @@ export default function App() {
     snap.difficulty,
     snap.bonusActive,
     activeOrder,
+    sealOpen,
   ]);
 
   const completeTutorial = useCallback(() => {
@@ -1125,12 +1134,38 @@ export default function App() {
     completeTutorial,
   ]);
 
+  const activeSeal = getRiftSeal(activeLevel);
+
+  const handleOpenSeal = useCallback(() => {
+    if (!activeSeal) return;
+    sound.sfx('select');
+    sound.stopSpeaking();
+    sealWasPausedRef.current = snap.paused;
+    engineRef.current?.setPaused(true);
+    setSealOpen(true);
+  }, [activeSeal, snap.paused]);
+
+  const handleCloseSealBack = useCallback(() => {
+    setSealOpen(false);
+    engineRef.current?.setPaused(sealWasPausedRef.current);
+  }, []);
+
+  const handleContinueSeal = useCallback(() => {
+    engineRef.current?.completeRiftSeal();
+    setSealOpen(false);
+    engineRef.current?.setPaused(sealWasPausedRef.current);
+  }, []);
+
   // Global keyboard shortcuts during battle (Escape, P, S)
   useEffect(() => {
     if (state.scene !== 'battle') return;
     const onKey = (ev: KeyboardEvent) => {
       if (state.settingsOpen) {
         if (ev.key === 'Escape') dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
+        return;
+      }
+      if (sealOpen) {
+        if (ev.key === 'Escape') handleCloseSealBack();
         return;
       }
       if (loadoutOpen) {
@@ -1159,6 +1194,8 @@ export default function App() {
   }, [
     state.scene,
     state.settingsOpen,
+    sealOpen,
+    handleCloseSealBack,
     loadoutOpen,
     closeLoadoutModal,
     intelOpen,
@@ -1200,6 +1237,24 @@ export default function App() {
   const handlePayCrystals = useCallback((amount: number) => {
     const pay = forgeWordPay(amount, forgeCrystalStateRef.current);
     if (pay > 0) engineRef.current?.grantCrystals(pay);
+  }, []);
+
+  const handlePaySealOnce = useCallback(
+    (amount: number): boolean => {
+      if (sealPaidRef.current) return false;
+      sealPaidRef.current = true;
+      handlePayCrystals(amount);
+      return true;
+    },
+    [handlePayCrystals]
+  );
+
+  const handleRecordSealMissed = useCallback((missed: string[]) => {
+    for (const w of missed) {
+      if (!forgeStatsRef.current.practice.includes(w)) {
+        forgeStatsRef.current.practice.push(w);
+      }
+    }
   }, []);
 
   const flashLockBonus = useCallback((patterns: PatternKey[]) => {
@@ -1642,6 +1697,8 @@ export default function App() {
                     snap.phase === 'milestone' ||
                     snap.phase === 'victory' ||
                     activeOrder !== null ||
+                    sealOpen ||
+                    Boolean(snap.sealDue && activeSeal) ||
                     forgeCrystal === 'full'
                   }
                   azureStatus={azureStatus}
@@ -1695,6 +1752,60 @@ export default function App() {
                   onPay={handlePayCrystals}
                   onClose={() => setActiveOrder(null)}
                 />
+              )}
+              {snap.sealDue && activeSeal && !activeOrder && !sealOpen && (
+                <section
+                  data-testid="rift-seal-offer-card"
+                  aria-label="Rift Seal"
+                  className="absolute inset-0 z-30 flex h-full w-full flex-col justify-between overflow-y-auto border-l-2 border-cyan-400/85 bg-[#151030] p-3.5 text-slate-100 shadow-[inset_0_0_24px_rgba(34,211,238,0.16)] select-none"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 border-b border-cyan-400/30 pb-2.5">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-cyan-400/70 bg-cyan-500/20 text-cyan-200">
+                        <ScrollText className="h-4 w-4" />
+                      </div>
+                      <h2 className="font-display text-sm font-extrabold tracking-wider text-cyan-200 uppercase">
+                        Rift Seal
+                      </h2>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid="rift-seal-offer-speak"
+                      onClick={() => {
+                        sound.sfx('tap');
+                        void sound.speakNarration(
+                          'rift-seal-offer',
+                          'Your locks are full. Read the Rift Seal to bring the Final Wave.'
+                        );
+                      }}
+                      className="mt-3.5 w-full rounded-2xl border border-cyan-400/50 bg-[#1d1642] px-3.5 py-4 text-left hover:border-cyan-300 hover:bg-[#241c52] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <Volume2 className="mt-1 h-5 w-5 shrink-0 text-cyan-300" />
+                        <div className="min-w-0">
+                          <p className="font-reading text-lg font-bold leading-snug text-white">
+                            Your locks are full. Read the Rift Seal to bring the Final Wave.
+                          </p>
+                          {settings.spanishCaptions && (
+                            <p className="mt-2 font-reading text-sm font-medium leading-snug text-cyan-200/90">
+                              Tus candados están llenos. Lee el Sello de la Grieta para traer la Oleada Final.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="rift-seal-open"
+                    onClick={handleOpenSeal}
+                    className="mt-4 min-h-[48px] w-full rounded-xl bg-cyan-400 px-4 py-2.5 font-reading text-base font-extrabold text-slate-950 shadow-lg hover:bg-cyan-300 active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Read the Rift Seal
+                  </button>
+                </section>
               )}
             </div>
           </div>
@@ -2186,6 +2297,19 @@ export default function App() {
           spanishCaptions={settings.spanishCaptions}
           readIntelAloud={Boolean(settings.readIntelAloud)}
           onClose={closeIntelModal}
+        />
+      )}
+
+      {sealOpen && activeSeal && state.scene === 'battle' && (
+        <RiftSealScreen
+          level={activeLevel}
+          seal={activeSeal}
+          length={settings.sealLength}
+          spanishCaptions={settings.spanishCaptions}
+          onPayOnce={handlePaySealOnce}
+          onRecordMissed={handleRecordSealMissed}
+          onBack={handleCloseSealBack}
+          onContinue={handleContinueSeal}
         />
       )}
 

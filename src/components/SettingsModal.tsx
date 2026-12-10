@@ -28,6 +28,7 @@ import {
   WARDEN_VOICES,
   WardenVoiceId,
 } from '../data/level1';
+import { SEAL_LENGTHS } from '../data/riftSeal';
 import { sound } from '../lib/audio';
 import {
   buildAccommodationSnapshot,
@@ -753,6 +754,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   {tapOnlyMode ? 'On' : 'Off'}
                 </button>
+              </div>
+            )}
+
+            {teacherMode && (
+              <div
+                data-testid="setting-seal-length"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-950/20 p-3"
+              >
+                <div className="min-w-0 max-w-xl">
+                  <div className="text-sm font-semibold text-white">Rift Seal length</div>
+                  <div className="text-xs text-slate-300">
+                    Short is about half the words. The pay is the same.
+                  </div>
+                </div>
+                <div className="flex gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
+                  {SEAL_LENGTHS.map((len) => {
+                    const active = (settings.sealLength || 'normal') === len;
+                    const label = len === 'short' ? 'Short' : len === 'long' ? 'Long' : 'Normal';
+                    return (
+                      <button
+                        key={len}
+                        type="button"
+                        data-testid={`seal-length-${len}`}
+                        onClick={() => {
+                          sound.sfx('tap');
+                          update('sealLength', len);
+                        }}
+                        className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-cyan-500 text-slate-950'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

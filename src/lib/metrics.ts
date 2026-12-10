@@ -11,6 +11,7 @@ import {
   PatternKey,
   WardenVoiceId,
 } from '../data/level1';
+import { asSealLength, DEFAULT_SEAL_LENGTH, SealLength } from '../data/riftSeal';
 
 const STORAGE_KEY = 'rift_runners_gemini_w1l1_v1';
 
@@ -97,6 +98,7 @@ export interface GameSettings {
   showLevelReport: boolean;
   teacherCode: string;
   tapOnlyMode: boolean;
+  sealLength: SealLength; // S-153: Teacher setting, Rift Seal passage length (short, normal, long)
   languageAsked: boolean; // S-129: the first-launch Spanish help question was answered on this device
 }
 
@@ -343,6 +345,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showLevelReport: true,
   teacherCode: 'rift2026',
   tapOnlyMode: false,
+  sealLength: DEFAULT_SEAL_LENGTH,
   languageAsked: false,
 };
 
@@ -392,6 +395,8 @@ export function buildAccommodationSnapshot(
   if (settings.speakFirst > 0) readingSupports.push(`Speak First (${settings.speakFirst} tries)`);
   if (!settings.speakRunes) readingSupports.push('Tap Mode for Runes');
   if (settings.tapOnlyMode) readingSupports.push('Tap only mode (no microphone)');
+  if (settings.sealLength === 'short') readingSupports.push('Rift Seal length: short');
+  if (settings.sealLength === 'long') readingSupports.push('Rift Seal length: long');
 
   const voiceAdaptations: string[] = [];
   for (const vp of voiceProfiles) {
@@ -680,6 +685,7 @@ export function loadProgress(): StoredProgress {
     mergedSettings.readIntelAloud = Boolean(mergedSettings.readIntelAloud);
     mergedSettings.showLevelReport = mergedSettings.showLevelReport !== false;
     mergedSettings.tapOnlyMode = mergedSettings.tapOnlyMode === true;
+    mergedSettings.sealLength = asSealLength(mergedSettings.sealLength);
     if (
       typeof mergedSettings.teacherCode !== 'string' ||
       !/^[A-Za-z0-9]{4,20}$/.test(mergedSettings.teacherCode)
