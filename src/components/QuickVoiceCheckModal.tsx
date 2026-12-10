@@ -348,6 +348,42 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'The vowel says its name. Finish with the n and the d.',
     swapHint: 'Say the name of the vowel and finish the d, so kind does not turn into kin.',
   },
+  ee: {
+    label: 'Long e Team (ee)',
+    soundTile: 'ee',
+    anchor: 'sleep',
+    contrast: 'slip',
+    contrastPattern: 'i',
+    tip: 'Say the name of the letter e. Smile a little and hold it: eee.',
+    swapHint: 'Stretch the long e, so sleep does not turn into slip.',
+  },
+  ea: {
+    label: 'Long e Team (ea)',
+    soundTile: 'ea',
+    anchor: 'heat',
+    contrast: 'hit',
+    contrastPattern: 'i',
+    tip: 'Say the name of the letter e. You do not hear the a.',
+    swapHint: 'Stretch the long e, so heat does not turn into hit.',
+  },
+  ai: {
+    label: 'Long a Team (ai)',
+    soundTile: 'ai',
+    anchor: 'pain',
+    contrast: 'pan',
+    contrastPattern: 'a',
+    tip: 'Say the name of the letter a. You do not hear the i.',
+    swapHint: 'Say the long a, so pain does not turn into pan.',
+  },
+  ay: {
+    label: 'Long a Team (ay)',
+    soundTile: 'ay',
+    anchor: 'tray',
+    contrast: 'trap',
+    contrastPattern: 'a',
+    tip: 'Say the name of the letter a at the end of the word.',
+    swapHint: 'Say the long a and stop, so tray does not turn into trap.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

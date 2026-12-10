@@ -100,6 +100,16 @@ export function tileSoundKey(
     return normalizeTileSound(rawTile);
   }
 
+  // S-159: vowel teams (ee, ea, ai, ay). The team tile plays the long vowel (vowelSound, e_e or a_e); a final se
+  // tile says z (please).
+  if (pat === 'ee' || pat === 'ea' || pat === 'ai' || pat === 'ay') {
+    if (targetIdx !== undefined && idx === targetIdx) {
+      return vowelSound || (pat === 'ee' || pat === 'ea' ? 'e_e' : 'a_e');
+    }
+    if (rawTile === 'se' && idx === tiles.length - 1) return 'z';
+    return normalizeTileSound(rawTile);
+  }
+
   // 4. long_closed: target vowel tile plays vowelSound (i_e or o_e).
   if (pat === 'long_closed') {
     if (targetIdx !== undefined && idx === targetIdx && vowelSound) {

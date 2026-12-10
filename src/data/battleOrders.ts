@@ -118,10 +118,65 @@ export const W3_L6_BATTLE_ORDERS: BattleOrder[] = [
   ...W3_BOSS_REUSED_L5.map((n) => W3_BATTLE_ORDERS[n - 1]),
 ];
 
-/** Which orders a level draws from. Stormspire Keep has its own bank since S-149. */
+// S-160 (Claude, Dec 10, 2026): Saltglass Shore's own battle orders, from docs/W4-L1-ORDERS.md (48, checked
+// decodable for W4-L1 with tools/word_plan/check_passages.py). The Reef Crab is "the beast" (crab fails the
+// classroom-safe check) and the two rifts are east and west. Do not change an order, key or choice without Claude.
+export const W4_L1_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w4a01', text: "Freeze the beast at the reef.", key: 'reef', others: ['bay', 'dock'] },
+  { id: 'w4a02', text: "Keep the east trail clean.", key: 'east', others: ['west', 'main'] },
+  { id: 'w4a03', text: "Hold the west path. Wait for me.", key: 'west', others: ['east', 'main'] },
+  { id: 'w4a04', text: "Hit the gull with flame.", key: 'gull', others: ['eel', 'beast'] },
+  { id: 'w4a05', text: "Seal the gap in the reef.", key: 'seal', others: ['sweep', 'heal'] },
+  { id: 'w4a06', text: "Sweep the beach, then hold the rock.", key: 'beach', others: ['reef', 'dock'] },
+  { id: 'w4a07', text: "A rift is in the east. Hold the main trail.", key: 'main', others: ['west', 'deep'] },
+  { id: 'w4a08', text: "The east rift is wide. Stay back.", key: 'wide', others: ['deep', 'green'] },
+  { id: 'w4a09', text: "A beast is on the reef. Hit it.", key: 'beast', others: ['gull', 'eel'] },
+  { id: 'w4a10', text: "Zap the eel in the deep sea.", key: 'eel', others: ['gull', 'squid'] },
+  { id: 'w4a11', text: "Drain the tide, then strike.", key: 'drain', others: ['seal', 'freeze'] },
+  { id: 'w4a12', text: "Do not let the gull reach the dock.", key: 'dock', others: ['reef', 'bay'] },
+  { id: 'w4a13', text: "Block the trail at the west rock.", key: 'rock', others: ['reef', 'dock'] },
+  { id: 'w4a14', text: "Each team, hold your line.", key: 'team', others: ['beam', 'wave'] },
+  { id: 'w4a15', text: "Meet me at the steel wheel.", key: 'wheel', others: ['chain', 'beam'] },
+  { id: 'w4a16', text: "Speed up! The beast is close.", key: 'close', others: ['deep', 'wide'] },
+  { id: 'w4a17', text: "Aim at the gray gull.", key: 'gray', others: ['green', 'main'] },
+  { id: 'w4a18', text: "Stay on the east side.", key: 'side', others: ['trail', 'line'] },
+  { id: 'w4a19', text: "Keep the flame on the beast.", key: 'flame', others: ['beam', 'rain'] },
+  { id: 'w4a20', text: "Sink the ship in the bay.", key: 'sink', others: ['freeze', 'drain'] },
+  { id: 'w4a21', text: "Catch the eel. Toss it back.", key: 'toss', others: ['heal', 'seal'] },
+  { id: 'w4a22', text: "Heal the main line.", key: 'heal', others: ['seal', 'drain'] },
+  { id: 'w4a23', text: "Freeze the wave, then smash it.", key: 'wave', others: ['beam', 'gull'] },
+  { id: 'w4a24', text: "Clean up the west trail.", key: 'clean', others: ['sweep', 'keep'] },
+  { id: 'w4a25', text: "Scan the sea for a gull.", key: 'sea', others: ['bay', 'reef'] },
+  { id: 'w4a26', text: "A gull is on the east wind. Zap it.", key: 'wind', others: ['tide', 'rain'] },
+  { id: 'w4a27', text: "Spot the beast, then freeze it.", key: 'spot', others: ['meet', 'reach'] },
+  { id: 'w4a28', text: "Stay in the green zone.", key: 'green', others: ['gray', 'main'] },
+  { id: 'w4a29', text: "The tide is in. Stand fast.", key: 'tide', others: ['wave', 'rain'] },
+  { id: 'w4a30', text: "Grab the chain. Hold it.", key: 'chain', others: ['wheel', 'beam'] },
+  { id: 'w4a31', text: "Wait for the wave. Then strike.", key: 'wait', others: ['stay', 'play'] },
+  { id: 'w4a32', text: "Do not chase the gull. Hold the line.", key: 'chase', others: ['feed', 'meet'] },
+  { id: 'w4a33', text: "Bring the beam to the east rift.", key: 'beam', others: ['chain', 'wheel'] },
+  { id: 'w4a34', text: "Stay off the deep reef.", key: 'deep', others: ['green', 'gray'] },
+  { id: 'w4a35', text: "Hit the beast in the soft spot.", key: 'soft', others: ['main', 'deep'] },
+  { id: 'w4a36', text: "Stop the gull at the bay.", key: 'bay', others: ['reef', 'dock'] },
+  { id: 'w4a37', text: "Rain on the beach. Keep on.", key: 'rain', others: ['tide', 'steam'] },
+  { id: 'w4a38', text: "Play it safe. Stay back.", key: 'safe', others: ['clean', 'free'] },
+  { id: 'w4a39', text: "Pay them back at the reef.", key: 'pay', others: ['play', 'stay'] },
+  { id: 'w4a40', text: "Speak up if you see a beast.", key: 'speak', others: ['reach', 'sweep'] },
+  { id: 'w4a41', text: "We need speed on the east trail.", key: 'speed', others: ['heat', 'steam'] },
+  { id: 'w4a42', text: "Lead them to the trap.", key: 'trap', others: ['dock', 'reef'] },
+  { id: 'w4a43', text: "Feed the flame. Keep it hot.", key: 'hot', others: ['free', 'deep'] },
+  { id: 'w4a44', text: "Squid at the main rift! Freeze it.", key: 'squid', others: ['eel', 'gull'] },
+  { id: 'w4a45', text: "Sweep the sand, then the reef.", key: 'sand', others: ['bay', 'sea'] },
+  { id: 'w4a46', text: "Reach the dock and hold.", key: 'reach', others: ['speak', 'sweep'] },
+  { id: 'w4a47', text: "The sea is still. Do not trust it.", key: 'trust', others: ['reach', 'feed'] },
+  { id: 'w4a48', text: "Stay and hold till the end of day.", key: 'day', others: ['wave', 'team'] },
+];
+
+/** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
+  'w4-l1': W4_L1_BATTLE_ORDERS,
 };
 
 /**

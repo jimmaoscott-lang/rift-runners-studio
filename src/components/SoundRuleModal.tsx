@@ -27,7 +27,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
   onExpandFull,
   onClose,
 }) => {
-  const useOwnPattern = pattern === 'soft_c' || pattern === 'soft_g' || pattern === 'long_closed';
+  const useOwnPattern =
+    pattern === 'soft_c' ||
+    pattern === 'soft_g' ||
+    pattern === 'long_closed' ||
+    pattern === 'ee' ||
+    pattern === 'ea' ||
+    pattern === 'ai' ||
+    pattern === 'ay';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');

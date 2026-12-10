@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-160): S-160: Saltglass Shore battle orders (48, studio-code/S-160); 172 word clips, 27 order clips, 4 rule clips and hud.riftOpen.
+
+- Applied `studio-code/S-160/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` and passed `s160.test.ts` (4 of 4).
+- Recorded 172 word-list clips and 27 order word clips in Leda's voice, normalized and appended them losslessly to `public/assets/audio/words/sprite.mp3` and `public/assets/audio/words/manifest.json` (preserving all 9,115,821 original bytes bit-for-bit, 0 acoustic/timing/overlap problems across all 1,434 clips).
+- Recorded `rule.ee.v1`, `rule.ea.v1`, `rule.ai.v1`, `rule.ay.v1`, and `hud.riftOpen` ("A second rift is open!") in Leda's voice and appended them losslessly to `public/assets/audio/ui/sprite.mp3` and `public/assets/audio/ui/manifest.json` (preserving all 4,439,469 original bytes bit-for-bit), and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-159): S-159: vowel teams ee, ea, ai, ay (rule cards, speech, tile sounds, voice checks, Spanish tips) and World 4 Level 1 Saltglass Shore (60 words, 20 runes) with a borrowed map, from studio-code/S-159.
+
+- Applied all 20 prewritten edits from `studio-code/S-159/` verbatim across `src/data/level1.ts` (7), `src/lib/speech.ts` (5), `src/lib/audio.ts` (1), `src/data/ellSpanish.ts` (3), `src/components/BattleHUD.tsx` (1), `src/components/QuickVoiceCheckModal.tsx` (1), `src/components/SoundRuleModal.tsx` (1), and `src/game/sprites.ts` (1), passed `s159.test.ts` (7 of 7), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10: Art bank: added W4-L1 map, Harpoon Gun, Reef Crab, Gull Swarm (not wired in).
 
 ## 2026-12-10 (S-158): S-158: drawn heights for Mist Stalker 74, Avalanche Ram 84, Storm Hawk 60, Ice Gargoyle 88, Frost Witch 90 (were the default 58). Looks only.

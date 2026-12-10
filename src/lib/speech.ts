@@ -480,6 +480,11 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   sc: { base: 42, min: 26, forbiddenSwaps: [] },
   fl: { base: 42, min: 26, forbiddenSwaps: [] },
   tw: { base: 42, min: 26, forbiddenSwaps: [] },
+  // S-159: vowel teams. ee and ea want long e (i); ai and ay want long a (eI).
+  ee: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɛ', 'eɪ', 'æ', 'aɪ'] },
+  ea: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɛ', 'eɪ', 'æ', 'aɪ'] },
+  ai: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
+  ay: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -621,6 +626,11 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const endBlendMatch = /(nd|mp|nt|nk|ft|lt|lp|xt)$/.exec(t);
   if (endBlendMatch) keys.add(endBlendMatch[1]);
   if (t.endsWith('sk')) keys.add('sk_end');
+  // S-159: vowel teams (only words with no other vowel team; ea is long e here, ay only at the end).
+  if (t.includes('ee')) keys.add('ee');
+  if (t.includes('ea')) keys.add('ea');
+  if (t.includes('ai')) keys.add('ai');
+  if (t.endsWith('ay')) keys.add('ay');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
   if (vceMatch && vceMatch[1]) {
@@ -699,6 +709,8 @@ const CONS_PLAIN: Record<string, string> = {
 };
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
 const LONG_VCE: Record<string, string> = { a: 'eɪ', e: 'i', i: 'aɪ', o: 'oʊ', u: 'u' };
+// S-159: the vowel a vowel team word wants. Set only by the word's own pattern (ee, ea, ai, ay).
+const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ' };
 
 function shortVowel(w: string): string | null {
   const s = String(w || '').toLowerCase();
@@ -810,7 +822,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -850,7 +862,10 @@ export function scoreAzureWord(
 
   const v = ph[vi];
   const nasal = Boolean(ph[vi + 1] && NASAL.includes(ph[vi + 1].p));
-  const want = explicitKey === 'long_closed' ? (/[aeiou]/.exec(String(target).toLowerCase())?.[0] === 'i' ? 'aɪ' : 'oʊ') : shortVowel(target) || v.p;
+  const want =
+    explicitKey === 'long_closed'
+      ? (/[aeiou]/.exec(String(target).toLowerCase())?.[0] === 'i' ? 'aɪ' : 'oʊ')
+      : VOWEL_TEAM_WANT[explicitKey] || shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
   let ok = (SAME[want] || [want]).slice();
