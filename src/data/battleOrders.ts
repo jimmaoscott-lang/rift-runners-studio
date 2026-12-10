@@ -69,13 +69,59 @@ export const W3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w3o48', text: "Hit the troll in the back.", key: 'back', others: ['gate', 'end'] },
 ];
 
-/**
- * Which orders a level draws from. The boss level (Stormspire Keep) reviews the W3-L5 bank until its own boss
- * orders come with its level brief; every W3-L5 order decodes there too.
- */
+// S-149 (Claude, Dec 10, 2026): Stormspire Keep's own bank, from docs/W3-ORDERS-AND-SEAL.md section 2 (34 boss
+// orders, checked decodable for the boss level) plus 13 W3-L5 orders that hold silent e or review the W3-L5
+// locks: 47. "boss" stands for the Frostfang Wyrm ("Frostfang" and "Wyrm" do not decode in World 3).
+// Do not change an order, key or choice without Claude.
+export const W3_BOSS_ORDERS: BattleOrder[] = [
+  { id: 'w3b01', text: "Hold the line at the gate.", key: 'gate', others: ['ridge', 'ledge'] },
+  { id: 'w3b02', text: "This is it. The big one.", key: 'big', others: ['last', 'next'] },
+  { id: 'w3b03', text: "Get set for the boss.", key: 'boss', others: ['troll', 'imp'] },
+  { id: 'w3b04', text: "Strike the boss on the side.", key: 'side', others: ['ridge', 'back'] },
+  { id: 'w3b05', text: "Take the left side. Make it safe.", key: 'safe', others: ['same', 'wide'] },
+  { id: 'w3b06', text: "Drive the imp back to the gate.", key: 'imp', others: ['troll', 'boss'] },
+  { id: 'w3b07', text: "Smoke on the ridge. Hold fast.", key: 'smoke', others: ['stone', 'ice'] },
+  { id: 'w3b08', text: "Fill the line. Not one gap.", key: 'gap', others: ['gate', 'path'] },
+  { id: 'w3b09', text: "Shake it off and strike.", key: 'strike', others: ['smash', 'chase'] },
+  { id: 'w3b10', text: "Use flame on the troll at the gate.", key: 'flame', others: ['smoke', 'stone'] },
+  { id: 'w3b11', text: "Time to strike.", key: 'time', others: ['line', 'side'] },
+  { id: 'w3b12', text: "Wide shot. Take the next one.", key: 'wide', others: ['nice', 'wild'] },
+  { id: 'w3b13', text: "Smash the ice on the ridge.", key: 'ice', others: ['rock', 'smoke'] },
+  { id: 'w3b14', text: "Five left. Hold the line.", key: 'five', others: ['one', 'two'] },
+  { id: 'w3b15', text: "Hold still. Then strike.", key: 'still', others: ['fast', 'back'] },
+  { id: 'w3b16', text: "Stride up the ridge.", key: 'stride', others: ['strike', 'slide'] },
+  { id: 'w3b17', text: "Make the line wide.", key: 'wide', others: ['safe', 'thick'] },
+  { id: 'w3b18', text: "Take the gate. Hold the ledge.", key: 'gate', others: ['ridge', 'path'] },
+  { id: 'w3b19', text: "Rise up. Strike the boss.", key: 'rise', others: ['rose', 'line'] },
+  { id: 'w3b20', text: "Use flame on the witch.", key: 'witch', others: ['troll', 'boss'] },
+  { id: 'w3b21', text: "Fling the rock at it.", key: 'rock', others: ['stone', 'ice'] },
+  { id: 'w3b22', text: "Hope is not a plan. Strike fast.", key: 'hope', others: ['smoke', 'time'] },
+  { id: 'w3b23', text: "Same plan. Strike the side.", key: 'same', others: ['safe', 'old'] },
+  { id: 'w3b24', text: "The smoke is thick. Stick to the plan.", key: 'thick', others: ['cold', 'wide'] },
+  { id: 'w3b25', text: "Line up at the gate.", key: 'line', others: ['rise', 'time'] },
+  { id: 'w3b26', text: "Blaze a path to the boss.", key: 'blaze', others: ['make', 'find'] },
+  { id: 'w3b27', text: "Take the shot.", key: 'shot', others: ['side', 'gate'] },
+  { id: 'w3b28', text: "Get up top and strike.", key: 'top', others: ['back', 'fast'] },
+  { id: 'w3b29', text: "Strike the side, then strike the back.", key: 'back', others: ['gate', 'top'] },
+  { id: 'w3b30', text: "Five on the left, two on the ridge.", key: 'two', others: ['one', 'most'] },
+  { id: 'w3b31', text: "The troll froze. Smash it.", key: 'froze', others: ['rose', 'broke'] },
+  { id: 'w3b32', text: "Spike Pit at the gate. Then strike.", key: 'gate', others: ['ridge', 'bend'] },
+  { id: 'w3b33', text: "Shake the ridge. Let the rock slide.", key: 'slide', others: ['side', 'stride'] },
+  { id: 'w3b34', text: "Strike the witch, then the boss.", key: 'witch', others: ['troll', 'imp'] },
+];
+
+/** The W3-L5 orders Stormspire Keep reuses (their numbers in docs/W3-ORDERS-AND-SEAL.md section 1). */
+export const W3_BOSS_REUSED_L5 = [2, 3, 9, 11, 13, 14, 20, 26, 27, 28, 36, 38, 44] as const;
+
+export const W3_L6_BATTLE_ORDERS: BattleOrder[] = [
+  ...W3_BOSS_ORDERS,
+  ...W3_BOSS_REUSED_L5.map((n) => W3_BATTLE_ORDERS[n - 1]),
+];
+
+/** Which orders a level draws from. Stormspire Keep has its own bank since S-149. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
-  'w3-l6': W3_BATTLE_ORDERS,
+  'w3-l6': W3_L6_BATTLE_ORDERS,
 };
 
 /**

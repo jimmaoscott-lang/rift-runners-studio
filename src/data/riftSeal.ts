@@ -1,0 +1,197 @@
+// S-149 (Claude, Dec 10, 2026): the Rift Seal. A boss level's final read: a short decodable passage the student
+// reads once the Rift Locks are full and the planned waves but one are done. Finishing it makes the next wave the
+// Final Wave. Crystals only: the Seal never changes the fight. The pay matches the Balance Lab rule
+// (src/balance/readingExtras.ts, S-124: SEAL_WORD_EQ word reads, once), so the Lab and the game agree.
+// The passages, checks and choices are Claude's (docs/W3-ORDERS-AND-SEAL.md section 3, 0 flags on
+// tools/word_plan/check_passages.py). Do not change them without Claude.
+import { FORGE_CONFIG, LevelConfig, LevelId } from './level1';
+import { SEAL_LEVEL_IDS, SEAL_WORD_EQ } from '../balance/readingExtras';
+import { BattleOrderToken, readingPayScale } from './battleOrders';
+
+/** Teacher setting (an IEP accommodation): how long the Seal passage is. The pay is the same at every length. */
+export type SealLength = 'short' | 'normal' | 'long';
+export const SEAL_LENGTHS: readonly SealLength[] = ['short', 'normal', 'long'];
+export const DEFAULT_SEAL_LENGTH: SealLength = 'normal';
+
+/** The tap path's check: sentence number `sentence` (0-based) comes back with `key` hidden and three choices. */
+export interface SealCheck {
+  sentence: number;
+  /** The hidden word (lower case; its first match in the sentence is hidden). */
+  key: string;
+  /** The two wrong choices. Never words of that sentence. */
+  others: [string, string];
+}
+
+export interface RiftSealPassage {
+  id: string;
+  title: string;
+  /** One entry per sentence, exactly as the student reads it. Read aloud one sentence at a time. */
+  sentences: Record<SealLength, string[]>;
+  /** Checks for the tap path; one is picked at random. */
+  checks: Record<SealLength, SealCheck[]>;
+}
+
+// World 3, Stormspire Keep: "The Rift Froze" (Mr. Scott's pick, Dec 6; "at the gate" since the W3-L6 brief).
+// Short 19 words, normal 40, long 59. One-syllable words only, no endings, silent e in 25 to 42% of the words.
+const THE_RIFT_FROZE: RiftSealPassage = {
+  id: 'w3-seal-rift-froze',
+  title: 'The Rift Froze',
+  sentences: {
+    short: [
+      'The rift spun like a white flame.',
+      'Then it froze and broke like thin ice.',
+      'The pass was safe.',
+    ],
+    normal: [
+      'The last troll fell at the gate.',
+      'We ran up the ridge, where the rift spun like a white flame.',
+      'We held the line, and the flame shrank.',
+      'The rift froze, then broke like thin ice.',
+      'The pass was safe.',
+    ],
+    long: [
+      'The last troll fell at the gate.',
+      'We ran up the ridge to the top of the pass, where the rift spun in the mist like a white flame.',
+      'Cold smoke rose off the stone.',
+      'We held the line, and the flame shrank.',
+      'The rift froze, then broke like thin ice.',
+      'The pass was safe, and we went home.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 0, key: 'spun', others: ['froze', 'shrank'] },
+      { sentence: 1, key: 'froze', others: ['rose', 'shrank'] },
+      { sentence: 2, key: 'safe', others: ['white', 'thin'] },
+    ],
+    normal: [
+      { sentence: 0, key: 'gate', others: ['ridge', 'pass'] },
+      { sentence: 2, key: 'shrank', others: ['spun', 'froze'] },
+      { sentence: 3, key: 'froze', others: ['fell', 'shrank'] },
+    ],
+    long: [
+      { sentence: 0, key: 'gate', others: ['ridge', 'pass'] },
+      { sentence: 2, key: 'smoke', others: ['flame', 'ice'] },
+      { sentence: 3, key: 'shrank', others: ['spun', 'froze'] },
+      { sentence: 4, key: 'froze', others: ['fell', 'shrank'] },
+    ],
+  },
+};
+
+/** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
+export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
+  'w3-l6': THE_RIFT_FROZE,
+};
+
+export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {
+  if (!SEAL_LEVEL_IDS.includes(String(level.id))) return null;
+  return RIFT_SEALS[level.id] ?? null;
+}
+
+export function asSealLength(value: unknown): SealLength {
+  return value === 'short' || value === 'long' ? value : DEFAULT_SEAL_LENGTH;
+}
+
+export function sealSentences(seal: RiftSealPassage, length: SealLength): string[] {
+  return seal.sentences[asSealLength(length)];
+}
+
+/** The lower-case words of a sentence, in reading order (the words the read-aloud check scores). */
+export function sealWords(sentence: string): string[] {
+  return (sentence.toLowerCase().match(/[a-z]+/g) || []) as string[];
+}
+
+export function sealWordCount(seal: RiftSealPassage, length: SealLength): number {
+  return sealSentences(seal, length).reduce((n, s) => n + sealWords(s).length, 0);
+}
+
+/**
+ * Splits a sentence into words (each can be tapped to hear) and the text between them, the same shape battle
+ * orders use. With `hiddenKey`, that word's first match is marked hidden (the tap path's check).
+ */
+export function sealTokens(sentence: string, hiddenKey?: string): BattleOrderToken[] {
+  const out: BattleOrderToken[] = [];
+  let hiddenDone = false;
+  const re = /([A-Za-z]+)|([^A-Za-z]+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sentence))) {
+    if (m[1]) {
+      const word = m[1].toLowerCase();
+      const hidden = !hiddenDone && hiddenKey !== undefined && word === hiddenKey;
+      if (hidden) hiddenDone = true;
+      out.push({ text: m[1], word, hidden });
+    } else {
+      out.push({ text: m[2], word: null, hidden: false });
+    }
+  }
+  return out;
+}
+
+/** Picks the tap path's check for this read, at random. */
+export function pickSealCheck(
+  seal: RiftSealPassage,
+  length: SealLength,
+  rand: () => number = Math.random
+): SealCheck {
+  const list = seal.checks[asSealLength(length)];
+  return list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
+}
+
+/** The three choices in a random order (the key and the two others). */
+export function sealCheckChoices(check: SealCheck, rand: () => number = Math.random): string[] {
+  const c = [check.key, ...check.others];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rand() * (i + 1)));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+/** A Seal read aloud with at least this share of its words right is a full read. */
+export const SEAL_FULL_SHARE = 0.75;
+
+export type SealResult = 'full' | 'help';
+
+/** Read aloud: full pay at 75% of the words right or more, the help share under that. */
+export function sealReadResult(wordsRight: number, wordsTotal: number): SealResult {
+  if (wordsTotal <= 0) return 'help';
+  return wordsRight / wordsTotal >= SEAL_FULL_SHARE ? 'full' : 'help';
+}
+
+/** Tap path: the right word on the first pick is a full read; a wrong pick pays the help share. */
+export function sealTapResult(firstPickRight: boolean): SealResult {
+  return firstPickRight ? 'full' : 'help';
+}
+
+/**
+ * Crystals for the Seal, paid once a battle: SEAL_WORD_EQ word reads (World 3: 5 words, so 90 read aloud and
+ * 60 on the tap path; the help share pays 18). readAloud = the passage was read on the mic.
+ * "Read it again" pays nothing: call this only for the first finished read of a battle.
+ */
+export function sealPay(level: LevelConfig, readAloud: boolean, result: SealResult): number {
+  const worldNum = Number(String(level.worldId).replace('w', '')) || 1;
+  const eq = SEAL_WORD_EQ[worldNum] ?? 10;
+  const base =
+    result === 'full'
+      ? readAloud
+        ? FORGE_CONFIG.speak
+        : FORGE_CONFIG.real
+      : FORGE_CONFIG.real * FORGE_CONFIG.helpShare;
+  return Math.round(eq * base * readingPayScale(level));
+}
+
+/**
+ * Is the Seal waiting to be read? True on a Seal level once every Rift Lock is full and all planned waves but
+ * the last are done (wave + 1 >= minWaves), in a calm moment (never during a wave, never in a Bonus Surge),
+ * until the Seal is finished. The same test the Lab uses to pay the Seal (locks ready and next wave >= minWaves).
+ */
+export function riftSealDue(
+  level: LevelConfig,
+  state: { phase: string; wave: number; locksReady: boolean; bonusActive: boolean },
+  sealDone: boolean
+): boolean {
+  if (sealDone || !getRiftSeal(level)) return false;
+  if (state.bonusActive || !state.locksReady) return false;
+  if (state.phase !== 'build' && state.phase !== 'between') return false;
+  return state.wave + 1 >= level.minWaves;
+}

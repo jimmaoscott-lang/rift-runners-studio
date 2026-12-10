@@ -2,6 +2,15 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-150): S-150: 10 new word clips (boss, pass, ran, shrank, was, we, went, where, white, witch) for Stormspire Keep's battle orders and Rift Seal.
+
+- Recorded all 10 new American English word clips in Leda's voice matching `docs/word-ipa.json` (`boss`, `pass`, `ran`, `shrank`, `was`, `we`, `went`, `where`, `white`, `witch`), normalized to existing word clip loudness, and appended them losslessly to `public/assets/audio/words/sprite.mp3` (preserving all 9,025,773 existing bytes bit-for-bit) and `public/assets/audio/words/manifest.json`.
+- Verified `npm run check:audio` (`1235` clips, `0 problem clips`), verified all 137 unique words and choices across W3 battle orders and the Rift Seal are covered (`0 missing`), and passed `npm run lint` and `npm run build`.
+
+## 2026-12-09 (S-149): S-149: Stormspire Keep has its own bank of 47 battle orders (34 boss orders, 13 reused from The Silver Crown). New data file riftSeal.ts holds the Rift Seal 'The Rift Froze' in three lengths with its checks and pay; nothing uses it until S-153. Code from studio-code/S-149.
+
+- Copied `studio-code/S-149/battleOrders.ts` over `src/data/battleOrders.ts` and `studio-code/S-149/riftSeal.ts` to `src/data/riftSeal.ts` byte-for-byte without importing `riftSeal.ts` yet, passed `s149.test.ts` (9 of 9), and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-148): S-148: crystal limit. At 1,000 crystals the Rune Forge closes (mic and tap) and shows 'Crystals full! Build or upgrade to earn more.' until the student spends below 1,000. Rewards pay in full; with nothing left to buy, the Forge stays open and words pay 0. Same paused or not. The Balance Lab follows it. Code from studio-code/S-148.
 
 - Copied `studio-code/S-148/crystalLimit.ts` byte-for-byte to `src/lib/crystalLimit.ts`, applied all prewritten edits verbatim to `src/App.tsx` (5), `src/game/CanvasBattleEngine.ts` (1), and `src/balance/sim.ts` (4), and added the tappable Crystals Full overlay card (with `sound.speakNarration`, Lexend 24 px text, Spanish caption support, and `RuneForgePanel` kept mounted underneath) plus the top `noPay` notice bar in `src/App.tsx`.
