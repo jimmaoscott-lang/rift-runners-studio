@@ -1121,6 +1121,8 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
                 : 0;
   const typeFactor = dType === 'acid' || dType === 'true' ? 1 : 1 - (res || 0);
   let mult = Math.max(0.22, armorFactor * typeFactor);
+  // S-163: count a tower's air bonus against fliers (before this the robot never tried the Harpoon).
+  if (cfg.flying && (def as any)?.airBonus) mult *= (def as any).airBonus;
   if (activePowerPlanCtx && dType === 'frost' && cfg.frostWeak) {
     mult *= cfg.frostWeak;
   }

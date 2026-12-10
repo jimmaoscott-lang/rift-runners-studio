@@ -204,6 +204,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esBeats:
       'Baja en picada cuando lanza su aliento, así que las torres de tierra tienen su turno. Hiérela y cae al suelo, donde todas las torres pueden golpearla.',
   },
+  // S-163 (Claude, W4-L1 brief). New Spanish lines for the Spanish teacher review.
+  reefcrab: {
+    id: 'reefcrab',
+    does: 'A slow sea beast with a shell like stone. Fire and arrows bounce off it.',
+    beats: 'Acid melts the shell. The Rail Turret and the Overcharge Beam punch right through it.',
+    esDoes: 'Una bestia marina lenta con un caparazón como de piedra. El fuego y las flechas rebotan.',
+    esBeats: 'El ácido derrite el caparazón. La Rail Turret y el Overcharge Beam lo atraviesan.',
+  },
+  gullswarm: {
+    id: 'gullswarm',
+    does: 'A fast flock of rift gulls. Each gull is small, but they come in big numbers.',
+    beats: 'Flak breaks the flock. The Harpoon Gun spears fliers first.',
+    esDoes: 'Una bandada rápida de gaviotas del rift. Cada gaviota es pequeña, pero llegan muchas.',
+    esBeats: 'El Flak rompe la bandada. El Harpoon Gun ataca primero a los voladores.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

@@ -123,7 +123,8 @@ export type DefenderType =
   | 'foam'
   | 'lens'
   | 'flak'
-  | 'flame';
+  | 'flame'
+  | 'harpoon';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -142,6 +143,8 @@ export interface DefenderDef {
   airOnly?: boolean;
   // S-152: Flamethrower. groundOnly: aims at and damages creatures on the ground only (its splash too).
   groundOnly?: boolean;
+  // S-163: Harpoon Gun. Damage times airBonus against a creature in the air (the Balance Lab reads it too).
+  airBonus?: number;
   behavior?: DefenderType;
   damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'laser' | 'true';
   levels: [DefenderLevelStats, DefenderLevelStats, DefenderLevelStats];
@@ -174,7 +177,9 @@ export type CreatureType =
   | 'stormhawk'
   | 'icegargoyle'
   | 'frostwitch'
-  | 'frostwyrm';
+  | 'frostwyrm'
+  | 'reefcrab'
+  | 'gullswarm';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -1328,7 +1333,7 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       a: {
         id: 'a',
         name: 'Firestorm',
-        desc: 'A wider fire that keeps burning. Opens in World 4.',
+        desc: 'A wider blast of fire that hits harder.',
         cost: 185,
         stats: { dmg: 25.8, range: 4.6, rate: 3.0, splash: 2.8, burnDps: 17.1 },
       },
@@ -1341,7 +1346,52 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-163: Harpoon Gun (World 4). Numbers from the Balance Lab's planned data (Power Plan, locked Dec 9).
+  // Its job (W4-L1 brief, Mr. Scott Dec 10): it aims at fliers first, hits fliers 1.6 times as hard, and a hit pins a
+  // flier (not a boss) in place (HARPOON_RULES). Anchor Harpoon pierces armor. Chain Harpoon opens in World 5.
+  // Do not change without Claude.
+  harpoon: {
+    id: 'harpoon',
+    name: 'Harpoon Gun',
+    shortName: 'Harpoon',
+    desc: 'Long range. Spears fliers first and pins them in place for a moment.',
+    kind: 'tower',
+    cost: 130,
+    up: [90, 135],
+    behavior: 'rail',
+    damageType: 'arrow',
+    airBonus: 1.6,
+    levels: [
+      { dmg: 15.9, range: 10.5, rate: 0.9 },
+      { dmg: 22.9, range: 10.5, rate: 0.9 },
+      { dmg: 31.9, range: 10.5, rate: 0.9 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Chain Harpoon',
+        desc: 'Hits up to 3 in a line.',
+        cost: 195,
+        stats: { dmg: 36.2, range: 11.0, rate: 0.9, pierceCount: 3 },
+      },
+      b: {
+        id: 'b',
+        name: 'Anchor Harpoon',
+        desc: 'A heavy harpoon that punches through armor.',
+        cost: 195,
+        stats: { dmg: 60.8, range: 11.0, rate: 0.72, armorPierce: true },
+      },
+    },
+  },
 };
+
+// S-163 (Claude, W4-L1 brief, Mr. Scott Dec 10): the Harpoon Gun's pin. A Harpoon hit holds a flier (never a boss) in
+// place for pinSeconds; the same creature can be pinned again pinCooldown seconds after the pin starts. The game
+// engine and the Balance Lab both read these. Do not change without Claude.
+export const HARPOON_RULES = {
+  pinSeconds: 1.5,
+  pinCooldown: 4,
+} as const;
 
 // S-152B (Claude, W3-L6 brief): the Frost Witch's ward and the Frostfang Wyrm's three rules. The game engine and
 // the Balance Lab both read these, so they agree. Do not change without Claude.
@@ -1372,6 +1422,7 @@ export const FROSTFANG_RULES = {
 export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   flak: 'World 4',
   flame: 'World 4',
+  harpoon: 'World 5',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1394,6 +1445,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'lens',
   'flak',
   'flame',
+  'harpoon',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -1685,6 +1737,30 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     slowResist: 0.6,
     gravityResist: 0.95,
     armor: 0.4,
+  },
+  // S-163: World 4 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  reefcrab: {
+    id: 'reefcrab',
+    name: 'Reef Crab',
+    hp: 300,
+    speed: 0.95,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    armor: 0.5,
+    fireResist: 0.3,
+  },
+  gullswarm: {
+    id: 'gullswarm',
+    name: 'Gull Swarm',
+    hp: 40,
+    speed: 2.6,
+    anchor: 1,
+    shards: 1,
+    hit: 10,
+    size: 1.0,
+    flying: true,
   },
 };
 
@@ -6565,12 +6641,69 @@ export const W4_LEVEL1: LevelConfig = {
   nextLevelId: undefined,
   vowels: ['ee', 'ea', 'ai', 'ay'],
   runeRate: 0.25,
-  defenders: [...W3_LEVEL6.defenders],
-  lockedSpecs: { ...W3_LEVEL6.lockedSpecs },
+  // S-163: the Harpoon Gun joins. World 4 rules: Storm Flak and Firestorm open; Chain Harpoon opens in World 5.
+  defenders: [...W3_LEVEL6.defenders, 'harpoon'],
+  lockedSpecs: { harpoon: 'a' },
   realWords: W4_L1_REAL_WORDS,
   runes: W4_L1_RUNES,
   cutscenes: W4_L1_CUTSCENES,
 };
+
+// S-164 (Dec 10, 2026, Claude): Saltglass Shore's own waves and health. DRAFT: set on the brief's sketched roads
+// (2 Lab seeds; Expert 0.25 after the Studio's Dec 10 Lab fix); Claude sets final health on AI Studio's traced roads at stage 6. Wave 1 comes from the west rift
+// only, Wave 2 from the new rift only, then both (each group alternates rifts). Labels are for the Balance Lab.
+// Do not change without Claude.
+W4_LEVEL1.startCrystals = 580;
+W4_LEVEL1.waves = [
+  { hp: 1.12, label: 'intro', groups: [
+      { type: 'galewraith', count: 5, gap: 2.2, path: 0 },
+      { type: 'shellback', count: 2, gap: 3, delay: 4, path: 0 },
+      { type: 'reefcrab', count: 1, gap: 1, delay: 9, path: 0 },
+  ] },
+  { hp: 1.3, label: 'intro', groups: [
+      { type: 'galewraith', count: 6, gap: 1.8, path: 1 },
+      { type: 'wyvern', count: 2, gap: 2, delay: 3, path: 1 },
+      { type: 'reefcrab', count: 2, gap: 2.6, delay: 6, path: 1 },
+      { type: 'gullswarm', count: 3, gap: 0.6, delay: 11, path: 1 },
+  ] },
+  { hp: 1.5, label: 'normal', groups: [
+      { type: 'reefcrab', count: 4, gap: 2.4, path: 'both' },
+      { type: 'stormhawk', count: 3, gap: 1, delay: 3, path: 'both' },
+      { type: 'galewraith', count: 6, gap: 1.5, delay: 5, path: 'both' },
+      { type: 'gullswarm', count: 5, gap: 0.5, delay: 10, path: 'both' },
+  ] },
+  { hp: 1.74, label: 'test', groups: [
+      { type: 'reefcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'shellback', count: 3, gap: 2.4, delay: 3, path: 'both' },
+      { type: 'wyvern', count: 2, gap: 1.8, delay: 6, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 9, path: 'both' },
+      { type: 'rimehound', count: 5, gap: 0.7, delay: 13, path: 'both' },
+  ] },
+  { hp: 2, label: 'normal', groups: [
+      { type: 'reefcrab', count: 6, gap: 2, path: 'both' },
+      { type: 'icegargoyle', count: 2, gap: 2.2, delay: 3, path: 'both' },
+      { type: 'galewraith', count: 8, gap: 1.3, delay: 5, path: 'both' },
+      { type: 'gullswarm', count: 8, gap: 0.45, delay: 9, path: 'both' },
+      { type: 'cragtroll', count: 3, gap: 2.5, delay: 12, path: 'both' },
+  ] },
+  { hp: 2.28, label: 'spike', groups: [
+      { type: 'reefcrab', count: 7, gap: 1.8, path: 'both' },
+      { type: 'shellback', count: 4, gap: 2.2, delay: 3, path: 'both' },
+      { type: 'wyvern', count: 4, gap: 1.5, delay: 6, path: 'both' },
+      { type: 'gullswarm', count: 10, gap: 0.4, delay: 9, path: 'both' },
+      { type: 'rimehound', count: 8, gap: 0.55, delay: 13, path: 'both' },
+  ] },
+  { hp: 2.55, label: 'spike', groups: [
+      { type: 'reefcrab', count: 8, gap: 1.6, path: 'both' },
+      { type: 'icegargoyle', count: 3, gap: 2, delay: 3, path: 'both' },
+      { type: 'galewraith', count: 10, gap: 1.1, delay: 5, path: 'both' },
+      { type: 'shellback', count: 5, gap: 2, delay: 8, path: 'both' },
+      { type: 'gullswarm', count: 12, gap: 0.35, delay: 14, path: 'both' },
+  ] },
+];
+W4_LEVEL1.wavesByDifficulty = undefined;
+W4_LEVEL1.countScale = undefined;
+W4_LEVEL1.balance = { easy: 0.11, normal: 0.23, hard: 0.265, expert: 0.25 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

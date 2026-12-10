@@ -136,6 +136,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - W4-L1 (Mr. Scott, Dec 10): the new creature keeps the name Reef Crab; the Harpoon Gun pins a flier for 1.5 seconds and aims at fliers first; when the second rift first opens, the line 'A second rift is open!' plays in a recorded human-sounding voice, never the computer voice.
 - Two rift openings (S-161): extraPathsUv and extraRiftsUv on a level; a wave group's path is 0, 1 or 'both' (alternating). Creatures keep their road; placement uses the nearest road. The second rift's warning plays only as a recorded clip (hud.riftOpen). (Claude, Dec 10)
 - Saltglass Shore map (S-162): two roads traced on the painting; they share every point from the join to the lighthouse.
+- Harpoon Gun (S-163): fliers first; a hit pins a flier (never a boss) for 1.5 seconds, again only 4 seconds after the pin starts; 1.6 times damage on fliers; Chain Harpoon opens in World 5. World 4 rules (World 4 and later): reading pay and lock bonus x1.15, Overcharge Beam pierces armor, Storm Flak and Firestorm open. Firestorm has no burn (the Lab never modeled one); its card says 'A wider blast of fire that hits harder.' (Claude, Dec 10)
+- Saltglass Shore waves and health (S-164): draft numbers, Easy 0.11, Normal 0.23, Hard 0.265, Expert 0.25, start 580; Claude sets final health on the traced roads. Do not change without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -59,6 +59,7 @@ import {
   BattleOrderRun,
   newBattleOrderRun,
   nextBattleOrder,
+  readingPayScale,
 } from './data/battleOrders';
 import { getRiftSeal } from './data/riftSeal';
 import { CutscenePlayer } from './components/CutscenePlayer';
@@ -1257,12 +1258,13 @@ export default function App() {
     }
   }, []);
 
-  const flashLockBonus = useCallback((patterns: PatternKey[]) => {
+  // S-163: payScale = the level's reading pay scale (World 4 rule), so the flash shows what the engine pays.
+  const flashLockBonus = useCallback((patterns: PatternKey[], payScale = 1) => {
     if (patterns.length === 0) return;
     window.clearTimeout(lockFlashTimerRef.current);
     setLockBonusFlash({
       patterns,
-      amount: patterns.length * FORGE_CONFIG.lockBonus,
+      amount: patterns.length * Math.round(FORGE_CONFIG.lockBonus * payScale),
     });
     lockFlashTimerRef.current = window.setTimeout(() => setLockBonusFlash(null), 2600);
   }, []);
@@ -1420,7 +1422,7 @@ export default function App() {
       progressRef.current = next;
       setProgress(next);
       if (newlyLocked.length > 0) {
-        flashLockBonus(newlyLocked.map((lk) => lk.vowel));
+        flashLockBonus(newlyLocked.map((lk) => lk.vowel), readingPayScale(activeLevel));
       }
       engineRef.current?.onWordRead(
         nextLocks.every((l) => l.done),
@@ -1605,6 +1607,8 @@ export default function App() {
                   ? 'bg-[#1c1210]'
                   : activeLevel.worldId === 'w3'
                   ? 'bg-[#0e1c2b]'
+                  : activeLevel.worldId === 'w4'
+                  ? 'bg-[#0b252b]'
                   : activeLevel.worldId === 'training'
                   ? 'bg-[#163322]'
                   : 'bg-[#1b3a22]'

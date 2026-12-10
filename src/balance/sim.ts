@@ -13,6 +13,7 @@ import {
   DifficultyId,
   FORGE_CONFIG,
   FROSTFANG_RULES,
+  HARPOON_RULES,
   getLevelWaves,
   HERO_POWER_ORDER,
   HERO_POWERS,
@@ -714,7 +715,9 @@ class HeadlessBattleSim {
     this.saveHeroPowersForFinal = Boolean(input.saveHeroPowersForFinal);
     this.extraDefenders = input.extraDefenders;
     this.extraCreatures = input.extraCreatures;
-    this.powerPlanRules = Boolean(input.powerPlanRules);
+    // S-163: World 4 rules. A real World 4+ level runs the Power Plan's rules (reading pay x1.15 a world, Overcharge
+    // pierces armor, the rest as planned), so the Lab plays it the way the game now does. Worlds 1 to 3 unchanged.
+    this.powerPlanRules = Boolean(input.powerPlanRules) || (Number(String(level.worldId).replace('w', '')) || 1) >= 4;
     if (this.powerPlanRules) {
       const worldNum = Number(String(level.worldId).replace('w', '')) || 1;
       this.payMult = worldNum <= 3 ? 1 : Math.pow(1.15, worldNum - 3);
@@ -1825,6 +1828,12 @@ class HeadlessBattleSim {
     const isFlying = this.isCreatureFlying(cr);
     if (ownerCfg?.groundOnly && isFlying) return;
     if (ownerCfg?.airOnly && !isFlying) return;
+    // S-163: the Harpoon pins a flier (never a boss) in place, once every pinCooldown seconds per creature.
+    if (ownerCfg?.id === 'harpoon' && isFlying && !cfg.isBoss && !((cr as any).pinNext > this.simClock)) {
+      (cr as any).pinnedUntil = this.simClock + HARPOON_RULES.pinSeconds;
+      (cr as any).pinNext = this.simClock + HARPOON_RULES.pinCooldown;
+      this.recordSupport('harpoon', cr);
+    }
     const baseArmor = cfg.armor || 0;
     // S-152B: a Frost Ward counts like a shield (the two do not stack).
     const shieldArmor = cr.shieldTimer > 0 || (cr.frostWard || 0) > 0 ? FROSTFANG_RULES.wardArmor : 0;
@@ -2329,7 +2338,8 @@ class HeadlessBattleSim {
       const prevX = cr.x;
       const prevY = cr.y;
       const dashMult = cr.dashTimer > 0 ? 1.85 : 1;
-      cr.s += cr.speed * cr.slowMult * dashMult * PATH_UNIT_FACTOR * dt;
+      // S-163: a pinned flier holds still.
+      if (!((cr as any).pinnedUntil > this.simClock)) cr.s += cr.speed * cr.slowMult * dashMult * PATH_UNIT_FACTOR * dt;
 
       if (cr.s >= 1) {
         cr.alive = false;
@@ -2650,6 +2660,11 @@ class HeadlessBattleSim {
             def.targetMode,
             true
           );
+          // S-163: the Harpoon aims at fliers in range first.
+          if (def.type === 'harpoon') {
+            const fl = inRange.filter((c) => this.isCreatureFlying(c));
+            if (fl.length) inRange.splice(0, inRange.length, ...fl, ...inRange.filter((c) => !this.isCreatureFlying(c)));
+          }
           const primary = inRange[0] || null;
           if (primary) {
             def.cd = 1 / (st.rate || 0.72);

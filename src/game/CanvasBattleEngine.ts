@@ -14,6 +14,7 @@ import {
   LevelConfig,
   specOpensLabel,
   FROSTFANG_RULES,
+  HARPOON_RULES,
   WaveDef,
 } from '../data/level1';
 import { riftSealDue } from '../data/riftSeal';
@@ -28,6 +29,7 @@ import {
   WeaponSourceId,
 } from '../lib/metrics';
 import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS, waveKillCapForWorld } from '../balance/sim';
+import { readingPayScale } from '../data/battleOrders';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
 import { isTargetable, LensRing } from './camo';
@@ -166,6 +168,10 @@ interface DefenderRuntime {
 
 interface CreatureRuntime {
   id: string;
+  // S-163: Harpoon pin. pinTimer = seconds left held in place; pinCd = seconds until it can be pinned again.
+  pinTimer?: number;
+  pinCd?: number;
+  pinBy?: DefenderRuntime | null;
   // S-161: which road the creature walks (0 = pathUv, k = extraPathsUv[k - 1]).
   pathIdx: number;
   type: CreatureType;
@@ -350,6 +356,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
+  style?: 'harpoon_shot' | 'harpoon_pin';
 }
 
 interface SpawnTicket {
@@ -1451,7 +1458,8 @@ export class BattleEngine {
       this.rewardedLocks.add(lk.vowel);
     }
 
-    const bonusAmount = fresh.length * FORGE_CONFIG.lockBonus;
+    // S-163: World 4 rule. Reading pay (and the lock bonus) rises 15% a world from World 4.
+    const bonusAmount = fresh.length * Math.round(FORGE_CONFIG.lockBonus * readingPayScale(this.level));
     this.crystals += bonusAmount;
     this.shards += bonusAmount;
     this.wardenCastTimer = Math.max(this.wardenCastTimer, 0.85);
@@ -1976,6 +1984,11 @@ export class BattleEngine {
   // S-152: is this creature in the air right now? Use this at EVERY place that asks whether a creature flies
   // (aim, splash, traps, golems), never CREATURES[type].flying, so a creature that lands is treated as landed.
   // S-152B: the Frostfang Wyrm is on the ground during a swoop and after its wing is torn.
+  // S-163: the level's world number (World 4 rules switch on from 4).
+  private worldNum(): number {
+    return Number(String(this.level.worldId).replace('w', '')) || 1;
+  }
+
   private isFlying(cr: CreatureRuntime): boolean {
     return !!CREATURES[cr.type].flying && !cr.landed && !((cr.swoopTimer || 0) > 0);
   }
@@ -3000,6 +3013,26 @@ export class BattleEngine {
       if (cr.freezeImmuneTimer > 0) {
         cr.freezeImmuneTimer = Math.max(0, cr.freezeImmuneTimer - dt);
       }
+      // S-163: Harpoon pin timers (a landed or grounded flier drops the pin).
+      if ((cr.pinCd || 0) > 0) cr.pinCd = Math.max(0, (cr.pinCd || 0) - dt);
+      if ((cr.pinTimer || 0) > 0) {
+        cr.pinTimer = this.isFlying(cr) ? Math.max(0, (cr.pinTimer || 0) - dt) : 0;
+        if (cr.pinTimer > 0 && cr.pinBy && !this.isCalmMotion()) {
+          // S-163 look: AI Studio may restyle (the harpoon line holding the flier)
+          this.lightningArcs.push({
+            points: [
+              { x: cr.pinBy.pad.x, y: cr.pinBy.pad.y - 58 },
+              { x: cr.x, y: cr.y - 34 },
+            ],
+            color: '#c8a675',
+            coreColor: '#f3e4c6',
+            width: 2.6,
+            age: 0,
+            life: 0.055,
+            style: 'harpoon_pin',
+          });
+        }
+      }
       if (cr.resistTextCd > 0) {
         cr.resistTextCd = Math.max(0, cr.resistTextCd - dt);
       }
@@ -3250,7 +3283,8 @@ export class BattleEngine {
       const prevX = cr.x;
       const prevY = cr.y;
       const dashMult = cr.dashTimer > 0 ? 1.85 : 1;
-      cr.s += cr.speed * cr.slowMult * dashMult * pathUnitFactor * dt;
+      // S-163: a pinned flier holds still.
+      if (!((cr.pinTimer || 0) > 0)) cr.s += cr.speed * cr.slowMult * dashMult * pathUnitFactor * dt;
 
       if (cr.s >= 1) {
         cr.alive = false;
@@ -3720,6 +3754,8 @@ export class BattleEngine {
                 damageType: 'electric',
                 source: def.type,
                 sourceDef: def,
+                // S-163: World 4 rule. The Overcharge Beam punches through armor from World 4 on.
+                armorPierce: this.worldNum() >= 4,
               });
               sound.sfx('zap', 60);
             } else {
@@ -3813,6 +3849,91 @@ export class BattleEngine {
               });
               sound.sfx('zap', 60);
             }
+          }
+        }
+      } else if (def.type === 'harpoon') {
+        // S-163 Harpoon Gun: one spear (Chain Harpoon: up to 3 in a line). Fliers in range come first, then the
+        // usual target order. A flier takes airBonus times the damage, and a hit pins a flier (not a boss) for
+        // HARPOON_RULES.pinSeconds, once every pinCooldown seconds per creature. Arrow damage; Anchor Harpoon pierces
+        // armor. The Balance Lab fights the same way (behavior 'rail' plus the pin).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 10.5) * this.RANGE_UNIT_PX;
+          const sorted = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode,
+            true
+          );
+          const inRange = [...sorted.filter((cr) => this.isFlying(cr)), ...sorted.filter((cr) => !this.isFlying(cr))];
+          const primary = inRange[0] || null;
+          if (primary) {
+            def.cd = 1 / (st.rate || 0.9);
+            def.recoil = 0.6;
+            def.facingLeft = primary.x < def.pad.x;
+            const muzzleX = def.pad.x + (def.facingLeft ? -24 : 24);
+            const muzzleY = def.pad.y - 58;
+            const ty = primary.y - (this.isFlying(primary) ? 34 : 24);
+            const dx = primary.x - muzzleX;
+            const dy = ty - muzzleY;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const pierceMax = st.pierceCount || 1;
+            const hitTargets: CreatureRuntime[] = [primary];
+            if (pierceMax > 1) {
+              const lineLen = Math.min(rangePx * 1.15, dist + 240);
+              const extras: Array<{ cr: CreatureRuntime; proj: number }> = [];
+              for (const cand of this.creatures) {
+                if (!cand.alive || cand === primary) continue;
+                const cy = cand.y - (this.isFlying(cand) ? 34 : 24);
+                const rx = cand.x - muzzleX;
+                const ry = cy - muzzleY;
+                const proj = rx * ux + ry * uy;
+                if (proj < 16 || proj > lineLen) continue;
+                if (Math.abs(rx * -uy + ry * ux) <= 38) extras.push({ cr: cand, proj });
+              }
+              extras.sort((a, b) => a.proj - b.proj);
+              for (const ex of extras) {
+                if (hitTargets.length >= pierceMax) break;
+                hitTargets.push(ex.cr);
+              }
+            }
+            // S-163 look: AI Studio may restyle (the spear and its line)
+            this.lightningArcs.push({
+              points: [
+                { x: muzzleX, y: muzzleY },
+                { x: primary.x, y: ty },
+              ],
+              color: '#c8a675',
+              coreColor: '#f5ead2',
+              width: def.spec === 'b' ? 4.4 : 3.2,
+              age: 0,
+              life: 0.24,
+              style: 'harpoon_shot',
+            });
+            const baseDmg = st.dmg || 15.9;
+            const airBonus = DEFENDERS.harpoon.airBonus || 1;
+            hitTargets.forEach((cr, idx) => {
+              const flying = this.isFlying(cr);
+              const hitDmg = (idx === 0 ? baseDmg : Math.round(baseDmg * 0.85)) * (flying ? airBonus : 1);
+              this.damageCreature(cr, hitDmg, {
+                armorPierce: Boolean(st.armorPierce),
+                damageType: 'arrow',
+                source: def.type,
+                sourceDef: def,
+              });
+              if (cr.alive && flying && !CREATURES[cr.type].isBoss && !((cr.pinCd || 0) > 0)) {
+                cr.pinTimer = HARPOON_RULES.pinSeconds;
+                cr.pinCd = HARPOON_RULES.pinCooldown;
+                cr.pinBy = def;
+                this.recordSupportEffect(cr, def.type, def);
+              }
+              this.spawnBurst(cr.x, cr.y - (flying ? 34 : 24), '#e7d3a8', 6);
+            });
+            sound.sfx('arrow', 50);
           }
         }
       } else if (def.type === 'rail') {
@@ -4920,7 +5041,14 @@ export class BattleEngine {
     ctx.save();
 
     // Biome-aware backdrop fallback
-    ctx.fillStyle = this.level.worldId === 'w2' ? '#1c1210' : '#1b3a22';
+    ctx.fillStyle =
+      this.level.worldId === 'w2'
+        ? '#1c1210'
+        : this.level.worldId === 'w3'
+        ? '#0e1c2b'
+        : this.level.worldId === 'w4'
+        ? '#0b252b'
+        : '#1b3a22';
     ctx.fillRect(0, 0, this.viewW, this.viewH);
 
     // Subtle screen shake on impacts
@@ -5220,7 +5348,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens'
             ? 106
-            : this.buildSel === 'rail'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon'
             ? 104
             : this.buildSel === 'tesla'
             ? 108
@@ -5606,7 +5734,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens'
         ? 106
-        : def.type === 'rail'
+        : def.type === 'rail' || def.type === 'harpoon'
         ? 104
         : def.type === 'tesla'
         ? 108
@@ -5939,6 +6067,10 @@ export class BattleEngine {
         ? 74
         : cr.type === 'stormhawk'
         ? 60
+        : cr.type === 'reefcrab'
+        ? 98
+        : cr.type === 'gullswarm'
+        ? 64
         : 58;
 
     const drawW = sprite
@@ -6449,6 +6581,119 @@ export class BattleEngine {
     for (const arc of this.lightningArcs) {
       if (arc.points.length < 2) continue;
       const alpha = Math.max(0, 1 - arc.age / arc.life);
+
+      if (arc.style === 'harpoon_shot' || arc.style === 'harpoon_pin') {
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const ang = Math.atan2(dy, dx);
+        const isPin = arc.style === 'harpoon_pin';
+        const lineAlpha = isPin ? 0.92 : Math.min(1, alpha * 1.15);
+
+        ctx.save();
+        ctx.shadowBlur = 0;
+
+        // Weathered dark ink edge around taut hemp rope
+        ctx.globalAlpha = lineAlpha * 0.85;
+        ctx.strokeStyle = '#2c1e12';
+        ctx.lineWidth = (isPin ? 3.8 : arc.width + 1.8);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Warm braided sea-salvage hemp rope
+        ctx.globalAlpha = lineAlpha;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = isPin ? 2.2 : Math.max(2.0, arc.width * 0.68);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Rope-twist highlights along the line
+        ctx.globalAlpha = lineAlpha * 0.85;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = 1.15;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (isPin) {
+          // Hooked brass/iron barb anchor and subtle rift glint holding the flier
+          ctx.translate(p1.x, p1.y);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 0.72;
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.96;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.lineTo(-5, -4.5);
+          ctx.lineTo(-2, 0);
+          ctx.lineTo(-5, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Barbed iron-and-brass harpoon spear at the strike tip
+          const prog = Math.min(1, 0.35 + (arc.age / arc.life) * 0.85);
+          const tipX = p0.x + dx * Math.min(1, prog);
+          const tipY = p0.y + dy * Math.min(1, prog);
+          ctx.translate(tipX, tipY);
+          ctx.rotate(ang);
+          ctx.globalAlpha = lineAlpha;
+
+          // Iron shaft behind the barbs
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(-24, 0);
+          ctx.lineTo(2, 0);
+          ctx.stroke();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(2, 0);
+          ctx.stroke();
+
+          // Brass collar with purple rift crystal glint
+          ctx.fillStyle = '#d99b38';
+          ctx.fillRect(-10, -3.2, 5, 6.4);
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.arc(-7.5, 0, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Barbed harpoon spearhead
+          ctx.fillStyle = '#e2e8f0';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(11, 0);
+          ctx.lineTo(-4, -6.5);
+          ctx.lineTo(-0.5, 0);
+          ctx.lineTo(-4, 6.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        continue;
+      }
 
       // Outer electric glow stroke
       ctx.globalAlpha = alpha * 0.55;

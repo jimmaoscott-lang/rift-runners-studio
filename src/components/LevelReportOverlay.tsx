@@ -206,6 +206,8 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
       ? 'bg-[#1c1210]'
       : level.worldId === 'w3'
       ? 'bg-[#0e1c2b]'
+      : level.worldId === 'w4'
+      ? 'bg-[#0b252b]'
       : 'bg-[#13291b]';
 
   return (

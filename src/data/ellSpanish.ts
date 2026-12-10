@@ -907,11 +907,26 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
     spec: {
       a: {
         nameEs: 'Tormenta de Fuego',
-        descEs: 'Un fuego más amplio que sigue ardiendo. Se abre en el Mundo 4.',
+        descEs: 'Una ráfaga de fuego más amplia que golpea más fuerte.',
       },
       b: {
         nameEs: 'Llama Azul',
         descEs: 'Una llama más caliente y angosta que golpea más fuerte.',
+      },
+    },
+  },
+  // S-163 (Claude, Dec 10). New lines for the Spanish teacher review.
+  harpoon: {
+    nameEs: 'Cañón Arpón',
+    descEs: 'Largo alcance. Ataca primero a los voladores y los sujeta en su lugar por un momento.',
+    spec: {
+      a: {
+        nameEs: 'Arpón de Cadena',
+        descEs: 'Golpea hasta 3 en línea.',
+      },
+      b: {
+        nameEs: 'Arpón Ancla',
+        descEs: 'Un arpón pesado que atraviesa la armadura.',
       },
     },
   },

@@ -69,10 +69,12 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   lens: 'b',
   flak: 'b',
   flame: 'b',
+  harpoon: 'b',
 };
 
-const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak'];
-const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'archer'];
+// S-163: the Harpoon Gun joins both lists.
+const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon'];
+const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'archer'];
 
 const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   wisp: [],
@@ -98,7 +100,19 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   icegargoyle: ['flak', 'rail'],
   frostwitch: ['flame', 'ember'],
   frostwyrm: [],
+  reefcrab: ['acid', 'rail', 'tesla'],
+  gullswarm: ['flak', 'harpoon', 'tesla'],
 };
+
+/** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */
+export function missingIntel(levelId: LevelId): CreatureType[] {
+  const L = LEVELS[levelId];
+  if (!L) return [];
+  const lists = [L.waves, ...Object.values(L.wavesByDifficulty || {})];
+  const seen = new Set<CreatureType>();
+  for (const ws of lists) for (const w of ws || []) for (const g of w.groups) seen.add(g.type);
+  return [...seen].filter((c) => !(c in INTEL));
+}
 
 export const TEST_PLAN_SELECTION_SEEDS: readonly number[] = [5003, 12922, 20841, 28760];
 export const TEST_PLAN_REPORT_SEEDS: readonly number[] = Array.from(
@@ -739,6 +753,10 @@ export function runTestPlans(options: RunTestPlansOptions): {
 
     const recomputeAlarms = (includeUnused: boolean): string[] => {
       const alarms: string[] = [];
+      // S-163: a creature with no INTEL entry makes the Intel cards and Counter plans skip it.
+      for (const c of missingIntel(levelId)) {
+        alarms.push(`WARNING no Intel entry: ${CREATURES[c]?.name ?? c} (Intel cards plan skips it)`);
+      }
       const checksMap = levelResult.towerChecks || {};
 
       // 1. Too strong alone: Check 17 wins 6 or more of 8 on Hard or Expert

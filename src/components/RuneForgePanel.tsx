@@ -17,6 +17,7 @@ import {
   PatternKey,
   WordEntry,
 } from '../data/level1';
+import { readingPayScale } from '../data/battleOrders';
 import { getWordGloss } from '../data/ellSpanish';
 import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
@@ -347,7 +348,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       const effTries = override ? override.tries : tries;
       const effHelp = override ? override.usedHelp : usedHelp;
       const effRevealed = override ? override.revealed : revealed;
-      if (effRevealed) return FORGE_CONFIG.shown;
+      // S-163: World 4 rule. Reading pay rises 15% a world from World 4 (1 in Worlds 1 to 3), like the Balance Lab.
+      const scale = readingPayScale(level);
+      if (effRevealed) return Math.round(FORGE_CONFIG.shown * scale);
       const base =
         cur.kind === 'rune'
           ? FORGE_CONFIG.rune
@@ -360,11 +363,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
           settings.difficulty === 'expert' && effTries === 1 && !effHelp
             ? FORGE_CONFIG.expertSecondShare
             : FORGE_CONFIG.helpShare;
-        return Math.round(refBase * share);
+        return Math.round(Math.round(refBase * share) * scale);
       }
-      return base;
+      return Math.round(base * scale);
     },
-    [cur.kind, revealed, settings.difficulty, tries, usedHelp]
+    [cur.kind, level, revealed, settings.difficulty, tries, usedHelp]
   );
 
   const currentPayout = (mode: 'tap' | 'speak') => calcPayout(mode);
@@ -931,7 +934,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
           <div className="flex w-full items-center justify-between gap-2">
             <div className="text-[11px] font-bold text-amber-300 truncate">
               {cur.kind === 'rune'
-                ? `Rune (+${FORGE_CONFIG.rune})`
+                ? `Rune (+${Math.round(FORGE_CONFIG.rune * readingPayScale(level))})`
                 : getPatternRule(getWordPattern(cur, level.vowels[0])).label}
             </div>
             <div className="flex items-center gap-1 shrink-0">

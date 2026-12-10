@@ -2,6 +2,15 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-164): S-164: Saltglass Shore waves (7, labeled, two rifts) and draft health, from studio-code/S-164.
+
+- Applied `studio-code/S-164/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (setting `startCrystals: 580`, 7 labeled two-rift waves, and draft health Easy 0.11, Normal 0.23, Hard 0.265, Expert 0.25), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-163): S-163: Harpoon Gun, Reef Crab, Gull Swarm, World 4 rules, Lab lists and missing-Intel warning, from studio-code/S-163; World 4 colors.
+
+- Applied all 45 prewritten edits from `studio-code/S-163` verbatim across 12 files (`level1.ts`, `CanvasBattleEngine.ts`, `sim.ts`, `sprites.ts`, `RuneForgePanel.tsx`, `App.tsx`, `testPlans.ts`, `bot.ts`, `BattleHUD.tsx`, `intel.ts`, `ellSpanish.ts`, `plannedLevels.ts`), wiring the banked Harpoon Gun, Reef Crab, and Gull Swarm sprites and all World 4 rules.
+- Restyled the Harpoon Gun barbed spear shot and taut hemp rope pin line in `CanvasBattleEngine.ts` (looks only), added the World 4 sea teal color family across `TitleScreen.tsx`, `App.tsx`, `LevelReportOverlay.tsx`, and `CanvasBattleEngine.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-162): S-162: Saltglass Shore map and two traced roads.
 
 - Wired `/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg` into `W4_LEVEL1` (`src/data/level1.ts`) and `MAP_URLS['w4-l1']` (`src/game/sprites.ts`), traced `pathUv` (27 pts from west sea cave rift) and `extraPathsUv[0]` (27 pts from north-east rift) sharing the exact same 11 points from the beach join (`[0.498, 0.562]`) to the lighthouse platform (`[0.780, 0.748]`), set `riftUv`, `extraRiftsUv`, `campUv`, `wardenUv`, `riverUv: []`, and 4 labeled `noBuildPolys`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
