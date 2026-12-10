@@ -71,8 +71,8 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   flame: 'b',
 };
 
-const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail'];
-const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'acid', 'archer'];
+const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak'];
+const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'archer'];
 
 const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   wisp: [],
@@ -92,6 +92,12 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   shellback: ['acid', 'rail'],
   rimehound: ['foam', 'golem', 'tesla'],
   wyvern: ['archer', 'tesla', 'rail'],
+  miststalker: ['lens'],
+  avalancheram: ['acid', 'rail'],
+  stormhawk: ['flak', 'tesla'],
+  icegargoyle: ['flak', 'rail'],
+  frostwitch: ['flame', 'ember'],
+  frostwyrm: [],
 };
 
 export const TEST_PLAN_SELECTION_SEEDS: readonly number[] = [5003, 12922, 20841, 28760];
@@ -422,10 +428,14 @@ function counterFor(
 ): DefenderType[] {
   const cr = powerPlanCtx?.extraCreatures?.[c] ?? CREATURES[c];
   if (!cr) return [];
+  const getDef = (t: DefenderType) =>
+    powerPlanCtx?.extraDefenders?.[t] ?? DEFENDERS[t];
   const val = (t: DefenderType): number => {
+    const def = getDef(t);
     if (cr.flying && !AIR.includes(t)) return 0;
+    if (!cr.flying && def?.airOnly) return 0;
     const res =
-      t === 'ember'
+      t === 'ember' || t === 'flame'
         ? cr.fireResist || 0
         : t === 'tesla'
           ? cr.electricResist || 0
@@ -436,8 +446,13 @@ function counterFor(
     return (1 - res) * (1 - arm);
   };
   const ts = level.defenders.filter((t) => DMG.includes(t));
-  const top = Math.max(...ts.map(val));
-  return ts.filter((t) => val(t) >= top * 0.9);
+  const top = ts.length ? Math.max(...ts.map(val)) : 0;
+  const best = top > 0 ? ts.filter((t) => val(t) >= top * 0.9) : [];
+  if (cr.camo) {
+    const detectors = level.defenders.filter((t) => Boolean(getDef(t)?.detects));
+    return [...detectors, ...best];
+  }
+  return best;
 }
 
 export function plansFor(
@@ -458,7 +473,7 @@ export function plansFor(
   const price = D.filter((t) => getLim(t) === undefined).sort(
     (a, b) => (getDef(b)?.cost ?? 0) - (getDef(a)?.cost ?? 0)
   );
-  const aoe: DefenderType[] = (['tesla', 'ember'] as DefenderType[]).filter((t) => D.includes(t));
+  const aoe: DefenderType[] = (['tesla', 'ember', 'flame'] as DefenderType[]).filter((t) => D.includes(t));
   const flies = getLevelWaves(L, difficulty).some((w) =>
     w.groups.some((g) => Boolean(getCr(g.type)?.flying))
   );

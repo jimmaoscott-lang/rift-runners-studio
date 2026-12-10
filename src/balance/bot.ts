@@ -1005,6 +1005,9 @@ function isLevelMostlyFrostproof(levelThreats: WaveThreatProfile[]): boolean {
 }
 
 function canTowerDamageAir(type: DefenderType): boolean {
+  const d = getDef(type);
+  if (d?.groundOnly) return false;
+  if (d?.airOnly) return true;
   return (
     beh(type) === 'archer' ||
     beh(type) === 'ember' ||
@@ -1015,22 +1018,28 @@ function canTowerDamageAir(type: DefenderType): boolean {
 
 function getTowerResistAgainst(type: DefenderType, creature: CreatureType): number {
   const cfg = getCr(creature);
+  const def = getDef(type);
   if (
     cfg.flying &&
-    (beh(type) === 'spike' ||
+    (def?.groundOnly ||
+      beh(type) === 'spike' ||
       beh(type) === 'golem' ||
       beh(type) === 'acid' ||
       beh(type) === 'foam')
   ) {
     return 1;
   }
-  if (beh(type) === 'ember') return cfg.fireResist || 0;
-  if (beh(type) === 'tesla') return cfg.electricResist || 0;
-  if (beh(type) === 'archer') return cfg.arrowResist || 0;
+  if (!cfg.flying && def?.airOnly) {
+    return 1;
+  }
+  const dType = getTowerDamageType(type);
+  if (dType === 'fire') return cfg.fireResist || 0;
+  if (dType === 'electric') return cfg.electricResist || 0;
+  if (dType === 'arrow') return cfg.arrowResist || 0;
   if (beh(type) === 'frost') return cfg.frostproof ? 1 : (cfg.slowResist || 0);
   if (beh(type) === 'foam') return cfg.slowResist || 0;
   if (beh(type) === 'gravity') return Math.max(cfg.gravityResist || 0, (cfg.slowResist || 0) * 0.5);
-  return 0; // rail, acid (ground), spike, golem have no elemental type resist
+  return 0; // rail, flak, acid (ground), spike, golem have no elemental type resist
 }
 
 // S-85 data-driven counters: damage type per tower, matching sim.ts damageCreature.
@@ -1218,8 +1227,7 @@ function isHeavyArmorAnswerGene(g: InternalTowerGene): boolean {
 
 function isRegenAnswerGene(g: InternalTowerGene): boolean {
   return (
-    beh(g.type) === 'ember' ||
-    beh(g.type) === 'acid' ||
+    towerStopsRegen(g.type) ||
     (beh(g.type) === 'foam' && g.spec === 'a')
   );
 }
@@ -1549,7 +1557,7 @@ function generateRandomGenes(
       const hasRegenAnswer = ownedByWave().some((g) => isRegenAnswerGene(g));
       if (!hasRegenAnswer) {
         const regenPool = allAvailable.filter(
-          (t) => (beh(t) === 'ember' || beh(t) === 'acid' || beh(t) === 'foam') && canAddDefenderType(t, genes)
+          (t) => (towerStopsRegen(t) || beh(t) === 'foam') && canAddDefenderType(t, genes)
         );
         if (regenPool.length > 0) {
           const chosen = pickWeightedCounterType(rng, regenPool, threat.regenTypes, false);
