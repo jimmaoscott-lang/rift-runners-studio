@@ -124,6 +124,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Flak Cannon (Claude, Dec 10, S-144): numbers from the Lab's planned data. Air only: it aims at fliers and its splash hurts fliers only. Seeker Flak hits one flier. Do not change without Claude.
 - Reward lock (Mr. Scott, Dec 9; built in S-144): a level's lockedSpecs shows a specialty with 'Opens in World N' and it cannot be bought. Storm Flak opens at W4-L1.
 - Battle orders (Mr. Scott Dec 9; Claude's design Dec 10, S-146): from W3-L5, 3 a battle in World 3 between waves (rules and pay in src/data/battleOrders.ts, matching the Balance Lab). The student reads the order, then taps the missing word. Crystals only: never changes the battle, the Forge word count, locks, the Mega Forge streak or hero powers. No timer. Orders, keys and choices are Claude's; do not change them without Claude.
+- The Silver Crown waves and health (Claude, S-145): fliers are about half of the creature health; health set on the robot to play a little under Mistveil Gorge. Do not change W3-L5 waves or balance without Claude. Stormspire Keep pins its own waves until its level brief.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -5787,10 +5787,65 @@ export const W3_LEVEL5: LevelConfig = {
     { points: [[0.0, 0.795], [0.115, 0.838], [0.208, 0.872], [0.245, 1.0], [0.0, 1.0]], label: 'Bottom-left cliff edge' },
   ],
   backdropImage: '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
-  // S-137: W3-L5 and W3-L6 copy W3-L4, so they keep the waves and balance they had before Mistveil Gorge got its own.
-  waves: W3_LEVEL3.waves,
-  // Fix round 4 (Dec 8, 2026): own balance after the Rail cut and the kill cap.
-  balance: { easy: 0.224, normal: 0.317, hard: 0.186, expert: 0.228 },
+  // S-145 (Claude, Dec 10, 2026): The Silver Crown waves. Fliers are about half of the creature health from Wave 3;
+  // Wave 2 ends with one Storm Hawk scout, Wave 3 with one Ice Gargoyle, Wave 7 with a flock of 10 Storm Hawks.
+  waves: [
+    { hp: 1.12, groups: [
+      { type: 'shieldbearer', count: 4, gap: 2.6 },
+      { type: 'galewraith', count: 4, gap: 2, delay: 3.5 },
+      { type: 'shrieker', count: 2, gap: 2, delay: 8 },
+      { type: 'rimehound', count: 3, gap: 0.9, delay: 11 },
+    ] },
+    { hp: 1.3, groups: [
+      { type: 'galewraith', count: 5, gap: 1.7 },
+      { type: 'shieldbearer', count: 4, gap: 2.3, delay: 3 },
+      { type: 'wyvern', count: 3, gap: 2, delay: 6.5 },
+      { type: 'shrieker', count: 2, gap: 1.8, delay: 10 },
+      { type: 'stormhawk', count: 1, gap: 1, delay: 15 },
+    ] },
+    { hp: 1.5, groups: [
+      { type: 'galewraith', count: 6, gap: 1.5 },
+      { type: 'shellback', count: 2, gap: 2.6, delay: 2.5 },
+      { type: 'stormhawk', count: 6, gap: 0.5, delay: 6 },
+      { type: 'wyvern', count: 3, gap: 1.8, delay: 9 },
+      { type: 'avalancheram', count: 1, gap: 1, delay: 11 },
+      { type: 'icegargoyle', count: 1, gap: 1, delay: 15 },
+    ] },
+    { hp: 1.74, groups: [
+      { type: 'shieldbearer', count: 5, gap: 1.9 },
+      { type: 'stormhawk', count: 8, gap: 0.45, delay: 3 },
+      { type: 'wyvern', count: 4, gap: 1.7, delay: 6 },
+      { type: 'avalancheram', count: 2, gap: 2.6, delay: 8 },
+      { type: 'icegargoyle', count: 2, gap: 2.6, delay: 10 },
+      { type: 'shrieker', count: 3, gap: 1.5, delay: 13 },
+    ] },
+    { hp: 2, groups: [
+      { type: 'galewraith', count: 7, gap: 1.2 },
+      { type: 'icegargoyle', count: 3, gap: 2.4, delay: 3 },
+      { type: 'stormhawk', count: 9, gap: 0.45, delay: 6 },
+      { type: 'shellback', count: 3, gap: 2.4, delay: 8 },
+      { type: 'wyvern', count: 4, gap: 1.6, delay: 10 },
+      { type: 'miststalker', count: 3, gap: 1.2, delay: 13 },
+    ] },
+    { hp: 2.28, groups: [
+      { type: 'shieldbearer', count: 6, gap: 1.7 },
+      { type: 'icegargoyle', count: 4, gap: 2.1, delay: 3 },
+      { type: 'wyvern', count: 5, gap: 1.5, delay: 6 },
+      { type: 'stormhawk', count: 9, gap: 0.42, delay: 9 },
+      { type: 'avalancheram', count: 3, gap: 2.2, delay: 11 },
+      { type: 'shrieker', count: 4, gap: 1.3, delay: 13.5 },
+    ] },
+    { hp: 2.55, groups: [
+      { type: 'galewraith', count: 8, gap: 1 },
+      { type: 'icegargoyle', count: 5, gap: 1.9, delay: 3 },
+      { type: 'shellback', count: 3, gap: 2, delay: 5 },
+      { type: 'wyvern', count: 6, gap: 1.4, delay: 7.5 },
+      { type: 'avalancheram', count: 3, gap: 2.3, delay: 10 },
+      { type: 'stormhawk', count: 10, gap: 0.4, delay: 16 },
+    ] },
+  ],
+  // S-145: health set on the robot so a first try plays about as hard as Mistveil Gorge, a little under it.
+  balance: { easy: 0.235, normal: 0.41, hard: 0.275, expert: 0.265 },
   id: 'w3-l5',
   num: 5,
   name: 'The Silver Crown',
@@ -5981,6 +6036,8 @@ export const W3_LEVEL6: LevelConfig = {
   riverUv: W3_LEVEL4.riverUv,
   noBuildPolys: W3_LEVEL4.noBuildPolys,
   backdropImage: W3_LEVEL4.backdropImage,
+  // S-145: W3-L6 copies W3-L5, so it pins the waves it has played since S-137 until its own level brief.
+  waves: W3_LEVEL3.waves,
   // Fix round 4 (Dec 8, 2026): own balance after the Rail cut and the kill cap.
   balance: { easy: 0.177, normal: 0.329, hard: 0.213, expert: 0.228 },
   id: 'w3-l6',

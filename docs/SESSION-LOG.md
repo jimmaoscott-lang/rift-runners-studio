@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-145): S-145: The Silver Crown has its own seven waves (Storm Hawk scout in Wave 2, first flock and Ice Gargoyle in Wave 3, flock of 10 to end Wave 7) and health Easy 0.235, Normal 0.41, Hard 0.275, Expert 0.265. Stormspire Keep keeps its waves. Code from studio-code/S-145.
+
+- Applied both prewritten edits from `studio-code/S-145/level1.ts.edits.txt` verbatim to `src/data/level1.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-146): S-146: battle orders. 48 orders (Claude's bank) in W3-L5 and W3-L6, 3 a battle before Waves 3, 5 and 7; read, then tap the missing word; pays 27 (mic) or 18 (Tap only), 9 for an Expert second try, 5 for a miss; crystals only. 8 new clips. Code from studio-code/S-146.
 
 - Added `src/data/battleOrders.ts` verbatim from `studio-code/S-146/battleOrders.ts` and updated the comment in `src/balance/readingExtras.ts` from `studio-code/S-146/readingExtras.ts.edits.txt`; passed all 10 of 10 checks in `battle-orders.test.ts`.
