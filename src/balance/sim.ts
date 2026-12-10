@@ -32,6 +32,7 @@ import {
   SCOUT_READ_WORD_EQ,
   SEAL_WORD_EQ,
 } from './readingExtras';
+import { forgeCrystalState, forgeWordPay } from '../lib/crystalLimit';
 
 export type SimDamageType =
   | 'arrow'
@@ -1148,6 +1149,20 @@ class HeadlessBattleSim {
     return pay;
   }
 
+  // S-148: the Lab's version of "anything left to buy": an upgrade, a specialty (one is always open), or a defender
+  // of this level under its field limit. The Lab assumes the map still has a free spot.
+  private hasAnythingToBuy(): boolean {
+    for (const def of this.defenders) {
+      if (def.level < 3 || !def.spec) return true;
+    }
+    for (const type of this.level.defenders) {
+      const limit = DEFENDER_FIELD_LIMITS[type];
+      if (limit === undefined) return true;
+      if (this.defenders.filter((d) => d.type === type).length < limit) return true;
+    }
+    return false;
+  }
+
   private runPreWaveReading(): { readingCrystals: number; lockCrystals: number; extrasCrystals: number } {
     const wordsCount = this.getWordsPerWave();
     const curAccuracy = this.getCurrentReadingAccuracy();
@@ -1155,6 +1170,9 @@ class HeadlessBattleSim {
     let lockCrystals = 0;
 
     for (let i = 0; i < wordsCount; i++) {
+      // S-148: crystal limit (the robot reads a wave's words before it buys, so this is the worst case).
+      const forgeState = forgeCrystalState(this.crystals, () => this.hasAnythingToBuy());
+      if (forgeState === 'full') break;
       const entry = this.pickSimulatedWord();
       const isRune = entry.kind === 'rune';
       const isClean = this.rng() < curAccuracy;
@@ -1188,6 +1206,7 @@ class HeadlessBattleSim {
       if (this.powerPlanRules) {
         pay = Math.round(pay * this.payMult);
       }
+      pay = forgeWordPay(pay, forgeState);
       this.crystals += pay;
       readingCrystals += pay;
 

@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-148): S-148: crystal limit. At 1,000 crystals the Rune Forge closes (mic and tap) and shows 'Crystals full! Build or upgrade to earn more.' until the student spends below 1,000. Rewards pay in full; with nothing left to buy, the Forge stays open and words pay 0. Same paused or not. The Balance Lab follows it. Code from studio-code/S-148.
+
+- Copied `studio-code/S-148/crystalLimit.ts` byte-for-byte to `src/lib/crystalLimit.ts`, applied all prewritten edits verbatim to `src/App.tsx` (5), `src/game/CanvasBattleEngine.ts` (1), and `src/balance/sim.ts` (4), and added the tappable Crystals Full overlay card (with `sound.speakNarration`, Lexend 24 px text, Spanish caption support, and `RuneForgePanel` kept mounted underneath) plus the top `noPay` notice bar in `src/App.tsx`.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-147): S-147: the mic's end-of-speech line follows the room's noise (twice the noise, between 0.013 and 0.04), learned while the mic is idle between words. Quiet rooms unchanged. Code from studio-code/S-147.
 
 - Copied `studio-code/S-147/noiseFloor.ts` byte-for-byte to `src/lib/noiseFloor.ts`, applied all 6 edits from `studio-code/S-147/speech.ts.edits.txt` verbatim to `src/lib/speech.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.

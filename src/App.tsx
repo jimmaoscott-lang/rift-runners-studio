@@ -64,6 +64,15 @@ import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
 import { LanguageQuestionCard } from './components/LanguageQuestionCard';
 import { applyLanguageAnswer, shouldAskLanguage } from './lib/languageQuestion';
+import {
+  CRYSTALS_FULL_MESSAGE,
+  CRYSTALS_FULL_MESSAGE_ES,
+  ForgeCrystalState,
+  forgeCrystalState,
+  forgeWordPay,
+  NOTHING_TO_BUY_LINE,
+  NOTHING_TO_BUY_LINE_ES,
+} from './lib/crystalLimit';
 const BalanceLabScreen = lazy(() =>
   import('./components/BalanceLabScreen').then((m) => ({
     default: m.BalanceLabScreen,
@@ -369,6 +378,8 @@ export default function App() {
 
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<BattleEngine | null>(null);
+  // S-148: crystal limit. Set on every render below; read by handlePayCrystals.
+  const forgeCrystalStateRef = useRef<ForgeCrystalState>('open');
   const forgeStatsRef = useRef<ForgeStats>({ ...EMPTY_FORGE_STATS, practice: [] });
   const placementRunRef = useRef<PlacementRunState | null>(null);
   const replayTutorialRequestedRef = useRef<boolean>(false);
@@ -650,6 +661,13 @@ export default function App() {
     activeLevel.defenders.length > 6
       ? recentDefenders.filter((id) => activeLevel.defenders.includes(id)).slice(0, 6)
       : activeLevel.defenders;
+
+  // S-148: 'full' closes the Forge (mic and tap); 'noPay' keeps it open with words paying 0.
+  const forgeCrystal: ForgeCrystalState =
+    state.scene === 'battle'
+      ? forgeCrystalState(snap.crystals, () => engineRef.current?.hasAnythingToBuy() ?? true)
+      : 'open';
+  forgeCrystalStateRef.current = forgeCrystal;
 
   const visibleDefenders =
     activeLevel.defenders.length > 6 && quickPickIds.length > 0
@@ -1180,7 +1198,8 @@ export default function App() {
   }, [handleChangeDifficulty, settings.difficulty, showToast]);
 
   const handlePayCrystals = useCallback((amount: number) => {
-    engineRef.current?.grantCrystals(amount);
+    const pay = forgeWordPay(amount, forgeCrystalStateRef.current);
+    if (pay > 0) engineRef.current?.grantCrystals(pay);
   }, []);
 
   const flashLockBonus = useCallback((patterns: PatternKey[]) => {
@@ -1595,28 +1614,70 @@ export default function App() {
             </div>
 
             {/* Right-Docked Rune Forge Panel (Always zero timers, compact & scrollable) */}
-            <div className="relative flex h-full shrink-0">
-              <RuneForgePanel
-                key={`${activeLevel.id}-${state.battleKey}`}
-                level={activeLevel}
-                settings={settings}
-                unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
-                placementGuide={placementGuide}
-                disabled={
-                  snap.phase === 'done' ||
-                  snap.phase === 'milestone' ||
-                  snap.phase === 'victory' ||
-                  activeOrder !== null
-                }
-                azureStatus={azureStatus}
-                lastWordWarning={lastWordWarning}
-                teacherMode={teacherMode}
-                onPay={handlePayCrystals}
-                onWordForged={handleWordForged}
-                onMegaForge={handleMegaForge}
-                onRuleHold={handleRuleHold}
-                onOpenEll={openEllModal}
-              />
+            <div className="relative flex h-full w-[316px] xl:w-[344px] shrink-0 flex-col">
+              {forgeCrystal === 'noPay' && (
+                <div
+                  key="forge-no-pay"
+                  role="status"
+                  data-testid="crystals-no-pay-bar"
+                  className="shrink-0 border-l-2 border-b border-cyan-400/55 bg-[#1b1540] px-3 py-1.5 text-center font-reading text-xs font-semibold leading-snug text-cyan-100 select-none"
+                >
+                  <div>{NOTHING_TO_BUY_LINE}</div>
+                  {settings.spanishCaptions && (
+                    <div className="mt-0.5 text-[11px] font-medium text-cyan-200/90">
+                      {NOTHING_TO_BUY_LINE_ES}
+                    </div>
+                  )}
+                </div>
+              )}
+              <div key="forge-host" className="relative flex flex-1 min-h-0">
+                <RuneForgePanel
+                  key={`${activeLevel.id}-${state.battleKey}`}
+                  level={activeLevel}
+                  settings={settings}
+                  unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
+                  placementGuide={placementGuide}
+                  disabled={
+                    snap.phase === 'done' ||
+                    snap.phase === 'milestone' ||
+                    snap.phase === 'victory' ||
+                    activeOrder !== null ||
+                    forgeCrystal === 'full'
+                  }
+                  azureStatus={azureStatus}
+                  lastWordWarning={lastWordWarning}
+                  teacherMode={teacherMode}
+                  onPay={handlePayCrystals}
+                  onWordForged={handleWordForged}
+                  onMegaForge={handleMegaForge}
+                  onRuleHold={handleRuleHold}
+                  onOpenEll={openEllModal}
+                />
+              </div>
+              {forgeCrystal === 'full' && (
+                <button
+                  type="button"
+                  data-testid="crystals-full-card"
+                  aria-label={CRYSTALS_FULL_MESSAGE}
+                  onClick={() => {
+                    sound.sfx('tap');
+                    void sound.speakNarration('crystals-full', CRYSTALS_FULL_MESSAGE);
+                  }}
+                  className="absolute inset-0 z-20 flex h-full w-full flex-col items-center justify-center overflow-y-auto border-l-2 border-amber-400/90 bg-[#151030]/98 p-6 text-center text-white shadow-[inset_0_0_32px_rgba(251,191,36,0.18)] hover:bg-[#1a143c] active:brightness-110 transition-colors cursor-pointer select-none"
+                >
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300/80 bg-amber-500/20 text-amber-300 shadow-lg">
+                    <Volume2 className="h-8 w-8" />
+                  </div>
+                  <p className="mt-5 font-reading text-[24px] font-extrabold leading-snug text-white">
+                    {CRYSTALS_FULL_MESSAGE}
+                  </p>
+                  {settings.spanishCaptions && (
+                    <p className="mt-3 font-reading text-base font-semibold leading-snug text-cyan-200/95">
+                      {CRYSTALS_FULL_MESSAGE_ES}
+                    </p>
+                  )}
+                </button>
+              )}
               {activeOrder && (
                 <BattleOrderCard
                   key={`${state.battleKey}-${activeOrder.beforeWave}-${activeOrder.order.id}`}

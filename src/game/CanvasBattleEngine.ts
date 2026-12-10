@@ -895,6 +895,47 @@ export class BattleEngine {
     return count;
   }
 
+  // S-148 (Claude): true while the student can still buy something: an upgrade, an open specialty, or a new
+  // defender of this level that is under its field limit and has a free spot. Used only at 1,000+ crystals.
+  private buyCheckKey = '';
+  private buyCheckResult = true;
+  public hasAnythingToBuy(): boolean {
+    // The answer only changes when defenders are built, upgraded or sold, so the map scan runs once per change.
+    const key = this.defenders.map((d) => `${d.pad.id}:${d.type}:${d.level}:${d.spec ?? ''}`).join('|');
+    if (key === this.buyCheckKey) return this.buyCheckResult;
+    this.buyCheckKey = key;
+    this.buyCheckResult = this.computeAnythingToBuy();
+    return this.buyCheckResult;
+  }
+
+  private computeAnythingToBuy(): boolean {
+    for (const def of this.defenders) {
+      if (def.level < 3) return true;
+      if (!def.spec && (!specOpensLabel(this.level, def.type, 'a') || !specOpensLabel(this.level, def.type, 'b'))) {
+        return true;
+      }
+    }
+    for (const type of this.level.defenders) {
+      const limit = DEFENDER_FIELD_LIMITS[type];
+      if (limit !== undefined && this.getDefenderCount(type) >= limit) continue;
+      if (this.hasFreeSpotFor(type)) return true;
+    }
+    return false;
+  }
+
+  private hasFreeSpotFor(type: DefenderType): boolean {
+    const cfg = DEFENDERS[type];
+    if (!this.level.freePlacement) {
+      return this.pads.some((p) => !p.def && p.kind === cfg.kind);
+    }
+    for (let x = 20; x < MAP_W; x += 20) {
+      for (let y = 20; y < MAP_H; y += 20) {
+        if (this.evaluateFreePlacement(x, y, type).valid) return true;
+      }
+    }
+    return false;
+  }
+
   private getDefenderLimitToast(type: DefenderType): string | null {
     const limit = DEFENDER_FIELD_LIMITS[type];
     if (limit === undefined) return null;
