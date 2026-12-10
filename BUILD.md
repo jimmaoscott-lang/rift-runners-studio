@@ -119,6 +119,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Long-range damage (fix D; Mr. Scott Dec 5, in the game Dec 9, S-142): a tower that reaches farther than 8.6 hits softer to match its extra time in reach. The numbers live in DEFENDERS; the Power Plan uses them as they are. Piercing Rail hits up to 3 creatures in a line. Do not change them without Claude.
 - Power Plan locked (Dec 9). Mr. Scott: Piercing Rail stays open from W2-L2; each new tower's first upgrade path (specialty A) opens at Level 1 of the next world and shows 'Opens in World N' until then (Storm Flak and Firestorm open at W4-L1); no breather waves. Claude: W4-L1's first two waves use one rift opening each, then both. Numbers for every new level come from the Balance Lab's planned data, copied by Claude's prompt for that level. Nothing here is built until a prompt names it.
 - One retune (Claude, Dec 9, S-142): World 1 to 3 health set once after fix D so each level plays about as hard as before. Do not change level balance numbers without Claude.
+- The Silver Crown (W3-L5) map (Claude, Dec 9, S-143): a summit fortress; the road enters a broken gate on the left and climbs three terraces in a switchback to the Anchor at the bottom right, with open grass between the terraces. Coverage score target 0.9 to 1.1 (sketch scored 0.95). Stormspire Keep keeps Mistveil Gorge's road and now shows Mistveil's picture until its own map.
+- Power Plan step 5 health stays (Mr. Scott, Dec 9 Expert play after S-142): W1-L5 about right, W2-L4 a little easy but acceptable, W3-L4 feels good.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

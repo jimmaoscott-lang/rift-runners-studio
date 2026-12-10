@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-143): S-143: The Silver Crown has its own summit map; Stormspire Keep shows the Mistveil picture that matches its road. Words, waves and balance unchanged.
+
+- Created `src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg` (`1400 x 782`, `129 KB` JPG) in the hand-inked World 3 mountain summit fortress style (`plate_w3_l5_silver_crown_1796658719740.jpg`), with top battlements, broken outer rift gate on the left, three-terrace gently curved switchback road to the Rift Anchor at bottom right, three slender silver spire towers with deep blue banners, steep eastern cliff into white clouds, open buildable sage-green grass between terraces, and a clear bottom-left corner.
+- Wired `'w3-l5'` to the new map and `'w3-l6'` to Mistveil Gorge (`map_w3_l4_mistveil_gorge_1796678816761.jpg`) in `src/game/sprites.ts`, added `W3_LEVEL5`'s traced `pathUv` (30 points, coverage score `0.986`, longest straight `24.8%`), `riftUv`, `campUv`, `wardenUv`, `riverUv: []`, 8 labeled `noBuildPolys`, and `backdropImage` in `src/data/level1.ts`, and explicitly kept `W3_LEVEL4`'s map fields on `W3_LEVEL6`.
+- Updated `BUILD.md` and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-08 (S-142): S-142: Power Plan step 5. Long-range towers carry fix D in DEFENDERS (Archer level 3 14.5, Sharpshooter 20.8, Volley 10, Inferno Mortar 36.5, Storm Conduit 30, Overcharge Beam 22.7, Rail levels 2 and 3 24.7 and 29.9, Piercing Rail 34.3 with pierce 3, Shatter Coil 49.7); the Power Plan no longer cuts built towers; Worlds 1 to 3 health retuned once. Code from studio-code/S-142.
 
 - Applied all 19 prewritten edits from `studio-code/S-142/level1.ts.edits.txt` to `src/data/level1.ts` and the 1 prewritten edit from `studio-code/S-142/plannedLevels.ts.edits.txt` to `src/balance/planned/plannedLevels.ts` verbatim with zero mismatches.

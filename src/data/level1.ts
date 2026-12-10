@@ -5654,6 +5654,59 @@ export const W3_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
 
 export const W3_LEVEL5: LevelConfig = {
   ...W3_LEVEL4,
+  pathUv: [
+    [0.078, 0.222],
+    [0.115, 0.207],
+    [0.155, 0.193],
+    [0.200, 0.184],
+    [0.250, 0.194],
+    [0.310, 0.224],
+    [0.375, 0.244],
+    [0.445, 0.236],
+    [0.515, 0.215],
+    [0.585, 0.202],
+    [0.640, 0.230],
+    [0.671, 0.285],
+    [0.671, 0.335],
+    [0.644, 0.386],
+    [0.592, 0.409],
+    [0.530, 0.394],
+    [0.460, 0.378],
+    [0.390, 0.389],
+    [0.325, 0.422],
+    [0.278, 0.462],
+    [0.263, 0.506],
+    [0.278, 0.556],
+    [0.325, 0.586],
+    [0.395, 0.580],
+    [0.475, 0.553],
+    [0.555, 0.570],
+    [0.625, 0.608],
+    [0.680, 0.665],
+    [0.735, 0.720],
+    [0.812, 0.755],
+  ],
+  riftUv: [0.075, 0.175],
+  campUv: [0.842, 0.760],
+  wardenUv: [0.710, 0.835],
+  riverUv: [],
+  noBuildPolys: [
+    // Top fortress battlements, ruined stone wall, and sky behind it
+    { points: [[0.0, 0.0], [1.0, 0.0], [1.0, 0.145], [0.92, 0.152], [0.13, 0.150], [0.0, 0.150]], label: 'Top battlements wall' },
+    // Broken stone outer gate and swirling purple rift on upper-left edge
+    { points: [[0.0, 0.05], [0.132, 0.05], [0.132, 0.18], [0.095, 0.25], [0.025, 0.32], [0.0, 0.32]], label: 'Outer rift gate' },
+    // Steep eastern cliff drop and white clouds along the right edge
+    { points: [[0.892, 0.12], [1.0, 0.12], [1.0, 1.0], [0.805, 1.0], [0.845, 0.895], [0.890, 0.82], [0.875, 0.69], [0.855, 0.56], [0.865, 0.40], [0.880, 0.24]], label: 'East cliff and clouds' },
+    // Three slender silver spire towers (small round footprints)
+    { points: [[0.764, 0.145], [0.836, 0.145], [0.836, 0.302], [0.764, 0.302]], label: 'Northeast silver tower' },
+    { points: [[0.082, 0.370], [0.157, 0.370], [0.157, 0.542], [0.082, 0.542]], label: 'West silver tower' },
+    { points: [[0.483, 0.695], [0.557, 0.695], [0.557, 0.862], [0.483, 0.862]], label: 'South silver tower' },
+    // Rift Anchor round stepped stone platform
+    { points: [[0.794, 0.688], [0.890, 0.688], [0.890, 0.838], [0.794, 0.838]], label: 'Rift Anchor platform' },
+    // Bottom-left cliff drop edge (keeps Rift Locks corner clear)
+    { points: [[0.0, 0.795], [0.115, 0.838], [0.208, 0.872], [0.245, 1.0], [0.0, 1.0]], label: 'Bottom-left cliff edge' },
+  ],
+  backdropImage: '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
   // S-137: W3-L5 and W3-L6 copy W3-L4, so they keep the waves and balance they had before Mistveil Gorge got its own.
   waves: W3_LEVEL3.waves,
   // Fix round 4 (Dec 8, 2026): own balance after the Rail cut and the kill cap.
@@ -5838,6 +5891,13 @@ export const W3_L6_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
 
 export const W3_LEVEL6: LevelConfig = {
   ...W3_LEVEL5,
+  pathUv: W3_LEVEL4.pathUv,
+  riftUv: W3_LEVEL4.riftUv,
+  campUv: W3_LEVEL4.campUv,
+  wardenUv: W3_LEVEL4.wardenUv,
+  riverUv: W3_LEVEL4.riverUv,
+  noBuildPolys: W3_LEVEL4.noBuildPolys,
+  backdropImage: W3_LEVEL4.backdropImage,
   // Fix round 4 (Dec 8, 2026): own balance after the Rail cut and the kill cap.
   balance: { easy: 0.177, normal: 0.329, hard: 0.213, expert: 0.228 },
   id: 'w3-l6',
