@@ -385,9 +385,24 @@ function isInsideNoBuildPoly(
   return inside;
 }
 
+
+// S-161: a level with two roads. The robot samples spots along every road and counts coverage on all of them.
+class MultiSampler {
+  parts: PathSampler[];
+  constructor(lists: [number, number][][]) { this.parts = lists.map((l) => new PathSampler(l)); }
+  pointAt(s: number) { const n = this.parts.length; const k = Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.9999, s)) * n)); return this.parts[k].pointAt(s * n - k); }
+  nearestPoint(x: number, y: number) { let b: any = null; for (const p of this.parts) { const r = p.nearestPoint(x, y); if (!b || r.dist < b.dist) b = r; } return b; }
+  countCoveredSamples(x: number, y: number, r: number) { return this.parts.reduce((a, p) => a + p.countCoveredSamples(x, y, r), 0); }
+  measureRailCoverage(x: number, y: number) { let c = 0, q = 0; for (const p of this.parts) { const r = p.measureRailCoverage(x, y); c += r.railCoverage; q += r.railPasses; } return { railCoverage: c, railPasses: q }; }
+}
+function makePathSampler(level: any): any {
+  const ex = level.extraPathsUv as [number, number][][] | undefined;
+  return ex && ex.length ? new MultiSampler([level.pathUv, ...ex]) : new PathSampler(level.pathUv);
+}
+
 function isLegalFreeSpot(
   level: LevelConfig,
-  path: PathSampler,
+  path: any,
   riverPath: PathSampler | null,
   wx: number,
   wy: number,
@@ -455,7 +470,7 @@ export function samplePlacementSpots(
     throw new Error(`Unknown levelId "${levelId}".`);
   }
 
-  const path = new PathSampler(level.pathUv);
+  const path = makePathSampler(level);
   const riverPath = level.riverUv.length >= 2 ? new PathSampler(level.riverUv) : null;
   const coverRadius = 7.5 * RANGE_UNIT_PX;
 
@@ -659,7 +674,7 @@ function augmentSpotsForMrScott(
   level: LevelConfig,
   baseSpots: PlacementSpot[]
 ): PlacementSpot[] {
-  const path = new PathSampler(level.pathUv);
+  const path = makePathSampler(level);
   const riverPath = level.riverUv.length >= 2 ? new PathSampler(level.riverUv) : null;
   const coverRadius = 7.5 * RANGE_UNIT_PX;
 

@@ -793,6 +793,12 @@ class SoundManager {
       return;
     }
 
+    // S-161 (Mr. Scott, Dec 10): the second rift's warning is a recorded voice only. No clip, no voice.
+    if (id === 'hud.riftOpen') {
+      if (map[id]) await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map[id], myToken);
+      return;
+    }
+
     if (id === 'battle.finalWave') {
       if (map['hud.finalWave']) {
         await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', map['hud.finalWave'], myToken);

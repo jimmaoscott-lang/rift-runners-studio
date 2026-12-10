@@ -73,8 +73,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l4': '/src/assets/images/map_w3_l4_mistveil_gorge_1796678816761.jpg',
   'w3-l5': '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
   'w3-l6': '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
-  // S-159: stand-in (The Silver Crown) until S-162 wires the Saltglass Shore painting.
-  'w4-l1': '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
+  'w4-l1': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

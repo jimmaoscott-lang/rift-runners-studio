@@ -2,6 +2,15 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-162): S-162: Saltglass Shore map and two traced roads.
+
+- Wired `/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg` into `W4_LEVEL1` (`src/data/level1.ts`) and `MAP_URLS['w4-l1']` (`src/game/sprites.ts`), traced `pathUv` (27 pts from west sea cave rift) and `extraPathsUv[0]` (27 pts from north-east rift) sharing the exact same 11 points from the beach join (`[0.498, 0.562]`) to the lighthouse platform (`[0.780, 0.748]`), set `riftUv`, `extraRiftsUv`, `campUv`, `wardenUv`, `riverUv: []`, and 4 labeled `noBuildPolys`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-161): S-161: two rift openings in the engine and the Lab, closest call per wave in the Lab, from studio-code/S-161.
+
+- Applied all 47 prewritten edits from `studio-code/S-161` verbatim across `src/game/CanvasBattleEngine.ts` (22), `src/balance/sim.ts` (17), `src/balance/bot.ts` (3), `src/data/level1.ts` (2, types only), `src/balance/labRunner.ts` (1), `src/balance/labTypes.ts` (1), and `src/lib/audio.ts` (1).
+- Added the per-wave closest call row (with optional wave labels) to each Balance Lab result cell in `src/components/BalanceLabScreen.tsx`, added the S-161 decision note to `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-160): S-160: Saltglass Shore battle orders (48, studio-code/S-160); 172 word clips, 27 order clips, 4 rule clips and hud.riftOpen.
 
 - Applied `studio-code/S-160/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` and passed `s160.test.ts` (4 of 4).

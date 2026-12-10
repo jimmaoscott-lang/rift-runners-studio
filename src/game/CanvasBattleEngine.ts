@@ -166,6 +166,8 @@ interface DefenderRuntime {
 
 interface CreatureRuntime {
   id: string;
+  // S-161: which road the creature walks (0 = pathUv, k = extraPathsUv[k - 1]).
+  pathIdx: number;
   type: CreatureType;
   s: number;
   lane: number;
@@ -354,6 +356,8 @@ interface SpawnTicket {
   type: CreatureType;
   at: number;
   hpMult: number;
+  // S-161: the road (rift) this creature comes from.
+  path: number;
 }
 
 class SmoothPath {
@@ -471,6 +475,11 @@ export class BattleEngine {
   private path: SmoothPath;
   private riverPath: SmoothPath | null;
   private riftPos: Vec2;
+  // S-161: every road and rift. paths[0] is this.path and riftsPos[0] is this.riftPos.
+  private paths: SmoothPath[] = [];
+  private riftsPos: Vec2[] = [];
+  private riftOpened: boolean[] = [];
+  private riftOpenLineAt = 0;
   private campPos: Vec2;
   private wardenPos: Vec2;
 
@@ -599,6 +608,17 @@ export class BattleEngine {
     this.path = new SmoothPath(level.pathUv);
     this.riverPath = level.riverUv.length >= 2 ? new SmoothPath(level.riverUv) : null;
     this.riftPos = { x: level.riftUv[0] * MAP_W, y: level.riftUv[1] * MAP_H };
+    // S-161: extra rift openings (a level with two roads). The first rift is open from the start.
+    this.paths = [this.path, ...(level.extraPathsUv || []).map((uv) => new SmoothPath(uv))];
+    this.riftsPos = [
+      this.riftPos,
+      ...(level.extraPathsUv || []).map((uv, k) => {
+        const r = level.extraRiftsUv?.[k] || uv[0];
+        return { x: r[0] * MAP_W, y: r[1] * MAP_H };
+      }),
+    ];
+    this.riftOpened = this.paths.map((_p, k) => k === 0);
+    this.riftOpenLineAt = 0;
     this.campPos = { x: level.campUv[0] * MAP_W, y: level.campUv[1] * MAP_H };
     this.wardenPos = { x: level.wardenUv[0] * MAP_W, y: level.wardenUv[1] * MAP_H };
 
@@ -648,7 +668,7 @@ export class BattleEngine {
         kind: p.kind,
         x,
         y,
-        s: p.kind === 'trail' ? this.path.nearestS(x, y) : 0,
+        s: p.kind === 'trail' ? this.nearestRoad(x, y).s : 0,
         def: null,
       };
     });
@@ -974,7 +994,8 @@ export class BattleEngine {
     type: DefenderType
   ): { x: number; y: number; s: number; valid: boolean; reason?: string; kind: 'tower' | 'trail' } {
     const cfg = DEFENDERS[type];
-    const nearest = this.path.nearestPoint(wx, wy);
+    // S-161: check against the nearest road (a level can have two).
+    const nearest = this.nearestRoad(wx, wy);
 
     if (cfg.kind === 'trail') {
       const px = nearest.x;
@@ -990,7 +1011,7 @@ export class BattleEngine {
       if (u < 0.36 && v > 0.81) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Keep HUD clear', kind: 'trail' };
       }
-      if (Math.hypot(px - this.riftPos.x, py - this.riftPos.y) < 70) {
+      if (this.riftsPos.some((rp) => Math.hypot(px - rp.x, py - rp.y) < 70)) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Too close to Rift', kind: 'trail' };
       }
       if (Math.hypot(px - this.campPos.x, py - this.campPos.y) < 76) {
@@ -1026,7 +1047,7 @@ export class BattleEngine {
         kind: 'tower',
       };
     }
-    if (Math.hypot(wx - this.riftPos.x, wy - this.riftPos.y) < 72) {
+    if (this.riftsPos.some((rp) => Math.hypot(wx - rp.x, wy - rp.y) < 72)) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to Rift', kind: 'tower' };
     }
     if (Math.hypot(wx - this.campPos.x, wy - this.campPos.y) < 78) {
@@ -2105,16 +2126,28 @@ export class BattleEngine {
         ? baseCount
         : Math.max(1, Math.round((baseCount * diffCfg.countMult * levelCount * dial.countPct) / 100));
       for (let i = 0; i < count; i++) {
+        // S-161: the group's road. 'both' alternates 0, 1, 0, 1 ... A road the level does not have falls back to 0.
+        const gp = grp.path === 'both' ? i % 2 : grp.path ?? 0;
         this.spawnQueue.push({
           type: grp.type,
           at: cursor,
           hpMult: hpScale,
+          path: gp < this.paths.length ? gp : 0,
         });
         cursor += grp.gap;
       }
       t = Math.max(t, cursor + 0.9);
     }
     this.spawnQueue.sort((a, b) => a.at - b.at);
+    // S-161: a rift that sends its first creature this wave opens now (flash), and its warning line plays about
+    // 4 seconds in, after the wave call.
+    for (let k = 1; k < this.paths.length; k++) {
+      if (!this.riftOpened[k] && this.spawnQueue.some((tk) => tk.path === k)) {
+        this.riftOpened[k] = true;
+        this.flashRift(k);
+        this.riftOpenLineAt = 4.0;
+      }
+    }
 
     this.rings.push({
       x: this.riftPos.x,
@@ -2145,14 +2178,36 @@ export class BattleEngine {
     this.emitSnapshot();
   }
 
+  // S-161: the nearest point on any road (a level can have two). Same fields as SmoothPath.nearestPoint.
+  private nearestRoad(x: number, y: number): { x: number; y: number; s: number; dist: number; pathIdx: number } {
+    let best = { ...this.path.nearestPoint(x, y), pathIdx: 0 };
+    for (let k = 1; k < this.paths.length; k++) {
+      const n = this.paths[k].nearestPoint(x, y);
+      if (n.dist < best.dist) best = { ...n, pathIdx: k };
+    }
+    return best;
+  }
+
+  // S-161: a rift opening for the first time. S-161 look: AI Studio may restyle.
+  private flashRift(k: number) {
+    const rp = this.riftsPos[k];
+    if (!rp) return;
+    this.rings.push({ x: rp.x, y: rp.y, r0: 18, r1: 190, color: '#f0abfc', lineWidth: 6, age: 0, life: 1.1 });
+    this.spawnBurst(rp.x, rp.y, '#e879f9', 26);
+    this.shakeTimer = Math.max(this.shakeTimer, 0.3);
+    this.shakeStrength = Math.max(this.shakeStrength, 6);
+  }
+
   private spawnCreature(
     type: CreatureType,
     hpMult: number,
     startS = 0,
     startLane?: number,
-    isSplitChild = false
+    isSplitChild = false,
+    pathIdx = 0
   ) {
     const cfg = CREATURES[type];
+    const road = this.paths[pathIdx] ? pathIdx : 0;
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
     const dial = this.difficultyDials[this.difficulty] || DEFAULT_DIFFICULTY_DIAL_ROW;
     const levelScale = this.level.balance?.[this.difficulty] ?? 1;
@@ -2163,11 +2218,12 @@ export class BattleEngine {
       1,
       Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (dial.healthPct / 100) * spread)
     );
-    const startPt = this.path.pointAt(startS);
+    const startPt = this.paths[road].pointAt(startS);
     const lane = startLane !== undefined ? startLane : (Math.random() - 0.5) * 20;
     const nx = -startPt.ty;
     const ny = startPt.tx;
     const cr: CreatureRuntime = {
+      pathIdx: road,
       id: `cr-${this.idCounter++}`,
       type,
       s: startS,
@@ -2212,7 +2268,8 @@ export class BattleEngine {
     };
     this.creatures.push(cr);
     if (startS === 0) {
-      this.spawnBurst(this.riftPos.x, this.riftPos.y, cfg.isBoss ? '#fbbf24' : '#e879f9', cfg.isBoss ? 18 : 8);
+      const rp = this.riftsPos[road] || this.riftPos;
+      this.spawnBurst(rp.x, rp.y, cfg.isBoss ? '#fbbf24' : '#e879f9', cfg.isBoss ? 18 : 8);
     }
   }
 
@@ -2410,7 +2467,8 @@ export class BattleEngine {
             childHpMult,
             Math.min(0.95, Math.max(0.02, cr.s)),
             Math.max(-24, Math.min(24, cr.lane + offset)),
-            true
+            true,
+            cr.pathIdx
           );
         }
         this.rings.push({
@@ -2779,7 +2837,12 @@ export class BattleEngine {
       this.waveClock += dt;
       while (this.spawnQueue.length > 0 && this.spawnQueue[0].at <= this.waveClock) {
         const ticket = this.spawnQueue.shift()!;
-        this.spawnCreature(ticket.type, ticket.hpMult);
+        this.spawnCreature(ticket.type, ticket.hpMult, 0, undefined, false, ticket.path);
+      }
+      // S-161: the second rift's warning line (recorded voice; the toast shows the same words).
+      if (this.riftOpenLineAt > 0 && this.waveClock >= this.riftOpenLineAt) {
+        this.riftOpenLineAt = 0;
+        this.callbacks.onToast('A second rift is open!', 'hud.riftOpen');
       }
     }
 
@@ -3073,7 +3136,7 @@ export class BattleEngine {
         ) {
           cr.summonsUsed += calls;
           for (let k = 0; k < calls; k++) {
-            this.spawnCreature('frostwitch', FROSTFANG_RULES.callHp, Math.max(0.01, cr.s - 0.02), k === 0 ? -18 : 18);
+            this.spawnCreature('frostwitch', FROSTFANG_RULES.callHp, Math.max(0.01, cr.s - 0.02), k === 0 ? -18 : 18, false, cr.pathIdx);
           }
           // S-152B look: AI Studio may restyle
           this.spawnFloatingText(cr.x, cr.y - 124, 'WITCH CALL!', '#c4b5fd', 1.1);
@@ -3113,7 +3176,9 @@ export class BattleEngine {
                 'cinderimp',
                 1.25,
                 Math.max(0.01, cr.s - 0.015),
-                k === 0 ? -18 : 18
+                k === 0 ? -18 : 18,
+                false,
+                cr.pathIdx
               );
             }
           }
@@ -3217,7 +3282,7 @@ export class BattleEngine {
         continue;
       }
 
-      const pt = this.path.pointAt(cr.s);
+      const pt = this.paths[cr.pathIdx].pointAt(cr.s);
       // Perpendicular lane offset so packs look organic instead of single-file
       const nx = -pt.ty;
       const ny = pt.tx;
@@ -3967,7 +4032,7 @@ export class BattleEngine {
                 (cfg.isBoss ? 0.4 : 1);
               if (pull > 0.002) {
                 cr.s = Math.max(0.01, cr.s - pull);
-                const pt = this.path.pointAt(cr.s);
+                const pt = this.paths[cr.pathIdx].pointAt(cr.s);
                 const nx = -pt.ty;
                 const ny = pt.tx;
                 cr.x = pt.x + nx * cr.lane;
@@ -4888,6 +4953,10 @@ export class BattleEngine {
 
     // 3. Swirling Rift Portal vortex at upper-left
     this.drawRiftPortal(ctx);
+    // S-161: a second rift shows once it has opened. S-161 look: AI Studio may restyle.
+    for (let k = 1; k < this.riftsPos.length; k++) {
+      if (this.riftOpened[k]) this.drawRiftPortal(ctx, this.riftsPos[k]);
+    }
 
     // 4. Warm golden Anchor Sanctuary rune pad
     this.drawCampSanctuary(ctx);
@@ -4947,8 +5016,8 @@ export class BattleEngine {
     ctx.restore();
   }
 
-  private drawRiftPortal(ctx: CanvasRenderingContext2D) {
-    const { x, y } = this.riftPos;
+  private drawRiftPortal(ctx: CanvasRenderingContext2D, at?: Vec2) {
+    const { x, y } = at || this.riftPos;
     const pulse = 1 + Math.sin(this.clock * 3.8) * 0.1;
 
     ctx.save();
@@ -5096,10 +5165,12 @@ export class BattleEngine {
         ctx.lineCap = 'round';
         ctx.setLineDash([10, 10]);
         ctx.beginPath();
-        for (let i = 0; i <= 14; i++) {
-          const p = this.path.pointAt((TRAIL_MIN_PROGRESS * i) / 14);
-          if (i === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
+        for (const road of this.paths) {
+          for (let i = 0; i <= 14; i++) {
+            const p = road.pointAt((TRAIL_MIN_PROGRESS * i) / 14);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
         }
         ctx.stroke();
         ctx.setLineDash([]);
@@ -5109,10 +5180,12 @@ export class BattleEngine {
         ctx.lineCap = 'round';
         ctx.beginPath();
         const legalSpan = 1 - TRAIL_MIN_PROGRESS;
-        for (let i = 0; i <= 40; i++) {
-          const p = this.path.pointAt(TRAIL_MIN_PROGRESS + (legalSpan * i) / 40);
-          if (i === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
+        for (const road of this.paths) {
+          for (let i = 0; i <= 40; i++) {
+            const p = road.pointAt(TRAIL_MIN_PROGRESS + (legalSpan * i) / 40);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
         }
         ctx.stroke();
         ctx.restore();

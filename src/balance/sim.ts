@@ -220,6 +220,8 @@ export interface WaveSnapshot {
   kills: number;
   durationSec: number;
   locksReady: boolean;
+  // S-161: closest call, the furthest share of the road (0 to 1) any creature reached this wave. 1 = a leak.
+  closest?: number;
   defendersBuilt: number;
   upgradesBought: number;
   /** Lab only (S-124): crystals from battle orders, scout reports and the Rift Seal in this gap.
@@ -298,6 +300,8 @@ interface DefenderRuntime {
 
 interface CreatureRuntime {
   id: string;
+  // S-161: which road the creature walks.
+  pathIdx?: number;
   /** S-152B Frost Ward: seconds of ice shell left (adds armor; any fire hit melts it). */
   frostWard?: number;
   type: CreatureType;
@@ -363,6 +367,7 @@ interface SpawnTicket {
   type: CreatureType;
   at: number;
   hpMult: number;
+  path?: number;
 }
 
 interface MeteorRuntime {
@@ -728,6 +733,8 @@ class HeadlessBattleSim {
     this.anchor = level.anchor;
 
     this.path = getCachedPath(level);
+    // S-161: every road (a level can have two rift openings).
+    this.paths = [this.path, ...(level.extraPathsUv || []).map((u) => new SmoothPath(u))];
     this.riverPath = getCachedRiverPath(level);
     this.riftPos = { x: level.riftUv[0] * MAP_W, y: level.riftUv[1] * MAP_H };
     this.campPos = { x: level.campUv[0] * MAP_W, y: level.campUv[1] * MAP_H };
@@ -804,7 +811,7 @@ class HeadlessBattleSim {
         kind: p.kind,
         x,
         y,
-        s: p.kind === 'trail' ? this.path.nearestS(x, y) : 0,
+        s: p.kind === 'trail' ? this.nearestAny(x, y).s : 0,
         def: null,
       };
     });
@@ -906,7 +913,7 @@ class HeadlessBattleSim {
     type: DefenderType
   ): { x: number; y: number; s: number; valid: boolean; reason?: string; kind: 'tower' | 'trail' } {
     const cfg = this.getDefenderDef(type);
-    const nearest = this.path.nearestPoint(wx, wy);
+    const nearest = this.nearestAny(wx, wy);
 
     if (cfg.kind === 'trail') {
       const px = nearest.x;
@@ -1075,7 +1082,7 @@ class HeadlessBattleSim {
     }
 
     // Unvalidated free placement: still snap trail traps onto path and enforce 25% rule
-    const nearest = cfg.kind === 'trail' ? this.path.nearestPoint(wx, wy) : null;
+    const nearest = cfg.kind === 'trail' ? this.nearestAny(wx, wy) : null;
     if (nearest && nearest.s < TRAIL_MIN_PROGRESS) {
       this.placementWarnings.push(
         `Invalid trail placement for ${item.type} in first ${Math.round(TRAIL_MIN_PROGRESS * 100)}% of trail (s=${nearest.s.toFixed(2)}).`
@@ -1547,7 +1554,7 @@ class HeadlessBattleSim {
     pad.def = def;
     this.defenders.push(def);
     this.crystalsSpentByWeapon[type] = (this.crystalsSpentByWeapon[type] ?? 0) + cfg.cost;
-    const trailPos = this.path.nearestPoint(pad.x, pad.y).s;
+    const trailPos = this.nearestAny(pad.x, pad.y).s;
     if (!this.trailPositionsByWeapon[type]) this.trailPositionsByWeapon[type] = [];
     this.trailPositionsByWeapon[type].push(trailPos);
     return def;
@@ -1682,6 +1689,7 @@ class HeadlessBattleSim {
       waveCountMult = extraWaves > 0 ? 1 + extraWaves * this.level.endless.countStep : 1;
     }
 
+    this._waveMaxS = 0;
     this.waveClock = 0;
     this.spawnQueue = [];
     this.waveKills = 0;
@@ -1702,10 +1710,12 @@ class HeadlessBattleSim {
         ? baseCount
         : Math.max(1, Math.round((baseCount * diffCfg.countMult * levelCount * this.dial.countPct) / 100));
       for (let i = 0; i < count; i++) {
+        const gp = grp.path === 'both' ? i % 2 : grp.path ?? 0;
         this.spawnQueue.push({
           type: grp.type,
           at: cursor,
           hpMult: hpScale,
+          path: gp < this.paths.length ? gp : 0,
         });
         cursor += grp.gap;
       }
@@ -1714,13 +1724,27 @@ class HeadlessBattleSim {
     this.spawnQueue.sort((a, b) => a.at - b.at);
   }
 
+  // S-161: every road, the road a spawn inherits, and the wave's closest call.
+  paths: SmoothPath[] = [];
+  _spawnPathCtx = 0;
+  _waveMaxS = 0;
+  nearestAny(x: number, y: number) {
+    let best = this.paths[0].nearestPoint(x, y);
+    for (let k = 1; k < this.paths.length; k++) {
+      const n = this.paths[k].nearestPoint(x, y);
+      if (n.dist < best.dist) best = n;
+    }
+    return best;
+  }
   private spawnCreature(
     type: CreatureType,
     hpMult: number,
     startS = 0,
     startLane?: number,
-    isSplitChild = false
+    isSplitChild = false,
+    pathIdx?: number
   ) {
+    const pIdx = pathIdx ?? this._spawnPathCtx ?? 0;
     // CanvasBattleEngine.ts lines 1700-1750
     const cfg = this.getCreatureDef(type);
     const diffCfg = DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
@@ -1732,12 +1756,13 @@ class HeadlessBattleSim {
       1,
       Math.round(cfg.hp * hpMult * diffCfg.hpMult * levelScale * (this.dial.healthPct / 100) * spread)
     );
-    const startPt = this.path.pointAt(startS);
+    const startPt = this.paths[pIdx].pointAt(startS);
     const lane = startLane !== undefined ? startLane : (this.rng() - 0.5) * 20;
     const nx = -startPt.ty;
     const ny = startPt.tx;
 
     const cr: CreatureRuntime = {
+      pathIdx: pIdx,
       id: `cr-${this.idCounter++}`,
       type,
       cfg,
@@ -1906,6 +1931,7 @@ class HeadlessBattleSim {
       this.crystals += kp;
       this.waveKillCrystals += kp;
 
+      this._spawnPathCtx = cr.pathIdx || 0;
       if (cfg.splitsInto) {
         const childHpMult = Math.max(1, cr.maxHp / Math.max(1, cfg.hp));
         const count = cfg.splitsInto.count;
@@ -2103,11 +2129,13 @@ class HeadlessBattleSim {
     this.waveClock += dt;
     while (this.spawnQueue.length > 0 && this.spawnQueue[0].at <= this.waveClock) {
       const ticket = this.spawnQueue.shift()!;
-      this.spawnCreature(ticket.type, ticket.hpMult);
+      this.spawnCreature(ticket.type, ticket.hpMult, 0, undefined, false, ticket.path ?? 0);
     }
 
     // Update creatures (lines 2171-2452)
     for (const cr of this.creatures) {
+      this._spawnPathCtx = cr.pathIdx || 0;
+      if (cr.alive && cr.s > this._waveMaxS) this._waveMaxS = Math.min(1, cr.s);
       if (!cr.alive) continue;
 
       if (cr.slowTimer > 0) {
@@ -2316,7 +2344,7 @@ class HeadlessBattleSim {
         continue;
       }
 
-      const pt = this.path.pointAt(cr.s);
+      const pt = this.paths[cr.pathIdx || 0].pointAt(cr.s);
       const nx = -pt.ty;
       const ny = pt.tx;
       cr.x = pt.x + nx * cr.lane;
@@ -2729,7 +2757,7 @@ class HeadlessBattleSim {
                 (cfg.isBoss ? 0.4 : 1);
               if (pull > 0.002) {
                 cr.s = Math.max(0.01, cr.s - pull);
-                const pt = this.path.pointAt(cr.s);
+                const pt = this.paths[cr.pathIdx || 0].pointAt(cr.s);
                 const nx = -pt.ty;
                 const ny = pt.tx;
                 cr.x = pt.x + nx * cr.lane;
@@ -3129,6 +3157,7 @@ class HeadlessBattleSim {
         kills: this.waveKills,
         durationSec: Math.round(elapsed * 100) / 100,
         locksReady: this.locksReady,
+        closest: +this._waveMaxS.toFixed(3),
         defendersBuilt: waveDefendersBuilt,
         upgradesBought: waveUpgradesBought,
         ...(this.extras ? { crystalsFromExtras: extrasCrystals } : {}),

@@ -134,6 +134,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Frostfang Wyrm look (Mr. Scott, Dec 10): the first sprite looked like a seahorse and the health bar said THORNKING. S-157: a heavy four-legged ice dragon sprite, drawn 144 tall (Iron Warden 136, Thornking 124), and boss titles come from each boss's own name. Looks only; the Balance Lab does not read them.
 - World 4 Level 1 Saltglass Shore teaches ee, ea, ai and ay. Each team word sets vowelSound to e_e or a_e. (Claude, Dec 10, S-159)
 - W4-L1 (Mr. Scott, Dec 10): the new creature keeps the name Reef Crab; the Harpoon Gun pins a flier for 1.5 seconds and aims at fliers first; when the second rift first opens, the line 'A second rift is open!' plays in a recorded human-sounding voice, never the computer voice.
+- Two rift openings (S-161): extraPathsUv and extraRiftsUv on a level; a wave group's path is 0, 1 or 'both' (alternating). Creatures keep their road; placement uses the nearest road. The second rift's warning plays only as a recorded clip (hud.riftOpen). (Claude, Dec 10)
+- Saltglass Shore map (S-162): two roads traced on the painting; they share every point from the join to the lighthouse.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -209,11 +209,16 @@ export interface WaveGroup {
   delay?: number;
   // S-152B: this group comes only when the wave is the Final Wave (the boss). Never in an extra or bonus wave.
   finalOnly?: boolean;
+  // S-161: which rift the group comes from on a level with two roads: 0 (the first rift, the default), 1 (the
+  // second rift, extraPathsUv[0]) or 'both' (one from each in turn: 0, 1, 0, 1 ...). One-road levels ignore it.
+  path?: 0 | 1 | 'both';
 }
 
 export interface WaveDef {
   hp: number;
   groups: WaveGroup[];
+  // S-161: the wave's job in the level's shape (Balance Lab label only; the game ignores it).
+  label?: 'intro' | 'normal' | 'test' | 'spike' | 'boss';
 }
 
 export type HeroPowerId = 'rally' | 'meteor' | 'freeze';
@@ -294,6 +299,10 @@ export interface LevelConfig {
   wavesByDifficulty?: Partial<Record<DifficultyId, WaveDef[]>>;
   // S-144 reward rule: a specialty that is shown but cannot be bought on this level (see specOpensLabel).
   lockedSpecs?: Partial<Record<DefenderType, 'a' | 'b'>>;
+  // S-161: more rift openings. Each extra road runs from its own rift to the Anchor (fractions of map width and
+  // height, like pathUv); extraRiftsUv[k] is where extra road k's rift sits. Wave groups pick a road with path.
+  extraPathsUv?: [number, number][][];
+  extraRiftsUv?: [number, number][];
   hasWalkthrough: boolean;
   isPlacement?: boolean;
   comingSoon?: boolean;
@@ -6466,6 +6475,83 @@ export const W4_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
 
 export const W4_LEVEL1: LevelConfig = {
   ...W3_LEVEL5,
+  // S-162: Saltglass Shore map, two traced roads sharing every point from the beach join to the lighthouse.
+  pathUv: [
+    [0.084, 0.290],
+    [0.114, 0.394],
+    [0.145, 0.440],
+    [0.194, 0.468],
+    [0.240, 0.494],
+    [0.270, 0.438],
+    [0.296, 0.382],
+    [0.288, 0.312],
+    [0.282, 0.242],
+    [0.342, 0.212],
+    [0.400, 0.184],
+    [0.430, 0.242],
+    [0.456, 0.302],
+    [0.448, 0.368],
+    [0.442, 0.435],
+    [0.470, 0.498],
+    [0.498, 0.562],
+    [0.454, 0.614],
+    [0.404, 0.664],
+    [0.421, 0.730],
+    [0.442, 0.798],
+    [0.510, 0.808],
+    [0.578, 0.814],
+    [0.620, 0.766],
+    [0.660, 0.718],
+    [0.720, 0.728],
+    [0.780, 0.748],
+  ],
+  extraPathsUv: [
+    [
+      [0.912, 0.130],
+      [0.892, 0.244],
+      [0.864, 0.296],
+      [0.872, 0.368],
+      [0.880, 0.438],
+      [0.832, 0.466],
+      [0.782, 0.492],
+      [0.740, 0.444],
+      [0.702, 0.398],
+      [0.682, 0.318],
+      [0.662, 0.240],
+      [0.612, 0.228],
+      [0.562, 0.224],
+      [0.541, 0.320],
+      [0.520, 0.422],
+      [0.508, 0.495],
+      [0.498, 0.562],
+      [0.454, 0.614],
+      [0.404, 0.664],
+      [0.421, 0.730],
+      [0.442, 0.798],
+      [0.510, 0.808],
+      [0.578, 0.814],
+      [0.620, 0.766],
+      [0.660, 0.718],
+      [0.720, 0.728],
+      [0.780, 0.748],
+    ],
+  ],
+  riftUv: [0.084, 0.290],
+  extraRiftsUv: [[0.912, 0.130]],
+  campUv: [0.780, 0.748],
+  wardenUv: [0.864, 0.702],
+  riverUv: [],
+  noBuildPolys: [
+    // Cliff wall and sea cave framing the west rift
+    { points: [[0.0, 0.0], [0.465, 0.0], [0.492, 0.080], [0.458, 0.116], [0.405, 0.080], [0.325, 0.066], [0.244, 0.140], [0.218, 0.205], [0.244, 0.305], [0.196, 0.404], [0.148, 0.396], [0.125, 0.358], [0.066, 0.388], [0.118, 0.528], [0.032, 0.605], [0.0, 0.625]], label: 'West cliffs and sea cave' },
+    // Reef rocks and swirling rift over the north-east shallows
+    { points: [[0.855, 0.0], [1.0, 0.0], [1.0, 0.365], [0.915, 0.365], [0.900, 0.285], [0.915, 0.235], [0.868, 0.225], [0.830, 0.255], [0.790, 0.225], [0.760, 0.160], [0.765, 0.115], [0.842, 0.095]], label: 'North-east reef and rift' },
+    // Lighthouse and round stepped stone platform
+    { points: [[0.754, 0.568], [0.804, 0.568], [0.804, 0.684], [0.842, 0.715], [0.842, 0.790], [0.805, 0.828], [0.752, 0.828], [0.718, 0.790], [0.718, 0.715], [0.754, 0.684]], label: 'Lighthouse platform' },
+    // Bottom-right rocky cliff drop into the sea
+    { points: [[0.905, 0.688], [0.946, 0.735], [1.0, 0.738], [1.0, 1.0], [0.775, 1.0], [0.832, 0.940], [0.866, 0.878], [0.906, 0.822], [0.920, 0.750]], label: 'South-east sea cliffs' },
+  ],
+  backdropImage: '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
   id: 'w4-l1',
   num: 1,
   worldId: 'w4',

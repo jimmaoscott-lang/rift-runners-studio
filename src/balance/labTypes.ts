@@ -460,6 +460,9 @@ export interface LabCellResult {
   extras?: TargetCellExtras;
   railOpenings?: RailOpeningsSummary;
   noRailBest?: NoRailBestSummary;
+  // S-161: the best plan's closest call per wave (0 to 1, 1 = a leak) and each wave's label, when the level has them.
+  closestByWave?: number[];
+  waveLabels?: string[];
 }
 
 export interface RedCellSuggestion {

@@ -494,6 +494,8 @@ function buildLabCell(
     mostLeakedCreature: report.mostLeakedCreature?.name,
     mostLeakedType: report.mostLeakedCreature?.type,
     wave1AnchorLost: optRes.waves[0]?.anchorLost ?? 0,
+    closestByWave: optRes.waves.filter((w) => !w.isBonusWave).map((w) => w.closest ?? 0),
+    waveLabels: level.waves.some((w) => w.label) ? level.waves.map((w) => w.label || '') : undefined,
     endCrystalsOptimal: optRes.finalCrystals,
     evaluatedCount: report.evaluatedCount,
     durationMs: report.durationMs,

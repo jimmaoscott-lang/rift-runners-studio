@@ -69,6 +69,16 @@ function fmtScale(val: number): string {
   return Number(val.toFixed(2)).toString();
 }
 
+function formatClosestCallRow(cell: LabCellResult): string | null {
+  if (!cell.closestByWave || cell.closestByWave.length === 0) return null;
+  const parts = cell.closestByWave.map((val, idx) => {
+    const label = cell.waveLabels?.[idx];
+    const suffix = label ? ` (${label})` : '';
+    return `W${idx + 1} ${fmtPct(val)}${suffix}`;
+  });
+  return `Closest call: ${parts.join(' · ')}`;
+}
+
 function targetCellClasses(status?: TargetStatus): string {
   if (status === 'green') {
     return 'bg-emerald-950/55 ring-1 ring-inset ring-emerald-500/45';
@@ -1153,6 +1163,15 @@ export const BalanceLabScreen: React.FC<BalanceLabScreenProps> = ({
                                     {' · '}
                                     Good {fmtPct(cell.goodWinRate)}W/{fmtPct(cell.goodAnchorPct)}A
                                   </div>
+                                  {(() => {
+                                    const closestRow = formatClosestCallRow(cell);
+                                    if (!closestRow) return null;
+                                    return (
+                                      <div className="mt-1 font-mono tabular-nums text-[10px] text-slate-400/90 break-words">
+                                        {closestRow}
+                                      </div>
+                                    );
+                                  })()}
                                 </td>
                               );
                             })}
