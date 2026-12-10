@@ -6029,13 +6029,58 @@ export const W3_L6_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
 
 export const W3_LEVEL6: LevelConfig = {
   ...W3_LEVEL5,
-  pathUv: W3_LEVEL4.pathUv,
-  riftUv: W3_LEVEL4.riftUv,
-  campUv: W3_LEVEL4.campUv,
-  wardenUv: W3_LEVEL4.wardenUv,
-  riverUv: W3_LEVEL4.riverUv,
-  noBuildPolys: W3_LEVEL4.noBuildPolys,
-  backdropImage: W3_LEVEL4.backdropImage,
+  pathUv: [
+    [0.885, 0.145],
+    [0.820, 0.140],
+    [0.750, 0.145],
+    [0.681, 0.165],
+    [0.628, 0.193],
+    [0.602, 0.242],
+    [0.607, 0.291],
+    [0.641, 0.335],
+    [0.700, 0.355],
+    [0.760, 0.380],
+    [0.796, 0.437],
+    [0.803, 0.487],
+    [0.765, 0.533],
+    [0.704, 0.556],
+    [0.638, 0.557],
+    [0.574, 0.525],
+    [0.510, 0.487],
+    [0.448, 0.446],
+    [0.386, 0.407],
+    [0.324, 0.404],
+    [0.268, 0.432],
+    [0.231, 0.481],
+    [0.224, 0.542],
+    [0.242, 0.603],
+    [0.290, 0.633],
+    [0.348, 0.651],
+    [0.408, 0.669],
+    [0.466, 0.687],
+    [0.520, 0.702],
+  ],
+  riftUv: [0.885, 0.142],
+  campUv: [0.520, 0.702],
+  wardenUv: [0.625, 0.725],
+  riverUv: [],
+  noBuildPolys: [
+    // Broken dark-gray stone battlements along the top edge
+    { points: [[0.030, 0.0], [0.855, 0.0], [0.855, 0.122], [0.605, 0.122], [0.605, 0.145], [0.556, 0.145], [0.556, 0.125], [0.354, 0.125], [0.354, 0.145], [0.305, 0.145], [0.305, 0.125], [0.088, 0.125], [0.088, 0.145], [0.030, 0.145]], label: 'North battlements' },
+    // Storm-torn north-east breach wall and swirling purple rift
+    { points: [[0.836, 0.0], [1.0, 0.0], [1.0, 0.315], [0.918, 0.315], [0.875, 0.235], [0.836, 0.120]], label: 'North-east rift breach' },
+    // Western cliff rim and storm clouds (leaves bottom-left Rift Locks corner open)
+    { points: [[0.0, 0.0], [0.052, 0.0], [0.052, 0.255], [0.042, 0.480], [0.0, 0.580]], label: 'West storm cliff' },
+    // Eastern cliff rim, storm clouds, and southern precipice
+    { points: [[0.918, 0.295], [1.0, 0.295], [1.0, 1.0], [0.635, 1.0], [0.735, 0.942], [0.872, 0.878], [0.928, 0.775], [0.938, 0.550], [0.918, 0.390]], label: 'East cliff and storm clouds' },
+    // Broken gothic spire in the upper-left courtyard
+    { points: [[0.362, 0.160], [0.436, 0.160], [0.436, 0.295], [0.362, 0.295]], label: 'Broken spire' },
+    // Tall intact gothic spire near the lower-right cliff
+    { points: [[0.842, 0.610], [0.916, 0.610], [0.916, 0.762], [0.842, 0.762]], label: 'Tall spire' },
+    // Rift Anchor round stone platform
+    { points: [[0.474, 0.632], [0.566, 0.632], [0.566, 0.770], [0.474, 0.770]], label: 'Rift Anchor platform' },
+  ],
+  backdropImage: '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
   // S-145: W3-L6 copies W3-L5, so it pins the waves it has played since S-137 until its own level brief.
   waves: W3_LEVEL3.waves,
   // Fix round 4 (Dec 8, 2026): own balance after the Rail cut and the kill cap.

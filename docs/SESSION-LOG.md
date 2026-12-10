@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-151): S-151: Stormspire Keep has its own map. Words, waves and balance unchanged.
+
+- Created `src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg` (`1400 x 782`, `110 KB` JPG) in the hand-inked World 3 style (`plate_w3_l6_stormspire_keep_1796668244570.jpg` and `map_w3_l5_silver_crown_1796817551972.jpg`), featuring broken dark-gray battlements, a storm-torn north-east breach with swirling purple rift, heavy storm clouds with distant lightning past the outer cliff edges, readable mid-tone dim gray-green open courtyard ground, two gothic spires, the cyan Rift Anchor obelisk in the inner courtyard, a clear plain bottom-left corner, and the winding double-switchback cobblestone road.
+- Wired `'w3-l6'` in `src/game/sprites.ts` and replaced only the seven map fields (`pathUv` with 29 traced points, `riftUv`, `campUv`, `wardenUv`, `riverUv: []`, 7 labeled `noBuildPolys`, and `backdropImage`) in `W3_LEVEL6` (`src/data/level1.ts`), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-150): S-150: 10 new word clips (boss, pass, ran, shrank, was, we, went, where, white, witch) for Stormspire Keep's battle orders and Rift Seal.
 
 - Recorded all 10 new American English word clips in Leda's voice matching `docs/word-ipa.json` (`boss`, `pass`, `ran`, `shrank`, `was`, `we`, `went`, `where`, `white`, `witch`), normalized to existing word clip loudness, and appended them losslessly to `public/assets/audio/words/sprite.mp3` (preserving all 9,025,773 existing bytes bit-for-bit) and `public/assets/audio/words/manifest.json`.
