@@ -111,7 +111,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   stormhawk: '/src/assets/images/sprite_storm_hawk_1796658353099.jpg',
   icegargoyle: '/src/assets/images/sprite_ice_gargoyle_1796658468606.jpg',
   frostwitch: '/src/assets/images/sprite_frost_witch_1796668130445.jpg',
-  frostwyrm: '/src/assets/images/sprite_frostfang_wyrm_boss_1796668042902.jpg',
+  frostwyrm: '/src/assets/images/sprite_frostfang_wyrm_boss_1796913510250.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

@@ -5826,7 +5826,9 @@ export class BattleEngine {
       : Math.sin(cr.animPhase) * 0.07;
 
     const drawH =
-      cr.type === 'ironwarden'
+      cr.type === 'frostwyrm'
+        ? 144
+        : cr.type === 'ironwarden'
         ? 136
         : cr.type === 'thornking'
         ? 124
@@ -5854,6 +5856,16 @@ export class BattleEngine {
         ? 66
         : cr.type === 'cinderimp'
         ? 64
+        : cr.type === 'frostwitch'
+        ? 90
+        : cr.type === 'icegargoyle'
+        ? 88
+        : cr.type === 'avalancheram'
+        ? 84
+        : cr.type === 'miststalker'
+        ? 74
+        : cr.type === 'stormhawk'
+        ? 60
         : 58;
 
     const drawW = sprite
@@ -5957,14 +5969,19 @@ export class BattleEngine {
     const ratio = Math.max(0, Math.min(1, cr.hp / Math.max(1, cr.maxHp)));
 
     if (cfg.isBoss) {
-      const bossTitle = cr.type === 'ironwarden' ? 'IRON WARDEN' : 'THORNKING';
+      const bossTitle = cfg.name.replace(/^The\s+/i, '').toUpperCase();
       ctx.font = '800 13px Lexend, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 4;
       ctx.strokeText(bossTitle, 0, barY - 4);
-      ctx.fillStyle = cr.type === 'ironwarden' ? '#fb923c' : '#fbbf24';
+      ctx.fillStyle =
+        cr.type === 'ironwarden'
+          ? '#fb923c'
+          : cr.type === 'frostwyrm'
+          ? '#7dd3fc'
+          : '#fbbf24';
       ctx.fillText(bossTitle, 0, barY - 4);
     }
 

@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-158): S-158: drawn heights for Mist Stalker 74, Avalanche Ram 84, Storm Hawk 60, Ice Gargoyle 88, Frost Witch 90 (were the default 58). Looks only.
+
+- Added the five entries to `const drawH =` in `src/game/CanvasBattleEngine.ts` (looks only, no other lines or files changed) and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-157): S-157: new Frostfang Wyrm sprite (four-legged ice dragon), drawn 144 tall; boss title from the creature's name (FROSTFANG WYRM, ice blue); old sprite removed; no rule or balance number changed.
+
+- Generated and sized `src/assets/images/sprite_frostfang_wyrm_boss_1796913510250.jpg` (`512 x 512`, `106 KB` JPG), wired it into `src/game/sprites.ts`, updated `drawH` (`144` for `frostwyrm`), `bossTitle` (from `cfg.name` without leading `"The "`), and `fillStyle` (`#7dd3fc` for `frostwyrm`) in `src/game/CanvasBattleEngine.ts`, removed `sprite_frostfang_wyrm_boss_1796668042902.jpg`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-156): S-156: Stormspire Keep's health marked final (no number changed); ten temporary S-150 recordings removed from tts-cache.
 
 - Updated the two-line comment above `W3_LEVEL6.waves` in `src/data/level1.ts` to mark Stormspire Keep's health final (zero code or numeric changes), verified zero references to `s150_tmp`, deleted all ten `Leda_s150_tmp_*.wav` files from `public/assets/audio/tts-cache/`, added the decision note to `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
