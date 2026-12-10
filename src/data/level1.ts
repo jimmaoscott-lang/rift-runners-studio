@@ -6205,8 +6205,8 @@ export const W3_LEVEL6: LevelConfig = {
 W3_LEVEL6.defenders = [...W3_LEVEL5.defenders, 'flame'];
 W3_LEVEL6.lockedSpecs = { ...W3_LEVEL5.lockedSpecs, flame: 'a' };
 
-// S-154 (Dec 10, 2026, Claude): Stormspire Keep's own waves and health. DRAFT numbers, measured in the Lab on the
-// sketched road; Claude sets them again on the traced road. Words, the map and the tower list are untouched.
+// S-154 (Dec 10, 2026, Claude): Stormspire Keep's own waves and health. FINAL (S-156, Test 80): checked on the traced
+// road on 4 Lab seeds and with the 16-seed check that no tower carries the level. Do not change without Claude.
 W3_LEVEL6.waves = [
   // Wave 1
   { hp: 1.15, groups: [

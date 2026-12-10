@@ -130,6 +130,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Stormspire Keep (W3-L6) map (Claude, Dec 10, S-151): a ruined keep; the rift opens in a breach in the north-east wall; the road runs west along the battlements and drops through the keep in two switchbacks to the Anchor in the inner courtyard. Coverage score target 0.9 to 1.1 (sketch scored 0.94).
 - Frostfang Wyrm (Mr. Scott, Dec 10): it comes once, in the Final Wave after the Rift Seal. Frost Breath stays: it freezes the closest tower for 2.5 seconds every 9 seconds and the Wyrm swoops to the ground for 3 seconds. All its numbers are in FROSTFANG_RULES in src/data/level1.ts; do not change them without Claude.
 - Rift Seal (Mr. Scott, Dec 6 and Dec 10; S-153): boss levels have a Seal passage read before the Final Wave. No timer on screen. Students see their reading speed; the first read aloud is the baseline and each later read shows beside it. Speeds stay on the device. Tap only is a full path. Seal length (short, normal, long) is a Teacher setting. Rules in src/data/riftSeal.ts and src/lib/sealReading.ts; do not change them without Claude.
+- Stormspire Keep health (Claude, Dec 10, Test 80): final at Easy 0.156, Normal 0.30, Hard 0.247, Expert 0.22, set on the traced road. The Frostfang Wyrm's rules stay as built (it lands for good under 3/4 health).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-156): S-156: Stormspire Keep's health marked final (no number changed); ten temporary S-150 recordings removed from tts-cache.
+
+- Updated the two-line comment above `W3_LEVEL6.waves` in `src/data/level1.ts` to mark Stormspire Keep's health final (zero code or numeric changes), verified zero references to `s150_tmp`, deleted all ten `Leda_s150_tmp_*.wav` files from `public/assets/audio/tts-cache/`, added the decision note to `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-155): S-155: server.ts relays /api/speech/passage to the speech worker, so the Rift Seal's read-aloud check works in the preview. Code from studio-code/S-155.
 
 - Applied `studio-code/S-155/server.ts.edits.txt` verbatim to `server.ts`, restarted the preview server, and verified clean `npm run lint` and `npm run build`.
