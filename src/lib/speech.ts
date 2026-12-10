@@ -1,6 +1,7 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
 import { decideTapCheck, TapCheck } from './tapCheck';
+import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
 
@@ -1946,6 +1947,8 @@ class SpeechVerifier {
   private preRollSamples = 0;
   private activeFrameHandler: ((chunk: Float32Array, rms: number) => void) | null = null;
   private warmIdleTimer = 0;
+  // S-147: room noise learned while the warm mic is idle between words
+  private noiseFloor = new NoiseFloor();
 
   private getSpeechRecCtor(): any {
     if (typeof window === 'undefined') return null;
@@ -2039,6 +2042,7 @@ class SpeechVerifier {
       if (this.activeFrameHandler) {
         this.activeFrameHandler(copy, rms);
       } else {
+        this.noiseFloor.update(rms);
         this.preRollChunks.push(copy);
         this.preRollSamples += copy.length;
         while (this.preRollSamples > maxPreRollSamples && this.preRollChunks.length > 1) {
@@ -2067,6 +2071,7 @@ class SpeechVerifier {
     // Discard cold ramp-up frames so the first word starts on clean steady mic gain
     this.preRollChunks = [];
     this.preRollSamples = 0;
+    this.noiseFloor.reset();
 
     return { sampleRate: ctx.sampleRate };
   }
@@ -2084,6 +2089,7 @@ class SpeechVerifier {
     this.preRollChunks = [];
     this.preRollSamples = 0;
     this.warmFramesSeen = 0;
+    this.noiseFloor.reset();
     try {
       if (this.warmProc) this.warmProc.disconnect();
       if (this.warmSource) this.warmSource.disconnect();
@@ -2400,7 +2406,8 @@ class SpeechVerifier {
       let maxTimer = 0;
 
       // Voice activity detector: require sustained speech frames and ignore the initial click transient
-      const voiceThreshold = 0.013;
+      // S-147: twice the room noise, never below 0.013 (the old fixed line) or above 0.04
+      const voiceThreshold = this.noiseFloor.voiceThreshold();
       let peakRmsSeen = 0;
       let consecutiveVoiceFrames = 0;
       let speechStartedAt = 0;

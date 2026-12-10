@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-147): S-147: the mic's end-of-speech line follows the room's noise (twice the noise, between 0.013 and 0.04), learned while the mic is idle between words. Quiet rooms unchanged. Code from studio-code/S-147.
+
+- Copied `studio-code/S-147/noiseFloor.ts` byte-for-byte to `src/lib/noiseFloor.ts`, applied all 6 edits from `studio-code/S-147/speech.ts.edits.txt` verbatim to `src/lib/speech.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-145): S-145: The Silver Crown has its own seven waves (Storm Hawk scout in Wave 2, first flock and Ice Gargoyle in Wave 3, flock of 10 to end Wave 7) and health Easy 0.235, Normal 0.41, Hard 0.275, Expert 0.265. Stormspire Keep keeps its waves. Code from studio-code/S-145.
 
 - Applied both prewritten edits from `studio-code/S-145/level1.ts.edits.txt` verbatim to `src/data/level1.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
