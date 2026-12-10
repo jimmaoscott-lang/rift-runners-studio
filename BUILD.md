@@ -128,6 +128,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Mic end-of-speech line (Claude, S-147): learned from room noise between words, never below 0.013 or above 0.04. Do not change the speech timing numbers without Claude.
 - Crystal limit (Mr. Scott, Dec 10; S-148): at 1,000 crystals or more the whole Rune Forge closes, mic and tap, and reopens below 1,000, with the message 'Crystals full! Build or upgrade to earn more.' Rewards pay in full (no clamping). Nothing left to buy: the Forge stays open and words pay 0. Same paused or not. Known and accepted for now: a paused student can read to 1,000, spend and repeat. Rules in src/lib/crystalLimit.ts; do not change them without Claude.
 - Stormspire Keep (W3-L6) map (Claude, Dec 10, S-151): a ruined keep; the rift opens in a breach in the north-east wall; the road runs west along the battlements and drops through the keep in two switchbacks to the Anchor in the inner courtyard. Coverage score target 0.9 to 1.1 (sketch scored 0.94).
+- Frostfang Wyrm (Mr. Scott, Dec 10): it comes once, in the Final Wave after the Rift Seal. Frost Breath stays: it freezes the closest tower for 2.5 seconds every 9 seconds and the Wyrm swoops to the ground for 3 seconds. All its numbers are in FROSTFANG_RULES in src/data/level1.ts; do not change them without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

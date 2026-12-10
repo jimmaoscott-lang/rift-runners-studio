@@ -68,6 +68,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   foam: 'a',
   lens: 'b',
   flak: 'b',
+  flame: 'b',
 };
 
 const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail'];

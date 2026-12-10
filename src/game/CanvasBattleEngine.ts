@@ -13,6 +13,7 @@ import {
   HeroPowerId,
   LevelConfig,
   specOpensLabel,
+  FROSTFANG_RULES,
   WaveDef,
 } from '../data/level1';
 import { sound } from '../lib/audio';
@@ -154,6 +155,8 @@ interface DefenderRuntime {
   pullCd?: number;
   kills: number;
   supportCount: number;
+  /** S-152B Frost Breath: seconds this tower stays frozen (it does nothing while frozen). */
+  frozenTimer?: number;
 }
 
 interface CreatureRuntime {
@@ -198,10 +201,16 @@ interface CreatureRuntime {
   supportTrackedBy: Set<DefenderType>;
   supportTrackedByDefIds: Set<string>;
   foamSourceDef?: DefenderRuntime | null;
+  /** S-152B Frost Ward: seconds of ice shell left (adds armor; any fire hit melts it). */
+  frostWard?: number;
+  /** S-152B Frostfang Wyrm: seconds left on the ground after a Frost Breath swoop. */
+  swoopTimer?: number;
+  /** S-152B Frostfang Wyrm: torn wing, on the ground for good. */
+  landed?: boolean;
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame';
   sourceDef?: DefenderRuntime;
   sx: number;
   sy: number;
@@ -1906,6 +1915,13 @@ export class BattleEngine {
     return isTargetable(CREATURES[cr.type].camo, cr.x, cr.y, this.lensRings);
   }
 
+  // S-152: is this creature in the air right now? Use this at EVERY place that asks whether a creature flies
+  // (aim, splash, traps, golems), never CREATURES[type].flying, so a creature that lands is treated as landed.
+  // S-152B: the Frostfang Wyrm is on the ground during a swoop and after its wing is torn.
+  private isFlying(cr: CreatureRuntime): boolean {
+    return !!CREATURES[cr.type].flying && !cr.landed && !((cr.swoopTimer || 0) > 0);
+  }
+
   private sortTargetsByPriority(
     candidates: CreatureRuntime[],
     mode: TargetPriority,
@@ -2036,6 +2052,8 @@ export class BattleEngine {
 
     let t = 0.6;
     for (const grp of waveDef.groups) {
+      // S-152B: a finalOnly group (the Frostfang Wyrm) comes only in the Final Wave.
+      if (grp.finalOnly && !this.finalWave) continue;
       const startAt = grp.delay !== undefined ? Math.max(0.6, grp.delay) : t;
       let cursor = startAt;
       const isBoss = Boolean(CREATURES[grp.type]?.isBoss);
@@ -2187,7 +2205,8 @@ export class BattleEngine {
     if (!cr.alive) return;
     const cfg = CREATURES[cr.type];
     const baseArmor = cfg.armor || 0;
-    const shieldArmor = cr.shieldTimer > 0 ? 0.25 : 0;
+    // S-152B: a Frost Ward counts like a shield (the two do not stack).
+    const shieldArmor = cr.shieldTimer > 0 || (cr.frostWard || 0) > 0 ? FROSTFANG_RULES.wardArmor : 0;
     const effectiveArmor = cr.armorShredTimer > 0 ? 0 : Math.min(0.65, baseArmor + shieldArmor);
     const armorActive = effectiveArmor > 0;
     const dType = opts?.damageType || 'physical';
@@ -2287,6 +2306,12 @@ export class BattleEngine {
     }
 
     if (dType === 'fire') {
+      // S-152B: any fire hit melts a Frost Ward (this hit was still cut by it; the next is not).
+      if ((cr.frostWard || 0) > 0) {
+        cr.frostWard = 0;
+        // S-152B look: AI Studio may restyle
+        this.spawnFloatingText(cr.x, cr.y - 62, 'WARD MELTED!', '#fb923c', 0.9);
+      }
       cr.burnTimer = Math.max(cr.burnTimer, 2.0);
     }
 
@@ -2360,7 +2385,12 @@ export class BattleEngine {
       }
 
       if (cfg.isBoss) {
-        const bossTitle = cr.type === 'ironwarden' ? 'IRON WARDEN FALLS!' : 'THORNKING FALLS!';
+        const bossTitle =
+          cr.type === 'ironwarden'
+            ? 'IRON WARDEN FALLS!'
+            : cr.type === 'frostwyrm'
+            ? 'THE WYRM FALLS!'
+            : 'THORNKING FALLS!';
         this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
         this.rings.push({
           x: cr.x,
@@ -2853,6 +2883,8 @@ export class BattleEngine {
           }
         }
       }
+      if ((cr.frostWard || 0) > 0) cr.frostWard = Math.max(0, (cr.frostWard || 0) - dt);
+      if ((cr.swoopTimer || 0) > 0) cr.swoopTimer = Math.max(0, (cr.swoopTimer || 0) - dt);
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);
       }
@@ -2906,6 +2938,102 @@ export class BattleEngine {
               this.spawnFloatingText(ally.x, ally.y - 54, `+${healAmt}`, '#fde047', 0.9);
             }
           }
+        }
+      } else if (crCfg.frostWard) {
+        // S-152B Frost Witch: Frost Ward on up to 3 nearby creatures (the boss first, then the toughest).
+        // She cannot ward herself or another Witch.
+        cr.abilityCd -= dt;
+        if (cr.abilityCd <= 0) {
+          cr.abilityCd = FROSTFANG_RULES.wardEvery;
+          const auraR = FROSTFANG_RULES.wardRange * this.RANGE_UNIT_PX;
+          const allies = this.creatures
+            .filter(
+              (a) =>
+                a.alive &&
+                a !== cr &&
+                !CREATURES[a.type].frostWard &&
+                Math.hypot(a.x - cr.x, a.y - cr.y) <= auraR
+            )
+            .sort(
+              (a, b) =>
+                (CREATURES[b.type].isBoss ? 1 : 0) - (CREATURES[a.type].isBoss ? 1 : 0) || b.maxHp - a.maxHp
+            )
+            .slice(0, FROSTFANG_RULES.wardCount);
+          for (const ally of allies) {
+            ally.frostWard = Math.max(ally.frostWard || 0, FROSTFANG_RULES.wardSeconds);
+          }
+          if (allies.length > 0) {
+            // S-152B look: AI Studio may restyle
+            this.rings.push({
+              x: cr.x,
+              y: cr.y - 20,
+              r0: 10,
+              r1: auraR * 0.7,
+              color: '#7dd3fc',
+              lineWidth: 3,
+              age: 0,
+              life: 0.45,
+              fillAlpha: 0.06,
+            });
+          }
+        }
+      } else if (cr.type === 'frostwyrm') {
+        // S-152B The Frostfang Wyrm. Frost Breath: freezes the closest tower in reach (not traps) and swoops to the
+        // ground. Torn wing: under 3/4 health it lands for good. Witch call: at 2/3 and 1/3 health, 2 Frost Witches.
+        cr.abilityCd -= dt;
+        if (cr.abilityCd <= 0) {
+          const reach = FROSTFANG_RULES.breathRange * this.RANGE_UNIT_PX;
+          let best: DefenderRuntime | null = null;
+          let bestD = Infinity;
+          for (const d of this.defenders) {
+            if (d.type === 'spike' || (d.frozenTimer || 0) > 0) continue;
+            const dd = Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y);
+            if (dd <= reach && dd < bestD) {
+              bestD = dd;
+              best = d;
+            }
+          }
+          if (best) {
+            best.frozenTimer = FROSTFANG_RULES.breathFreeze;
+            cr.abilityCd = FROSTFANG_RULES.breathEvery;
+            cr.swoopTimer = FROSTFANG_RULES.swoopSeconds;
+            // S-152B look: AI Studio may restyle
+            this.rings.push({
+              x: best.pad.x,
+              y: best.pad.y - 30,
+              r0: 8,
+              r1: 46,
+              color: '#bae6fd',
+              lineWidth: 4,
+              age: 0,
+              life: 0.5,
+              fillAlpha: 0.18,
+            });
+            this.spawnFloatingText(cr.x, cr.y - 96, 'FROST BREATH!', '#7dd3fc', 1.2);
+            this.spawnFloatingText(best.pad.x, best.pad.y - 84, 'FROZEN', '#bae6fd', 1.0);
+            sound.sfx('frost', 120);
+          }
+        }
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        if (!cr.landed && frac < FROSTFANG_RULES.landAt) {
+          cr.landed = true;
+          // S-152B look: AI Studio may restyle
+          this.shakeTimer = Math.max(this.shakeTimer, 0.3);
+          this.shakeStrength = Math.max(this.shakeStrength, 7);
+          this.spawnBurst(cr.x, cr.y - 10, '#bae6fd', 16);
+          this.spawnFloatingText(cr.x, cr.y - 110, 'TORN WING! IT IS ON THE GROUND', '#fbbf24', 1.2);
+        }
+        const calls = FROSTFANG_RULES.callCount;
+        if (
+          (cr.summonsUsed === 0 && frac < FROSTFANG_RULES.callAt[0]) ||
+          (cr.summonsUsed === calls && frac < FROSTFANG_RULES.callAt[1])
+        ) {
+          cr.summonsUsed += calls;
+          for (let k = 0; k < calls; k++) {
+            this.spawnCreature('frostwitch', FROSTFANG_RULES.callHp, Math.max(0.01, cr.s - 0.02), k === 0 ? -18 : 18);
+          }
+          // S-152B look: AI Studio may restyle
+          this.spawnFloatingText(cr.x, cr.y - 124, 'WITCH CALL!', '#c4b5fd', 1.1);
         }
       } else if (cr.type === 'ironwarden') {
         // The Iron Warden boss: periodic Iron Aegis warhammer slam shields nearby escorts & spawns Cinder Imps
@@ -3137,6 +3265,12 @@ export class BattleEngine {
       def.pulsePhase += dt * 3;
       if (def.recoil > 0) def.recoil = Math.max(0, def.recoil - dt * 2.6);
 
+      // S-152B Frost Breath: a frozen tower does nothing until it thaws.
+      if ((def.frozenTimer || 0) > 0) {
+        def.frozenTimer = Math.max(0, (def.frozenTimer || 0) - dt);
+        continue;
+      }
+
       const st = this.getDefenderStats(def);
 
       if (def.type === 'archer' || def.type === 'lens') {
@@ -3231,7 +3365,7 @@ export class BattleEngine {
             this.creatures.filter(
               (cr) =>
                 cr.alive &&
-                !!CREATURES[cr.type].flying &&
+                this.isFlying(cr) &&
                 this.canTarget(cr) &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
@@ -3264,6 +3398,51 @@ export class BattleEngine {
             sound.sfx('cannonFire', 45);
           }
         }
+      } else if (def.type === 'flame') {
+        // S-152 Flamethrower: ground only. Each shot hits its target and every ground creature within its splash.
+        // The timing and the hit rule match the Balance Lab (a cannon shot with a short flight); the stream of
+        // fire is only how it is drawn.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 4.2) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !this.isFlying(cr) &&
+                this.canTarget(cr) &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 3.0);
+            def.recoil = 0.3;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'flame',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              x: def.pad.x,
+              y: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(
+                0.28,
+                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
+              ),
+              arcHeight: 0,
+              dmg: st.dmg || 12,
+              splashRadius: (st.splash || 2.0) * this.RANGE_UNIT_PX,
+              color: def.spec === 'b' ? '#60a5fa' : '#fb923c',
+            });
+            sound.sfx('cannonFire', 260);
+          }
+        }
       } else if (def.type === 'acid') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
@@ -3273,7 +3452,7 @@ export class BattleEngine {
               (cr) =>
                 cr.alive &&
                 this.canTarget(cr) &&
-                !CREATURES[cr.type].flying &&
+                !this.isFlying(cr) &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
@@ -3319,7 +3498,7 @@ export class BattleEngine {
               (cr) =>
                 cr.alive &&
                 this.canTarget(cr) &&
-                !CREATURES[cr.type].flying &&
+                !this.isFlying(cr) &&
                 Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
             ),
             def.targetMode
@@ -3406,7 +3585,7 @@ export class BattleEngine {
               def.recoil = 0.45;
               def.facingLeft = target.x < def.pad.x;
 
-              const ty = target.y - (CREATURES[target.type].flying ? 34 : 20);
+              const ty = target.y - (this.isFlying(target) ? 34 : 20);
               this.lightningArcs.push({
                 points: this.buildJaggedArcPoints(orbX, orbY, target.x, ty, 11 + stacks * 1.4),
                 color: stacks >= 4 ? '#e879f9' : '#38e0ff',
@@ -3481,7 +3660,7 @@ export class BattleEngine {
               const baseDmg = st.dmg || 20;
               this.spawnExplosion(orbX, orbY, 24, 'electric', { shake: 0, light: true });
               struck.forEach((cr, hopIdx) => {
-                const ty = cr.y - (CREATURES[cr.type].flying ? 34 : 20);
+                const ty = cr.y - (this.isFlying(cr) ? 34 : 20);
                 const hopMult = Math.max(0.55, Math.pow(0.86, hopIdx));
                 const hopDmg = Math.round(baseDmg * hopMult);
                 this.lightningArcs.push({
@@ -3547,7 +3726,7 @@ export class BattleEngine {
             def.facingLeft = primary.x < def.pad.x;
             const muzzleX = def.pad.x + (def.facingLeft ? -26 : 26);
             const muzzleY = def.pad.y - 62;
-            const ty = primary.y - (CREATURES[primary.type].flying ? 34 : 24);
+            const ty = primary.y - (this.isFlying(primary) ? 34 : 24);
             const dx = primary.x - muzzleX;
             const dy = ty - muzzleY;
             const dist = Math.max(1, Math.hypot(dx, dy));
@@ -3562,7 +3741,7 @@ export class BattleEngine {
               const extras: Array<{ cr: CreatureRuntime; proj: number }> = [];
               for (const cand of this.creatures) {
                 if (!cand.alive || cand === primary) continue;
-                const cy = cand.y - (CREATURES[cand.type].flying ? 34 : 24);
+                const cy = cand.y - (this.isFlying(cand) ? 34 : 24);
                 const rx = cand.x - muzzleX;
                 const ry = cy - muzzleY;
                 const proj = rx * ux + ry * uy;
@@ -3618,7 +3797,7 @@ export class BattleEngine {
 
             const baseDmg = st.dmg || 34;
             hitTargets.forEach((cr, idx) => {
-              const cy = cr.y - (CREATURES[cr.type].flying ? 34 : 24);
+              const cy = cr.y - (this.isFlying(cr) ? 34 : 24);
               const hitDmg = idx === 0 ? baseDmg : Math.round(baseDmg * 0.85);
               this.spawnExplosion(cr.x, cy, def.spec === 'b' ? 66 : 48, def.spec === 'b' ? 'fire' : 'plasma', {
                 shake: idx === 0 ? (def.spec ? 4.8 : 3.2) : 0,
@@ -3649,7 +3828,7 @@ export class BattleEngine {
         const rangePx = (st.radius || st.range || 2.2) * this.RANGE_UNIT_PX;
         let hitAny = false;
         for (const cr of this.creatures) {
-          if (!cr.alive || CREATURES[cr.type].flying) continue;
+          if (!cr.alive || this.isFlying(cr)) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             hitAny = true;
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
@@ -3680,7 +3859,7 @@ export class BattleEngine {
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
           const cfg = CREATURES[cr.type];
-          if (cfg.flying && !st.hitsAir) continue;
+          if (this.isFlying(cr) && !st.hitsAir) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             hitAny = true;
             trapped.push(cr);
@@ -3831,7 +4010,7 @@ export class BattleEngine {
         const holdCap = st.hold || 2;
         if (def.holding.length < holdCap) {
           for (const cr of this.creatures) {
-            if (!cr.alive || cr.heldBy || CREATURES[cr.type].flying || def.holding.length >= holdCap) continue;
+            if (!cr.alive || cr.heldBy || this.isFlying(cr) || def.holding.length >= holdCap) continue;
             if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 68) {
               cr.heldBy = def;
               def.holding.push(cr);
@@ -3874,7 +4053,7 @@ export class BattleEngine {
                 if (
                   cr.alive &&
                   cr !== target &&
-                  !CREATURES[cr.type].flying &&
+                  !this.isFlying(cr) &&
                   Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 105
                 ) {
                   this.damageCreature(cr, (st.dmg || 16) * 0.65, {
@@ -3988,7 +4167,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' ? 14 : p.kind === 'flak' ? 34 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' ? 14 : p.kind === 'flak' ? 34 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -4050,15 +4229,26 @@ export class BattleEngine {
           if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, '#cbd5e1', r > 0 ? 10 : 5);
           if (r > 0) {
             for (const cr of this.creatures) {
-              if (!cr.alive || !CREATURES[cr.type].flying) continue;
+              if (!cr.alive || !this.isFlying(cr)) continue;
               if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
                 this.damageCreature(cr, p.dmg, { damageType: 'physical', source: 'flak', sourceDef: p.sourceDef });
               }
             }
-          } else if (p.target.alive && CREATURES[p.target.type].flying) {
+          } else if (p.target.alive && this.isFlying(p.target)) {
             this.damageCreature(p.target, p.dmg, { damageType: 'physical', source: 'flak', sourceDef: p.sourceDef });
           }
           sound.sfx('explosion', 35);
+        } else if (p.kind === 'flame') {
+          // S-152: the fire lands. Ground creatures within the splash take fire damage; fliers take none.
+          const r = p.splashRadius || 0;
+          // S-152 look: AI Studio may restyle
+          if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, p.color, 4);
+          for (const cr of this.creatures) {
+            if (!cr.alive || this.isFlying(cr)) continue;
+            if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
+              this.damageCreature(cr, p.dmg, { damageType: 'fire', source: 'flame', sourceDef: p.sourceDef });
+            }
+          }
         } else if (p.kind === 'acid') {
           const shredSec = p.armorShred || 2.5;
           if (p.splashRadius) {
@@ -4088,7 +4278,7 @@ export class BattleEngine {
               this.spawnBurst(p.tx, p.ty, '#bef264', 6);
             }
             for (const cr of this.creatures) {
-              if (!cr.alive || CREATURES[cr.type].flying) continue;
+              if (!cr.alive || this.isFlying(cr)) continue;
               if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
                 this.damageCreature(cr, p.dmg, {
                   damageType: 'acid',
@@ -4114,7 +4304,7 @@ export class BattleEngine {
             if (!this.isCalmMotion()) {
               this.spawnBurst(p.tx, p.ty, '#4ade80', 10);
             }
-            if (p.target.alive && !CREATURES[p.target.type].flying) {
+            if (p.target.alive && !this.isFlying(p.target)) {
               this.damageCreature(p.target, p.dmg, {
                 damageType: 'acid',
                 armorShred: shredSec,
@@ -4192,7 +4382,7 @@ export class BattleEngine {
             .filter(
               (cr) =>
                 cr.alive &&
-                !CREATURES[cr.type].flying &&
+                !this.isFlying(cr) &&
                 Math.hypot(cr.x - p.tx, cr.y - p.ty) <= splashR
             )
             .sort(
@@ -4916,7 +5106,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame'
             ? 104
             : this.buildSel === 'frost'
             ? 102
@@ -5163,6 +5353,74 @@ export class BattleEngine {
     for (const it of items) {
       it.draw();
     }
+
+    // S-152B look: crystalline Frost Ward ring on warded creatures and faceted ice shell on frozen towers
+    for (const cr of this.creatures) {
+      if (!cr.alive || !((cr.frostWard || 0) > 0)) continue;
+      const sz = CREATURES[cr.type].size;
+      const rx = 21 * sz;
+      const ry = 27 * sz;
+      const cy = cr.y - 22;
+      ctx.save();
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.14)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.92)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(cr.x, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Four small orbiting frost diamond shards
+      const rot = this.clock * 1.8;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.95)';
+      ctx.strokeStyle = 'rgba(14, 116, 144, 0.85)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 4; i++) {
+        const ang = rot + (i * Math.PI) / 2;
+        const sx = cr.x + Math.cos(ang) * rx;
+        const sy = cy + Math.sin(ang) * ry;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 5);
+        ctx.lineTo(sx + 3.5, sy);
+        ctx.lineTo(sx, sy + 5);
+        ctx.lineTo(sx - 3.5, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const def of this.defenders) {
+      if (!((def.frozenTimer || 0) > 0)) continue;
+      const x = def.pad.x;
+      const y = def.pad.y;
+      ctx.save();
+      // Faceted crystalline ice block encasing the frozen tower
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.96)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 28, y + 6);
+      ctx.lineTo(x - 32, y - 44);
+      ctx.lineTo(x - 12, y - 82);
+      ctx.lineTo(x + 14, y - 88);
+      ctx.lineTo(x + 32, y - 48);
+      ctx.lineTo(x + 28, y + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Crisp inner ice facet lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y - 82);
+      ctx.lineTo(x - 4, y - 34);
+      ctx.lineTo(x - 28, y + 6);
+      ctx.moveTo(x + 14, y - 88);
+      ctx.lineTo(x - 4, y - 34);
+      ctx.lineTo(x + 28, y + 6);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawDefenderSprite(ctx: CanvasRenderingContext2D, def: DefenderRuntime) {
@@ -5234,7 +5492,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame'
         ? 104
         : def.type === 'frost'
         ? 102
@@ -5791,6 +6049,68 @@ export class BattleEngine {
         ctx.stroke();
 
         ctx.restore();
+        continue;
+      }
+
+      if (p.kind === 'flame') {
+        // S-152 look: tapered stream of fire from the nozzle to where the shot is now
+        const dx = p.x - p.sx;
+        const dy = p.y - p.sy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const nx = -uy;
+          const ny = ux;
+          const isBlue = p.color === '#60a5fa';
+          const rStart = 3.5;
+          const rTip = 10 + 5 * p.progress;
+          const rMid = (rStart + rTip) * 0.56;
+          const mx = p.sx + dx * 0.55;
+          const my = p.sy + dy * 0.55;
+
+          ctx.save();
+          // Outer flame plume
+          const grad = ctx.createLinearGradient(p.sx, p.sy, p.x, p.y);
+          if (isBlue) {
+            grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+            grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
+            grad.addColorStop(1, 'rgba(37, 99, 235, 0.55)');
+          } else {
+            grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            grad.addColorStop(0.45, 'rgba(251, 146, 60, 0.88)');
+            grad.addColorStop(1, 'rgba(220, 38, 38, 0.58)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(p.sx + nx * rStart, p.sy + ny * rStart);
+          ctx.quadraticCurveTo(mx + nx * rMid, my + ny * rMid, p.x + nx * rTip, p.y + ny * rTip);
+          ctx.arc(p.x, p.y, rTip, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+          ctx.quadraticCurveTo(mx - nx * rMid, my - ny * rMid, p.sx - nx * rStart, p.sy - ny * rStart);
+          ctx.closePath();
+          ctx.fill();
+
+          // Hot inner core tongue
+          const coreGrad = ctx.createLinearGradient(p.sx, p.sy, p.x, p.y);
+          if (isBlue) {
+            coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+            coreGrad.addColorStop(0.7, 'rgba(186, 230, 253, 0.82)');
+            coreGrad.addColorStop(1, 'rgba(96, 165, 250, 0.2)');
+          } else {
+            coreGrad.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+            coreGrad.addColorStop(0.7, 'rgba(253, 224, 71, 0.85)');
+            coreGrad.addColorStop(1, 'rgba(249, 115, 22, 0.25)');
+          }
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.moveTo(p.sx + nx * 1.8, p.sy + ny * 1.8);
+          ctx.lineTo(p.x + nx * (rTip * 0.45), p.y + ny * (rTip * 0.45));
+          ctx.arc(p.x, p.y, rTip * 0.45, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+          ctx.lineTo(p.sx - nx * 1.8, p.sy - ny * 1.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
         continue;
       }
 

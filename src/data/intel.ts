@@ -187,6 +187,23 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
       'El Ice Gargoyle es un volador de piedra, lento y con armadura gruesa. Las torres que solo atacan por tierra no lo pueden tocar.',
     esBeats: 'El Seeker Flak y la Rail Turret atraviesan su armadura. El ácido no lo alcanza en el aire.',
   },
+  frostwitch: {
+    id: 'frostwitch',
+    does: 'Frost Witches shield nearby creatures with ice, so they take less damage.',
+    beats: 'Fire melts the shield, so a Flamethrower near the road helps. Stop her first.',
+    esDoes: 'Las Frost Witches cubren con un escudo de hielo a las criaturas cercanas, y así reciben menos daño.',
+    esBeats: 'El fuego derrite el escudo, así que un Flamethrower cerca del camino ayuda. Detenla primero.',
+  },
+  frostwyrm: {
+    id: 'frostwyrm',
+    does: 'A frost serpent the size of a bridge. Its breath freezes one tower for a moment, and it calls Frost Witches to help.',
+    beats:
+      'It swoops low when it breathes, so ground towers get a turn. Wound it and it falls to the ground, where every tower can hit it.',
+    esDoes:
+      'Una serpiente de hielo del tamaño de un puente. Su aliento congela una torre por un momento, y llama a Frost Witches para que la ayuden.',
+    esBeats:
+      'Baja en picada cuando lanza su aliento, así que las torres de tierra tienen su turno. Hiérela y cae al suelo, donde todas las torres pueden golpearla.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

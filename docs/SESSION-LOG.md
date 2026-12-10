@@ -2,6 +2,20 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-154): S-154: Stormspire Keep has its own 7 waves (Frost Witches from Wave 2; the Frostfang Wyrm comes once, in the Final Wave) and draft health Easy 0.156, Normal 0.30, Hard 0.247, Expert 0.22. Claude sets the health again on the traced road. Code from studio-code/S-154.
+
+- Applied `studio-code/S-154/level1.ts.edits.txt` verbatim to `src/data/level1.ts`, passed `s154.test.ts` (5 of 5), and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-09 (S-152B): S-152B: Frost Witch (Frost Ward on 3 nearby creatures; fire melts it) and the Frostfang Wyrm (Frost Breath freezes one tower 2.5 seconds and it swoops down 3 seconds; lands for good under 3/4 health; calls 2 Witches twice). A wave group marked finalOnly comes only in the Final Wave. Same rules in the Balance Lab. Code from studio-code/S-152B.
+
+- Applied all 30 prewritten edits from `studio-code/S-152B/` verbatim across `src/data/level1.ts` (5), `src/game/CanvasBattleEngine.ts` (12), `src/balance/sim.ts` (10), `src/data/intel.ts` (1), and `src/game/sprites.ts` (2), and restyled the Frost Ward crystalline aura and frozen tower ice shell in `CanvasBattleEngine.ts`.
+- Passed `s152b-creatures.test.ts` (11 of 11), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-09 (S-152): S-152: Flamethrower in Stormspire Keep (125; ground only; fire; splash 2.0; range 4.2; Blue Flame 185; Firestorm opens in World 4). Engine helper isFlying() answers 'is this creature in the air' everywhere. Code from studio-code/S-152.
+
+- Applied all 34 prewritten edits from `studio-code/S-152/` verbatim across `src/data/level1.ts` (5), `src/game/CanvasBattleEngine.ts` (23), `src/game/sprites.ts` (2), `src/data/ellSpanish.ts` (1), `src/components/BattleHUD.tsx` (1), `src/balance/testPlans.ts` (1), and `src/balance/planned/plannedLevels.ts` (1), and restyled the Flamethrower's nozzle fire stream visual in `CanvasBattleEngine.ts`.
+- Passed `s152-flame.test.ts` and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-151): S-151: Stormspire Keep has its own map. Words, waves and balance unchanged.
 
 - Created `src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg` (`1400 x 782`, `110 KB` JPG) in the hand-inked World 3 style (`plate_w3_l6_stormspire_keep_1796668244570.jpg` and `map_w3_l5_silver_crown_1796817551972.jpg`), featuring broken dark-gray battlements, a storm-torn north-east breach with swirling purple rift, heavy storm clouds with distant lightning past the outer cliff edges, readable mid-tone dim gray-green open courtyard ground, two gothic spires, the cyan Rift Anchor obelisk in the inner courtyard, a clear plain bottom-left corner, and the winding double-switchback cobblestone road.

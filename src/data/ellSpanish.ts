@@ -819,6 +819,20 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  flame: {
+    nameEs: 'Lanzallamas',
+    descEs: 'Solo tierra. Una ráfaga corta de fuego que quema grupos, detiene la curación de los trolls y derrite el escudo de hielo.',
+    spec: {
+      a: {
+        nameEs: 'Tormenta de Fuego',
+        descEs: 'Un fuego más amplio que sigue ardiendo. Se abre en el Mundo 4.',
+      },
+      b: {
+        nameEs: 'Llama Azul',
+        descEs: 'Una llama más caliente y angosta que golpea más fuerte.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

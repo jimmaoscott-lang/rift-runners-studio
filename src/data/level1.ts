@@ -122,7 +122,8 @@ export type DefenderType =
   | 'acid'
   | 'foam'
   | 'lens'
-  | 'flak';
+  | 'flak'
+  | 'flame';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -139,6 +140,8 @@ export interface DefenderDef {
   // S-144: Flak Cannon. airOnly: aims at and damages flying creatures only (its splash too).
   // behavior and damageType tell the Balance Lab which tower it fights like (the game reads def.type).
   airOnly?: boolean;
+  // S-152: Flamethrower. groundOnly: aims at and damages creatures on the ground only (its splash too).
+  groundOnly?: boolean;
   behavior?: DefenderType;
   damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'laser' | 'true';
   levels: [DefenderLevelStats, DefenderLevelStats, DefenderLevelStats];
@@ -169,7 +172,9 @@ export type CreatureType =
   | 'miststalker'
   | 'avalancheram'
   | 'stormhawk'
-  | 'icegargoyle';
+  | 'icegargoyle'
+  | 'frostwitch'
+  | 'frostwyrm';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -193,6 +198,8 @@ export interface CreatureDef {
   arrowResist?: number;
   regen?: number;
   splitsInto?: { type: CreatureType; count: number };
+  // S-152B: Frost Witch. Casts Frost Ward on nearby creatures (FROSTFANG_RULES).
+  frostWard?: boolean;
 }
 
 export interface WaveGroup {
@@ -200,6 +207,8 @@ export interface WaveGroup {
   count: number;
   gap: number;
   delay?: number;
+  // S-152B: this group comes only when the wave is the Final Wave (the boss). Never in an extra or bonus wave.
+  finalOnly?: boolean;
 }
 
 export interface WaveDef {
@@ -1250,12 +1259,73 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-152: Flamethrower. Numbers from the Balance Lab's planned data (Power Plan, locked Dec 9). Ground only.
+  // Each shot hits its target and every ground creature within its splash. Fire: stops troll healing for
+  // 2 seconds and melts Frost Ward. Firestorm opens in World 4 (its burn is written then). Do not change without Claude.
+  flame: {
+    id: 'flame',
+    name: 'Flamethrower',
+    shortName: 'Flame',
+    desc: 'Ground only. A short blast of fire that burns packs, stops troll healing and melts Frost Ward.',
+    kind: 'tower',
+    cost: 125,
+    up: [85, 130],
+    groundOnly: true,
+    behavior: 'ember',
+    damageType: 'fire',
+    levels: [
+      { dmg: 12.0, range: 4.2, rate: 3.0, splash: 2.0 },
+      { dmg: 17.3, range: 4.2, rate: 3.0, splash: 2.0 },
+      { dmg: 24.0, range: 4.2, rate: 3.0, splash: 2.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Firestorm',
+        desc: 'A wider fire that keeps burning. Opens in World 4.',
+        cost: 185,
+        stats: { dmg: 25.8, range: 4.6, rate: 3.0, splash: 2.8, burnDps: 17.1 },
+      },
+      b: {
+        id: 'b',
+        name: 'Blue Flame',
+        desc: 'A hotter, narrower flame that hits harder.',
+        cost: 185,
+        stats: { dmg: 37.8, range: 4.4, rate: 3.2, splash: 1.6 },
+      },
+    },
+  },
 };
+
+// S-152B (Claude, W3-L6 brief): the Frost Witch's ward and the Frostfang Wyrm's three rules. The game engine and
+// the Balance Lab both read these, so they agree. Do not change without Claude.
+export const FROSTFANG_RULES = {
+  /** Frost Ward: every wardEvery seconds a Frost Witch wards up to wardCount creatures within wardRange (the boss first, then the toughest). */
+  wardEvery: 4,
+  wardRange: 3.0,
+  wardCount: 3,
+  /** The ward lasts wardSeconds and adds wardArmor (armor still tops out at 0.65). Any fire hit melts it. */
+  wardSeconds: 3.5,
+  wardArmor: 0.25,
+  /** Frost Breath: with a tower (not a trap) within breathRange, every breathEvery seconds the Wyrm freezes the closest one for breathFreeze seconds. */
+  breathRange: 4.0,
+  breathEvery: 9,
+  breathFreeze: 2.5,
+  /** Each breath, the Wyrm swoops to the ground for swoopSeconds (ground towers can hit it). */
+  swoopSeconds: 3,
+  /** Torn wing: under this share of its health the Wyrm lands for good. */
+  landAt: 0.75,
+  /** Witch call: under each of these shares of its health it calls callCount Frost Witches (health multiplier callHp). */
+  callAt: [0.67, 0.34],
+  callCount: 2,
+  callHp: 1.6,
+} as const;
 
 // S-144 reward rule (Mr. Scott, Dec 9): each new tower's first specialty opens at Level 1 of the next world.
 // Where it is still locked, the specialty shows this label in place of its price and cannot be bought.
 export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   flak: 'World 4',
+  flame: 'World 4',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1277,6 +1347,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'foam',
   'lens',
   'flak',
+  'flame',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -1538,6 +1609,35 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 18,
     size: 1.2,
     flying: true,
+    armor: 0.4,
+  },
+  // S-152B: Stormspire Keep. Frost Witch from the planned data. The Wyrm's health is 1,400 (planned 2,200): see
+  // docs/BRIEF-W3-L6.md section 3 in jimmaoscott-lang/rift-runners. Do not change without Claude.
+  frostwitch: {
+    id: 'frostwitch',
+    name: 'Frost Witch',
+    hp: 180,
+    speed: 1.1,
+    anchor: 3,
+    shards: 8,
+    hit: 18,
+    size: 1.0,
+    slowResist: 0.4,
+    frostWard: true,
+  },
+  frostwyrm: {
+    id: 'frostwyrm',
+    name: 'The Frostfang Wyrm',
+    hp: 1400,
+    speed: 0.6,
+    anchor: 12,
+    shards: 80,
+    hit: 18,
+    size: 1.6,
+    flying: true,
+    isBoss: true,
+    slowResist: 0.6,
+    gravityResist: 0.95,
     armor: 0.4,
   },
 };
@@ -6100,6 +6200,80 @@ export const W3_LEVEL6: LevelConfig = {
   runes: W3_L6_RUNES,
   cutscenes: W3_L6_CUTSCENES,
 };
+
+// S-152: the Flamethrower joins Stormspire Keep. Firestorm opens in World 4 (Storm Flak stays locked here too).
+W3_LEVEL6.defenders = [...W3_LEVEL5.defenders, 'flame'];
+W3_LEVEL6.lockedSpecs = { ...W3_LEVEL5.lockedSpecs, flame: 'a' };
+
+// S-154 (Dec 10, 2026, Claude): Stormspire Keep's own waves and health. DRAFT numbers, measured in the Lab on the
+// sketched road; Claude sets them again on the traced road. Words, the map and the tower list are untouched.
+W3_LEVEL6.waves = [
+  // Wave 1
+  { hp: 1.15, groups: [
+    { type: 'shieldbearer', count: 4, gap: 2.5 },
+    { type: 'cragtroll', count: 3, gap: 2.4, delay: 4 },
+    { type: 'galewraith', count: 4, gap: 1.8, delay: 8 },
+    { type: 'rimehound', count: 4, gap: 0.8, delay: 12 },
+  ] },
+  // Wave 2
+  { hp: 1.33, groups: [
+    { type: 'galewraith', count: 5, gap: 1.6 },
+    { type: 'cragtroll', count: 3, gap: 2.2, delay: 3 },
+    { type: 'wyvern', count: 2, gap: 2.2, delay: 7 },
+    { type: 'cinderimp', count: 10, gap: 0.5, delay: 10 },
+    { type: 'frostwitch', count: 1, gap: 1, delay: 15 },
+  ] },
+  // Wave 3
+  { hp: 1.55, groups: [
+    { type: 'shieldbearer', count: 5, gap: 2.0 },
+    { type: 'frostwitch', count: 2, gap: 3, delay: 2 },
+    { type: 'stormhawk', count: 4, gap: 0.45, delay: 6 },
+    { type: 'cragtroll', count: 4, gap: 2.0, delay: 8 },
+    { type: 'avalancheram', count: 2, gap: 2.4, delay: 11 },
+    { type: 'icegargoyle', count: 1, gap: 1, delay: 14 },
+  ] },
+  // Wave 4
+  { hp: 1.8, groups: [
+    { type: 'galewraith', count: 6, gap: 1.3 },
+    { type: 'frostwitch', count: 3, gap: 2.5, delay: 2 },
+    { type: 'shellback', count: 3, gap: 2.3, delay: 4 },
+    { type: 'rimehound', count: 10, gap: 0.5, delay: 7 },
+    { type: 'wyvern', count: 1, gap: 1, delay: 10 },
+    { type: 'stormhawk', count: 4, gap: 0.45, delay: 13 },
+    { type: 'cragtroll', count: 2, gap: 2.2, delay: 15 },
+  ] },
+  // Wave 5
+  { hp: 2.05, groups: [
+    { type: 'shieldbearer', count: 6, gap: 1.8 },
+    { type: 'frostwitch', count: 3, gap: 2.2, delay: 2 },
+    { type: 'cragtroll', count: 5, gap: 1.9, delay: 5 },
+    { type: 'icegargoyle', count: 1, gap: 1, delay: 8 },
+    { type: 'cinderimp', count: 16, gap: 0.45, delay: 11 },
+  ] },
+  // Wave 6
+  { hp: 2.32, groups: [
+    { type: 'galewraith', count: 7, gap: 1.1 },
+    { type: 'frostwitch', count: 4, gap: 2.2, delay: 2 },
+    { type: 'shellback', count: 3, gap: 2.1, delay: 4 },
+    { type: 'avalancheram', count: 3, gap: 2.2, delay: 7 },
+    { type: 'wyvern', count: 2, gap: 1.8, delay: 9 },
+    { type: 'rimehound', count: 12, gap: 0.45, delay: 11 },
+    { type: 'stormhawk', count: 4, gap: 0.42, delay: 14 },
+    { type: 'miststalker', count: 3, gap: 1.2, delay: 15 },
+  ] },
+  // Wave 7 (the Frostfang Wyrm comes only when this is the Final Wave)
+  { hp: 2.6, groups: [
+    { type: 'shieldbearer', count: 7, gap: 1.6 },
+    { type: 'frostwyrm', count: 1, gap: 1, delay: 3, finalOnly: true },
+    { type: 'frostwitch', count: 4, gap: 2, delay: 3.5 },
+    { type: 'cragtroll', count: 6, gap: 1.8, delay: 6 },
+    { type: 'icegargoyle', count: 1, gap: 1, delay: 9 },
+    { type: 'rimehound', count: 12, gap: 0.45, delay: 12 },
+    { type: 'stormhawk', count: 4, gap: 0.42, delay: 15 },
+  ] },
+];
+W3_LEVEL6.wavesByDifficulty = undefined;
+W3_LEVEL6.balance = { easy: 0.156, normal: 0.30, hard: 0.247, expert: 0.22 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
