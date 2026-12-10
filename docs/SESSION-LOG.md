@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10: Art bank: added W4-L1 map, Harpoon Gun, Reef Crab, Gull Swarm (not wired in).
+
 ## 2026-12-10 (S-158): S-158: drawn heights for Mist Stalker 74, Avalanche Ram 84, Storm Hawk 60, Ice Gargoyle 88, Frost Witch 90 (were the default 58). Looks only.
 
 - Added the five entries to `const drawH =` in `src/game/CanvasBattleEngine.ts` (looks only, no other lines or files changed) and verified clean `npm run lint` and `npm run build`.
