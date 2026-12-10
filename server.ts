@@ -96,6 +96,42 @@ async function startServer() {
     }
   );
 
+  // S-155: the Rift Seal's read-aloud check. One sentence at a time goes to the speech worker's /passage.
+  // Same rules as the worker: the sentence text in ?ref=, a 16 kHz WAV under about 30 seconds.
+  app.post(
+    '/api/speech/passage',
+    express.raw({ type: () => true, limit: '1mb' }),
+    async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const ref = String(req.query.ref || '').replace(/\s+/g, ' ').trim();
+      if (!ref || ref.length > 400 || !/^[A-Za-z0-9 '.,!?;:"\-]+$/.test(ref)) {
+        return res.status(400).json({ ok: false, error: 'bad-text' });
+      }
+      const audioBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (audioBuf.byteLength < 1000 || audioBuf.byteLength > 960 * 1024) {
+        return res.status(400).json({ ok: false, error: 'bad-audio', bytes: audioBuf.byteLength });
+      }
+
+      try {
+        const workerRes = await fetch(
+          `${SPEECH_WORKER_URL}/passage?ref=${encodeURIComponent(ref)}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
+            },
+            body: new Uint8Array(audioBuf),
+            signal: AbortSignal.timeout(11000),
+          }
+        );
+        const data = await workerRes.json().catch(() => ({ ok: false, error: 'bad-json' }));
+        return res.status(workerRes.status).json(data);
+      } catch {
+        return res.status(502).json({ ok: false, error: 'worker-timeout' });
+      }
+    }
+  );
+
   // -------------------------------------------------------------------------
   // Voice Acting & Narration via Gemini TTS (gemini-3.8-flash-lite-tts)
   // Supports selectable mentor voices for cutscenes, walkthrough steps, and

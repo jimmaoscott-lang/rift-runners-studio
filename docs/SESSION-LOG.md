@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-155): S-155: server.ts relays /api/speech/passage to the speech worker, so the Rift Seal's read-aloud check works in the preview. Code from studio-code/S-155.
+
+- Applied `studio-code/S-155/server.ts.edits.txt` verbatim to `server.ts`, restarted the preview server, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-153): S-153: the Rift Seal in Stormspire Keep. With locks full and 6 waves done the student reads 'The Rift Froze'; finishing it brings the Final Wave. Read aloud: one sentence at a time, scored by the speech worker, shows words right and words a minute next to the first read. Tap only: read, tap Done, one missing-word check. Pays once (90 aloud, 60 tapped, 18 with help). Teacher setting: Rift Seal length. Logic from studio-code/S-153.
 
 - Copied `studio-code/S-153/sealReading.ts` byte-for-byte to `src/lib/sealReading.ts`, applied all prewritten edits verbatim to `src/lib/speech.ts` (1), `src/lib/metrics.ts` (5), and `src/game/CanvasBattleEngine.ts` (7), built `src/components/RiftSealScreen.tsx`, wired the Forge-column offer card, pause/resume, one-time payout, and practice-word tracking in `src/App.tsx`, and added the Teacher-only `Rift Seal length` control in `src/components/SettingsModal.tsx`.
