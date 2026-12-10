@@ -1,6 +1,7 @@
-// Balance Lab only (S-124). Battle orders, scout reports and Rift Seals counted as word reads.
-// The live game never imports this file. Crystals only: nothing here touches the battle, the
-// Mega Forge streak, the Rift Locks, hero power charge or the count of words read.
+// Balance Lab rule (S-124). Battle orders, scout reports and Rift Seals counted as word reads.
+// Since S-146 the live game also uses the gap rule and ORDER_WORD_EQ (src/data/battleOrders.ts), so the Lab and
+// the game agree. Crystals only: nothing here touches the battle, the Mega Forge streak, the Rift Locks, hero
+// power charge or the count of words read.
 //
 // One word-equivalent pays like one clean real word: FORGE_CONFIG.speak (18) in speak mode,
 // FORGE_CONFIG.real (12) in tap mode, times the world reading pay scale under Power Plan rules.

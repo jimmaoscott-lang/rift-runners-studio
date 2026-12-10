@@ -34,6 +34,7 @@ import {
   HeroPowerId,
   LevelConfig,
   PatternKey,
+  specOpensLabel,
 } from '../data/level1';
 import { PLACEMENT_STAGES, PlacementRunState } from '../data/placement';
 import { BattleSnapshot, TargetPriority } from '../game/CanvasBattleEngine';
@@ -1023,7 +1024,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </button>
           </div>
 
-          {['archer', 'lens', 'ember', 'tesla', 'rail', 'acid', 'foam'].includes(snap.selectedDef.type) && (
+          {['archer', 'lens', 'ember', 'tesla', 'rail', 'acid', 'foam', 'flak'].includes(snap.selectedDef.type) && (
             <div className="mt-2 rounded-xl border border-cyan-500/30 bg-slate-950/70 p-1.5">
               <div className="mb-1 flex items-center justify-between px-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
                 <span className="inline-flex items-center gap-1 text-cyan-200">
@@ -1092,7 +1093,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                 <div className="text-[11px] font-bold text-amber-300">Pick a specialty:</div>
                 {(['a', 'b'] as const).map((spKey) => {
                   const sp = selectedDefCfg.spec[spKey];
-                  const afford = snap.crystals >= sp.cost;
+                  // S-144 reward rule: a locked specialty shows "Opens in World 4" and cannot be picked (look: AI Studio may restyle).
+                  const opens = specOpensLabel(level, snap.selectedDef!.type, spKey);
+                  const afford = !opens && snap.crystals >= sp.cost;
                   return (
                     <button
                       key={spKey}
@@ -1107,7 +1110,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-white">
                         <span>{sp.name}</span>
-                        <span className="font-tabular text-amber-300">{sp.cost}</span>
+                        <span className="font-tabular text-amber-300">{opens ?? sp.cost}</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">{sp.desc}</p>
                       {spanishCaptions && (

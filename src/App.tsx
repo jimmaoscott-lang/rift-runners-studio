@@ -52,6 +52,13 @@ import {
 import { speech } from './lib/speech';
 import { TUTORIAL_STEPS } from './data/tutorial';
 import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
+import { BattleOrderCard } from './components/BattleOrderCard';
+import {
+  BattleOrder,
+  BattleOrderRun,
+  newBattleOrderRun,
+  nextBattleOrder,
+} from './data/battleOrders';
 import { CutscenePlayer } from './components/CutscenePlayer';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
@@ -380,6 +387,11 @@ export default function App() {
   const victoryFadeTimerRef = useRef<number | null>(null);
   const prevWaveRef = useRef<number>(0);
   const pendingKillCapTipRef = useRef<{ wave: number; cap: number } | null>(null);
+  const [activeOrder, setActiveOrder] = useState<{
+    order: BattleOrder;
+    beforeWave: number;
+  } | null>(null);
+  const battleOrderRunRef = useRef<BattleOrderRun>(newBattleOrderRun());
   const progressRef = useRef<StoredProgress>(progress);
   progressRef.current = progress;
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
@@ -754,6 +766,8 @@ export default function App() {
 
     const lv = getLevelConfigById(state.activeLevelId);
     forgeStatsRef.current = { ...EMPTY_FORGE_STATS, practice: [] };
+    battleOrderRunRef.current = newBattleOrderRun();
+    setActiveOrder(null);
     setSnap(makeInitialSnapshot(lv, settings.difficulty || 'normal', difficultyDialsRef.current));
     setForgedCount(0);
     setShowHalfSpeedTip(false);
@@ -998,6 +1012,27 @@ export default function App() {
     activeLevel.name,
     activeLevel.enemiesSummary,
     triggerWaveBanner,
+  ]);
+
+  // S-146: open a Battle Order between waves on levels with an order bank (crystals only, never pauses battle)
+  useEffect(() => {
+    if (state.scene !== 'battle' || snap.phase === 'done' || snap.phase === 'victory') {
+      if (activeOrder) setActiveOrder(null);
+      return;
+    }
+    if (activeOrder) return;
+    const next = nextBattleOrder(activeLevel, snap, battleOrderRunRef.current);
+    if (next) {
+      setActiveOrder(next);
+    }
+  }, [
+    state.scene,
+    activeLevel,
+    snap.phase,
+    snap.wave,
+    snap.difficulty,
+    snap.bonusActive,
+    activeOrder,
   ]);
 
   const completeTutorial = useCallback(() => {
@@ -1560,24 +1595,47 @@ export default function App() {
             </div>
 
             {/* Right-Docked Rune Forge Panel (Always zero timers, compact & scrollable) */}
-            <RuneForgePanel
-              key={`${activeLevel.id}-${state.battleKey}`}
-              level={activeLevel}
-              settings={settings}
-              unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
-              placementGuide={placementGuide}
-              disabled={
-                snap.phase === 'done' || snap.phase === 'milestone' || snap.phase === 'victory'
-              }
-              azureStatus={azureStatus}
-              lastWordWarning={lastWordWarning}
-              teacherMode={teacherMode}
-              onPay={handlePayCrystals}
-              onWordForged={handleWordForged}
-              onMegaForge={handleMegaForge}
-              onRuleHold={handleRuleHold}
-              onOpenEll={openEllModal}
-            />
+            <div className="relative flex h-full shrink-0">
+              <RuneForgePanel
+                key={`${activeLevel.id}-${state.battleKey}`}
+                level={activeLevel}
+                settings={settings}
+                unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
+                placementGuide={placementGuide}
+                disabled={
+                  snap.phase === 'done' ||
+                  snap.phase === 'milestone' ||
+                  snap.phase === 'victory' ||
+                  activeOrder !== null
+                }
+                azureStatus={azureStatus}
+                lastWordWarning={lastWordWarning}
+                teacherMode={teacherMode}
+                onPay={handlePayCrystals}
+                onWordForged={handleWordForged}
+                onMegaForge={handleMegaForge}
+                onRuleHold={handleRuleHold}
+                onOpenEll={openEllModal}
+              />
+              {activeOrder && (
+                <BattleOrderCard
+                  key={`${state.battleKey}-${activeOrder.beforeWave}-${activeOrder.order.id}`}
+                  level={activeLevel}
+                  order={activeOrder.order}
+                  difficulty={snap.difficulty}
+                  speakMode={
+                    !settings.tapOnlyMode &&
+                    !speech.isTapOnly() &&
+                    azureStatus !== 'off' &&
+                    speech.engine() !== 'off'
+                  }
+                  spanishCaptions={settings.spanishCaptions}
+                  textSize={settings.textSize}
+                  onPay={handlePayCrystals}
+                  onClose={() => setActiveOrder(null)}
+                />
+              )}
+            </div>
           </div>
 
           {/* Compact Bottom Defender Bar (sleek horizontal cards so nothing clips on shorter screens) */}

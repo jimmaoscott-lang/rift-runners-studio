@@ -189,6 +189,10 @@ export function reachRatio(r: number | undefined): number {
   return v / 0.414;
 }
 
+// S-144: towers built after the Power Plan locked (Dec 9) keep their planned place and planned numbers in the
+// Power Plan, so the tower order and every Power Plan number stay as locked. The Flak Cannon is the first.
+export const BUILT_AT_PLAN_LOCK: DefenderType[] = ALL_DEFENDER_ORDER.filter((t) => t !== 'flak');
+
 /**
  * Builds a fresh Lab-only defender map combining built towers and planned towers
  * (already sized with time-in-reach, never cut again).
@@ -200,7 +204,7 @@ export function reachRatio(r: number | undefined): number {
 export function buildPowerPlanDefenders(applyFixD = true): Record<string, SimExtraDefenderDef> {
   const out: Record<string, SimExtraDefenderDef> = {};
 
-  for (const t of ALL_DEFENDER_ORDER) {
+  for (const t of BUILT_AT_PLAN_LOCK) {
     const src = DEFENDERS[t];
     const levels = src.levels.map((l) => ({ ...l })) as [
       typeof src.levels[0],
@@ -1659,7 +1663,7 @@ function buildW5ToW8Levels(): Record<PlannedW5ToW8LevelId, PlannedLevelConfig> {
     const newestIdx = PLANNED_DEFENDER_ORDER.indexOf(spec.newestTower);
     const availablePlanned = PLANNED_DEFENDER_ORDER.slice(0, newestIdx + 1);
     const defenders: Array<DefenderType | PlannedDefenderType> = [
-      ...ALL_DEFENDER_ORDER,
+      ...BUILT_AT_PLAN_LOCK,
       ...availablePlanned,
     ];
 

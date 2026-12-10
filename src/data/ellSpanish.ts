@@ -805,6 +805,20 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  flak: {
+    nameEs: 'Cañón Antiaéreo',
+    descEs: 'Solo aire. Ráfagas de metralla derriban a las criaturas voladoras.',
+    spec: {
+      a: {
+        nameEs: 'Antiaéreo de Tormenta',
+        descEs: 'Ráfagas más grandes sobre un cielo más amplio.',
+      },
+      b: {
+        nameEs: 'Antiaéreo Rastreador',
+        descEs: 'Un proyectil pesado que sigue a una sola criatura voladora.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

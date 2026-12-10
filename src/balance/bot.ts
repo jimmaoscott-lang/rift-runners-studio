@@ -54,7 +54,7 @@ function getCr(c: string): SimExtraCreatureDef {
 }
 
 function beh(t: string): DefenderType {
-  if (!activePowerPlanCtx) return t as DefenderType;
+  // S-144: built towers may name a behavior too (Flak Cannon fights like an Ember Cannon, air only).
   return getDef(t)?.behavior ?? (t as DefenderType);
 }
 

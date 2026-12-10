@@ -2,6 +2,17 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-09 (S-146): S-146: battle orders. 48 orders (Claude's bank) in W3-L5 and W3-L6, 3 a battle before Waves 3, 5 and 7; read, then tap the missing word; pays 27 (mic) or 18 (Tap only), 9 for an Expert second try, 5 for a miss; crystals only. 8 new clips. Code from studio-code/S-146.
+
+- Added `src/data/battleOrders.ts` verbatim from `studio-code/S-146/battleOrders.ts` and updated the comment in `src/balance/readingExtras.ts` from `studio-code/S-146/readingExtras.ts.edits.txt`; passed all 10 of 10 checks in `battle-orders.test.ts`.
+- Recorded 8 new word clips (`chase`, `crush`, `fling`, `one`, `scan`, `shake`, `smash`, `to`) in Leda's voice, appended them to `public/assets/audio/words/sprite.mp3` and `manifest.json` without modifying existing clips, and verified `npm run check:audio` (`0 problem clips`) and full 94-word bank coverage.
+- Built `src/components/BattleOrderCard.tsx` and wired it over the Rune Forge column in `src/App.tsx` (never covering the battlefield, no timers, no battle pause, tap-to-hear words and choices, Hear button, Spanish captions support, Expert second try, and crystal-only payout via `handlePayCrystals`).
+
+## 2026-12-09 (S-144): S-144: Flak Cannon (air only, its burst hurts fliers only; Storm Flak shows 'Opens in World 4' and cannot be bought in World 3), Storm Hawk and Ice Gargoyle, in W3-L5 and W3-L6. Lab: locked specialties honored on real levels, Seeker Flak hits one target, robot reads a built tower's behavior, Power Plan keeps its locked tower order. Code from studio-code/S-144.
+
+- Applied all 36 prewritten edits from `studio-code/S-144/` verbatim across all 11 files (`src/data/level1.ts`, `src/game/CanvasBattleEngine.ts`, `src/game/sprites.ts`, `src/components/BattleHUD.tsx`, `src/data/intel.ts`, `src/data/ellSpanish.ts`, `src/balance/sim.ts`, `src/balance/bot.ts`, `src/balance/planned/plannedLevels.ts`, `src/balance/sizeCheck.ts`, and `src/balance/testPlans.ts`) with zero mismatches.
+- Passed `flak-engine.test.ts` (12 of 12 local checks), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-09 (S-143): S-143: The Silver Crown has its own summit map; Stormspire Keep shows the Mistveil picture that matches its road. Words, waves and balance unchanged.
 
 - Created `src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg` (`1400 x 782`, `129 KB` JPG) in the hand-inked World 3 mountain summit fortress style (`plate_w3_l5_silver_crown_1796658719740.jpg`), with top battlements, broken outer rift gate on the left, three-terrace gently curved switchback road to the Rift Anchor at bottom right, three slender silver spire towers with deep blue banners, steep eastern cliff into white clouds, open buildable sage-green grass between terraces, and a clear bottom-left corner.

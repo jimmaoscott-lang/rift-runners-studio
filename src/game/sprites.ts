@@ -13,6 +13,7 @@ export type SpriteKey =
   | 'acid'
   | 'foam'
   | 'lens'
+  | 'flak'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -32,6 +33,8 @@ export type SpriteKey =
   | 'wyvern'
   | 'miststalker'
   | 'avalancheram'
+  | 'stormhawk'
+  | 'icegargoyle'
   | 'warden';
 
 export interface SpriteAsset {
@@ -81,6 +84,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   acid: '/src/assets/images/sprite_acid_sprayer_1796266374674.jpg',
   foam: '/src/assets/images/sprite_rift_crystal_launcher_1796407869317.jpg',
   lens: '/src/assets/images/sprite_sentinel_lens_1796656766483.jpg',
+  flak: '/src/assets/images/sprite_flak_cannon_1796658262190.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -100,6 +104,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   wyvern: '/src/assets/images/sprite_spire_wyvern_1796328151220.jpg',
   miststalker: '/src/assets/images/sprite_mist_stalker_1796657011789.jpg',
   avalancheram: '/src/assets/images/sprite_avalanche_ram_1796657260204.jpg',
+  stormhawk: '/src/assets/images/sprite_storm_hawk_1796658353099.jpg',
+  icegargoyle: '/src/assets/images/sprite_ice_gargoyle_1796658468606.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

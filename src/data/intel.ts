@@ -170,6 +170,23 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esBeats:
       'El ácido derrite su piel para que todas las torres le hagan daño completo. Una Rail Turret la atraviesa.',
   },
+  stormhawk: {
+    id: 'stormhawk',
+    does: 'Storm Hawks are fast fliers that come in big flocks. Towers that only hit the ground cannot touch them.',
+    beats: 'One Flak Cannon burst can catch the whole flock. Tesla chains jump between them too.',
+    esDoes:
+      'Los Storm Hawks son voladores rápidos que llegan en bandadas grandes. Las torres que solo atacan por tierra no los pueden tocar.',
+    esBeats:
+      'Una sola ráfaga del Flak Cannon puede atrapar a toda la bandada. Las cadenas de la Tesla también saltan entre ellos.',
+  },
+  icegargoyle: {
+    id: 'icegargoyle',
+    does: 'The Ice Gargoyle is a slow stone flier with thick armor. Towers that only hit the ground cannot touch it.',
+    beats: 'Seeker Flak and the Rail Turret punch through its armor. Acid cannot reach it in the air.',
+    esDoes:
+      'El Ice Gargoyle es un volador de piedra, lento y con armadura gruesa. Las torres que solo atacan por tierra no lo pueden tocar.',
+    esBeats: 'El Seeker Flak y la Rail Turret atraviesan su armadura. El ácido no lo alcanza en el aire.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

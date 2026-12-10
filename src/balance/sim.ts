@@ -1545,7 +1545,8 @@ class HeadlessBattleSim {
 
   private specializeDefender(def: DefenderRuntime, specChoice: 'a' | 'b') {
     // CanvasBattleEngine.ts lines 1465-1479
-    if (this.powerPlanRules) {
+    // S-144: a locked specialty (reward rule) cannot be bought on real levels either, so the robot takes the other one.
+    {
       const locked = (this.level as LevelConfig & { lockedSpecs?: Record<string, 'a' | 'b'> })
         .lockedSpecs?.[def.type];
       if (locked === specChoice) {
@@ -2348,7 +2349,8 @@ class HeadlessBattleSim {
                 Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
               ),
               dmg: st.dmg || 22,
-              splashRadius: (st.splash || 2.3) * RANGE_UNIT_PX,
+              // S-144: an air-only cannon with no splash (Seeker Flak) hits one target, as in the game.
+              splashRadius: (st.splash || (defCfg.airOnly ? 0 : 2.3)) * RANGE_UNIT_PX,
             });
           }
         }

@@ -26,7 +26,7 @@ import {
   PlannedDefenderDef,
   PlannedDefenderType,
 } from './planned/plannedDefs';
-import { buildPowerPlanDefenders } from './planned/plannedLevels';
+import { buildPowerPlanDefenders, BUILT_AT_PLAN_LOCK } from './planned/plannedLevels';
 import {
   __Sim,
   SimExtraCreatureDef,
@@ -173,7 +173,7 @@ export function getAvailableSizeCheckTowers(
   includePlanned: boolean
 ): SizeCheckDefenderType[] {
   return includePlanned
-    ? [...ALL_DEFENDER_ORDER, ...PLANNED_DEFENDER_ORDER]
+    ? [...BUILT_AT_PLAN_LOCK, ...PLANNED_DEFENDER_ORDER]
     : [...ALL_DEFENDER_ORDER];
 }
 
