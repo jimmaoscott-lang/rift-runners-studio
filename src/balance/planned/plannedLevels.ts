@@ -191,9 +191,9 @@ export function reachRatio(r: number | undefined): number {
 
 // S-144: towers built after the Power Plan locked (Dec 9) keep their planned place and planned numbers in the
 // Power Plan, so the tower order and every Power Plan number stay as locked. The Flak Cannon is the first,
-// the Flamethrower the second (S-152), the Harpoon Gun the third (S-163).
+// the Flamethrower the second (S-152), the Harpoon Gun the third (S-163), the Laser Turret the fourth (S-169).
 export const BUILT_AT_PLAN_LOCK: DefenderType[] = ALL_DEFENDER_ORDER.filter(
-  (t) => t !== 'flak' && t !== 'flame' && t !== 'harpoon'
+  (t) => t !== 'flak' && t !== 'flame' && t !== 'harpoon' && t !== 'laser'
 );
 
 /**

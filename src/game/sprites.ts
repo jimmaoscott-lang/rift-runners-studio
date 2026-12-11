@@ -16,6 +16,7 @@ export type SpriteKey =
   | 'flak'
   | 'flame'
   | 'harpoon'
+  | 'laser'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -41,6 +42,8 @@ export type SpriteKey =
   | 'frostwyrm'
   | 'reefcrab'
   | 'gullswarm'
+  | 'mirrorcrab'
+  | 'deeplurker'
   | 'warden';
 
 export interface SpriteAsset {
@@ -77,8 +80,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l5': '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
   'w3-l6': '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
   'w4-l1': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
-  // S-166: stand-in (Saltglass Shore) until the World sitting wires The Mirror Shoals painting.
-  'w4-l2': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
+  'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -96,6 +98,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   flak: '/src/assets/images/sprite_flak_cannon_1796658262190.jpg',
   flame: '/src/assets/images/sprite_flamethrower_1796667916928.jpg',
   harpoon: '/src/assets/images/sprite_harpoon_gun_1796921119202.jpg',
+  laser: '/src/assets/images/sprite_laser_turret_1796956696480.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -121,6 +124,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   frostwyrm: '/src/assets/images/sprite_frostfang_wyrm_boss_1796913510250.jpg',
   reefcrab: '/src/assets/images/sprite_reef_crab_1796921121809.jpg',
   gullswarm: '/src/assets/images/sprite_gull_swarm_1796921123206.jpg',
+  mirrorcrab: '/src/assets/images/sprite_mirror_crab_1796956833380.jpg',
+  deeplurker: '/src/assets/images/sprite_deep_lurker_1796956922219.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

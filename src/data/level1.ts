@@ -124,7 +124,8 @@ export type DefenderType =
   | 'lens'
   | 'flak'
   | 'flame'
-  | 'harpoon';
+  | 'harpoon'
+  | 'laser';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -179,7 +180,9 @@ export type CreatureType =
   | 'frostwitch'
   | 'frostwyrm'
   | 'reefcrab'
-  | 'gullswarm';
+  | 'gullswarm'
+  | 'mirrorcrab'
+  | 'deeplurker';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -201,6 +204,8 @@ export interface CreatureDef {
   fireResist?: number;
   electricResist?: number;
   arrowResist?: number;
+  // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
+  laserResist?: number;
   regen?: number;
   splitsInto?: { type: CreatureType; count: number };
   // S-152B: Frost Witch. Casts Frost Ward on nearby creatures (FROSTFANG_RULES).
@@ -1421,6 +1426,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-169: Laser Turret (World 4 Level 2). Numbers from the Balance Lab's planned data (Power Plan, locked Dec 9).
+  // It locks a beam on one creature; each hit on the same creature adds beamRamp (up to 7 steps). Laser damage, so
+  // Mirror Crabs take none, and it never aims at them (laserCannotHurt). Twin Laser opens in World 5.
+  // The Balance Lab fights it as a Tesla beam (behavior 'tesla') with laser damage. Do not change without Claude.
+  laser: {
+    id: 'laser',
+    name: 'Laser Turret',
+    shortName: 'Laser',
+    desc: 'Locks a beam on one creature. The longer it holds, the harder it burns. Mirror Crabs reflect it.',
+    kind: 'tower',
+    cost: 140,
+    up: [95, 140],
+    behavior: 'tesla',
+    damageType: 'laser',
+    levels: [
+      { dmg: 10.2, range: 9.0, rate: 1.5, chain: 1, beamRamp: 0.4 },
+      { dmg: 14.7, range: 9.0, rate: 1.5, chain: 1, beamRamp: 0.4 },
+      { dmg: 20.4, range: 9.0, rate: 1.5, chain: 1, beamRamp: 0.4 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Twin Laser',
+        desc: 'Splits the beam onto a second creature.',
+        cost: 200,
+        stats: { dmg: 21.9, range: 9.4, rate: 1.5, chain: 2, chainRange: 4.0, beamRamp: 0.4 },
+      },
+      b: {
+        id: 'b',
+        name: 'Focus Laser',
+        desc: 'A tighter beam that heats up faster.',
+        cost: 200,
+        stats: { dmg: 23.5, range: 9.8, rate: 1.6, chain: 1, beamRamp: 0.65 },
+      },
+    },
+  },
 };
 
 // S-163 (Claude, W4-L1 brief, Mr. Scott Dec 10): the Harpoon Gun's pin. A Harpoon hit holds a flier (never a boss) in
@@ -1430,6 +1471,13 @@ export const HARPOON_RULES = {
   pinSeconds: 1.5,
   pinCooldown: 4,
 } as const;
+
+// S-169 (Claude, W4-L2 brief, Mr. Scott Dec 11): a laser never aims at a creature it cannot hurt (laserResist 1, the
+// Mirror Crab); it picks another target. The game engine and the Balance Lab both follow this. Do not change without
+// Claude.
+export function laserCannotHurt(c: { laserResist?: number } | undefined): boolean {
+  return (c?.laserResist || 0) >= 1;
+}
 
 // S-152B (Claude, W3-L6 brief): the Frost Witch's ward and the Frostfang Wyrm's three rules. The game engine and
 // the Balance Lab both read these, so they agree. Do not change without Claude.
@@ -1461,6 +1509,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   flak: 'World 4',
   flame: 'World 4',
   harpoon: 'World 5',
+  laser: 'World 5',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1484,6 +1533,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'flak',
   'flame',
   'harpoon',
+  'laser',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -1799,6 +1849,32 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     flying: true,
+  },
+  // S-169: World 4 Level 2 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  mirrorcrab: {
+    id: 'mirrorcrab',
+    name: 'Mirror Crab',
+    hp: 280,
+    speed: 1.0,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    armor: 0.35,
+    laserResist: 1.0,
+  },
+  deeplurker: {
+    id: 'deeplurker',
+    name: 'Deep Lurker',
+    hp: 1100,
+    speed: 0.55,
+    anchor: 6,
+    shards: 20,
+    hit: 18,
+    size: 1.2,
+    slowResist: 0.4,
+    gravityResist: 0.8,
+    armor: 0.2,
   },
 };
 
@@ -6901,6 +6977,80 @@ export const W4_LEVEL2: LevelConfig = {
   id: 'w4-l2',
   num: 2,
   name: 'The Mirror Shoals',
+  // S-168: The Mirror Shoals map, two traced roads sharing the top pool junction and the tail from the bottom of the pool to the tide tower.
+  backdropImage: '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
+  pathUv: [
+    [0.048, 0.495],
+    [0.078, 0.412],
+    [0.105, 0.342],
+    [0.152, 0.292],
+    [0.200, 0.242],
+    [0.249, 0.291],
+    [0.298, 0.340],
+    [0.270, 0.400],
+    [0.242, 0.460],
+    [0.281, 0.500],
+    [0.320, 0.540],
+    [0.370, 0.450],
+    [0.420, 0.360],
+    [0.460, 0.381],
+    [0.500, 0.402],
+    [0.460, 0.472],
+    [0.420, 0.542],
+    [0.420, 0.622],
+    [0.420, 0.704],
+    [0.458, 0.786],
+    [0.493, 0.800],
+    [0.528, 0.814],
+    [0.564, 0.827],
+    [0.600, 0.840],
+    [0.662, 0.822],
+    [0.722, 0.805],
+  ],
+  extraPathsUv: [
+    [
+      [0.954, 0.496],
+      [0.924, 0.410],
+      [0.898, 0.340],
+      [0.850, 0.290],
+      [0.800, 0.242],
+      [0.750, 0.290],
+      [0.702, 0.340],
+      [0.730, 0.400],
+      [0.758, 0.460],
+      [0.720, 0.500],
+      [0.680, 0.540],
+      [0.630, 0.450],
+      [0.580, 0.360],
+      [0.540, 0.381],
+      [0.500, 0.402],
+      [0.540, 0.472],
+      [0.580, 0.542],
+      [0.580, 0.622],
+      [0.580, 0.702],
+      [0.556, 0.755],
+      [0.528, 0.814],
+      [0.564, 0.827],
+      [0.600, 0.840],
+      [0.662, 0.822],
+      [0.722, 0.805],
+    ],
+  ],
+  riftUv: [0.048, 0.495],
+  extraRiftsUv: [[0.954, 0.496]],
+  campUv: [0.722, 0.805],
+  wardenUv: [0.612, 0.908],
+  riverUv: [],
+  noBuildPolys: [
+    // Cliff and sea cave framing the west rift
+    { points: [[0.0, 0.080], [0.058, 0.145], [0.082, 0.210], [0.092, 0.325], [0.072, 0.365], [0.106, 0.435], [0.118, 0.550], [0.048, 0.710], [0.0, 0.730]], label: 'West cliff and sea cave' },
+    // Reef rocks in the north-east shallows
+    { points: [[0.852, 0.132], [0.954, 0.095], [1.0, 0.130], [1.0, 0.275], [0.958, 0.285], [0.905, 0.220], [0.854, 0.175]], label: 'North-east reef rocks' },
+    // East rift and surrounding reef rocks
+    { points: [[0.922, 0.398], [1.0, 0.385], [1.0, 0.730], [0.915, 0.725], [0.875, 0.670], [0.910, 0.575], [0.830, 0.535], [0.862, 0.460], [0.908, 0.440]], label: 'East rift and reef rocks' },
+    // Tide-gauge tower and round rock
+    { points: [[0.700, 0.635], [0.742, 0.635], [0.750, 0.755], [0.798, 0.818], [0.798, 0.895], [0.755, 0.958], [0.695, 0.958], [0.656, 0.900], [0.656, 0.830], [0.688, 0.760]], label: 'Tide tower and round rock' },
+  ],
   headline: 'Hold the Mirror Shoals',
   description:
     'Glassy shallows at low tide, where still pools shine like mirrors. Hold the old tide tower while you read long i, long o and ow teams: igh, oa, ow and ou.',
@@ -6909,10 +7059,71 @@ export const W4_LEVEL2: LevelConfig = {
   nextLevelId: undefined,
   vowels: ['igh', 'oa', 'ow', 'ou'],
   runeRate: 0.28,
+  // S-169: the Laser Turret joins. Chain Harpoon and Twin Laser open in World 5.
+  defenders: [...W4_LEVEL1.defenders, 'laser'],
+  lockedSpecs: { harpoon: 'a', laser: 'a' },
   realWords: W4_L2_REAL_WORDS,
   runes: W4_L2_RUNES,
   cutscenes: W4_L2_CUTSCENES,
 };
+
+// S-170 (Dec 11, 2026, Claude): The Mirror Shoals' own waves and health. DRAFT: set on the brief's sketched roads
+// (2 Lab seeds), between the robot and the Test Plans; Claude sets final health on AI Studio's traced roads at stage 6.
+// Both rifts from Wave 1 (Mr. Scott, Dec 11): every group alternates rifts. New creatures come alone first (a Mirror
+// Crab at the end of Wave 1, a Deep Lurker at the end of Wave 2). Labels are for the Balance Lab.
+// Do not change without Claude.
+W4_LEVEL2.startCrystals = 580;
+W4_LEVEL2.waves = [
+  { hp: 1.12, label: 'intro', groups: [
+      { type: 'reefcrab', count: 4, gap: 2.4, path: 'both' },
+      { type: 'gullswarm', count: 4, gap: 0.6, delay: 4, path: 'both' },
+      { type: 'mirrorcrab', count: 1, gap: 1, delay: 9, path: 'both' },
+  ] },
+  { hp: 1.3, label: 'intro', groups: [
+      { type: 'reefcrab', count: 4, gap: 2.2, path: 'both' },
+      { type: 'mirrorcrab', count: 3, gap: 2.4, delay: 3, path: 'both' },
+      { type: 'galewraith', count: 5, gap: 1.8, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 1, gap: 1, delay: 11, path: 'both' },
+  ] },
+  { hp: 1.5, label: 'normal', groups: [
+      { type: 'mirrorcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'gullswarm', count: 8, gap: 0.5, delay: 3, path: 'both' },
+      { type: 'shellback', count: 3, gap: 2.4, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 1, gap: 1, delay: 10, path: 'both' },
+  ] },
+  { hp: 1.74, label: 'test', groups: [
+      { type: 'mirrorcrab', count: 6, gap: 2, path: 'both' },
+      { type: 'reefcrab', count: 4, gap: 2, delay: 3, path: 'both' },
+      { type: 'wyvern', count: 4, gap: 1.8, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 10, path: 'both' },
+      { type: 'rimehound', count: 4, gap: 0.6, delay: 12, path: 'both' },
+  ] },
+  { hp: 2, label: 'normal', groups: [
+      { type: 'mirrorcrab', count: 7, gap: 1.8, path: 'both' },
+      { type: 'gullswarm', count: 10, gap: 0.45, delay: 3, path: 'both' },
+      { type: 'reefcrab', count: 4, gap: 1.8, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 10, path: 'both' },
+      { type: 'rimehound', count: 6, gap: 0.6, delay: 14, path: 'both' },
+      { type: 'cragtroll', count: 4, gap: 2.2, delay: 8, path: 'both' },
+  ] },
+  { hp: 2.28, label: 'spike', groups: [
+      { type: 'mirrorcrab', count: 8, gap: 1.6, path: 'both' },
+      { type: 'icegargoyle', count: 4, gap: 2, delay: 3, path: 'both' },
+      { type: 'reefcrab', count: 5, gap: 1.7, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 3, gap: 3.5, delay: 10, path: 'both' },
+      { type: 'cragtroll', count: 3, gap: 2.4, delay: 12, path: 'both' },
+  ] },
+  { hp: 2.55, label: 'spike', groups: [
+      { type: 'mirrorcrab', count: 9, gap: 1.5, path: 'both' },
+      { type: 'gullswarm', count: 12, gap: 0.4, delay: 3, path: 'both' },
+      { type: 'reefcrab', count: 5, gap: 1.6, delay: 6, path: 'both' },
+      { type: 'deeplurker', count: 4, gap: 3, delay: 14, path: 'both' },
+      { type: 'cragtroll', count: 5, gap: 2, delay: 9, path: 'both' },
+  ] },
+];
+W4_LEVEL2.wavesByDifficulty = undefined;
+W4_LEVEL2.countScale = undefined;
+W4_LEVEL2.balance = { easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.3 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

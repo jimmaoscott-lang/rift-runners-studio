@@ -140,6 +140,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Saltglass Shore health (S-165, final on the traced roads): Easy 0.11, Normal 0.245, Hard 0.285, Expert 0.265. Do not change without Claude.
 - World 4 Level 2 The Mirror Shoals teaches igh, oa, ow and ou. Each team word sets vowelSound to i_e, o_e or ow_cow; ow words use o_e (show, low, grow, slow, throw, snow, bowl, own) or ow_cow (how, now, down, town, brown, crown, crowd). No ow runes. (Claude, Dec 11, S-166)
 - W4-L2 (Mr. Scott, Dec 11): the Laser never aims at a Mirror Crab, and the Mirror Crab's intel card says why; towers can be built on the island in the Mirror Pool; both rifts open from Wave 1.
+- The Mirror Shoals map (S-168): two roads traced on the painting; they share every point at the top of the Mirror Pool and from the bottom of the pool to the tide tower; the island and the pool are buildable.
+- Laser Turret (S-169): beam on one creature, +40% damage each hit on the same creature, up to 7 steps; Focus Laser +65%; Twin Laser opens in World 5. A laser never aims at a creature it cannot hurt (laserCannotHurt: laser resist 1, the Mirror Crab), in the game and the Balance Lab. Mirror Crab: armor 0.35, lasers do nothing. Deep Lurker: 1,100 health, slow resist 0.4, gravity resist 0.8. (Claude and Mr. Scott, Dec 11)
+- The Mirror Shoals waves and health (S-170): draft numbers, Easy 0.25, Normal 0.33, Hard 0.285, Expert 0.30, start 580; Claude sets final health on the traced roads. Do not change without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -15,6 +15,7 @@ import {
   specOpensLabel,
   FROSTFANG_RULES,
   HARPOON_RULES,
+  laserCannotHurt,
   WaveDef,
 } from '../data/level1';
 import { riftSealDue } from '../data/riftSeal';
@@ -2309,7 +2310,7 @@ export class BattleEngine {
       armorPierce?: boolean;
       armorShred?: number;
       corrode?: number;
-      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'true';
+      damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'laser' | 'true';
       isDot?: boolean;
       source?: WeaponSourceId;
       sourceDef?: DefenderRuntime;
@@ -2341,6 +2342,11 @@ export class BattleEngine {
     } else if (dType === 'gravity') {
       typeResist = cfg.gravityResist || 0;
       resistLabel = 'GRAV RESIST';
+    } else if (dType === 'laser') {
+      // S-169: laser resist. A creature lasers cannot hurt takes nothing (lasers never aim at it anyway).
+      typeResist = cfg.laserResist || 0;
+      resistLabel = 'LASER RESIST';
+      if (laserCannotHurt(cfg)) return;
     }
 
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
@@ -3851,6 +3857,65 @@ export class BattleEngine {
             }
           }
         }
+      } else if (def.type === 'laser') {
+        // S-169 Laser Turret: locks a beam on one creature. Each hit on the same creature adds beamRamp (up to 7
+        // steps); a new target starts cold. Laser damage, never aimed at a creature it cannot hurt (laserCannotHurt,
+        // the Mirror Crab). No armor pierce. The Balance Lab fights the same way (behavior 'tesla', laser damage).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 9) * this.RANGE_UNIT_PX;
+          const canHit = (cr: CreatureRuntime) =>
+            cr.alive &&
+            this.canTarget(cr) &&
+            !laserCannotHurt(CREATURES[cr.type]) &&
+            Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx;
+          let target: CreatureRuntime | null = null;
+          if (def.beamTargetId) {
+            target = this.creatures.find((cr) => cr.id === def.beamTargetId && canHit(cr)) || null;
+          }
+          if (!target) {
+            target = this.sortTargetsByPriority(this.creatures.filter(canHit), def.targetMode)[0] || null;
+          }
+          if (target) {
+            if (def.beamTargetId === target.id) {
+              def.beamStacks = Math.min(7, (def.beamStacks || 0) + 1);
+            } else {
+              def.beamTargetId = target.id;
+              def.beamStacks = 0;
+            }
+            const stacks = def.beamStacks || 0;
+            const hitDmg = Math.round((st.dmg || 10.2) * (1 + stacks * (st.beamRamp || 0.4)));
+            def.cd = 1 / (st.rate || 1.5);
+            def.recoil = 0.2;
+            def.facingLeft = target.x < def.pad.x;
+            const lensTierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+            const lensX = def.pad.x;
+            const lensY = def.pad.y + 6 - 104 * lensTierScale * 0.9;
+            const ty = target.y - (this.isFlying(target) ? 34 : 22);
+            // S-169 look: AI Studio may restyle (the beam: thin and pale when cold, thicker and brighter as it heats)
+            this.lightningArcs.push({
+              points: [
+                { x: lensX, y: lensY },
+                { x: target.x, y: ty },
+              ],
+              color: stacks >= 5 ? '#f97316' : stacks >= 2 ? '#fb7185' : '#fda4af',
+              coreColor: '#fff7ed',
+              width: 1.6 + stacks * 0.55,
+              age: 0,
+              life: 1 / (st.rate || 1.5) + 0.04,
+            });
+            if (stacks >= 3) this.spawnBurst(target.x, ty, '#fdba74', 2 + Math.floor(stacks / 2));
+            this.damageCreature(target, hitDmg, {
+              damageType: 'laser',
+              source: def.type,
+              sourceDef: def,
+            });
+            sound.sfx('zap', 35);
+          } else {
+            def.beamTargetId = null;
+            def.beamStacks = 0;
+          }
+        }
       } else if (def.type === 'harpoon') {
         // S-163 Harpoon Gun: one spear (Chain Harpoon: up to 3 in a line). Fliers in range come first, then the
         // usual target order. A flier takes airBonus times the damage, and a hit pins a flier (not a boss) for
@@ -5348,7 +5413,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens'
             ? 106
-            : this.buildSel === 'rail' || this.buildSel === 'harpoon'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
             ? 104
             : this.buildSel === 'tesla'
             ? 108
@@ -5734,7 +5799,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens'
         ? 106
-        : def.type === 'rail' || def.type === 'harpoon'
+        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
         : def.type === 'tesla'
         ? 108
@@ -6071,6 +6136,10 @@ export class BattleEngine {
         ? 98
         : cr.type === 'gullswarm'
         ? 64
+        : cr.type === 'mirrorcrab'
+        ? 98
+        : cr.type === 'deeplurker'
+        ? 108
         : 58;
 
     const drawW = sprite

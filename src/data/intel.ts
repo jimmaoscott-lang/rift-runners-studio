@@ -219,6 +219,22 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Una bandada rápida de gaviotas del rift. Cada gaviota es pequeña, pero llegan muchas.',
     esBeats: 'El Flak rompe la bandada. El Harpoon Gun ataca primero a los voladores.',
   },
+  // S-169 (Claude, W4-L2 brief, Mr. Scott Dec 11: the card says why a Laser will not aim at it). New Spanish lines for
+  // the Spanish teacher review.
+  mirrorcrab: {
+    id: 'mirrorcrab',
+    does: 'A sea beast with a shell like a mirror. Lasers bounce off it, so a Laser will not aim at it.',
+    beats: 'Use flame, acid or the Tesla Spire. Acid melts right through the shell.',
+    esDoes: 'Una bestia marina con un caparazón como un espejo. Los láseres rebotan, así que un Laser no le apunta.',
+    esBeats: 'Usa fuego, ácido o la Tesla Spire. El ácido atraviesa el caparazón.',
+  },
+  deeplurker: {
+    id: 'deeplurker',
+    does: 'A huge, slow beast from the deep. Frost and gravity barely slow it down.',
+    beats: 'Lock a Laser on it. The longer the beam holds, the harder it burns.',
+    esDoes: 'Una bestia enorme y lenta de las profundidades. El hielo y la gravedad casi no la frenan.',
+    esBeats: 'Fija un Laser en ella. Mientras más tiempo dura el rayo, más fuerte quema.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

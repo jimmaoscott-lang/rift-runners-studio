@@ -15,6 +15,7 @@ import {
   FROSTFANG_RULES,
   HARPOON_RULES,
   getLevelWaves,
+  laserCannotHurt,
   HERO_POWER_ORDER,
   HERO_POWERS,
   HeroPowerId,
@@ -2556,12 +2557,15 @@ class HeadlessBattleSim {
 
           if (st.beamRamp) {
             let target: CreatureRuntime | null = null;
+            // S-169: a laser never aims at a creature it cannot hurt (the Mirror Crab), as in the game.
+            const isLaser = this.getDefenderDef(def.type)?.damageType === 'laser';
             if (def.beamTargetId) {
               const existing = this.creatures.find(
                 (cr) =>
                   cr.alive &&
                   this.canTarget(cr) &&
                   cr.id === def.beamTargetId &&
+                  !(isLaser && laserCannotHurt(cr.cfg)) &&
                   within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
               );
               if (existing) target = existing;
@@ -2572,6 +2576,7 @@ class HeadlessBattleSim {
                   (cr) =>
                     cr.alive &&
                     this.canTarget(cr) &&
+                    !(isLaser && laserCannotHurt(cr.cfg)) &&
                     within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
                 ),
                 def.targetMode

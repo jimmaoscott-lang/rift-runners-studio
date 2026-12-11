@@ -2,6 +2,27 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-170): S-170: The Mirror Shoals waves (7, labeled, both rifts) and draft health, from studio-code/S-170.
+
+- Verified `W4_LEVEL2` in `src/data/level1.ts` contains the exact verbatim `studio-code/S-170/level1.ts.edits.txt` block (start 580 crystals, 7 labeled two-rift waves matching `waves_final.json`, Mirror Crab alone at end of Wave 1 and Deep Lurker alone at end of Wave 2, draft health Easy 0.25, Normal 0.33, Hard 0.285, Expert 0.30), passed `s169_170.test.ts` (6 of 6), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-169): S-169: Laser Turret, Mirror Crab, Deep Lurker, laser skip rule, Intel and Lab lists, from studio-code/S-169; banked sprites wired.
+
+- Applied all 29 prewritten edits from `studio-code/S-169` verbatim across 9 files (`level1.ts`, `CanvasBattleEngine.ts`, `sprites.ts`, `sim.ts`, `testPlans.ts`, `BattleHUD.tsx`, `ellSpanish.ts`, `intel.ts`, `plannedLevels.ts`).
+- Wired the three banked sprites (`sprite_laser_turret_1796956696480.jpg`, `sprite_mirror_crab_1796956833380.jpg`, `sprite_deep_lurker_1796956922219.jpg`) into `SPRITE_URLS` (`src/game/sprites.ts`), aligned the Laser Turret beam start point (`lensY`) to the rose-red top lens of the banked sprite at every upgrade scale in `CanvasBattleEngine.ts`, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-168): S-168: The Mirror Shoals map and two traced roads.
+
+- Wired `/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg` into `W4_LEVEL2` (`src/data/level1.ts`, directly after `name`) and `MAP_URLS['w4-l2']` (`src/game/sprites.ts`), traced `pathUv` (26 pts from west cave rift around the pool's west shore) and `extraPathsUv[0]` (25 pts from east reef rift around the pool's east shore) sharing `[0.500, 0.402]` at the top of the pool and all 5 tail points from `[0.528, 0.814]` to the tide tower rock (`[0.722, 0.805]`), set `riftUv`, `extraRiftsUv`, `campUv`, `wardenUv`, `riverUv: []`, and 4 tight labeled `noBuildPolys` (leaving the sand, shallows, pool, and center island buildable), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10: Art bank: added sprite_deep_lurker_1796956922219.jpg (not wired in).
+
+## 2026-12-10: Art bank: added sprite_mirror_crab_1796956833380.jpg (not wired in).
+
+## 2026-12-10: Art bank: added sprite_laser_turret_1796956696480.jpg (not wired in).
+
+## 2026-12-10: Art bank: added map_w4_l2_mirror_shoals_1796956548755.jpg (not wired in).
+
 ## 2026-12-10 (S-167): S-167: The Mirror Shoals battle orders (48, studio-code/S-167); 197 word clips, 12 order clips, the ow_cow sound clip and 4 rule clips.
 
 - Applied `studio-code/S-167/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` and passed `s167.test.ts` (4 of 4) and `s166.test.ts` with `CLIPS=1` (7 of 7).

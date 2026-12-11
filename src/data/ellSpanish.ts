@@ -1011,6 +1011,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-169 (Claude, Dec 11). New lines for the Spanish teacher review.
+  laser: {
+    nameEs: 'Torreta Láser',
+    descEs: 'Fija un rayo en una criatura. Mientras más tiempo lo sostiene, más fuerte quema. Los Mirror Crabs lo reflejan.',
+    spec: {
+      a: {
+        nameEs: 'Láser Doble',
+        descEs: 'Divide el rayo hacia una segunda criatura.',
+      },
+      b: {
+        nameEs: 'Láser Enfocado',
+        descEs: 'Un rayo más fino que se calienta más rápido.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {
