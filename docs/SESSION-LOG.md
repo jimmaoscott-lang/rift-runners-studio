@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-165): S-165: Saltglass Shore final health.
+
+- Updated `W4_LEVEL1.balance` in `src/data/level1.ts` to `{ easy: 0.11, normal: 0.245, hard: 0.285, expert: 0.265 }`, updated the decision line in `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-164): S-164: Saltglass Shore waves (7, labeled, two rifts) and draft health, from studio-code/S-164.
 
 - Applied `studio-code/S-164/level1.ts.edits.txt` verbatim to `src/data/level1.ts` (setting `startCrystals: 580`, 7 labeled two-rift waves, and draft health Easy 0.11, Normal 0.23, Hard 0.265, Expert 0.25), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
