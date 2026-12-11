@@ -2,6 +2,18 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11: Art bank: added skin_rail_turret_gold.jpg (skins, not wired in).
+
+## 2026-12-11: Art bank: added skin_tesla_spire_riftshadow.jpg (skins, not wired in).
+
+## 2026-12-11: Art bank: added skin_stone_golem_abyssal.jpg (skins, not wired in).
+
+## 2026-12-11: Art bank: added skin_rail_turret_neon.jpg (skins, not wired in).
+
+## 2026-12-11: Art bank: added skin_flamethrower_molten.jpg (skins, not wired in).
+
+## 2026-12-11: Art bank: added skin_tesla_spire_glacier.jpg (skins, not wired in).
+
 ## 2026-12-11 (S-174): S-174: re-recorded bround, clouch, houn and snoun (ou as in cow).
 
 - Recorded fresh American English takes in Leda's voice for `bround` (`/bɹaʊnd/`), `clouch` (`/klaʊtʃ/`), `houn` (`/haʊn/`, no final `d`), and `snoun` (`/snaʊn/`), cleaned each clip (0.015s onset, >= 0.135s quiet tail at -120.0 dB rel, peaks -2.89 to -3.64 dB), appended them losslessly to `public/assets/audio/words/sprite.mp3` (0 PCM diffs across all 1,656 untouched clips), and updated only those 4 entries in `public/assets/audio/words/manifest.json` (`bround [1500.4248, 0.8645]`, `clouch [1501.5836, 0.9923]`, `houn [1502.8551, 0.7941]`, `snoun [1503.9464, 0.9954]`).
