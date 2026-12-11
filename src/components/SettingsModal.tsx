@@ -31,6 +31,11 @@ import {
 import { SEAL_LENGTHS } from '../data/riftSeal';
 import { sound } from '../lib/audio';
 import {
+  DIFFICULTY_TEXT,
+  difficultyForLevel,
+  isExpertOpen,
+} from '../lib/difficultyRules';
+import {
   buildAccommodationSnapshot,
   BUILDER_CODE,
   clampDialValue,
@@ -60,6 +65,7 @@ interface SettingsModalProps {
   azureStatus: 'checking' | 'azure' | 'chrome' | 'off';
   teacherMode: boolean;
   builderMode: boolean;
+  inBattle?: boolean;
   difficultyDials: DifficultyDials;
   onEnterTeacherMode: () => void;
   onEnterBuilderMode: () => void;
@@ -85,6 +91,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   azureStatus,
   teacherMode,
   builderMode,
+  inBattle = false,
   difficultyDials,
   onEnterTeacherMode,
   onEnterBuilderMode,
@@ -535,40 +542,90 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <section className="space-y-4">
             <h3 className="text-sm font-semibold text-cyan-300">Gameplay & Reading Display</h3>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-medium text-white">Battle Difficulty</div>
-                <div className="text-xs text-slate-400">
-                  {(DIFFICULTIES[settings.difficulty] || DIFFICULTIES.normal).desc}
-                </div>
-              </div>
-              <div className="flex gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
-                {DIFFICULTY_ORDER.map((diffId) => {
-                  const d = DIFFICULTIES[diffId];
-                  const active = (settings.difficulty || 'normal') === diffId;
-                  const activeStyle =
-                    diffId === 'easy'
-                      ? 'bg-emerald-400 text-slate-950'
-                      : diffId === 'normal'
-                      ? 'bg-cyan-400 text-slate-950'
-                      : diffId === 'hard'
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'bg-rose-400 text-slate-950';
-                  return (
-                    <button
-                      key={diffId}
-                      type="button"
-                      onClick={() => update('difficulty', diffId)}
-                      className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                        active ? activeStyle : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {d.label}
-                    </button>
+            {(() => {
+              const expertOpen = isExpertOpen(
+                progress.levelDifficultyStars,
+                level.id,
+                teacherMode
+              );
+              const currentDiffId = inBattle
+                ? settings.difficulty || 'normal'
+                : difficultyForLevel(
+                    settings.difficulty,
+                    progress.levelDifficultyStars,
+                    level.id,
+                    teacherMode
                   );
-                })}
-              </div>
-            </div>
+              const currentRank = DIFFICULTY_ORDER.indexOf(currentDiffId);
+              return (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-medium text-white">Battle Difficulty</div>
+                    <div className="text-xs text-slate-400">
+                      {(DIFFICULTIES[currentDiffId] || DIFFICULTIES.normal).desc}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
+                      {DIFFICULTY_ORDER.map((diffId) => {
+                        const d = DIFFICULTIES[diffId];
+                        const active = currentDiffId === diffId;
+                        const aboveInBattle =
+                          inBattle && DIFFICULTY_ORDER.indexOf(diffId) > currentRank;
+                        const expertLocked = diffId === 'expert' && !expertOpen;
+                        const isDisabled = aboveInBattle || expertLocked;
+                        const activeStyle =
+                          diffId === 'easy'
+                            ? 'bg-emerald-400 text-slate-950'
+                            : diffId === 'normal'
+                            ? 'bg-cyan-400 text-slate-950'
+                            : diffId === 'hard'
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-rose-400 text-slate-950';
+                        return (
+                          <button
+                            key={diffId}
+                            type="button"
+                            disabled={isDisabled}
+                            title={
+                              expertLocked
+                                ? DIFFICULTY_TEXT.expertLocked
+                                : aboveInBattle
+                                ? DIFFICULTY_TEXT.battleOnlyDown
+                                : d.desc
+                            }
+                            onClick={() => {
+                              if (isDisabled) return;
+                              update('difficulty', diffId);
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                              active
+                                ? `${activeStyle} cursor-pointer`
+                                : isDisabled
+                                ? 'opacity-45 cursor-not-allowed text-slate-500'
+                                : 'text-slate-300 hover:text-white cursor-pointer'
+                            }`}
+                          >
+                            {expertLocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                            {d.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {inBattle && (
+                      <div className="font-reading text-xs text-amber-300/90 text-right">
+                        {DIFFICULTY_TEXT.battleOnlyDown}
+                      </div>
+                    )}
+                    {!expertOpen && (
+                      <div className="font-reading text-xs text-slate-400 text-right">
+                        {DIFFICULTY_TEXT.expertLocked}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

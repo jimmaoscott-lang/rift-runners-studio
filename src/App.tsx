@@ -68,6 +68,13 @@ import { EllSupportModal } from './components/EllSupportModal';
 import { LanguageQuestionCard } from './components/LanguageQuestionCard';
 import { applyLanguageAnswer, shouldAskLanguage } from './lib/languageQuestion';
 import {
+  battleDifficultyChange,
+  difficultyForLevel,
+  DIFFICULTY_TEXT,
+  loweredToast,
+  stepDownDifficulty,
+} from './lib/difficultyRules';
+import {
   CRYSTALS_FULL_MESSAGE,
   CRYSTALS_FULL_MESSAGE_ES,
   ForgeCrystalState,
@@ -373,6 +380,9 @@ export default function App() {
   const [placementRun, setPlacementRun] = useState<PlacementRunState | null>(null);
   const [lastPlacementReport, setLastPlacementReport] = useState<PlacementReport | null>(null);
   const [teacherMode, setTeacherMode] = useState(false);
+  // S-172: the difficulty of the battle on screen (null outside a battle). It only goes down, so it is also the
+  // lowest difficulty used, and the win is saved under it.
+  const battleDiffRef = useRef<DifficultyId | null>(null);
   const [builderMode, setBuilderMode] = useState(false);
   const [balanceLabOpen, setBalanceLabOpen] = useState(false);
   const [difficultyDials, setDifficultyDials] = useState<DifficultyDials>(() =>
@@ -789,12 +799,25 @@ export default function App() {
     if (state.scene !== 'battle' || !canvasMountRef.current) return;
 
     const lv = getLevelConfigById(state.activeLevelId);
+    // S-172: a battle starts on the chosen difficulty, or on Hard where this level's Expert is still locked.
+    const chosenDiff: DifficultyId = settings.difficulty || 'normal';
+    const battleDiff: DifficultyId = lv.isPlacement
+      ? chosenDiff
+      : difficultyForLevel(chosenDiff, progressRef.current.levelDifficultyStars, lv.id, teacherMode);
+    battleDiffRef.current = battleDiff;
+    if (battleDiff !== chosenDiff) {
+      setProgress((prev) => {
+        const updated: StoredProgress = { ...prev, settings: { ...prev.settings, difficulty: battleDiff } };
+        saveProgress(updated);
+        return updated;
+      });
+    }
     forgeStatsRef.current = { ...EMPTY_FORGE_STATS, practice: [] };
     battleOrderRunRef.current = newBattleOrderRun();
     setActiveOrder(null);
     sealPaidRef.current = false;
     setSealOpen(false);
-    setSnap(makeInitialSnapshot(lv, settings.difficulty || 'normal', difficultyDialsRef.current));
+    setSnap(makeInitialSnapshot(lv, battleDiff, difficultyDialsRef.current));
     setForgedCount(0);
     setShowHalfSpeedTip(false);
 
@@ -814,6 +837,7 @@ export default function App() {
 
     prevWaveRef.current = 0;
     setToast('');
+    if (battleDiff !== chosenDiff) showToast(DIFFICULTY_TEXT.startedOnHard);
     sound.setMusic('calm');
 
     if (lv.isPlacement) {
@@ -843,6 +867,8 @@ export default function App() {
       onToast: (msg, speakId) => showToast(msg, speakId),
       onBattleEnd: (res) => {
         const curProg = progressRef.current;
+        // S-172: the win counts for the lowest difficulty used in this battle.
+        const countedDifficulty: DifficultyId = battleDiffRef.current || curProg.settings.difficulty || 'normal';
         const previewLosses = (curProg.losses || 0) + (res.win ? 0 : 1);
         const triggerTip =
           !lv.isPlacement &&
@@ -871,7 +897,7 @@ export default function App() {
           const prevLevelStars = prev.levelStars?.[lv.id] ?? 0;
           const prevLevelWins = prev.levelWins?.[lv.id] ?? 0;
           const prevLevelDiffStars = prev.levelDifficultyStars || {};
-          const battleDifficulty = prev.settings.difficulty || 'normal';
+          const battleDifficulty = countedDifficulty;
           const nextLevelDifficultyStars =
             res.win && !lv.isPlacement
               ? {
@@ -971,10 +997,10 @@ export default function App() {
           skipReport,
         });
       },
-    }, settings.difficulty || 'normal', difficultyDialsRef.current);
+    }, battleDiff, difficultyDialsRef.current);
     engine.setFocusMode(settings.focusMode);
     engine.setReducedMotion(settings.reducedMotion);
-    engine.setDifficulty(settings.difficulty || 'normal');
+    engine.setDifficulty(battleDiff);
     engine.setDifficultyDials(difficultyDialsRef.current);
     if (settings.focusMode) {
       engine.setSpeed(0.5, true);
@@ -1003,6 +1029,7 @@ export default function App() {
       setVictoryFadeOut(false);
       engine.dispose();
       engineRef.current = null;
+      battleDiffRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.scene, state.battleKey, state.activeLevelId]);
@@ -1208,6 +1235,15 @@ export default function App() {
   ]);
 
   const handleSettingsChange = (next: GameSettings) => {
+    // S-172: in a battle, Settings can lower the difficulty but never raise it.
+    const inBattle = battleDiffRef.current;
+    if (inBattle) {
+      const asked: DifficultyId = next.difficulty || 'normal';
+      const kept = battleDifficultyChange(inBattle, asked);
+      if (kept !== asked) showToast(DIFFICULTY_TEXT.battleOnlyDown);
+      battleDiffRef.current = kept;
+      next = { ...next, difficulty: kept };
+    }
     setProgress((prev) => {
       const updated = { ...prev, settings: next };
       saveProgress(updated);
@@ -1215,7 +1251,11 @@ export default function App() {
     });
   };
 
-  const handleChangeDifficulty = useCallback((diff: DifficultyId) => {
+  const handleChangeDifficulty = useCallback((asked: DifficultyId) => {
+    // S-172: in a battle the difficulty only goes down.
+    const inBattle = battleDiffRef.current;
+    const diff = inBattle ? battleDifficultyChange(inBattle, asked) : asked;
+    if (inBattle) battleDiffRef.current = diff;
     setProgress((prev) => {
       const updated: StoredProgress = {
         ...prev,
@@ -1227,12 +1267,17 @@ export default function App() {
     engineRef.current?.setDifficulty(diff);
   }, []);
 
+  // S-172: the battle button steps the difficulty down one (Expert, Hard, Normal, Easy) and stops at Easy.
   const handleCycleDifficulty = useCallback(() => {
     sound.sfx('tap');
-    const curIdx = DIFFICULTY_ORDER.indexOf(settings.difficulty || 'normal');
-    const nextDiff = DIFFICULTY_ORDER[(curIdx + 1) % DIFFICULTY_ORDER.length];
+    const cur: DifficultyId = battleDiffRef.current || settings.difficulty || 'normal';
+    const nextDiff = stepDownDifficulty(cur);
+    if (!nextDiff) {
+      showToast(DIFFICULTY_TEXT.lowest);
+      return;
+    }
     handleChangeDifficulty(nextDiff);
-    showToast(`Difficulty: ${DIFFICULTIES[nextDiff].label}. ${DIFFICULTIES[nextDiff].desc}`);
+    showToast(loweredToast(DIFFICULTIES[nextDiff].label, DIFFICULTIES[nextDiff].desc));
   }, [handleChangeDifficulty, settings.difficulty, showToast]);
 
   const handlePayCrystals = useCallback((amount: number) => {
@@ -2127,6 +2172,7 @@ export default function App() {
           azureStatus={azureStatus}
           teacherMode={teacherMode}
           builderMode={builderMode}
+          inBattle={state.scene === 'battle'}
           difficultyDials={difficultyDials}
           onEnterTeacherMode={() => {
             setTeacherMode(true);

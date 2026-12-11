@@ -142,7 +142,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - W4-L2 (Mr. Scott, Dec 11): the Laser never aims at a Mirror Crab, and the Mirror Crab's intel card says why; towers can be built on the island in the Mirror Pool; both rifts open from Wave 1.
 - The Mirror Shoals map (S-168): two roads traced on the painting; they share every point at the top of the Mirror Pool and from the bottom of the pool to the tide tower; the island and the pool are buildable.
 - Laser Turret (S-169): beam on one creature, +40% damage each hit on the same creature, up to 7 steps; Focus Laser +65%; Twin Laser opens in World 5. A laser never aims at a creature it cannot hurt (laserCannotHurt: laser resist 1, the Mirror Crab), in the game and the Balance Lab. Mirror Crab: armor 0.35, lasers do nothing. Deep Lurker: 1,100 health, slow resist 0.4, gravity resist 0.8. (Claude and Mr. Scott, Dec 11)
-- The Mirror Shoals waves and health (S-170): draft numbers, Easy 0.25, Normal 0.33, Hard 0.285, Expert 0.30, start 580; Claude sets final health on the traced roads. Do not change without Claude.
+- The Mirror Shoals waves and health (S-170, S-171): final health Easy 0.25, Normal 0.33, Hard 0.285, Expert 0.29, start 580, set by Claude on the traced roads. Do not change without Claude.
+- Difficulty in a battle (Mr. Scott, Dec 11; S-172): during a battle the difficulty can go down, never up, from any button (the battle button steps down one and stops at Easy; Settings cannot raise it). The win is saved under the lowest difficulty used. Before a battle it changes freely. Rules live in src/lib/difficultyRules.ts. Do not change without Claude.
+- Expert lock (Mr. Scott, Dec 11; S-172): Expert opens on a level after that level is won on Hard (or was already won on Expert). Easy, Normal and Hard are open from the start. Teacher Mode opens everything. A battle picked on Expert where it is locked starts on Hard and says why.
+- Skins (Mr. Scott, Dec 11): tower and Rift Anchor skins are coming: looks only, a shop where every skin and price shows, a separate credit earned by winning levels, a few rare skins for hard feats. No loot crates, no random draws. Wait for Claude's prompts.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -247,6 +250,7 @@ Before marking any new phonics target complete, test spoken words against live A
   - **Bilingual Sound Rule Tips (`SoundRuleModal.tsx`)**: Adds a `Puente en español` mouth-placement and English-to-Spanish sound bridge card with Spanish audio inside every Sound Rule popup.
   - **Dual-Language Captions (`CutscenePlayer.tsx`, `BattleHUD.tsx`, `App.tsx`)**: Displays Spanish subtitles beneath English lines across all shipped cutscenes, Level 1 walkthrough steps (with Spanish tap-to-hear audio), defender cards, upgrade and specialty popovers, hero power tooltips, placement guidance, and victory milestone prompts.
   - **Accommodation Snapshot & Copyable Teacher Notes (`metrics.ts`, `ResultsScreen.tsx`, `SettingsModal.tsx`)**: Records active ELL supports, reading/display supports, saved voice adaptations, and in-battle support usage (`Audio help`, `Slow Blend`, `Spanish meanings`, `Voice-fit matches`) on every battle record, with one-click `Copy Teacher Note` / `Copy Progress Note` buttons formatted for IEP, ELL, and PLAAF logs.
+- Difficulty buttons (S-173): Expert shows a lock and 'win Hard' until the level is won on Hard; in a battle Settings turns off the difficulties above the current one; the battle button lowers the difficulty.
 
 ## 5. Audio, Voice Acting, and Direct Instruction Rules
 

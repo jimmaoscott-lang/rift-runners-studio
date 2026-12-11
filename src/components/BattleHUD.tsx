@@ -39,6 +39,7 @@ import {
 import { PLACEMENT_STAGES, PlacementRunState } from '../data/placement';
 import { BattleSnapshot, TargetPriority } from '../game/CanvasBattleEngine';
 import { sound } from '../lib/audio';
+import { DIFFICULTY_TEXT } from '../lib/difficultyRules';
 import { getDefenderTrackingKind, PatternLockStatus } from '../lib/metrics';
 
 export interface WaveBannerInfo {
@@ -629,10 +630,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             <button
               type="button"
               onClick={onCycleDifficulty}
-              title={`Difficulty: ${DIFFICULTIES[snap.difficulty].label}. ${DIFFICULTIES[snap.difficulty].desc} Click to cycle Easy / Normal / Hard / Expert.`}
+              title={`Difficulty: ${DIFFICULTIES[snap.difficulty].label}. ${DIFFICULTIES[snap.difficulty].desc} Press to lower it. ${DIFFICULTY_TEXT.battleOnlyDown}`}
               className={`inline-flex h-8 min-w-8 items-center justify-center rounded-xl border-2 px-1.5 min-[1200px]:px-2 text-[11px] min-[1200px]:text-xs font-extrabold shadow-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 snap.difficulty === 'easy'
-                  ? 'border-emerald-400/80 bg-emerald-950/85 text-emerald-200 hover:border-emerald-300'
+                  ? 'border-emerald-400/60 bg-emerald-950/75 text-emerald-200/80 opacity-65 hover:border-emerald-300/80'
                   : snap.difficulty === 'normal'
                   ? 'border-cyan-400/70 bg-[#132440]/92 text-cyan-200 hover:border-cyan-300'
                   : snap.difficulty === 'hard'

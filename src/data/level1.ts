@@ -7123,7 +7123,7 @@ W4_LEVEL2.waves = [
 ];
 W4_LEVEL2.wavesByDifficulty = undefined;
 W4_LEVEL2.countScale = undefined;
-W4_LEVEL2.balance = { easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.3 };
+W4_LEVEL2.balance = { easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.29 }; // S-171 (Claude, Dec 11): final health on the traced roads.
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

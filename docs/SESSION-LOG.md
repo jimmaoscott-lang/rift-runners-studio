@@ -2,6 +2,27 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-174): S-174: re-recorded bround, clouch, houn and snoun (ou as in cow).
+
+- Recorded fresh American English takes in Leda's voice for `bround` (`/bɹaʊnd/`), `clouch` (`/klaʊtʃ/`), `houn` (`/haʊn/`, no final `d`), and `snoun` (`/snaʊn/`), cleaned each clip (0.015s onset, >= 0.135s quiet tail at -120.0 dB rel, peaks -2.89 to -3.64 dB), appended them losslessly to `public/assets/audio/words/sprite.mp3` (0 PCM diffs across all 1,656 untouched clips), and updated only those 4 entries in `public/assets/audio/words/manifest.json` (`bround [1500.4248, 0.8645]`, `clouch [1501.5836, 0.9923]`, `houn [1502.8551, 0.7941]`, `snoun [1503.9464, 0.9954]`).
+- Verified every final clip sliced directly from `sprite.mp3` by listening directly and via live Azure Pronunciation Assessment phoneme scoring (`bround` 100 on `b ɹ aʊ n d`; `clouch` 100 on `k l aʊ tʃ`; `houn` 95-100 on `h aʊ n` with smooth monotonic nasal decay and no final `d`; `snoun` 100 on `s n aʊ n` vs `snow oʊ(17)` and `snoon u(2)`).
+- `npm run check:audio` output: `Checked 1644 "en" clips in sprite.mp3 (1505.26s, 11.48 MB).` / `Stats: min word peak -7.1 dB | min snd peak -7.8 dB | max start silence 0.048s | worst tail -3.5 dB rel` / `615 problem clips` (0 acoustic, timing, peak, tail, or overlap issues on `bround`, `clouch`, `houn`, or `snoun`; the 615 flags are pre-existing untouched clips plus 409 W4 keys not yet listed in remote `docs/word-ipa.json`). Verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-11 (S-173): S-173: difficulty buttons show the Expert lock and the down-only rule.
+
+- Updated `src/components/TitleScreen.tsx` to show a lock icon and `"win Hard"` on locked Expert buttons, show `"Win this level on Hard to open Expert."` on tap without changing difficulty, and show Hard selected when saved difficulty is Expert on a locked level.
+- Passed `inBattle={state.scene === 'battle'}` from `src/App.tsx` to `src/components/SettingsModal.tsx` to dim and disable difficulties above the current one during battle (with `"In a battle, difficulty can only go down."`) and disable locked Expert (with `"Win this level on Hard to open Expert."`).
+- Updated the battle difficulty button title in `src/components/BattleHUD.tsx` and dimmed it slightly at Easy while keeping it clickable, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-11 (S-172): S-172: difficulty only goes down in a battle, win counts for the lowest difficulty used, Expert opens per level after a Hard win (logic), from studio-code/S-172.
+
+- Added `src/lib/difficultyRules.ts` byte-for-byte from `studio-code/S-172/difficultyRules.ts` and applied all 11 prewritten edits from `studio-code/S-172/App.tsx.edits.txt` verbatim to `src/App.tsx`.
+- Passed `test_difficultyRules.mts` (8 of 8), added the Difficulty in a battle, Expert lock, and Skins decisions to `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-11 (S-171): S-171: The Mirror Shoals final health (Expert 0.29); removed .tmp_w4l2_grid.png.
+
+- Updated `W4_LEVEL2.balance` in `src/data/level1.ts` to `{ easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.29 }`, deleted the leftover `.tmp_w4l2_grid.png` file from the project root, updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-170): S-170: The Mirror Shoals waves (7, labeled, both rifts) and draft health, from studio-code/S-170.
 
 - Verified `W4_LEVEL2` in `src/data/level1.ts` contains the exact verbatim `studio-code/S-170/level1.ts.edits.txt` block (start 580 crystals, 7 labeled two-rift waves matching `waves_final.json`, Mirror Crab alone at end of Wave 1 and Deep Lurker alone at end of Wave 2, draft health Easy 0.25, Normal 0.33, Hard 0.285, Expert 0.30), passed `s169_170.test.ts` (6 of 6), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.

@@ -25,6 +25,11 @@ import {
 } from '../data/level1';
 import { sound } from '../lib/audio';
 import {
+  DIFFICULTY_TEXT,
+  difficultyForLevel,
+  isExpertOpen,
+} from '../lib/difficultyRules';
+import {
   countActiveEllSupports,
   getUnlockedLevelIds,
   PatternLockStatus,
@@ -74,7 +79,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onClearLocks,
 }) => {
   const ellActiveCount = countActiveEllSupports(progress.settings);
-  const activeDiff = DIFFICULTIES[progress.settings.difficulty] || DIFFICULTIES.normal;
+  const expertOpen = isExpertOpen(progress.levelDifficultyStars, activeLevel.id, teacherMode);
+  const shownDiffId = difficultyForLevel(
+    progress.settings.difficulty,
+    progress.levelDifficultyStars,
+    activeLevel.id,
+    teacherMode
+  );
+  const activeDiff = DIFFICULTIES[shownDiffId] || DIFFICULTIES.normal;
+  const [expertLockedHint, setExpertLockedHint] = React.useState(false);
+  React.useEffect(() => {
+    setExpertLockedHint(false);
+  }, [activeLevel.id, teacherMode, expertOpen]);
   const activeBestStars =
     progress.levelStars?.[activeLevel.id] ?? (activeLevel.id === 'w1-l1' ? progress.bestStars : 0);
   const activeWorld = WORLDS[activeLevel.worldId] || WORLDS.w1;
@@ -458,6 +474,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="inline-flex flex-nowrap items-center gap-1 rounded-xl border border-slate-700/85 bg-[#0b1122]/92 p-1">
               {DIFFICULTY_ORDER.map((diffId) => {
                 const d = DIFFICULTIES[diffId];
+                const isLocked = diffId === 'expert' && !expertOpen;
                 const isSelected = activeDiff.id === diffId;
                 const wonOnActive =
                   (progress.levelDifficultyStars?.[activeLevel.id]?.[diffId] ?? 0) > 0;
@@ -481,21 +498,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   <button
                     key={diffId}
                     type="button"
+                    aria-disabled={isLocked ? true : undefined}
                     onClick={() => {
                       sound.sfx('tap');
+                      if (isLocked) {
+                        setExpertLockedHint(true);
+                        return;
+                      }
+                      setExpertLockedHint(false);
                       onChangeDifficulty(diffId);
                     }}
-                    title={d.desc}
+                    title={isLocked ? DIFFICULTY_TEXT.expertLocked : d.desc}
                     className={`flex flex-col items-center justify-center rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold leading-tight transition-colors cursor-pointer whitespace-nowrap ${
-                      isSelected
+                      isLocked
+                        ? 'text-slate-500 hover:bg-slate-800/50 hover:text-slate-400'
+                        : isSelected
                         ? activeTone
                         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                     }`}
                   >
-                    <span>{d.label}</span>
+                    <span className="inline-flex items-center gap-1">
+                      {isLocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                      {d.label}
+                    </span>
                     <span
                       className={`mt-0.5 text-[10px] font-semibold leading-none ${
-                        isSelected
+                        isLocked
+                          ? 'text-slate-500'
+                          : isSelected
                           ? wonOnActive
                             ? 'text-slate-950/90'
                             : 'text-slate-950/70'
@@ -504,13 +534,23 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           : 'text-slate-500'
                       }`}
                     >
-                      {wonOnActive ? '✓ won' : 'not yet'}
+                      {isLocked
+                        ? DIFFICULTY_TEXT.expertLockedShort
+                        : wonOnActive
+                        ? '✓ won'
+                        : 'not yet'}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <span className="text-xs text-slate-400">{activeDiff.desc}</span>
+            <span
+              className={`font-reading text-xs ${
+                expertLockedHint && !expertOpen ? 'font-semibold text-amber-300' : 'text-slate-400'
+              }`}
+            >
+              {expertLockedHint && !expertOpen ? DIFFICULTY_TEXT.expertLocked : activeDiff.desc}
+            </span>
           </div>
 
           {/* Primary Actions */}
