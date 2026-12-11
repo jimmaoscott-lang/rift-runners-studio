@@ -172,11 +172,68 @@ export const W4_L1_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w4a48', text: "Stay and hold till the end of day.", key: 'day', others: ['wave', 'team'] },
 ];
 
-/** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160. */
+// S-167 (Claude, Dec 11, 2026): The Mirror Shoals' own battle orders, from docs/W4-L2-ORDERS.md (48, checked decodable
+// for W4-L2 with tools/word_plan/check_passages.py; keys from tools/battle-orders/w4l2_orders.py). The Mirror Crab is
+// "the glass beast" (crab fails the classroom-safe check) and the Deep Lurker "the big beast" or "the big one" (lurk
+// has ur, not taught yet). Do not change an order, key or choice without Claude.
+export const W4_L2_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w4b01', text: "Hold the road at the sand.", key: 'road', others: ['coast', 'ground'] },
+  { id: 'w4b02', text: "Slow the beast down, then strike.", key: 'slow', others: ['hit', 'throw'] },
+  { id: 'w4b03', text: "The beam does not hit the glass beast. Use flame.", key: 'glass', others: ['big', 'gray'] },
+  { id: 'w4b04', text: "Light the south road. Keep it bright.", key: 'south', others: ['east', 'west'] },
+  { id: 'w4b05', text: "The big beast is slow. Keep the beam on it.", key: 'beam', others: ['light', 'flame'] },
+  { id: 'w4b06', text: "Hit the gull up high.", key: 'gull', others: ['crow', 'hound'] },
+  { id: 'w4b07', text: "Hold the east road. Wait for me.", key: 'east', others: ['west', 'south'] },
+  { id: 'w4b08', text: "A crowd of them is on the way. Stand fast.", key: 'crowd', others: ['flock', 'load'] },
+  { id: 'w4b09', text: "Stay low and hold the ground.", key: 'ground', others: ['road', 'coast'] },
+  { id: 'w4b10', text: "The tide is high. Hold the coast.", key: 'high', others: ['low', 'out'] },
+  { id: 'w4b11', text: "Fight on all night.", key: 'night', others: ['day', 'light'] },
+  { id: 'w4b12', text: "Find the beast in the mist, then hit it.", key: 'mist', others: ['snow', 'cloud'] },
+  { id: 'w4b13', text: "Throw the net at the gull.", key: 'net', others: ['rock', 'rope'] },
+  { id: 'w4b14', text: "Keep the boat off the sand.", key: 'boat', others: ['ship', 'dock'] },
+  { id: 'w4b15', text: "Shout if you see a hound.", key: 'hound', others: ['gull', 'crow'] },
+  { id: 'w4b16', text: "Scout the west road for me.", key: 'scout', others: ['count', 'show'] },
+  { id: 'w4b17', text: "Hold the town. Do not let them out.", key: 'town', others: ['house', 'coast'] },
+  { id: 'w4b18', text: "A beast is on the right side. Light it up.", key: 'right', others: ['left', 'south'] },
+  { id: 'w4b19', text: "Freeze the beast, then fight.", key: 'freeze', others: ['soak', 'slow'] },
+  { id: 'w4b20', text: "Load the beam and wait.", key: 'load', others: ['show', 'throw'] },
+  { id: 'w4b21', text: "The glass beast is close. Use flame or zap.", key: 'zap', others: ['shout', 'throw'] },
+  { id: 'w4b22', text: "Stand on the high rock and aim.", key: 'rock', others: ['road', 'boat'] },
+  { id: 'w4b23', text: "The big one is down! Hold on.", key: 'down', others: ['out', 'low'] },
+  { id: 'w4b24', text: "Keep the light on the road at night.", key: 'light', others: ['beam', 'flame'] },
+  { id: 'w4b25', text: "A gull flock is on the east wind!", key: 'flock', others: ['crowd', 'load'] },
+  { id: 'w4b26', text: "Blast the gull out of the cloud.", key: 'cloud', others: ['snow', 'mist'] },
+  { id: 'w4b27', text: "Count them when they come out.", key: 'count', others: ['scout', 'shout'] },
+  { id: 'w4b28', text: "Do not let the beast reach the south road.", key: 'reach', others: ['load', 'show'] },
+  { id: 'w4b29', text: "Hold the main road. I will find you.", key: 'main', others: ['south', 'high'] },
+  { id: 'w4b30', text: "Soak the beast, then zap it.", key: 'soak', others: ['roast', 'toast'] },
+  { id: 'w4b31', text: "Toss a rock at the crow.", key: 'crow', others: ['gull', 'hound'] },
+  { id: 'w4b32', text: "Float the boat to the dock.", key: 'dock', others: ['coast', 'road'] },
+  { id: 'w4b33', text: "Keep the sand clean.", key: 'clean', others: ['bright', 'tight'] },
+  { id: 'w4b34', text: "The sea is loud. Stay on the road.", key: 'loud', others: ['proud', 'slow'] },
+  { id: 'w4b35', text: "Show me the way out.", key: 'show', others: ['throw', 'count'] },
+  { id: 'w4b36', text: "Hold the line at the south gate.", key: 'gate', others: ['house', 'town'] },
+  { id: 'w4b37', text: "A deep beast is on the road. Slow it.", key: 'deep', others: ['brown', 'gray'] },
+  { id: 'w4b38', text: "Mind the gap on the west road.", key: 'gap', others: ['mouth', 'bowl'] },
+  { id: 'w4b39', text: "Hold tight. The tide is out.", key: 'tight', others: ['low', 'proud'] },
+  { id: 'w4b40', text: "Lead them down the coast road.", key: 'coast', others: ['south', 'main'] },
+  { id: 'w4b41', text: "Spot the beast, then shout.", key: 'spot', others: ['count', 'scout'] },
+  { id: 'w4b42', text: "Round them up at the sand.", key: 'round', others: ['count', 'load'] },
+  { id: 'w4b43', text: "Shine the beam on the big one.", key: 'shine', others: ['throw', 'load'] },
+  { id: 'w4b44', text: "Keep the beast off the coast road.", key: 'off', others: ['out', 'down'] },
+  { id: 'w4b45', text: "Stay in the light. Do not stray.", key: 'stray', others: ['sway', 'grow'] },
+  { id: 'w4b46', text: "Snow is on the high road. Be safe.", key: 'snow', others: ['rain', 'mist'] },
+  { id: 'w4b47', text: "Stand proud and hold the line.", key: 'proud', others: ['loud', 'slow'] },
+  { id: 'w4b48', text: "Hold the sand till the sun is down.", key: 'sun', others: ['tide', 'light'] },
+];
+
+/** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
+ * The Mirror Shoals since S-167. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
   'w4-l1': W4_L1_BATTLE_ORDERS,
+  'w4-l2': W4_L2_BATTLE_ORDERS,
 };
 
 /**

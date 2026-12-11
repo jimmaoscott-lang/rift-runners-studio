@@ -485,6 +485,11 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   ea: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɛ', 'eɪ', 'æ', 'aɪ'] },
   ai: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
   ay: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
+  // S-166: igh wants long i (aI); oa long o (oU); ou the ow sound (aU); ow long o or ow by the word (see VOWEL_TEAM_WANT).
+  igh: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'eɪ', 'æ'] },
+  oa: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'ʌ', 'aʊ', 'u'] },
+  ow: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ʌ', 'u'] },
+  ou: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'ʌ', 'u'] },
 };
 
 export function calibratePatternFromSamples(
@@ -631,6 +636,11 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.includes('ea')) keys.add('ea');
   if (t.includes('ai')) keys.add('ai');
   if (t.endsWith('ay')) keys.add('ay');
+  // S-166: igh, oa, ow and ou.
+  if (t.includes('igh')) keys.add('igh');
+  if (t.includes('oa')) keys.add('oa');
+  if (t.includes('ow')) keys.add('ow');
+  if (t.includes('ou')) keys.add('ou');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
   if (vceMatch && vceMatch[1]) {
@@ -710,7 +720,11 @@ const CONS_PLAIN: Record<string, string> = {
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
 const LONG_VCE: Record<string, string> = { a: 'eɪ', e: 'i', i: 'aɪ', o: 'oʊ', u: 'u' };
 // S-159: the vowel a vowel team word wants. Set only by the word's own pattern (ee, ea, ai, ay).
-const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ' };
+const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ', igh: 'aɪ', oa: 'oʊ', ou: 'aʊ' };
+// S-166: ow has two sounds. The word's own vowelSound decides: ow_cow wants the ow sound (aU), any other ow word long o.
+function owWant(vowelSound?: string): string {
+  return vowelSound === 'ow_cow' ? 'aʊ' : 'oʊ';
+}
 
 function shortVowel(w: string): string | null {
   const s = String(w || '').toLowerCase();
@@ -776,6 +790,8 @@ export function scoreAzureWord(
     grace?: boolean;
     profile?: PatternVoiceProfile | null;
     spanishL1?: boolean;
+    // S-166: the word's vowelSound (ow words: o_e or ow_cow).
+    vowelSound?: string;
   }
 ): {
   outcome: 'match' | 'miss' | 'nothing';
@@ -822,7 +838,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -865,6 +881,8 @@ export function scoreAzureWord(
   const want =
     explicitKey === 'long_closed'
       ? (/[aeiou]/.exec(String(target).toLowerCase())?.[0] === 'i' ? 'aɪ' : 'oʊ')
+      : explicitKey === 'ow'
+      ? owWant(opts?.vowelSound)
       : VOWEL_TEAM_WANT[explicitKey] || shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
@@ -2294,7 +2312,7 @@ class SpeechVerifier {
   }
 
   listen(
-    word: Pick<WordEntry, 'w' | 'sayAlso' | 'kind' | 'azureRef' | 'pattern'>,
+    word: Pick<WordEntry, 'w' | 'sayAlso' | 'kind' | 'azureRef' | 'pattern' | 'vowelSound'>,
     options?: ListenOptions
   ): Promise<ListenResult> {
     this.stop();
@@ -2414,7 +2432,7 @@ class SpeechVerifier {
   }
 
   private listenAzureWithBackup(
-    word: Pick<WordEntry, 'w' | 'sayAlso' | 'kind' | 'azureRef' | 'pattern'>,
+    word: Pick<WordEntry, 'w' | 'sayAlso' | 'kind' | 'azureRef' | 'pattern' | 'vowelSound'>,
     options?: ListenOptions
   ): Promise<ListenResult> {
     return new Promise((resolve) => {
@@ -2525,6 +2543,7 @@ class SpeechVerifier {
           const json = await res.json();
           const scored = scoreAzureWord(json, word.w, word.kind === 'rune', {
             pattern: word.pattern,
+            vowelSound: word.vowelSound,
           });
           const heardText = json.heard || chromeHeard.join(', ');
           const learnedWordMatch = matchesWordVoiceOverride(
@@ -2540,7 +2559,7 @@ class SpeechVerifier {
           const spanishFitDecided =
             scored.outcome === 'match' &&
             getSpanishL1Mode() &&
-            scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false }).outcome !==
+            scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound }).outcome !==
               'match';
           // S-128: tap check (Spanish voice fit on, Forge only).
           const tapCheck =
@@ -2554,7 +2573,7 @@ class SpeechVerifier {
                   fitScore: scored,
                   plainScore:
                     scored.outcome === 'match'
-                      ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false })
+                      ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound })
                       : null,
                 })
               : null;

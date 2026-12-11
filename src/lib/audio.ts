@@ -110,6 +110,16 @@ export function tileSoundKey(
     return normalizeTileSound(rawTile);
   }
 
+  // S-166: igh, oa, ow and ou. The team tile plays its sound (vowelSound: i_e, o_e or ow_cow); a final se tile says s
+  // (house, mouse).
+  if (pat === 'igh' || pat === 'oa' || pat === 'ow' || pat === 'ou') {
+    if (targetIdx !== undefined && idx === targetIdx) {
+      return vowelSound || (pat === 'igh' ? 'i_e' : pat === 'ou' ? 'ow_cow' : 'o_e');
+    }
+    if (rawTile === 'se' && idx === tiles.length - 1) return 's';
+    return normalizeTileSound(rawTile);
+  }
+
   // 4. long_closed: target vowel tile plays vowelSound (i_e or o_e).
   if (pat === 'long_closed') {
     if (targetIdx !== undefined && idx === targetIdx && vowelSound) {
@@ -742,6 +752,7 @@ class SoundManager {
       o_e: 'oh',
       u_e: 'you',
       u_e_oo: 'oo',
+      ow_cow: 'ow',
     };
     return fallbackMap[key] || key;
   }

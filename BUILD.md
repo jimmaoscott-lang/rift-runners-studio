@@ -138,6 +138,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Saltglass Shore map (S-162): two roads traced on the painting; they share every point from the join to the lighthouse.
 - Harpoon Gun (S-163): fliers first; a hit pins a flier (never a boss) for 1.5 seconds, again only 4 seconds after the pin starts; 1.6 times damage on fliers; Chain Harpoon opens in World 5. World 4 rules (World 4 and later): reading pay and lock bonus x1.15, Overcharge Beam pierces armor, Storm Flak and Firestorm open. Firestorm has no burn (the Lab never modeled one); its card says 'A wider blast of fire that hits harder.' (Claude, Dec 10)
 - Saltglass Shore health (S-165, final on the traced roads): Easy 0.11, Normal 0.245, Hard 0.285, Expert 0.265. Do not change without Claude.
+- World 4 Level 2 The Mirror Shoals teaches igh, oa, ow and ou. Each team word sets vowelSound to i_e, o_e or ow_cow; ow words use o_e (show, low, grow, slow, throw, snow, bowl, own) or ow_cow (how, now, down, town, brown, crown, crowd). No ow runes. (Claude, Dec 11, S-166)
+- W4-L2 (Mr. Scott, Dec 11): the Laser never aims at a Mirror Crab, and the Mirror Crab's intel card says why; towers can be built on the island in the Mirror Pool; both rifts open from Wave 1.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -224,6 +226,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - **Mistveil Gorge Endings (`ng`, `nk`, `tch`, `ff`/`ll`/`ss`, `-lp`, `-ft`, `-xt`, `-sk`, `-st`)**: `ng` and `nk` are checked for the `n` swap (`ŋ` heard as `n`/`m`/`ɲ`; baseFloor 52 / 40 with grace, swapFloor 70 / 66 with grace); `tch` rides on the `ch` check; double letters and the end blends use ordinary per-sound scoring.
 - **The Silver Crown Patterns (`soft_c`, `soft_g`, `blend3`, `long_closed`, and start blends `br`/`cr`/`dr`/`tr`/`pr`/`gl`/`pl`/`sl`/`sm`/`sn`/`sw`/`sk`/`sc`/`fl`/`tw`) (S-106)**: `soft_c` (`/s/` in `ce`/`ci`/`cy`) and `soft_g` (`/dʒ/` in `ge`/`dge`) are checked for the `k` and `g` swap (baseFloor 52 / 40 with grace, swapFloor 70 / 66 with grace); three-letter blends (`str`, `spr`, `scr`, `spl`, `thr`, `shr`, `squ`) and `tw` use ordinary scoring plus the S-103 start-blend rules; long_closed is never inferred, only set by a word's own pattern, and its wanted vowel is aɪ for an i word and oʊ for an o word.
 - Vowel teams (ee, ea, ai, ay) (S-159): a team word wants long e (ee, ea) or long a (ai, ay) from its own pattern, never from Azure's guess; the team tile plays the long vowel clip (vowelSound e_e or a_e); a final se tile says z.
+- Vowel teams igh, oa, ow, ou (S-166): igh wants long i, oa long o, ou the ow of cow (/aʊ/), all from the word's own pattern, never Azure's guess. ow has two sounds: each ow word's vowelSound says which (o_e for snow, ow_cow for cow), and speech, the tile sound and the sound card follow it. A final se tile says s (house, mouse).
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 

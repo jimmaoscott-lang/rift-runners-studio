@@ -34,7 +34,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'ee' ||
     pattern === 'ea' ||
     pattern === 'ai' ||
-    pattern === 'ay';
+    pattern === 'ay' ||
+    pattern === 'igh' ||
+    pattern === 'oa' ||
+    pattern === 'ow' ||
+    pattern === 'ou';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
@@ -44,6 +48,10 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       ? vowelSound === 'o_e'
         ? { letter: 'o', show: '/ō/', sound: 'o_e', word: 'old' }
         : { letter: 'i', show: '/ī/', sound: 'i_e', word: 'kind' }
+      : pattern === 'ow'
+      ? vowelSound === 'ow_cow'
+        ? { letter: 'ow', show: '/ow/', sound: 'ow_cow', word: 'down' }
+        : { letter: 'ow', show: '/ō/', sound: 'o_e', word: 'snow' }
       : null;
   const patternDisplay = longClosedRow ? longClosedRow.letter : rule.shortLabel || pattern;
   const rowShow = longClosedRow ? longClosedRow.show : rule.show;

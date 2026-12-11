@@ -384,6 +384,42 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Say the name of the letter a at the end of the word.',
     swapHint: 'Say the long a and stop, so tray does not turn into trap.',
   },
+  igh: {
+    label: 'Long i Team (igh)',
+    soundTile: 'igh',
+    anchor: 'night',
+    contrast: 'nit',
+    contrastPattern: 'i',
+    tip: 'Say the name of the letter i. You do not hear the g or the h.',
+    swapHint: 'Say the long i, so night does not turn into nit.',
+  },
+  oa: {
+    label: 'Long o Team (oa)',
+    soundTile: 'oa',
+    anchor: 'coat',
+    contrast: 'cot',
+    contrastPattern: 'o',
+    tip: 'Say the name of the letter o. Round your lips. You do not hear the a.',
+    swapHint: 'Say the long o, so coat does not turn into cot.',
+  },
+  ow: {
+    label: 'Two Sounds Team (ow)',
+    soundTile: 'ow',
+    anchor: 'snow',
+    contrast: 'down',
+    contrastPattern: 'ou',
+    tip: 'ow says long o in snow and ow in down. Say the sound the word needs.',
+    swapHint: 'Pick the ow sound that makes a real word: snow, down.',
+  },
+  ou: {
+    label: 'ow Sound Team (ou)',
+    soundTile: 'ou',
+    anchor: 'loud',
+    contrast: 'load',
+    contrastPattern: 'oa',
+    tip: 'Open your mouth wide, then round your lips: ow, like in out.',
+    swapHint: 'Say ow, so loud does not turn into load.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

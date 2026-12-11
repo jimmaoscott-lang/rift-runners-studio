@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-10 (S-167): S-167: The Mirror Shoals battle orders (48, studio-code/S-167); 197 word clips, 12 order clips, the ow_cow sound clip and 4 rule clips.
+
+- Applied `studio-code/S-167/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` and passed `s167.test.ts` (4 of 4) and `s166.test.ts` with `CLIPS=1` (7 of 7).
+- Recorded 197 word/choice/rune clips, 12 order word clips, and the standalone `/aʊ/` sound clip (`snd:ow_cow`) in Leda's voice, normalized and appended them losslessly to `public/assets/audio/words/sprite.mp3` and `public/assets/audio/words/manifest.json` (preserving all 1,434 original clips with 0 sample diff and 0 moved offsets).
+- Recorded `rule.igh.v1`, `rule.oa.v1`, `rule.ow.v1`, and `rule.ou.v1` in Leda's voice, verified transcripts verbatim, appended them losslessly to `public/assets/audio/ui/sprite.mp3` and `public/assets/audio/ui/manifest.json` (preserving all 90 original clips with 0 sample diff), and verified clean `npm run lint` and `npm run build`.
+
+## 2026-12-10 (S-166): S-166: vowel teams igh, oa, ow, ou (rule cards, speech, tile sounds, voice checks, Spanish tips, the ow_cow sound key) and World 4 Level 2 The Mirror Shoals (59 words, 22 runes) with a borrowed map, from studio-code/S-166.
+
+- Applied all 28 prewritten edits from `studio-code/S-166` verbatim across `src/lib/speech.ts` (11), `src/data/level1.ts` (7), `src/data/ellSpanish.ts` (3), `src/components/SoundRuleModal.tsx` (2), `src/lib/audio.ts` (2), `src/components/BattleHUD.tsx` (1), `src/components/QuickVoiceCheckModal.tsx` (1), and `src/game/sprites.ts` (1), passed `s166.test.ts` (7 of 7), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-10 (S-165): S-165: Saltglass Shore final health.
 
 - Updated `W4_LEVEL1.balance` in `src/data/level1.ts` to `{ easy: 0.11, normal: 0.245, hard: 0.285, expert: 0.265 }`, updated the decision line in `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
