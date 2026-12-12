@@ -490,6 +490,11 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   oa: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'ʌ', 'aʊ', 'u'] },
   ow: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ʌ', 'u'] },
   ou: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'ʌ', 'u'] },
+  // S-175: oi and oy want oi; aw and au want aw (the cot vowel counts too: SAME); never long o.
+  oi: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'aɪ', 'i'] },
+  oy: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'aɪ', 'i'] },
+  aw: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'eɪ', 'æ'] },
+  au: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'eɪ', 'æ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -641,6 +646,12 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.includes('oa')) keys.add('oa');
   if (t.includes('ow')) keys.add('ow');
   if (t.includes('ou')) keys.add('ou');
+  // S-175: oi, oy, aw, au; silent k and w.
+  if (t.includes('oi')) keys.add('oi');
+  if (t.includes('oy')) keys.add('oy');
+  if (t.includes('aw')) keys.add('aw');
+  if (t.includes('au')) keys.add('au');
+  if (/^(kn|wr)/.test(t)) keys.add('kn_wr');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
   if (vceMatch && vceMatch[1]) {
@@ -720,7 +731,12 @@ const CONS_PLAIN: Record<string, string> = {
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
 const LONG_VCE: Record<string, string> = { a: 'eɪ', e: 'i', i: 'aɪ', o: 'oʊ', u: 'u' };
 // S-159: the vowel a vowel team word wants. Set only by the word's own pattern (ee, ea, ai, ay).
-const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ', igh: 'aɪ', oa: 'oʊ', ou: 'aʊ' };
+const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ', igh: 'aɪ', oa: 'oʊ', ou: 'aʊ', oi: 'ɔɪ', oy: 'ɔɪ', aw: 'ɔ', au: 'ɔ' };
+// S-175: a kn or wr word wants the vowel its vowel tile says (vowelSound), else the vowel of the word without kn or wr.
+const VOWEL_SOUND_WANT: Record<string, string> = { a_e: 'eɪ', e_e: 'i', i_e: 'aɪ', o_e: 'oʊ', u_e: 'u', ow_cow: 'aʊ' };
+function knWrWant(target: string, vowelSound?: string): string | null {
+  return (vowelSound && VOWEL_SOUND_WANT[vowelSound]) || shortVowel(String(target || '').toLowerCase().replace(/^(kn|wr)/, ''));
+}
 // S-166: ow has two sounds. The word's own vowelSound decides: ow_cow wants the ow sound (aU), any other ow word long o.
 function owWant(vowelSound?: string): string {
   return vowelSound === 'ow_cow' ? 'aʊ' : 'oʊ';
@@ -838,7 +854,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -883,6 +899,8 @@ export function scoreAzureWord(
       ? (/[aeiou]/.exec(String(target).toLowerCase())?.[0] === 'i' ? 'aɪ' : 'oʊ')
       : explicitKey === 'ow'
       ? owWant(opts?.vowelSound)
+      : explicitKey === 'kn_wr'
+      ? knWrWant(target, opts?.vowelSound) || v.p
       : VOWEL_TEAM_WANT[explicitKey] || shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 

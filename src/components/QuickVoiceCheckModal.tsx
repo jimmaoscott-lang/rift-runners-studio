@@ -420,6 +420,43 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Open your mouth wide, then round your lips: ow, like in out.',
     swapHint: 'Say ow, so loud does not turn into load.',
   },
+  // S-175: oi and oy, aw and au.
+  oi: {
+    label: 'oi Sound Team (oi)',
+    soundTile: 'oi',
+    anchor: 'coin',
+    contrast: 'cone',
+    contrastPattern: 'o_e',
+    tip: 'Start with your lips round, then slide to a smile: oi, like in coin.',
+    swapHint: 'Slide to the smile, so coin does not turn into cone.',
+  },
+  oy: {
+    label: 'oi Sound Team (oy)',
+    soundTile: 'oy',
+    anchor: 'toy',
+    contrast: 'toe',
+    contrastPattern: 'o_e',
+    tip: 'Start with your lips round, then slide to a smile: oi, like in boy.',
+    swapHint: 'Slide to the smile, so toy does not turn into toe.',
+  },
+  aw: {
+    label: 'aw Sound Team (aw)',
+    soundTile: 'aw',
+    anchor: 'saw',
+    contrast: 'say',
+    contrastPattern: 'ay',
+    tip: 'Open your mouth and keep it still: aw, like in saw.',
+    swapHint: 'Keep your mouth open and still, so saw does not turn into say.',
+  },
+  au: {
+    label: 'aw Sound Team (au)',
+    soundTile: 'au',
+    anchor: 'haul',
+    contrast: 'howl',
+    contrastPattern: 'ou',
+    tip: 'Open your mouth and keep it still: aw, like in haul.',
+    swapHint: 'Keep your mouth still, so haul does not turn into howl.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

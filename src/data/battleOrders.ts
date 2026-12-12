@@ -227,13 +227,69 @@ export const W4_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w4b48', text: "Hold the sand till the sun is down.", key: 'sun', others: ['tide', 'light'] },
 ];
 
+// S-176 (Claude, Dec 12, 2026): Siren Reef's own battle orders, from docs/W4-L3-ORDERS.md (48, checked decodable for
+// W4-L3 with tools/word_plan/check_passages.py; keys from tools/battle-orders/w4l3_orders.py). The Siren is "the song
+// beast" and the Tide Runner "the quick beast" (siren and runner are not decodable yet). The Mortar's shell is lobbed;
+// no order says gun. Do not change an order, key or choice without Claude.
+export const W4_L3_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w4c01', text: "Hold the reef. Do not let them in.", key: 'reef', others: ['coast', 'road'] },
+  { id: 'w4c02', text: "Aim a shell at the song beast.", key: 'shell', others: ['net', 'rock'] },
+  { id: 'w4c03', text: "The song beast can heal them. Hit it fast.", key: 'heal', others: ['slow', 'stop'] },
+  { id: 'w4c04', text: "Join me at the reef.", key: 'join', others: ['point', 'boil'] },
+  { id: 'w4c05', text: "The quick beast is fast. Slow it with frost.", key: 'frost', others: ['flame', 'zap'] },
+  { id: 'w4c06', text: "Lob a shell at the crowd.", key: 'crowd', others: ['flock', 'hawk'] },
+  { id: 'w4c07', text: "Wait for the dawn, then strike.", key: 'dawn', others: ['night', 'day'] },
+  { id: 'w4c08', text: "Do not pause. Hold the line.", key: 'pause', others: ['haul', 'cause'] },
+  { id: 'w4c09', text: "Knock the beast back to the sea.", key: 'knock', others: ['knot', 'kneel'] },
+  { id: 'w4c10', text: "A hawk is on the wind. Hit it high.", key: 'hawk', others: ['crow', 'gull'] },
+  { id: 'w4c11', text: "Make a choice: flame or zap.", key: 'choice', others: ['voice', 'noise'] },
+  { id: 'w4c12', text: "I know that voice. It is the song beast.", key: 'voice', others: ['choice', 'noise'] },
+  { id: 'w4c13', text: "Crawl to the rock and wait.", key: 'crawl', others: ['haul', 'draw'] },
+  { id: 'w4c14', text: "Hold fast. Do not let the beast past.", key: 'past', others: ['cast', 'last'] },
+  { id: 'w4c15', text: "The big beast is slow. Shell it from the back.", key: 'back', others: ['side', 'top'] },
+  { id: 'w4c16', text: "Wreck the beast at the gate.", key: 'wreck', others: ['wrap', 'write'] },
+  { id: 'w4c17', text: "Write down how many came.", key: 'write', others: ['wreck', 'wrap'] },
+  { id: 'w4c18', text: "Kneel low and aim.", key: 'kneel', others: ['knock', 'crawl'] },
+  { id: 'w4c19', text: "The sea wind is raw and cold. Stay on the road.", key: 'raw', others: ['law', 'paw'] },
+  { id: 'w4c20', text: "A shell can hit a long way. Set up at the back.", key: 'long', others: ['strong', 'wrong'] },
+  { id: 'w4c21', text: "Keep the beam off the glass beast.", key: 'glass', others: ['big', 'song'] },
+  { id: 'w4c22', text: "Do not let the quick beast slip past.", key: 'slip', others: ['slow', 'stop'] },
+  { id: 'w4c23', text: "Haul the net to the west road.", key: 'haul', others: ['crawl', 'draw'] },
+  { id: 'w4c24', text: "Boil the sea with flame!", key: 'boil', others: ['spoil', 'join'] },
+  { id: 'w4c25', text: "The song beast is weak. Hit it now.", key: 'weak', others: ['strong', 'quick'] },
+  { id: 'w4c26', text: "Spoil the plan. Hit the song beast at once.", key: 'spoil', others: ['boil', 'join'] },
+  { id: 'w4c27', text: "Draw them to the reef, then strike.", key: 'draw', others: ['haul', 'crawl'] },
+  { id: 'w4c28', text: "The claw of the glass beast is strong. Stay back.", key: 'claw', others: ['paw', 'jaw'] },
+  { id: 'w4c29', text: "Joy! The reef is safe. Hold on.", key: 'joy', others: ['toy', 'boy'] },
+  { id: 'w4c30', text: "Do not toy with them. Hit fast.", key: 'toy', others: ['joy', 'boy'] },
+  { id: 'w4c31', text: "That is the wrong road. Go back.", key: 'wrong', others: ['long', 'strong'] },
+  { id: 'w4c32', text: "Make a knot in the net.", key: 'knot', others: ['knock', 'rope'] },
+  { id: 'w4c33', text: "Launch a shell at the big beast.", key: 'launch', others: ['haul', 'pause'] },
+  { id: 'w4c34', text: "The frost will thaw. Hit them now.", key: 'thaw', others: ['draw', 'raw'] },
+  { id: 'w4c35', text: "Hoist the flag at the gate.", key: 'hoist', others: ['point', 'join'] },
+  { id: 'w4c36', text: "The noise is loud. Stay on the line.", key: 'noise', others: ['voice', 'choice'] },
+  { id: 'w4c37', text: "Mind the east road and the west road.", key: 'east', others: ['south', 'main'] },
+  { id: 'w4c38', text: "A hawk is on the dive. Aim high.", key: 'dive', others: ['sink', 'slip'] },
+  { id: 'w4c39', text: "Launch the boat. Haul it off the sand.", key: 'boat', others: ['ship', 'dock'] },
+  { id: 'w4c40', text: "A shell is slow, but strong.", key: 'strong', others: ['weak', 'quick'] },
+  { id: 'w4c41', text: "Strike at dawn. Stand proud.", key: 'proud', others: ['loud', 'slow'] },
+  { id: 'w4c42', text: "Do you know the way? Point to it.", key: 'point', others: ['join', 'coin'] },
+  { id: 'w4c43', text: "A sea hawk is on the hunt. Hit it high.", key: 'hunt', others: ['dive', 'crawl'] },
+  { id: 'w4c44', text: "The quick beast is on the way. Slow it down.", key: 'quick', others: ['weak', 'big'] },
+  { id: 'w4c45', text: "It is not my fault. Hold on!", key: 'fault', others: ['haul', 'pause'] },
+  { id: 'w4c46', text: "The song beast is at the back. Lob a shell at it.", key: 'song', others: ['quick', 'glass'] },
+  { id: 'w4c47', text: "Pause, then aim. Wait for them to bunch up.", key: 'bunch', others: ['crowd', 'flock'] },
+  { id: 'w4c48', text: "Hold the reef till the sun is down.", key: 'sun', others: ['tide', 'light'] },
+];
+
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
- * The Mirror Shoals since S-167. */
+ * The Mirror Shoals since S-167, Siren Reef since S-176. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
   'w4-l1': W4_L1_BATTLE_ORDERS,
   'w4-l2': W4_L2_BATTLE_ORDERS,
+  'w4-l3': W4_L3_BATTLE_ORDERS,
 };
 
 /**

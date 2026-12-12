@@ -146,6 +146,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Difficulty in a battle (Mr. Scott, Dec 11; S-172): during a battle the difficulty can go down, never up, from any button (the battle button steps down one and stops at Easy; Settings cannot raise it). The win is saved under the lowest difficulty used. Before a battle it changes freely. Rules live in src/lib/difficultyRules.ts. Do not change without Claude.
 - Expert lock (Mr. Scott, Dec 11; S-172): Expert opens on a level after that level is won on Hard (or was already won on Expert). Easy, Normal and Hard are open from the start. Teacher Mode opens everything. A battle picked on Expert where it is locked starts on Hard and says why.
 - Skins (Mr. Scott, Dec 11): tower and Rift Anchor skins are coming: looks only, a shop where every skin and price shows, a separate credit earned by winning levels, a few rare skins for hard feats. No loot crates, no random draws. Wait for Claude's prompts.
+- World 4 Level 3 Siren Reef teaches oi, oy, aw and au, plus silent k and w (kn, wr; taught, no lock). 59 words, 23 runes (no kn or wr runes), rune share 0.30. (Claude, Dec 12, S-175)
+- W4-L3 (Mr. Scott, Dec 12): the new tower is the Tide Mortar (specialties Siege Mortar and Cluster Mortar); Siren Reef's two roads cross each other; the Siren's heal shows as a soft teal ring pulse and healed creatures flash teal, with no sound.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -233,6 +235,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - **The Silver Crown Patterns (`soft_c`, `soft_g`, `blend3`, `long_closed`, and start blends `br`/`cr`/`dr`/`tr`/`pr`/`gl`/`pl`/`sl`/`sm`/`sn`/`sw`/`sk`/`sc`/`fl`/`tw`) (S-106)**: `soft_c` (`/s/` in `ce`/`ci`/`cy`) and `soft_g` (`/dʒ/` in `ge`/`dge`) are checked for the `k` and `g` swap (baseFloor 52 / 40 with grace, swapFloor 70 / 66 with grace); three-letter blends (`str`, `spr`, `scr`, `spl`, `thr`, `shr`, `squ`) and `tw` use ordinary scoring plus the S-103 start-blend rules; long_closed is never inferred, only set by a word's own pattern, and its wanted vowel is aɪ for an i word and oʊ for an o word.
 - Vowel teams (ee, ea, ai, ay) (S-159): a team word wants long e (ee, ea) or long a (ai, ay) from its own pattern, never from Azure's guess; the team tile plays the long vowel clip (vowelSound e_e or a_e); a final se tile says z.
 - Vowel teams igh, oa, ow, ou (S-166): igh wants long i, oa long o, ou the ow of cow (/aʊ/), all from the word's own pattern, never Azure's guess. ow has two sounds: each ow word's vowelSound says which (o_e for snow, ow_cow for cow), and speech, the tile sound and the sound card follow it. A final se tile says s (house, mouse).
+- Vowel teams oi, oy, aw, au and silent kn, wr (S-175): oi and oy want /ɔɪ/, aw and au want /ɔ/ (the cot vowel /ɑ/ also passes), from the word's own pattern, never Azure's guess. New sound keys oi and aw. A final se tile says z (noise, pause), a final ce tile says s (voice, sauce). kn and wr words: the target tile is kn or wr and plays n or r; each word's vowelSound says its vowel (know o_e, knee e_e, write i_e), and speech follows it.
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 

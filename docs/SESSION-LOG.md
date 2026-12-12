@@ -2,6 +2,20 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-176): S-176: Siren Reef battle orders (48, studio-code/S-176); 219 word clips, 12 order clips, the oi and aw sound clips and 5 rule clips.
+
+- Applied the prewritten edit from `studio-code/S-176/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` (`W4_L3_BATTLE_ORDERS`, 48 Siren Reef orders `w4c01` to `w4c48`, wired into `BATTLE_ORDER_BANKS['w4-l3']`), verified `s176.test.mts` (5 of 5) and `CLIPS=1 s175.test.mts` (7 of 7).
+- Recorded and audited Leda voice clips for all 219 W4-L3 words, 12 order words (`bunch`, `came`, `flag`, `from`, `go`, `hunt`, `lob`, `many`, `my`, `once`, `quick`, `weak`), pure vowel sounds `snd:oi` (`[1782.2068, 0.683]`) and `snd:aw` (`[1783.1965, 0.6593]`), and 5 rule cards (`rule.oi.v1`, `rule.oy.v1`, `rule.aw.v1`, `rule.au.v1`, `rule.kn_wr.v1`).
+- Losslessly appended 233 clips to `public/assets/audio/words/sprite.mp3` (0 PCM diffs across the entire original 1505.26s file; 1644 to 1877 `en` keys) and 5 rule clips to `public/assets/audio/ui/sprite.mp3` (0 PCM diffs across the entire original 621.46s file; 94 to 99 `en` keys); `npm run check:audio` reported 0 acoustic, peak, onset, tail, or overlap issues across all 233 new clips.
+
+## 2026-12-11: Music bank: added public/assets/audio/music/music_calm.mp3 and music_battle.mp3 (not wired in).
+
+- Banked `music_calm.mp3` (from The Ticking Tome, 2:59, 1.71 MB, 80 kbps stereo) and `music_battle.mp3` (from Against the Tide, 2:53, 1.65 MB, 80 kbps stereo) with 105 Hz high-pass sub-bass cleanup for Chromebook speakers; not wired into code.
+
+## 2026-12-11 (S-175): S-175: vowel teams oi, oy, aw, au and silent kn, wr (rule cards, speech, tile sounds, voice checks, Spanish tips, sound keys oi and aw) and World 4 Level 3 Siren Reef (59 words, 23 runes) with a borrowed map, from studio-code/S-175.
+
+- Applied all 21 prewritten edits from `studio-code/S-175/` verbatim across `src/data/level1.ts` (7), `src/lib/speech.ts` (5), `src/data/ellSpanish.ts` (3), `src/lib/audio.ts` (2), `src/components/SoundRuleModal.tsx` (1), `src/components/BattleHUD.tsx` (1), `src/components/QuickVoiceCheckModal.tsx` (1), and `src/game/sprites.ts` (1), passed `s175.test.ts` (7 of 7), updated `BUILD.md`, and verified clean `npm run lint` and `npm run build`.
+
 ## 2026-12-11: Art bank: added skin_rail_turret_gold.jpg (skins, not wired in).
 
 ## 2026-12-11: Art bank: added skin_tesla_spire_riftshadow.jpg (skins, not wired in).

@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -771,6 +771,51 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'out',
     ruleAudioId: 'rule.ou.v1',
     ruleLine: 'When o and u sit together, they usually say ow, like in out.',
+  },
+  // S-175 (Claude, Dec 12): oi and oy, aw and au (with where each spelling goes), and silent k and w (taught, no lock).
+  oi: {
+    label: 'Vowel team oi',
+    shortLabel: 'oi',
+    sound: 'oi',
+    show: '/oi/',
+    word: 'coin',
+    ruleAudioId: 'rule.oi.v1',
+    ruleLine: 'The letters o and i say oi, like in coin. Use oi in the middle of a word.',
+  },
+  oy: {
+    label: 'Vowel team oy',
+    shortLabel: 'oy',
+    sound: 'oi',
+    show: '/oi/',
+    word: 'boy',
+    ruleAudioId: 'rule.oy.v1',
+    ruleLine: 'The letters o and y say oi, like in boy. Use oy at the end of a word.',
+  },
+  aw: {
+    label: 'Vowel team aw',
+    shortLabel: 'aw',
+    sound: 'aw',
+    show: '/aw/',
+    word: 'saw',
+    ruleAudioId: 'rule.aw.v1',
+    ruleLine: 'The letters a and w say aw, like in saw. Use aw at the end of a word, or before n, l or k.',
+  },
+  au: {
+    label: 'Vowel team au',
+    shortLabel: 'au',
+    sound: 'aw',
+    show: '/aw/',
+    word: 'haul',
+    ruleAudioId: 'rule.au.v1',
+    ruleLine: 'The letters a and u say aw, like in haul. Use au in the middle of a word.',
+  },
+  kn_wr: {
+    label: 'Silent k and w',
+    shortLabel: 'kn wr',
+    show: '/n/ and /r/',
+    word: 'knot',
+    ruleAudioId: 'rule.kn_wr.v1',
+    ruleLine: 'In kn, the k is silent, like in knot. In wr, the w is silent, like in wrap.',
   },
   br: {
     label: 'br blend',
@@ -7056,7 +7101,7 @@ export const W4_LEVEL2: LevelConfig = {
     'Glassy shallows at low tide, where still pools shine like mirrors. Hold the old tide tower while you read long i, long o and ow teams: igh, oa, ow and ou.',
   wordsSummary: 'vowel teams igh, oa, ow (two sounds) and ou, with the blends and digraphs you know, plus runes',
   rewardSummary: 'The Mirror Shoals sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w4-l3',
   vowels: ['igh', 'oa', 'ow', 'ou'],
   runeRate: 0.28,
   // S-169: the Laser Turret joins. Chain Harpoon and Twin Laser open in World 5.
@@ -7125,6 +7170,178 @@ W4_LEVEL2.wavesByDifficulty = undefined;
 W4_LEVEL2.countScale = undefined;
 W4_LEVEL2.balance = { easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.29 }; // S-171 (Claude, Dec 11): final health on the traced roads.
 
+// ---------------------------------------------------------------------------
+// World 4 · Level 3: Siren Reef (vowel teams oi, oy, aw, au; silent k and w taught with no lock)
+// Word list by Claude (S-175). Do not change a word, rune or choice without Claude.
+// Until the World sitting it borrows The Mirror Shoals' map, towers, waves and health (stand-in, like S-166).
+// ---------------------------------------------------------------------------
+// Written by tools/studio-tests/w4l3_list.py --ts. Copy exactly; do not retype, reorder or fix any row.
+export const W4_L3_REAL_WORDS: WordEntry[] = [
+  { w: 'point', kind: 'real', pattern: 'oi', tiles: ['p', 'oi', 'nt'], targetTileIdx: 1, options: ['pont', 'paint'], es: 'punto o señalar', vowelSound: 'oi' },
+  { w: 'oil', kind: 'real', pattern: 'oi', tiles: ['oi', 'l'], targetTileIdx: 0, options: ['ole', 'eel'], es: 'aceite', vowelSound: 'oi' },
+  { w: 'choice', kind: 'real', pattern: 'oi', tiles: ['ch', 'oi', 'ce'], targetTileIdx: 1, options: ['shoice', 'cheece'], es: 'elección', vowelSound: 'oi' },
+  { w: 'voice', kind: 'real', pattern: 'oi', tiles: ['v', 'oi', 'ce'], targetTileIdx: 1, options: ['vose', 'vice'], es: 'voz', vowelSound: 'oi' },
+  { w: 'join', kind: 'real', pattern: 'oi', tiles: ['j', 'oi', 'n'], targetTileIdx: 1, options: ['jone', 'jean'], es: 'unirse', vowelSound: 'oi' },
+  { w: 'joint', kind: 'real', pattern: 'oi', tiles: ['j', 'oi', 'nt'], targetTileIdx: 1, options: ['jont', 'jaint'], es: 'articulación o unión', vowelSound: 'oi' },
+  { w: 'noise', kind: 'real', pattern: 'oi', tiles: ['n', 'oi', 'se'], targetTileIdx: 1, options: ['nose', 'niece'], es: 'ruido', vowelSound: 'oi' },
+  { w: 'soil', kind: 'real', pattern: 'oi', tiles: ['s', 'oi', 'l'], targetTileIdx: 1, options: ['sole', 'seal'], es: 'tierra o suelo', vowelSound: 'oi' },
+  { w: 'coin', kind: 'real', pattern: 'oi', tiles: ['c', 'oi', 'n'], targetTileIdx: 1, options: ['cone', 'keen'], es: 'moneda', vowelSound: 'oi' },
+  { w: 'boil', kind: 'real', pattern: 'oi', tiles: ['b', 'oi', 'l'], targetTileIdx: 1, options: ['voil', 'bail'], es: 'hervir', vowelSound: 'oi' },
+  { w: 'spoil', kind: 'real', pattern: 'oi', tiles: ['sp', 'oi', 'l'], targetTileIdx: 1, options: ['spole', 'spail'], es: 'echar a perder', vowelSound: 'oi' },
+  { w: 'foil', kind: 'real', pattern: 'oi', tiles: ['f', 'oi', 'l'], targetTileIdx: 1, options: ['foal', 'feel'], es: 'papel de aluminio o frustrar', vowelSound: 'oi' },
+  { w: 'coil', kind: 'real', pattern: 'oi', tiles: ['c', 'oi', 'l'], targetTileIdx: 1, options: ['coal', 'keel'], es: 'espiral o enrollar', vowelSound: 'oi' },
+  { w: 'hoist', kind: 'real', pattern: 'oi', tiles: ['h', 'oi', 'st'], targetTileIdx: 1, options: ['host', 'heist'], es: 'izar o levantar', vowelSound: 'oi' },
+  { w: 'boy', kind: 'real', pattern: 'oy', tiles: ['b', 'oy'], targetTileIdx: 1, options: ['voy', 'bee'], es: 'niño o chico', vowelSound: 'oi' },
+  { w: 'joy', kind: 'real', pattern: 'oy', tiles: ['j', 'oy'], targetTileIdx: 1, options: ['joe', 'jay'], es: 'alegría', vowelSound: 'oi' },
+  { w: 'toy', kind: 'real', pattern: 'oy', tiles: ['t', 'oy'], targetTileIdx: 1, options: ['toe', 'tea'], es: 'juguete', vowelSound: 'oi' },
+  { w: 'soy', kind: 'real', pattern: 'oy', tiles: ['s', 'oy'], targetTileIdx: 1, options: ['soe', 'see'], es: 'soya', vowelSound: 'oi' },
+  { w: 'ploy', kind: 'real', pattern: 'oy', tiles: ['pl', 'oy'], targetTileIdx: 1, options: ['ploe', 'play'], es: 'truco', vowelSound: 'oi' },
+  { w: 'coy', kind: 'real', pattern: 'oy', tiles: ['c', 'oy'], targetTileIdx: 1, options: ['coe', 'key'], es: 'tímido', vowelSound: 'oi' },
+  { w: 'law', kind: 'real', pattern: 'aw', tiles: ['l', 'aw'], targetTileIdx: 1, options: ['lou', 'lay'], es: 'ley', vowelSound: 'aw' },
+  { w: 'saw', kind: 'real', pattern: 'aw', tiles: ['s', 'aw'], targetTileIdx: 1, options: ['sou', 'say'], es: 'vio o sierra', vowelSound: 'aw' },
+  { w: 'draw', kind: 'real', pattern: 'aw', tiles: ['dr', 'aw'], targetTileIdx: 1, options: ['drou', 'dray'], es: 'dibujar', vowelSound: 'aw' },
+  { w: 'raw', kind: 'real', pattern: 'aw', tiles: ['r', 'aw'], targetTileIdx: 1, options: ['rou', 'ray'], es: 'crudo', vowelSound: 'aw' },
+  { w: 'dawn', kind: 'real', pattern: 'aw', tiles: ['d', 'aw', 'n'], targetTileIdx: 1, options: ['down', 'dean'], es: 'amanecer', vowelSound: 'aw' },
+  { w: 'straw', kind: 'real', pattern: 'aw', tiles: ['str', 'aw'], targetTileIdx: 1, options: ['strou', 'stray'], es: 'paja o popote', vowelSound: 'aw' },
+  { w: 'jaw', kind: 'real', pattern: 'aw', tiles: ['j', 'aw'], targetTileIdx: 1, options: ['jou', 'jay'], es: 'mandíbula', vowelSound: 'aw' },
+  { w: 'lawn', kind: 'real', pattern: 'aw', tiles: ['l', 'aw', 'n'], targetTileIdx: 1, options: ['lain', 'lean'], es: 'césped', vowelSound: 'aw' },
+  { w: 'hawk', kind: 'real', pattern: 'aw', tiles: ['h', 'aw', 'k'], targetTileIdx: 1, options: ['houk', 'hake'], es: 'halcón', vowelSound: 'aw' },
+  { w: 'crawl', kind: 'real', pattern: 'aw', tiles: ['cr', 'aw', 'l'], targetTileIdx: 1, options: ['croul', 'creel'], es: 'gatear o arrastrarse', vowelSound: 'aw' },
+  { w: 'claw', kind: 'real', pattern: 'aw', tiles: ['cl', 'aw'], targetTileIdx: 1, options: ['clou', 'clay'], es: 'garra', vowelSound: 'aw' },
+  { w: 'paw', kind: 'real', pattern: 'aw', tiles: ['p', 'aw'], targetTileIdx: 1, options: ['pou', 'pay'], es: 'pata', vowelSound: 'aw' },
+  { w: 'flaw', kind: 'real', pattern: 'aw', tiles: ['fl', 'aw'], targetTileIdx: 1, options: ['flou', 'flay'], es: 'defecto', vowelSound: 'aw' },
+  { w: 'yawn', kind: 'real', pattern: 'aw', tiles: ['y', 'aw', 'n'], targetTileIdx: 1, options: ['yane', 'yeen'], es: 'bostezo o bostezar', vowelSound: 'aw' },
+  { w: 'drawn', kind: 'real', pattern: 'aw', tiles: ['dr', 'aw', 'n'], targetTileIdx: 1, options: ['droun', 'drain'], es: 'dibujado', vowelSound: 'aw' },
+  { w: 'shawl', kind: 'real', pattern: 'aw', tiles: ['sh', 'aw', 'l'], targetTileIdx: 1, options: ['chawl', 'sheel'], es: 'chal', vowelSound: 'aw' },
+  { w: 'thaw', kind: 'real', pattern: 'aw', tiles: ['th', 'aw'], targetTileIdx: 1, options: ['thoe', 'thee'], es: 'derretir o deshielo', vowelSound: 'aw' },
+  { w: 'cause', kind: 'real', pattern: 'au', tiles: ['c', 'au', 'se'], targetTileIdx: 1, options: ['cows', 'case'], es: 'causa', cognate: true, vowelSound: 'aw' },
+  { w: 'launch', kind: 'real', pattern: 'au', tiles: ['l', 'au', 'nch'], targetTileIdx: 1, options: ['lounch', 'lunch'], es: 'lanzar', vowelSound: 'aw' },
+  { w: 'fault', kind: 'real', pattern: 'au', tiles: ['f', 'au', 'lt'], targetTileIdx: 1, options: ['fout', 'felt'], es: 'culpa o falta', cognate: true, vowelSound: 'aw' },
+  { w: 'fraud', kind: 'real', pattern: 'au', tiles: ['fr', 'au', 'd'], targetTileIdx: 1, options: ['froud', 'freed'], es: 'fraude', cognate: true, vowelSound: 'aw' },
+  { w: 'sauce', kind: 'real', pattern: 'au', tiles: ['s', 'au', 'ce'], targetTileIdx: 1, options: ['souce', 'seece'], es: 'salsa', vowelSound: 'aw' },
+  { w: 'pause', kind: 'real', pattern: 'au', tiles: ['p', 'au', 'se'], targetTileIdx: 1, options: ['pows', 'pays'], es: 'pausa', cognate: true, vowelSound: 'aw' },
+  { w: 'clause', kind: 'real', pattern: 'au', tiles: ['cl', 'au', 'se'], targetTileIdx: 1, options: ['clows', 'clays'], es: 'cláusula', vowelSound: 'aw' },
+  { w: 'vault', kind: 'real', pattern: 'au', tiles: ['v', 'au', 'lt'], targetTileIdx: 1, options: ['bault', 'veelt'], es: 'bóveda', vowelSound: 'aw' },
+  { w: 'haul', kind: 'real', pattern: 'au', tiles: ['h', 'au', 'l'], targetTileIdx: 1, options: ['howl', 'hail'], es: 'arrastrar o cargar', vowelSound: 'aw' },
+  { w: 'haunt', kind: 'real', pattern: 'au', tiles: ['h', 'au', 'nt'], targetTileIdx: 1, options: ['hount', 'hint'], es: 'embrujar o rondar', vowelSound: 'aw' },
+  { w: 'taunt', kind: 'real', pattern: 'au', tiles: ['t', 'au', 'nt'], targetTileIdx: 1, options: ['tount', 'tent'], es: 'burla o burlarse', vowelSound: 'aw' },
+  { w: 'know', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'ow'], targetTileIdx: 0, options: ['knay', 'knee'], es: 'saber o conocer', vowelSound: 'o_e' },
+  { w: 'knot', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'o', 't'], targetTileIdx: 0, options: ['knat', 'knit'], es: 'nudo' },
+  { w: 'knock', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'o', 'ck'], targetTileIdx: 0, options: ['knack', 'knick'], es: 'tocar (la puerta) o golpe' },
+  { w: 'knee', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'ee'], targetTileIdx: 0, options: ['kni', 'knoa'], es: 'rodilla', vowelSound: 'e_e' },
+  { w: 'wrap', kind: 'real', pattern: 'kn_wr', tiles: ['wr', 'a', 'p'], targetTileIdx: 0, options: ['wrip', 'wrop'], es: 'envolver' },
+  { w: 'wreck', kind: 'real', pattern: 'kn_wr', tiles: ['wr', 'e', 'ck'], targetTileIdx: 0, options: ['wrick', 'wrock'], es: 'naufragio o destrozar' },
+  { w: 'write', kind: 'real', pattern: 'kn_wr', tiles: ['wr', 'i', 't', 'e'], targetTileIdx: 0, options: ['wrote', 'wrate'], es: 'escribir', vowelSound: 'i_e' },
+  { w: 'wrong', kind: 'real', pattern: 'kn_wr', tiles: ['wr', 'o', 'ng'], targetTileIdx: 0, options: ['wring', 'wrang'], es: 'incorrecto' },
+  { w: 'knight', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'igh', 't'], targetTileIdx: 0, options: ['knit', 'knote'], es: 'caballero', vowelSound: 'i_e' },
+  { w: 'wrist', kind: 'real', pattern: 'kn_wr', tiles: ['wr', 'i', 'st'], targetTileIdx: 0, options: ['wrest', 'wrast'], es: 'muñeca (de la mano)' },
+  { w: 'kneel', kind: 'real', pattern: 'kn_wr', tiles: ['kn', 'ee', 'l'], targetTileIdx: 0, options: ['knil', 'knoal'], es: 'arrodillarse', vowelSound: 'e_e' },
+];
+
+export const W4_L3_RUNES: WordEntry[] = [
+  { w: 'foit', kind: 'rune', pattern: 'oi', tiles: ['f', 'oi', 't'], targetTileIdx: 1, options: ['fote', 'fate'], azureRef: 'foit', vowelSound: 'oi' },
+  { w: 'spoit', kind: 'rune', pattern: 'oi', tiles: ['sp', 'oi', 't'], targetTileIdx: 1, options: ['spote', 'spate'], azureRef: 'spoit', vowelSound: 'oi' },
+  { w: 'ploin', kind: 'rune', pattern: 'oi', tiles: ['pl', 'oi', 'n'], targetTileIdx: 1, options: ['plone', 'plane'], azureRef: 'ploin', vowelSound: 'oi' },
+  { w: 'foid', kind: 'rune', pattern: 'oi', tiles: ['f', 'oi', 'd'], targetTileIdx: 1, options: ['fode', 'fade'], azureRef: 'foid', vowelSound: 'oi' },
+  { w: 'zoip', kind: 'rune', pattern: 'oi', tiles: ['z', 'oi', 'p'], targetTileIdx: 1, options: ['zope', 'zape'], azureRef: 'zoip', vowelSound: 'oi' },
+  { w: 'smoit', kind: 'rune', pattern: 'oi', tiles: ['sm', 'oi', 't'], targetTileIdx: 1, options: ['smote', 'smate'], azureRef: 'smoit', vowelSound: 'oi' },
+  { w: 'smoy', kind: 'rune', pattern: 'oy', tiles: ['sm', 'oy'], targetTileIdx: 1, options: ['smoe', 'smay'], azureRef: 'smoy', vowelSound: 'oi' },
+  { w: 'thoy', kind: 'rune', pattern: 'oy', tiles: ['th', 'oy'], targetTileIdx: 1, options: ['thoa', 'thay'], azureRef: 'thoy', vowelSound: 'oi' },
+  { w: 'sloy', kind: 'rune', pattern: 'oy', tiles: ['sl', 'oy'], targetTileIdx: 1, options: ['sloe', 'slay'], azureRef: 'sloy', vowelSound: 'oi' },
+  { w: 'shoy', kind: 'rune', pattern: 'oy', tiles: ['sh', 'oy'], targetTileIdx: 1, options: ['shoa', 'shay'], azureRef: 'shoy', vowelSound: 'oi' },
+  { w: 'droy', kind: 'rune', pattern: 'oy', tiles: ['dr', 'oy'], targetTileIdx: 1, options: ['droe', 'dray'], azureRef: 'droy', vowelSound: 'oi' },
+  { w: 'gloy', kind: 'rune', pattern: 'oy', tiles: ['gl', 'oy'], targetTileIdx: 1, options: ['gloe', 'glay'], azureRef: 'gloy', vowelSound: 'oi' },
+  { w: 'plawk', kind: 'rune', pattern: 'aw', tiles: ['pl', 'aw', 'k'], targetTileIdx: 1, options: ['plouk', 'plake'], azureRef: 'plawk', vowelSound: 'aw' },
+  { w: 'blawl', kind: 'rune', pattern: 'aw', tiles: ['bl', 'aw', 'l'], targetTileIdx: 1, options: ['bloul', 'blail'], azureRef: 'blawl', vowelSound: 'aw' },
+  { w: 'trawk', kind: 'rune', pattern: 'aw', tiles: ['tr', 'aw', 'k'], targetTileIdx: 1, options: ['trouk', 'trake'], azureRef: 'trawk', vowelSound: 'aw' },
+  { w: 'drawk', kind: 'rune', pattern: 'aw', tiles: ['dr', 'aw', 'k'], targetTileIdx: 1, options: ['drouk', 'draik'], azureRef: 'drawk', vowelSound: 'aw' },
+  { w: 'glawp', kind: 'rune', pattern: 'aw', tiles: ['gl', 'aw', 'p'], targetTileIdx: 1, options: ['gloup', 'glape'], azureRef: 'glawp', vowelSound: 'aw' },
+  { w: 'vawl', kind: 'rune', pattern: 'aw', tiles: ['v', 'aw', 'l'], targetTileIdx: 1, options: ['voul', 'vail'], azureRef: 'vawl', vowelSound: 'aw' },
+  { w: 'vaul', kind: 'rune', pattern: 'au', tiles: ['v', 'au', 'l'], targetTileIdx: 1, options: ['vole', 'veel'], azureRef: 'vaul', vowelSound: 'aw' },
+  { w: 'bauth', kind: 'rune', pattern: 'au', tiles: ['b', 'au', 'th'], targetTileIdx: 1, options: ['bouth', 'baith'], azureRef: 'bauth', vowelSound: 'aw' },
+  { w: 'glaut', kind: 'rune', pattern: 'au', tiles: ['gl', 'au', 't'], targetTileIdx: 1, options: ['glout', 'glate'], azureRef: 'glaut', vowelSound: 'aw' },
+  { w: 'zauch', kind: 'rune', pattern: 'au', tiles: ['z', 'au', 'ch'], targetTileIdx: 1, options: ['zouch', 'zaich'], azureRef: 'zauch', vowelSound: 'aw' },
+  { w: 'staun', kind: 'rune', pattern: 'au', tiles: ['st', 'au', 'n'], targetTileIdx: 1, options: ['stoun', 'stain'], azureRef: 'staun', vowelSound: 'aw' },
+];
+
+export const W4_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Siren Reef',
+    subtitle: 'World 4 · Level 3 Opening',
+    beats: [
+      {
+        id: 'w4-l03-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Siren Reef. Read every oi, oy, aw and au team to hold the bell buoy.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Siren Reef Sealed',
+    subtitle: 'World 4 · Level 3 Victory',
+    beats: [
+      {
+        id: 'w4-l03-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Siren Reef is sealed. The song has gone quiet.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Reef Fell',
+    subtitle: 'World 4 · Level 3 Defeat',
+    beats: [
+      {
+        id: 'w4-l03-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the reef. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W4_LEVEL3: LevelConfig = {
+  ...W4_LEVEL2,
+  id: 'w4-l3',
+  num: 3,
+  name: 'Siren Reef',
+  headline: 'Hold Siren Reef',
+  description:
+    'A coral reef at low tide, where two sand channels braid through the coral. Hold the old bell buoy while you read the vowel teams oi, oy, aw and au.',
+  wordsSummary: 'vowel teams oi, oy, aw and au, and silent k and w (kn, wr), with the blends and digraphs you know, plus runes',
+  rewardSummary: 'Siren Reef sealed',
+  nextLevelId: undefined,
+  vowels: ['oi', 'oy', 'aw', 'au'],
+  runeRate: 0.30,
+  realWords: W4_L3_REAL_WORDS,
+  runes: W4_L3_RUNES,
+  cutscenes: W4_L3_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -7177,6 +7394,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w3-l6': W3_LEVEL6,
   'w4-l1': W4_LEVEL1,
   'w4-l2': W4_LEVEL2,
+  'w4-l3': W4_LEVEL3,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -7198,6 +7416,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w3-l6',
   'w4-l1',
   'w4-l2',
+  'w4-l3',
 ];
 
 export interface WorldDef {
@@ -7235,7 +7454,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 4,
     name: 'World 4: The Drowned Coast',
     subtitle: 'Vowel Teams (ee, ea, ai, ay and more) · Two Rifts',
-    levelIds: ['w4-l1', 'w4-l2'],
+    levelIds: ['w4-l1', 'w4-l2', 'w4-l3'],
   },
 };
 

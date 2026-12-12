@@ -44,7 +44,7 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
   const pat = String(pattern || '');
   if (/^[aeiou]_e$/.test(pat)) return true;
   if (
-    (pat === 'soft_c' || pat === 'soft_g' || pat === 'blend3' || TILE_START_BLENDS.has(pat)) &&
+    (pat === 'soft_c' || pat === 'soft_g' || pat === 'blend3' || pat === 'kn_wr' || TILE_START_BLENDS.has(pat)) &&
     hasSilentEShape(tiles)
   ) {
     return true;
@@ -117,6 +117,26 @@ export function tileSoundKey(
       return vowelSound || (pat === 'igh' ? 'i_e' : pat === 'ou' ? 'ow_cow' : 'o_e');
     }
     if (rawTile === 'se' && idx === tiles.length - 1) return 's';
+    return normalizeTileSound(rawTile);
+  }
+
+  // S-175: oi and oy say oi (snd:oi); aw and au say aw (snd:aw). A final se tile says z (noise, cause, pause,
+  // clause); a final ce says s (choice, voice, sauce).
+  if (pat === 'oi' || pat === 'oy' || pat === 'aw' || pat === 'au') {
+    if (targetIdx !== undefined && idx === targetIdx) {
+      return vowelSound || (pat === 'oi' || pat === 'oy' ? 'oi' : 'aw');
+    }
+    if (rawTile === 'se' && idx === tiles.length - 1) return 'z';
+    if (rawTile === 'ce' && idx === tiles.length - 1) return 's';
+    return normalizeTileSound(rawTile);
+  }
+
+  // S-175: silent k and w. The kn tile says n and the wr tile says r. The vowel tile plays the word's vowelSound when it
+  // has one (know, knee, knight, write); in write the silent e is skipped like any silent-e word.
+  if (pat === 'kn_wr') {
+    if (rawTile === 'kn') return 'n';
+    if (rawTile === 'wr') return 'r';
+    if (vowelSound && /[aeiou]/.test(rawTile) && (silentEShape ? idx === vceVowelIdx : true)) return vowelSound;
     return normalizeTileSound(rawTile);
   }
 

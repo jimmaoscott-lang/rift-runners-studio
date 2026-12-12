@@ -149,6 +149,10 @@ const VOWEL_LOCK_STYLES: Record<string, { icon: string; filled: string; btn: str
   oa: LOCK_STYLE_PALETTE[2],
   ow: LOCK_STYLE_PALETTE[3],
   ou: LOCK_STYLE_PALETTE[4],
+  oi: LOCK_STYLE_PALETTE[1],
+  oy: LOCK_STYLE_PALETTE[2],
+  aw: LOCK_STYLE_PALETTE[3],
+  au: LOCK_STYLE_PALETTE[4],
 };
 
 function getLockStyle(pattern: PatternKey, index: number) {
