@@ -83,10 +83,12 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
           text: rule.ruleLine,
           on: () => setLitTarget('rule'),
         });
-        steps.push({ pause: 150 });
+        steps.push({ pause: 700 });
       }
       steps.push({ snd: rowSound, on: () => setLitTarget('vowel') });
+      steps.push({ pause: 350 });
       steps.push({ id: 'rule.asIn', text: 'as in' });
+      steps.push({ pause: 200 });
       steps.push({ word: rowWord, on: () => setLitTarget('keyword') });
       steps.push({ pause: 550 });
     }

@@ -236,6 +236,8 @@ Before marking any new phonics target complete, test spoken words against live A
 - Vowel teams (ee, ea, ai, ay) (S-159): a team word wants long e (ee, ea) or long a (ai, ay) from its own pattern, never from Azure's guess; the team tile plays the long vowel clip (vowelSound e_e or a_e); a final se tile says z.
 - Vowel teams igh, oa, ow, ou (S-166): igh wants long i, oa long o, ou the ow of cow (/aʊ/), all from the word's own pattern, never Azure's guess. ow has two sounds: each ow word's vowelSound says which (o_e for snow, ow_cow for cow), and speech, the tile sound and the sound card follow it. A final se tile says s (house, mouse).
 - Vowel teams oi, oy, aw, au and silent kn, wr (S-175): oi and oy want /ɔɪ/, aw and au want /ɔ/ (the cot vowel /ɑ/ also passes), from the word's own pattern, never Azure's guess. New sound keys oi and aw. A final se tile says z (noise, pause), a final ce tile says s (voice, sauce). kn and wr words: the target tile is kn or wr and plays n or r; each word's vowelSound says its vowel (know o_e, knee e_e, write i_e), and speech follows it.
+- Tiles (S-177): a final nt or nch is split into separate tiles (n | t, n | ch), as in paint and count, so every tile plays a recorded sound. No tile may need a sound key that has no snd: clip.
+- Full Sound Rule card pauses (S-178, Mr. Scott's learning card check): 700 ms after the rule line, 350 ms after the sound, 200 ms after 'as in', then the key word.
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 

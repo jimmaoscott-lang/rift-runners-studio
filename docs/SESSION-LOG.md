@@ -2,6 +2,15 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-179): S-179: re-recorded nine rule lines with quiet at both ends (wh, ck, blend, endblend, nk, ee, igh, oa, ou); rule.blend.v2 now plays from the ui sprite.
+
+- Re-recorded all 9 rule lines in Leda's voice (`rule.wh.v2`, `rule.ck.v2`, `rule.blend.v2`, `rule.endblend.v2`, `rule.nk.v1`, `rule.ee.v1`, `rule.igh.v1`, `rule.oa.v1`, `rule.ou.v1`), verified every word by listening back directly, cut each clip with 0.14 s lead quiet, 0.32 s tail quiet, peak around -3 dB, internal gaps 0.34 to 0.70 s (all under 0.8 s), and no cut start or cut end.
+- Losslessly appended the 9 clips to `public/assets/audio/ui/sprite.mp3` (0 PCM diffs across the entire original 668.162 s file) and updated only those 9 keys in `public/assets/audio/ui/manifest.json["en"]`, leaving all 91 other `en` keys and the entire `es` section untouched.
+
+## 2026-12-11 (S-178): S-178: pauses inside the full Sound Rule card (700, 350, 200 ms), from studio-code/S-178.
+
+## 2026-12-11 (S-177): S-177: Siren Reef point, joint, haunt, taunt and launch split into n | t and n | ch tiles (studio-code/S-177), so every tile plays a recorded sound.
+
 ## 2026-12-11 (S-176): S-176: Siren Reef battle orders (48, studio-code/S-176); 219 word clips, 12 order clips, the oi and aw sound clips and 5 rule clips.
 
 - Applied the prewritten edit from `studio-code/S-176/battleOrders.ts.edits.txt` verbatim to `src/data/battleOrders.ts` (`W4_L3_BATTLE_ORDERS`, 48 Siren Reef orders `w4c01` to `w4c48`, wired into `BATTLE_ORDER_BANKS['w4-l3']`), verified `s176.test.mts` (5 of 5) and `CLIPS=1 s175.test.mts` (7 of 7).
