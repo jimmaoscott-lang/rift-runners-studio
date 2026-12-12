@@ -265,6 +265,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - **Sound Rule Narration**: Keep rule scripts focused on the sound and anchor word with zero trailing letter-spelling cues.
 - **Rune TTS Overrides**: Register phonetic TTS overrides in `src/lib/audio.ts` whenever a nonsense rune might be misread by TTS.
 - Tile sounds come from tileSoundKey; vowelSound is the sound of the target tile (c or g for soft c and soft g, the vowel for long_closed). (Claude, Dec 6, S-116)
+- S-180 (Dec 12): snd:a, snd:o, snd:a_e and snd:o_e are spoken vowels cut from the game's own at, odd, ate and oat clips (Mr. Scott's picks), appended as ready-made frames from studio-code/S-180. Sound clips are spoken, never held on one note.
 
 ## 6. Repository Hygiene and GitHub Sync Rules
 

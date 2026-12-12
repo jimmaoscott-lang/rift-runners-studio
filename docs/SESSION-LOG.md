@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-180): S-180: appended four spoken vowel sounds (snd:a, snd:o, snd:a_e, snd:o_e) from studio-code/S-180; sprite 14,292,909 bytes, SHA-256 checked.
+
 ## 2026-12-11 (S-179): S-179: re-recorded nine rule lines with quiet at both ends (wh, ck, blend, endblend, nk, ee, igh, oa, ou); rule.blend.v2 now plays from the ui sprite.
 
 - Re-recorded all 9 rule lines in Leda's voice (`rule.wh.v2`, `rule.ck.v2`, `rule.blend.v2`, `rule.endblend.v2`, `rule.nk.v1`, `rule.ee.v1`, `rule.igh.v1`, `rule.oa.v1`, `rule.ou.v1`), verified every word by listening back directly, cut each clip with 0.14 s lead quiet, 0.32 s tail quiet, peak around -3 dB, internal gaps 0.34 to 0.70 s (all under 0.8 s), and no cut start or cut end.
