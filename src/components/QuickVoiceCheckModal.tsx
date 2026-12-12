@@ -457,6 +457,43 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Open your mouth and keep it still: aw, like in haul.',
     swapHint: 'Keep your mouth still, so haul does not turn into howl.',
   },
+  // S-186: oo, ew, ue, and ea as in head.
+  oo: {
+    label: 'Two Sounds Team (oo)',
+    soundTile: 'oo',
+    anchor: 'boot',
+    contrast: 'boat',
+    contrastPattern: 'oa',
+    tip: 'oo says oo in moon and a short oo in book. Round your lips. Do not say long o.',
+    swapHint: 'Keep your lips small and round, so boot does not turn into boat.',
+  },
+  ew: {
+    label: 'oo Sound Team (ew)',
+    soundTile: 'ew',
+    anchor: 'grew',
+    contrast: 'grow',
+    contrastPattern: 'oa',
+    tip: 'Round your lips small and tight: oo, like in new.',
+    swapHint: 'Keep your lips tight, so grew does not turn into grow.',
+  },
+  ue: {
+    label: 'oo Sound Team (ue)',
+    soundTile: 'ue',
+    anchor: 'blue',
+    contrast: 'blow',
+    contrastPattern: 'oa',
+    tip: 'Round your lips small and tight: oo, like in true.',
+    swapHint: 'Keep your lips tight, so blue does not turn into blow.',
+  },
+  ea_short: {
+    label: 'Short e (ea)',
+    soundTile: 'e',
+    anchor: 'head',
+    contrast: 'heed',
+    contrastPattern: 'ee',
+    tip: 'Here ea says short e. Open your mouth a little: e, like in head.',
+    swapHint: 'Say the short e, so head does not turn into heed.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

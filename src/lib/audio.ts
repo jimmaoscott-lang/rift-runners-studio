@@ -140,6 +140,20 @@ export function tileSoundKey(
     return normalizeTileSound(rawTile);
   }
 
+  // S-186: oo, ew and ue play the word's own sound (vowelSound: u_e_oo moon, oo_book book, u_e yoo). A kn tile says n
+  // (knew), a final s says z (news), a final ve says v (groove). ea as in head: the ea tile says short e.
+  if (pat === 'oo' || pat === 'ew' || pat === 'ue') {
+    if (targetIdx !== undefined && idx === targetIdx) return vowelSound || 'u_e_oo';
+    if (rawTile === 'kn') return 'n';
+    if (rawTile === 's' && idx === tiles.length - 1 && pat === 'ew') return 'z';
+    if (rawTile === 've' && idx === tiles.length - 1) return 'v';
+    return normalizeTileSound(rawTile);
+  }
+  if (pat === 'ea_short') {
+    if (targetIdx !== undefined && idx === targetIdx) return vowelSound || 'e';
+    return normalizeTileSound(rawTile);
+  }
+
   // 4. long_closed: target vowel tile plays vowelSound (i_e or o_e).
   if (pat === 'long_closed') {
     if (targetIdx !== undefined && idx === targetIdx && vowelSound) {
@@ -773,6 +787,7 @@ class SoundManager {
       u_e: 'you',
       u_e_oo: 'oo',
       ow_cow: 'ow',
+      oo_book: 'oo',
     };
     return fallbackMap[key] || key;
   }
@@ -784,8 +799,10 @@ class SoundManager {
       this.stopSpeaking();
       const myToken = this.seqToken;
       const rawKey = letter.toLowerCase();
+      // S-186: the oo, ew and ue Voice Check buttons play the moon sound.
       const key =
-        rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
+        rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z'
+        : rawKey === 'oo' || rawKey === 'ew' || rawKey === 'ue' ? 'u_e_oo' : rawKey;
       const rel = this.wordManifest.en[`snd:${key}`];
       if (rel) {
         await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);

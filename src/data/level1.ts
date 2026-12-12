@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -821,6 +821,45 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'knot',
     ruleAudioId: 'rule.kn_wr.v1',
     ruleLine: 'In kn, the k is silent, like in knot. In wr, the w is silent, like in wrap.',
+  },
+  // S-186 (Claude, Dec 12): oo has two sounds (moon, book) and its card teaches "try the other sound", like ow. ew and ue
+  // say oo, sometimes yoo. ea can also say short e (head; taught with no lock). The oo, ew and ue cards' sound row
+  // follows the word's vowelSound (u_e_oo, oo_book or u_e); see SoundRuleModal.
+  oo: {
+    label: 'Vowel team oo',
+    shortLabel: 'oo',
+    sound: 'u_e_oo',
+    show: '/oo/ or /ŏŏ/',
+    word: 'moon',
+    ruleAudioId: 'rule.oo.v1',
+    ruleLine: 'The letters o and o can say oo, like in moon, or a short oo, like in book. Try one sound. If it is not a word you know, try the other.',
+  },
+  ew: {
+    label: 'Vowel team ew',
+    shortLabel: 'ew',
+    sound: 'u_e_oo',
+    show: '/oo/ or /yoo/',
+    word: 'new',
+    ruleAudioId: 'rule.ew.v1',
+    ruleLine: 'The letters e and w say oo, like in new. Sometimes they say yoo, like in few. ew is usually at the end of a word.',
+  },
+  ue: {
+    label: 'Vowel team ue',
+    shortLabel: 'ue',
+    sound: 'u_e_oo',
+    show: '/oo/ or /yoo/',
+    word: 'true',
+    ruleAudioId: 'rule.ue.v1',
+    ruleLine: 'The letters u and e say oo, like in true. Sometimes they say yoo, like in cue. ue comes at the end of a word.',
+  },
+  ea_short: {
+    label: 'ea as in head',
+    shortLabel: 'ea',
+    sound: 'e',
+    show: '/e/',
+    word: 'head',
+    ruleAudioId: 'rule.ea_short.v1',
+    ruleLine: 'The letters e and a can also say short e, like in head. Try one sound. If it is not a word you know, try the other.',
   },
   br: {
     label: 'br blend',
@@ -7510,7 +7549,7 @@ export const W4_LEVEL3: LevelConfig = {
     'A coral reef at low tide, where two sand channels braid through the coral. Hold the old bell buoy while you read the vowel teams oi, oy, aw and au.',
   wordsSummary: 'vowel teams oi, oy, aw and au, and silent k and w (kn, wr), with the blends and digraphs you know, plus runes',
   rewardSummary: 'Siren Reef sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w4-l4',
   vowels: ['oi', 'oy', 'aw', 'au'],
   runeRate: 0.30,
   // S-183: the Tide Mortar joins. Chain Harpoon, Twin Laser and Cluster Mortar open in World 5.
@@ -7577,6 +7616,180 @@ W4_LEVEL3.wavesByDifficulty = undefined;
 W4_LEVEL3.countScale = undefined;
 W4_LEVEL3.balance = { easy: 0.24, normal: 0.32, hard: 0.285, expert: 0.285 };
 
+// ---------------------------------------------------------------------------
+// World 4 · Level 4: Barnacle Wreck (vowel teams oo with two sounds, ew, ue; ea as in head taught with no lock)
+// Word list by Claude (S-186). Do not change a word, rune or choice without Claude.
+// Until the World sitting it borrows Siren Reef's map, towers, waves and health (stand-in, like S-175).
+// ---------------------------------------------------------------------------
+// Written by tools/studio-tests/w4l4_list.py --ts. Copy exactly; do not retype, reorder or fix any row.
+export const W4_L4_REAL_WORDS: WordEntry[] = [
+  { w: 'food', kind: 'real', pattern: 'oo', tiles: ['f', 'oo', 'd'], targetTileIdx: 1, options: ['fode', 'feed'], es: 'comida', vowelSound: 'u_e_oo' },
+  { w: 'room', kind: 'real', pattern: 'oo', tiles: ['r', 'oo', 'm'], targetTileIdx: 1, options: ['roam', 'ream'], es: 'cuarto o espacio', vowelSound: 'u_e_oo' },
+  { w: 'soon', kind: 'real', pattern: 'oo', tiles: ['s', 'oo', 'n'], targetTileIdx: 1, options: ['soan', 'seen'], es: 'pronto', vowelSound: 'u_e_oo' },
+  { w: 'cool', kind: 'real', pattern: 'oo', tiles: ['c', 'oo', 'l'], targetTileIdx: 1, options: ['coal', 'keel'], es: 'fresco', vowelSound: 'u_e_oo' },
+  { w: 'moon', kind: 'real', pattern: 'oo', tiles: ['m', 'oo', 'n'], targetTileIdx: 1, options: ['mon', 'mean'], es: 'luna', vowelSound: 'u_e_oo' },
+  { w: 'proof', kind: 'real', pattern: 'oo', tiles: ['pr', 'oo', 'f'], targetTileIdx: 1, options: ['proaf', 'preef'], es: 'prueba', vowelSound: 'u_e_oo' },
+  { w: 'pool', kind: 'real', pattern: 'oo', tiles: ['p', 'oo', 'l'], targetTileIdx: 1, options: ['pole', 'peel'], es: 'piscina o charco', vowelSound: 'u_e_oo' },
+  { w: 'tool', kind: 'real', pattern: 'oo', tiles: ['t', 'oo', 'l'], targetTileIdx: 1, options: ['toal', 'teal'], es: 'herramienta', vowelSound: 'u_e_oo' },
+  { w: 'roof', kind: 'real', pattern: 'oo', tiles: ['r', 'oo', 'f'], targetTileIdx: 1, options: ['roaf', 'reef'], es: 'techo', vowelSound: 'u_e_oo' },
+  { w: 'tooth', kind: 'real', pattern: 'oo', tiles: ['t', 'oo', 'th'], targetTileIdx: 1, options: ['toath', 'teeth'], es: 'diente', vowelSound: 'u_e_oo' },
+  { w: 'spoon', kind: 'real', pattern: 'oo', tiles: ['sp', 'oo', 'n'], targetTileIdx: 1, options: ['spone', 'spin'], es: 'cuchara', vowelSound: 'u_e_oo' },
+  { w: 'scoop', kind: 'real', pattern: 'oo', tiles: ['sc', 'oo', 'p'], targetTileIdx: 1, options: ['scope', 'scape'], es: 'cucharón o recoger', vowelSound: 'u_e_oo' },
+  { w: 'boot', kind: 'real', pattern: 'oo', tiles: ['b', 'oo', 't'], targetTileIdx: 1, options: ['voot', 'beet'], es: 'bota', vowelSound: 'u_e_oo' },
+  { w: 'bloom', kind: 'real', pattern: 'oo', tiles: ['bl', 'oo', 'm'], targetTileIdx: 1, options: ['vloom', 'bleem'], es: 'florecer', vowelSound: 'u_e_oo' },
+  { w: 'booth', kind: 'real', pattern: 'oo', tiles: ['b', 'oo', 'th'], targetTileIdx: 1, options: ['vooth', 'beeth'], es: 'cabina o puesto', vowelSound: 'u_e_oo' },
+  { w: 'smooth', kind: 'real', pattern: 'oo', tiles: ['sm', 'oo', 'th'], targetTileIdx: 1, options: ['smoath', 'smeeth'], es: 'liso o suave', vowelSound: 'u_e_oo' },
+  { w: 'groove', kind: 'real', pattern: 'oo', tiles: ['gr', 'oo', 've'], targetTileIdx: 1, options: ['grove', 'grave'], es: 'ranura o ritmo', vowelSound: 'u_e_oo' },
+  { w: 'good', kind: 'real', pattern: 'oo', tiles: ['g', 'oo', 'd'], targetTileIdx: 1, options: ['goad', 'gad'], es: 'bueno', vowelSound: 'oo_book' },
+  { w: 'look', kind: 'real', pattern: 'oo', tiles: ['l', 'oo', 'k'], targetTileIdx: 1, options: ['loak', 'lake'], es: 'mirar', vowelSound: 'oo_book' },
+  { w: 'took', kind: 'real', pattern: 'oo', tiles: ['t', 'oo', 'k'], targetTileIdx: 1, options: ['tock', 'take'], es: 'tomó o llevó', vowelSound: 'oo_book' },
+  { w: 'book', kind: 'real', pattern: 'oo', tiles: ['b', 'oo', 'k'], targetTileIdx: 1, options: ['vook', 'beek'], es: 'libro', vowelSound: 'oo_book' },
+  { w: 'foot', kind: 'real', pattern: 'oo', tiles: ['f', 'oo', 't'], targetTileIdx: 1, options: ['fote', 'feet'], es: 'pie', vowelSound: 'oo_book' },
+  { w: 'wood', kind: 'real', pattern: 'oo', tiles: ['w', 'oo', 'd'], targetTileIdx: 1, options: ['wode', 'wade'], es: 'madera', vowelSound: 'oo_book' },
+  { w: 'cook', kind: 'real', pattern: 'oo', tiles: ['c', 'oo', 'k'], targetTileIdx: 1, options: ['cake', 'keek'], es: 'cocinar o cocinero', vowelSound: 'oo_book' },
+  { w: 'stood', kind: 'real', pattern: 'oo', tiles: ['st', 'oo', 'd'], targetTileIdx: 1, options: ['stode', 'steed'], es: 'se paró o estuvo de pie', vowelSound: 'oo_book' },
+  { w: 'hood', kind: 'real', pattern: 'oo', tiles: ['h', 'oo', 'd'], targetTileIdx: 1, options: ['hoad', 'heed'], es: 'capucha', vowelSound: 'oo_book' },
+  { w: 'wool', kind: 'real', pattern: 'oo', tiles: ['w', 'oo', 'l'], targetTileIdx: 1, options: ['wole', 'wail'], es: 'lana', vowelSound: 'oo_book' },
+  { w: 'shook', kind: 'real', pattern: 'oo', tiles: ['sh', 'oo', 'k'], targetTileIdx: 1, options: ['shoke', 'shake'], es: 'sacudió o tembló', vowelSound: 'oo_book' },
+  { w: 'new', kind: 'real', pattern: 'ew', tiles: ['n', 'ew'], targetTileIdx: 1, options: ['now', 'nay'], es: 'nuevo', vowelSound: 'u_e_oo' },
+  { w: 'few', kind: 'real', pattern: 'ew', tiles: ['f', 'ew'], targetTileIdx: 1, options: ['fow', 'fee'], es: 'pocos', vowelSound: 'u_e' },
+  { w: 'news', kind: 'real', pattern: 'ew', tiles: ['n', 'ew', 's'], targetTileIdx: 1, options: ['nows', 'nays'], es: 'noticias', vowelSound: 'u_e_oo' },
+  { w: 'knew', kind: 'real', pattern: 'ew', tiles: ['kn', 'ew'], targetTileIdx: 1, options: ['know', 'knee'], es: 'sabía o conocía', vowelSound: 'u_e_oo' },
+  { w: 'crew', kind: 'real', pattern: 'ew', tiles: ['cr', 'ew'], targetTileIdx: 1, options: ['crow', 'cray'], es: 'tripulación o equipo', vowelSound: 'u_e_oo' },
+  { w: 'grew', kind: 'real', pattern: 'ew', tiles: ['gr', 'ew'], targetTileIdx: 1, options: ['grow', 'gray'], es: 'creció', vowelSound: 'u_e_oo' },
+  { w: 'drew', kind: 'real', pattern: 'ew', tiles: ['dr', 'ew'], targetTileIdx: 1, options: ['drow', 'dray'], es: 'dibujó', vowelSound: 'u_e_oo' },
+  { w: 'threw', kind: 'real', pattern: 'ew', tiles: ['thr', 'ew'], targetTileIdx: 1, options: ['throw', 'three'], es: 'lanzó o tiró', vowelSound: 'u_e_oo' },
+  { w: 'flew', kind: 'real', pattern: 'ew', tiles: ['fl', 'ew'], targetTileIdx: 1, options: ['flow', 'flee'], es: 'voló', vowelSound: 'u_e_oo' },
+  { w: 'blew', kind: 'real', pattern: 'ew', tiles: ['bl', 'ew'], targetTileIdx: 1, options: ['vlew', 'blee'], es: 'sopló', vowelSound: 'u_e_oo' },
+  { w: 'chew', kind: 'real', pattern: 'ew', tiles: ['ch', 'ew'], targetTileIdx: 1, options: ['shew', 'chee'], es: 'masticar', vowelSound: 'u_e_oo' },
+  { w: 'stew', kind: 'real', pattern: 'ew', tiles: ['st', 'ew'], targetTileIdx: 1, options: ['stow', 'stay'], es: 'guiso o estofado', vowelSound: 'u_e_oo' },
+  { w: 'dew', kind: 'real', pattern: 'ew', tiles: ['d', 'ew'], targetTileIdx: 1, options: ['dow', 'day'], es: 'rocío', vowelSound: 'u_e_oo' },
+  { w: 'true', kind: 'real', pattern: 'ue', tiles: ['tr', 'ue'], targetTileIdx: 1, options: ['troe', 'tree'], es: 'verdadero o cierto', vowelSound: 'u_e_oo' },
+  { w: 'due', kind: 'real', pattern: 'ue', tiles: ['d', 'ue'], targetTileIdx: 1, options: ['doe', 'day'], es: 'para entregar o pendiente', vowelSound: 'u_e_oo' },
+  { w: 'blue', kind: 'real', pattern: 'ue', tiles: ['bl', 'ue'], targetTileIdx: 1, options: ['bloe', 'blay'], es: 'azul', vowelSound: 'u_e_oo' },
+  { w: 'clue', kind: 'real', pattern: 'ue', tiles: ['cl', 'ue'], targetTileIdx: 1, options: ['cloe', 'clay'], es: 'pista', vowelSound: 'u_e_oo' },
+  { w: 'glue', kind: 'real', pattern: 'ue', tiles: ['gl', 'ue'], targetTileIdx: 1, options: ['gloe', 'glee'], es: 'pegamento', vowelSound: 'u_e_oo' },
+  { w: 'cue', kind: 'real', pattern: 'ue', tiles: ['c', 'ue'], targetTileIdx: 1, options: ['coe', 'key'], es: 'señal', vowelSound: 'u_e' },
+  { w: 'hue', kind: 'real', pattern: 'ue', tiles: ['h', 'ue'], targetTileIdx: 1, options: ['how', 'hay'], es: 'tono o matiz', vowelSound: 'u_e' },
+  { w: 'head', kind: 'real', pattern: 'ea_short', tiles: ['h', 'ea', 'd'], targetTileIdx: 1, options: ['heed', 'had'], es: 'cabeza', vowelSound: 'e' },
+  { w: 'bread', kind: 'real', pattern: 'ea_short', tiles: ['br', 'ea', 'd'], targetTileIdx: 1, options: ['breed', 'brad'], es: 'pan', vowelSound: 'e' },
+  { w: 'spread', kind: 'real', pattern: 'ea_short', tiles: ['spr', 'ea', 'd'], targetTileIdx: 1, options: ['spreed', 'sprad'], es: 'esparcir o untar', vowelSound: 'e' },
+  { w: 'thread', kind: 'real', pattern: 'ea_short', tiles: ['thr', 'ea', 'd'], targetTileIdx: 1, options: ['threed', 'thrad'], es: 'hilo', vowelSound: 'e' },
+  { w: 'breath', kind: 'real', pattern: 'ea_short', tiles: ['br', 'ea', 'th'], targetTileIdx: 1, options: ['breeth', 'brath'], es: 'aliento', vowelSound: 'e' },
+  { w: 'health', kind: 'real', pattern: 'ea_short', tiles: ['h', 'ea', 'l', 'th'], targetTileIdx: 1, options: ['heelth', 'hilth'], es: 'salud', vowelSound: 'e' },
+  { w: 'wealth', kind: 'real', pattern: 'ea_short', tiles: ['w', 'ea', 'l', 'th'], targetTileIdx: 1, options: ['weelth', 'wilth'], es: 'riqueza', vowelSound: 'e' },
+  { w: 'sweat', kind: 'real', pattern: 'ea_short', tiles: ['sw', 'ea', 't'], targetTileIdx: 1, options: ['sweet', 'swat'], es: 'sudor o sudar', vowelSound: 'e' },
+  { w: 'meant', kind: 'real', pattern: 'ea_short', tiles: ['m', 'ea', 'n', 't'], targetTileIdx: 1, options: ['mant', 'mount'], es: 'quiso decir', vowelSound: 'e' },
+  { w: 'threat', kind: 'real', pattern: 'ea_short', tiles: ['thr', 'ea', 't'], targetTileIdx: 1, options: ['threet', 'throat'], es: 'amenaza', vowelSound: 'e' },
+  { w: 'deaf', kind: 'real', pattern: 'ea_short', tiles: ['d', 'ea', 'f'], targetTileIdx: 1, options: ['deef', 'daf'], es: 'sordo', vowelSound: 'e' },
+  { w: 'dread', kind: 'real', pattern: 'ea_short', tiles: ['dr', 'ea', 'd'], targetTileIdx: 1, options: ['dreed', 'drad'], es: 'miedo o temor', vowelSound: 'e' },
+];
+
+export const W4_L4_RUNES: WordEntry[] = [
+  { w: 'hoosh', kind: 'rune', pattern: 'oo', tiles: ['h', 'oo', 'sh'], targetTileIdx: 1, options: ['hoash', 'haish'], azureRef: 'hoosh', vowelSound: 'u_e_oo' },
+  { w: 'groob', kind: 'rune', pattern: 'oo', tiles: ['gr', 'oo', 'b'], targetTileIdx: 1, options: ['grobe', 'grabe'], azureRef: 'groob', vowelSound: 'u_e_oo' },
+  { w: 'glooch', kind: 'rune', pattern: 'oo', tiles: ['gl', 'oo', 'ch'], targetTileIdx: 1, options: ['gloach', 'glaich'], azureRef: 'glooch', vowelSound: 'u_e_oo' },
+  { w: 'smoon', kind: 'rune', pattern: 'oo', tiles: ['sm', 'oo', 'n'], targetTileIdx: 1, options: ['smone', 'smane'], azureRef: 'smoon', vowelSound: 'u_e_oo' },
+  { w: 'cloof', kind: 'rune', pattern: 'oo', tiles: ['cl', 'oo', 'f'], targetTileIdx: 1, options: ['clofe', 'clafe'], azureRef: 'cloof', vowelSound: 'u_e_oo' },
+  { w: 'croob', kind: 'rune', pattern: 'oo', tiles: ['cr', 'oo', 'b'], targetTileIdx: 1, options: ['crobe', 'crabe'], azureRef: 'croob', vowelSound: 'u_e_oo' },
+  { w: 'troof', kind: 'rune', pattern: 'oo', tiles: ['tr', 'oo', 'f'], targetTileIdx: 1, options: ['trofe', 'trafe'], azureRef: 'troof', vowelSound: 'u_e_oo' },
+  { w: 'snew', kind: 'rune', pattern: 'ew', tiles: ['sn', 'ew'], targetTileIdx: 1, options: ['snow', 'snay'], azureRef: 'snew', vowelSound: 'u_e_oo' },
+  { w: 'twew', kind: 'rune', pattern: 'ew', tiles: ['tw', 'ew'], targetTileIdx: 1, options: ['twow', 'tway'], azureRef: 'twew', vowelSound: 'u_e_oo' },
+  { w: 'frue', kind: 'rune', pattern: 'ue', tiles: ['fr', 'ue'], targetTileIdx: 1, options: ['froe', 'fray'], azureRef: 'frue', vowelSound: 'u_e_oo' },
+  { w: 'smue', kind: 'rune', pattern: 'ue', tiles: ['sm', 'ue'], targetTileIdx: 1, options: ['smoe', 'smay'], azureRef: 'smue', vowelSound: 'u_e_oo' },
+  { w: 'strue', kind: 'rune', pattern: 'ue', tiles: ['str', 'ue'], targetTileIdx: 1, options: ['stroe', 'stray'], azureRef: 'strue', vowelSound: 'u_e_oo' },
+  { w: 'snoak', kind: 'rune', pattern: 'oa', tiles: ['sn', 'oa', 'k'], targetTileIdx: 1, options: ['snock', 'snack'], azureRef: 'snoak' },
+  { w: 'thoab', kind: 'rune', pattern: 'oa', tiles: ['th', 'oa', 'b'], targetTileIdx: 1, options: ['thob', 'thab'], azureRef: 'thoab' },
+  { w: 'stoab', kind: 'rune', pattern: 'oa', tiles: ['st', 'oa', 'b'], targetTileIdx: 1, options: ['stob', 'steb'], azureRef: 'stoab' },
+  { w: 'boach', kind: 'rune', pattern: 'oa', tiles: ['b', 'oa', 'ch'], targetTileIdx: 1, options: ['botch', 'batch'], azureRef: 'boach' },
+  { w: 'thaid', kind: 'rune', pattern: 'ai', tiles: ['th', 'ai', 'd'], targetTileIdx: 1, options: ['thad', 'thed'], azureRef: 'thaid' },
+  { w: 'glaim', kind: 'rune', pattern: 'ai', tiles: ['gl', 'ai', 'm'], targetTileIdx: 1, options: ['glam', 'glom'], azureRef: 'glaim' },
+  { w: 'paif', kind: 'rune', pattern: 'ai', tiles: ['p', 'ai', 'f'], targetTileIdx: 1, options: ['paf', 'pef'], azureRef: 'paif' },
+  { w: 'praif', kind: 'rune', pattern: 'ai', tiles: ['pr', 'ai', 'f'], targetTileIdx: 1, options: ['praf', 'pref'], azureRef: 'praif' },
+  { w: 'thoist', kind: 'rune', pattern: 'oi', tiles: ['th', 'oi', 'st'], targetTileIdx: 1, options: ['thost', 'thaist'], azureRef: 'thoist' },
+  { w: 'gloik', kind: 'rune', pattern: 'oi', tiles: ['gl', 'oi', 'k'], targetTileIdx: 1, options: ['gloke', 'glake'], azureRef: 'gloik' },
+  { w: 'doip', kind: 'rune', pattern: 'oi', tiles: ['d', 'oi', 'p'], targetTileIdx: 1, options: ['doap', 'dape'], azureRef: 'doip' },
+  { w: 'gloin', kind: 'rune', pattern: 'oi', tiles: ['gl', 'oi', 'n'], targetTileIdx: 1, options: ['glone', 'glane'], azureRef: 'gloin' },
+];
+
+export const W4_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Barnacle Wreck',
+    subtitle: 'World 4 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w4-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Barnacle Wreck. Read every oo, ew and ue team to hold the ship\'s bell.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Barnacle Wreck Sealed',
+    subtitle: 'World 4 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w4-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Barnacle Wreck is sealed. The old bell rings clear.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Wreck Fell',
+    subtitle: 'World 4 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w4-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the wreck. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W4_LEVEL4: LevelConfig = {
+  ...W4_LEVEL3,
+  id: 'w4-l4',
+  num: 4,
+  name: 'Barnacle Wreck',
+  headline: 'Hold Barnacle Wreck',
+  description:
+    'A rocky cove at low tide, where a great ship lies wrecked on the sand. Hold the ship\'s old bell while you read the vowel teams oo, ew and ue.',
+  wordsSummary: 'vowel teams oo (two sounds), ew and ue, and ea as in head, with the blends and digraphs you know, plus runes',
+  rewardSummary: 'Barnacle Wreck sealed',
+  nextLevelId: undefined,
+  vowels: ['oo', 'ew', 'ue'],
+  runeRate: 0.32,
+  realWords: W4_L4_REAL_WORDS,
+  runes: W4_L4_RUNES,
+  cutscenes: W4_L4_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -7630,6 +7843,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w4-l1': W4_LEVEL1,
   'w4-l2': W4_LEVEL2,
   'w4-l3': W4_LEVEL3,
+  'w4-l4': W4_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -7652,6 +7866,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w4-l1',
   'w4-l2',
   'w4-l3',
+  'w4-l4',
 ];
 
 export interface WorldDef {
@@ -7689,7 +7904,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 4,
     name: 'World 4: The Drowned Coast',
     subtitle: 'Vowel Teams (ee, ea, ai, ay and more) · Two Rifts',
-    levelIds: ['w4-l1', 'w4-l2', 'w4-l3'],
+    levelIds: ['w4-l1', 'w4-l2', 'w4-l3', 'w4-l4'],
   },
 };
 

@@ -43,7 +43,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'oy' ||
     pattern === 'aw' ||
     pattern === 'au' ||
-    pattern === 'kn_wr';
+    pattern === 'kn_wr' ||
+    pattern === 'oo' ||
+    pattern === 'ew' ||
+    pattern === 'ue' ||
+    pattern === 'ea_short';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
@@ -61,6 +65,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       ? word.toLowerCase().startsWith('wr')
         ? { letter: 'wr', show: '/r/', sound: 'r', word: 'wrap' }
         : { letter: 'kn', show: '/n/', sound: 'n', word: 'knot' }
+      : pattern === 'oo'
+      ? vowelSound === 'oo_book'
+        ? { letter: 'oo', show: '/ŏŏ/', sound: 'oo_book', word: 'book' }
+        : { letter: 'oo', show: '/oo/', sound: 'u_e_oo', word: 'moon' }
+      : pattern === 'ew' || pattern === 'ue'
+      ? vowelSound === 'u_e'
+        ? { letter: String(pattern), show: '/yoo/', sound: 'u_e', word: pattern === 'ew' ? 'few' : 'cue' }
+        : { letter: String(pattern), show: '/oo/', sound: 'u_e_oo', word: pattern === 'ew' ? 'new' : 'true' }
       : null;
   const patternDisplay = longClosedRow ? longClosedRow.letter : rule.shortLabel || pattern;
   const rowShow = longClosedRow ? longClosedRow.show : rule.show;

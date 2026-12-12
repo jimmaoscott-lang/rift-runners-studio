@@ -151,6 +151,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Siren Reef map (S-182): two roads traced on the painting; they cross four times without joining and share every point from the meeting point to the bell buoy; the coral islands are buildable (roads cross: Mr. Scott, Dec 12).
 - Tide Mortar (S-183): lobbed shell, ground only, physical splash; range 12.5, the longest in the game; Siege Mortar open, Cluster Mortar opens in World 5. Every healer heals like the Forge Weaver (HEALER_RULES: first pulse 2.4 s, then every 3.4 s, the 3 most hurt within 2.9, 14% and a 3 s shield), in the game and the Balance Lab. Siren: 170 health, heals; a soft teal ring and teal flash, no sound. Tide Runner: 100 health, speed 2.6, slow resist 0.5. (Claude and Mr. Scott, Dec 12)
 - Siren Reef waves and health (S-184): draft numbers, Easy 0.24, Normal 0.32, Hard 0.285, Expert 0.285, start 580; Claude sets final health on the traced roads. Do not change without Claude.
+- World 4 Level 4 Barnacle Wreck teaches oo (moon and book), ew and ue, plus ea as in head (taught, no lock). 60 words, 24 runes, rune share 0.32. Both oo sounds pass in speech checking. (Claude, Dec 12, S-186)
+- W4-L4 (Mr. Scott, Dec 12): Mist Stalkers come back in Barnacle Wreck; the Poison Fog is a bright yellow-green cloud with slow bubbles, creatures inside tinted yellow-green, no sound; Mr. Scott tests the Golem trap himself at his play check. From W4-L4 on, open deep water on a map is no-build (shallows, sand bars and islands stay buildable); the three earlier World 4 maps stay as they are.
+- Weapon effects (Mr. Scott, Dec 12): the laser beam, the Flamethrower fire and Flak shots must be easy to see on a Chromebook. Laser at least 4 pixels wide from the first hit; the Flamethrower is a flickering cone of fire, never a beam; each Flak shell is dark with a bright trail and bursts in a dark smoke puff. Look only: no change to damage or timing (S-187).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -242,6 +245,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - Tiles (S-177): a final nt or nch is split into separate tiles (n | t, n | ch), as in paint and count, so every tile plays a recorded sound. No tile may need a sound key that has no snd: clip.
 - Full Sound Rule card pauses (S-178, Mr. Scott's learning card check): 700 ms after the rule line, 350 ms after the sound, 200 ms after 'as in', then the key word.
 - Silent k and w card (S-181): the key word row comes from the word. wr words: wr /r/ as in wrap (sound r). kn words: kn /n/ as in knot (sound n).
+- Vowel teams oo, ew, ue and ea as in head (S-186): each word's vowelSound names the sound its team tile plays: u_e_oo the moon sound, oo_book the book sound (new clip snd:oo_book), u_e the yoo sound (few, cue, hue), e short e (head). Speech: oo accepts either oo sound and never long or short o; ew and ue accept oo or yoo; ea_short wants short e, never long e. The oo and ea_short cards teach: try one sound, and if it is not a word you know, try the other.
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 
