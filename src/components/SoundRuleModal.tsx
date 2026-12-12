@@ -57,6 +57,10 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       ? vowelSound === 'ow_cow'
         ? { letter: 'ow', show: '/ow/', sound: 'ow_cow', word: 'down' }
         : { letter: 'ow', show: '/ō/', sound: 'o_e', word: 'snow' }
+      : pattern === 'kn_wr'
+      ? word.toLowerCase().startsWith('wr')
+        ? { letter: 'wr', show: '/r/', sound: 'r', word: 'wrap' }
+        : { letter: 'kn', show: '/n/', sound: 'n', word: 'knot' }
       : null;
   const patternDisplay = longClosedRow ? longClosedRow.letter : rule.shortLabel || pattern;
   const rowShow = longClosedRow ? longClosedRow.show : rule.show;

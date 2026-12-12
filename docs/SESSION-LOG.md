@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-181): S-181: the silent k and w card shows kn /n/ knot or wr /r/ wrap, picked by the word, from studio-code/S-181.
+
 ## 2026-12-11 (S-180): S-180: appended four spoken vowel sounds (snd:a, snd:o, snd:a_e, snd:o_e) from studio-code/S-180; sprite 14,292,909 bytes, SHA-256 checked.
 
 ## 2026-12-11 (S-179): S-179: re-recorded nine rule lines with quiet at both ends (wh, ck, blend, endblend, nk, ee, igh, oa, ou); rule.blend.v2 now plays from the ui sprite.

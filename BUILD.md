@@ -238,6 +238,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - Vowel teams oi, oy, aw, au and silent kn, wr (S-175): oi and oy want /ɔɪ/, aw and au want /ɔ/ (the cot vowel /ɑ/ also passes), from the word's own pattern, never Azure's guess. New sound keys oi and aw. A final se tile says z (noise, pause), a final ce tile says s (voice, sauce). kn and wr words: the target tile is kn or wr and plays n or r; each word's vowelSound says its vowel (know o_e, knee e_e, write i_e), and speech follows it.
 - Tiles (S-177): a final nt or nch is split into separate tiles (n | t, n | ch), as in paint and count, so every tile plays a recorded sound. No tile may need a sound key that has no snd: clip.
 - Full Sound Rule card pauses (S-178, Mr. Scott's learning card check): 700 ms after the rule line, 350 ms after the sound, 200 ms after 'as in', then the key word.
+- Silent k and w card (S-181): the key word row comes from the word. wr words: wr /r/ as in wrap (sound r). kn words: kn /n/ as in knot (sound n).
 
 ### D. Adaptive Quick Voice Check and Personal Voice Profiles
 
