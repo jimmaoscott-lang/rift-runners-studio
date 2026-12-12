@@ -14,6 +14,8 @@ import {
   FORGE_CONFIG,
   FROSTFANG_RULES,
   HARPOON_RULES,
+  HEALER_RULES,
+  isHealer,
   getLevelWaves,
   laserCannotHurt,
   HERO_POWER_ORDER,
@@ -1796,7 +1798,7 @@ class HeadlessBattleSim {
       foamBurnDps: 0,
       foamAge: 0,
       shieldTimer: 0,
-      abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
+      abilityCd: isHealer(type, cfg) ? HEALER_RULES.firstPulse : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
       summonsUsed: 0,
       heldBy: null,
@@ -2206,11 +2208,12 @@ class HeadlessBattleSim {
       }
 
       // Forge Weaver: periodic Golden Forge Pulse heals & shields up to 3 nearby allies (lines 2203-2237)
-      if (cr.type === 'weaver' || Boolean(crCfg.healer)) {
+      // S-183: every healer (the Siren too) pulses the same way, with the game's HEALER_RULES.
+      if (isHealer(cr.type, crCfg)) {
         cr.abilityCd -= dt;
         if (cr.abilityCd <= 0) {
-          cr.abilityCd = 3.4;
-          const auraR = 2.9 * RANGE_UNIT_PX;
+          cr.abilityCd = HEALER_RULES.every;
+          const auraR = HEALER_RULES.range * RANGE_UNIT_PX;
           const allies = this.creatures
             .filter(
               (a) =>
@@ -2219,11 +2222,11 @@ class HeadlessBattleSim {
                 within(a.x - cr.x, a.y - cr.y, auraR)
             )
             .sort((a, b) => a.hp / Math.max(1, a.maxHp) - b.hp / Math.max(1, b.maxHp))
-            .slice(0, 3);
+            .slice(0, HEALER_RULES.count);
           for (const ally of allies) {
-            const healAmt = Math.max(8, Math.round(ally.maxHp * 0.14));
+            const healAmt = Math.max(HEALER_RULES.minHeal, Math.round(ally.maxHp * HEALER_RULES.healShare));
             ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
-            ally.shieldTimer = Math.max(ally.shieldTimer, 3.0);
+            ally.shieldTimer = Math.max(ally.shieldTimer, HEALER_RULES.shieldSeconds);
           }
         }
       } else if (crCfg.frostWard) {

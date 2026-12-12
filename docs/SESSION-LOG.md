@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-184): S-184: Siren Reef waves (7, labeled, both rifts) and draft health, from studio-code/S-184.
+
+## 2026-12-11 (S-183): S-183: Tide Mortar, Siren, Tide Runner, healer rule, Intel and Lab lists, from studio-code/S-183; banked sprites wired.
+
 ## 2026-12-11 (S-182): S-182: Siren Reef map and two traced roads.
 
 ## 2026-12-11: Art bank: added sprite_tide_runner_1797046663491.jpg (not wired in).

@@ -1112,6 +1112,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-183 (Claude, Dec 12). New lines for the Spanish teacher review.
+  mortar: {
+    nameEs: 'Mortero de Marea',
+    descEs: 'Lanza un proyectil pesado muy lejos. La explosión golpea a todo un grupo. No puede golpear a los voladores.',
+    spec: {
+      a: {
+        nameEs: 'Mortero de Racimo',
+        descEs: 'Se divide en proyectiles pequeños en una explosión más amplia.',
+      },
+      b: {
+        nameEs: 'Mortero de Asedio',
+        descEs: 'Un proyectil enorme. Más lento, pero golpea muy fuerte.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

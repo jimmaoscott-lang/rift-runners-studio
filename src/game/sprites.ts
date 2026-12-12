@@ -17,6 +17,7 @@ export type SpriteKey =
   | 'flame'
   | 'harpoon'
   | 'laser'
+  | 'mortar'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -44,6 +45,8 @@ export type SpriteKey =
   | 'gullswarm'
   | 'mirrorcrab'
   | 'deeplurker'
+  | 'siren'
+  | 'tiderunner'
   | 'warden';
 
 export interface SpriteAsset {
@@ -100,6 +103,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   flame: '/src/assets/images/sprite_flamethrower_1796667916928.jpg',
   harpoon: '/src/assets/images/sprite_harpoon_gun_1796921119202.jpg',
   laser: '/src/assets/images/sprite_laser_turret_1796956696480.jpg',
+  mortar: '/src/assets/images/sprite_tide_mortar_1797046500113.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -127,6 +131,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   gullswarm: '/src/assets/images/sprite_gull_swarm_1796921123206.jpg',
   mirrorcrab: '/src/assets/images/sprite_mirror_crab_1796956833380.jpg',
   deeplurker: '/src/assets/images/sprite_deep_lurker_1796956922219.jpg',
+  siren: '/src/assets/images/sprite_siren_1797046591219.jpg',
+  tiderunner: '/src/assets/images/sprite_tide_runner_1797046663491.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

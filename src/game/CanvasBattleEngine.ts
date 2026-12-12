@@ -15,6 +15,8 @@ import {
   specOpensLabel,
   FROSTFANG_RULES,
   HARPOON_RULES,
+  HEALER_RULES,
+  isHealer,
   laserCannotHurt,
   WaveDef,
 } from '../data/level1';
@@ -224,7 +226,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar';
   sourceDef?: DefenderRuntime;
   sx: number;
   sy: number;
@@ -2269,7 +2271,7 @@ export class BattleEngine {
       shieldTimer: 0,
       dotAccum: 0,
       resistTextCd: 0,
-      abilityCd: type === 'weaver' ? 2.4 : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
+      abilityCd: isHealer(type, CREATURES[type]) ? HEALER_RULES.firstPulse : type === 'ironwarden' ? 4.8 : type === 'galewraith' ? 3.2 : 0,
       dashTimer: 0,
       summonsUsed: 0,
       heldBy: null,
@@ -3048,12 +3050,14 @@ export class BattleEngine {
         continue;
       }
 
-      // Forge Weaver: periodic Golden Forge Pulse heals & shields up to 3 nearby allies
-      if (cr.type === 'weaver') {
+      // Forge Weaver: periodic Golden Forge Pulse heals & shields up to 3 nearby allies.
+      // S-183: every healer (the Siren too) pulses the same way (HEALER_RULES). The Weaver's pulse is gold; the
+      // Siren's is a soft teal ring, and the creatures it heals flash teal. No sound (Claude's pick, Mr. Scott Dec 12).
+      if (isHealer(cr.type, crCfg)) {
         cr.abilityCd -= dt;
         if (cr.abilityCd <= 0) {
-          cr.abilityCd = 3.4;
-          const auraR = 2.9 * this.RANGE_UNIT_PX;
+          cr.abilityCd = HEALER_RULES.every;
+          const auraR = HEALER_RULES.range * this.RANGE_UNIT_PX;
           const allies = this.creatures
             .filter(
               (a) =>
@@ -3062,25 +3066,27 @@ export class BattleEngine {
                 Math.hypot(a.x - cr.x, a.y - cr.y) <= auraR
             )
             .sort((a, b) => a.hp / Math.max(1, a.maxHp) - b.hp / Math.max(1, b.maxHp))
-            .slice(0, 3);
+            .slice(0, HEALER_RULES.count);
           if (allies.length > 0) {
+            // S-183 look: AI Studio may restyle (the Siren's teal ring and flash)
+            const teal = cr.type !== 'weaver';
             this.rings.push({
               x: cr.x,
               y: cr.y - 24,
               r0: 12,
               r1: auraR * 0.72,
-              color: '#fbbf24',
+              color: teal ? '#2dd4bf' : '#fbbf24',
               lineWidth: 3.5,
               age: 0,
               life: 0.48,
               fillAlpha: 0.08,
             });
             for (const ally of allies) {
-              const healAmt = Math.max(8, Math.round(ally.maxHp * 0.14));
+              const healAmt = Math.max(HEALER_RULES.minHeal, Math.round(ally.maxHp * HEALER_RULES.healShare));
               ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
-              ally.shieldTimer = Math.max(ally.shieldTimer, 3.0);
-              this.spawnBurst(ally.x, ally.y - 28, '#fde047', 6);
-              this.spawnFloatingText(ally.x, ally.y - 54, `+${healAmt}`, '#fde047', 0.9);
+              ally.shieldTimer = Math.max(ally.shieldTimer, HEALER_RULES.shieldSeconds);
+              this.spawnBurst(ally.x, ally.y - 28, teal ? '#5eead4' : '#fde047', 6);
+              this.spawnFloatingText(ally.x, ally.y - 54, `+${healAmt}`, teal ? '#99f6e4' : '#fde047', 0.9);
             }
           }
         }
@@ -3501,6 +3507,49 @@ export class BattleEngine {
             this.spawnExplosion(def.pad.x, def.pad.y - 58, 28, 'fire', { shake: 0, light: true });
             this.spawnBurst(def.pad.x, def.pad.y - 56, '#fbbf24', 8);
             sound.sfx('cannonFire', 60);
+          }
+        }
+      } else if (def.type === 'mortar') {
+        // S-183 Tide Mortar: ground only. Lobs a heavy shell; every ground creature within the splash where it lands
+        // takes physical damage (armor counts). The timing matches the Balance Lab (an Ember Cannon shot).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 12.5) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !this.isFlying(cr) &&
+                this.canTarget(cr) &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.45);
+            def.recoil = 0.85;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'mortar',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 62,
+              x: def.pad.x,
+              y: def.pad.y - 62,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
+              // S-183 look: AI Studio may restyle (a high arc)
+              arcHeight: 150,
+              dmg: st.dmg || 42.5,
+              splashRadius: (st.splash || 3.0) * this.RANGE_UNIT_PX,
+              color: '#475569',
+            });
+            this.spawnBurst(def.pad.x, def.pad.y - 62, '#cbd5e1', 6);
+            sound.sfx('cannonFire', 70);
           }
         }
       } else if (def.type === 'flak') {
@@ -4461,7 +4510,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' ? 14 : p.kind === 'flak' ? 34 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' ? 14 : p.kind === 'flak' ? 34 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -4532,6 +4581,29 @@ export class BattleEngine {
             this.damageCreature(p.target, p.dmg, { damageType: 'physical', source: 'flak', sourceDef: p.sourceDef });
           }
           sound.sfx('explosion', 35);
+        } else if (p.kind === 'mortar') {
+          // S-183: the shell lands. Ground creatures within the splash take physical damage; fliers take none.
+          const r = p.splashRadius || 0;
+          // S-183 look: AI Studio may restyle (a gray splash ring)
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 10,
+            r1: r * 1.05,
+            color: '#94a3b8',
+            lineWidth: 6,
+            age: 0,
+            life: 0.45,
+            fillAlpha: 0.18,
+          });
+          if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, '#cbd5e1', 10);
+          for (const cr of this.creatures) {
+            if (!cr.alive || this.isFlying(cr)) continue;
+            if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
+              this.damageCreature(cr, p.dmg, { damageType: 'physical', source: 'mortar', sourceDef: p.sourceDef });
+            }
+          }
+          sound.sfx('explosion', 60);
         } else if (p.kind === 'flame') {
           // S-152: the fire lands. Ground creatures within the splash take fire damage; fliers take none.
           const r = p.splashRadius || 0;
@@ -5417,7 +5489,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar'
             ? 104
             : this.buildSel === 'frost'
             ? 102
@@ -5803,7 +5875,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar'
         ? 104
         : def.type === 'frost'
         ? 102
@@ -6140,6 +6212,10 @@ export class BattleEngine {
         ? 98
         : cr.type === 'deeplurker'
         ? 108
+        : cr.type === 'siren'
+        ? 82
+        : cr.type === 'tiderunner'
+        ? 74
         : 58;
 
     const drawW = sprite
@@ -6447,6 +6523,21 @@ export class BattleEngine {
           ctx.fill();
           ctx.restore();
         }
+        continue;
+      }
+
+      if (p.kind === 'mortar') {
+        // S-183 look: AI Studio may restyle (a dark round shell)
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
         continue;
       }
 

@@ -71,12 +71,13 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   flame: 'b',
   harpoon: 'b',
   laser: 'b',
+  mortar: 'b',
 };
 
 // S-163: the Harpoon Gun joins both lists.
 const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon'];
-// S-169: the Laser Turret joins the damage list.
-const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'archer'];
+// S-169: the Laser Turret joins the damage list. S-183: the Tide Mortar too.
+const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'mortar', 'archer'];
 
 const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   wisp: [],
@@ -106,6 +107,8 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   gullswarm: ['flak', 'harpoon', 'tesla'],
   mirrorcrab: ['flame', 'acid', 'tesla'],
   deeplurker: ['laser', 'tesla', 'rail'],
+  siren: ['mortar', 'rail'],
+  tiderunner: ['tesla', 'flame', 'mortar'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */
@@ -491,7 +494,7 @@ export function plansFor(
   const price = D.filter((t) => getLim(t) === undefined).sort(
     (a, b) => (getDef(b)?.cost ?? 0) - (getDef(a)?.cost ?? 0)
   );
-  const aoe: DefenderType[] = (['tesla', 'ember', 'flame'] as DefenderType[]).filter((t) => D.includes(t));
+  const aoe: DefenderType[] = (['tesla', 'ember', 'flame', 'mortar'] as DefenderType[]).filter((t) => D.includes(t));
   const flies = getLevelWaves(L, difficulty).some((w) =>
     w.groups.some((g) => Boolean(getCr(g.type)?.flying))
   );

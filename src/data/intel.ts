@@ -235,6 +235,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Una bestia enorme y lenta de las profundidades. El hielo y la gravedad casi no la frenan.',
     esBeats: 'Fija un Laser en ella. Mientras más tiempo dura el rayo, más fuerte quema.',
   },
+  // S-183 (Claude, W4-L3 brief). New Spanish lines for the Spanish teacher review.
+  siren: {
+    id: 'siren',
+    does: 'Its song heals the creatures near it and shields them for a moment.',
+    beats: 'Hit it first, or hit the whole group with a Tide Mortar.',
+    esDoes: 'Su canto cura a las criaturas cercanas y las protege por un momento.',
+    esBeats: 'Atácala primero, o golpea a todo el grupo con un Tide Mortar.',
+  },
+  tiderunner: {
+    id: 'tiderunner',
+    does: 'Very fast. Frost slows it only half as much.',
+    beats: 'Catch it with Tesla, flame or a wide blast.',
+    esDoes: 'Muy rápido. El hielo solo lo frena la mitad.',
+    esBeats: 'Atrápalo con Tesla, fuego o una explosión amplia.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

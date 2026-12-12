@@ -125,7 +125,8 @@ export type DefenderType =
   | 'flak'
   | 'flame'
   | 'harpoon'
-  | 'laser';
+  | 'laser'
+  | 'mortar';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -182,7 +183,9 @@ export type CreatureType =
   | 'reefcrab'
   | 'gullswarm'
   | 'mirrorcrab'
-  | 'deeplurker';
+  | 'deeplurker'
+  | 'siren'
+  | 'tiderunner';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -206,6 +209,8 @@ export interface CreatureDef {
   arrowResist?: number;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
   laserResist?: number;
+  // S-183: a healer pulses like the Forge Weaver (HEALER_RULES). The Balance Lab already reads this field.
+  healer?: number;
   regen?: number;
   splitsInto?: { type: CreatureType; count: number };
   // S-152B: Frost Witch. Casts Frost Ward on nearby creatures (FROSTFANG_RULES).
@@ -1507,6 +1512,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-183: Tide Mortar (World 4 Level 3; name: Mr. Scott, Dec 12). Numbers from the Balance Lab's planned data (Power
+  // Plan, locked Dec 9). Ground only. It lobs a heavy shell the longest range in the game; the shell hits every ground
+  // creature where it lands (physical damage, so armor counts). Cluster Mortar opens in World 5.
+  // The Balance Lab fights it as an Ember Cannon shot (behavior 'ember') with physical damage. Do not change without Claude.
+  mortar: {
+    id: 'mortar',
+    name: 'Tide Mortar',
+    shortName: 'Mortar',
+    desc: 'Lobs a heavy shell a long way. The blast hits a whole group. Cannot hit fliers.',
+    kind: 'tower',
+    cost: 135,
+    up: [95, 140],
+    groundOnly: true,
+    behavior: 'ember',
+    damageType: 'physical',
+    levels: [
+      { dmg: 42.5, range: 12.5, rate: 0.45, splash: 3.0 },
+      { dmg: 61.1, range: 12.5, rate: 0.45, splash: 3.0 },
+      { dmg: 84.9, range: 12.5, rate: 0.45, splash: 3.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Cluster Mortar',
+        desc: 'Splits into small shells over a wider blast.',
+        cost: 200,
+        stats: { dmg: 90.8, range: 13.0, rate: 0.45, splash: 3.9 },
+      },
+      b: {
+        id: 'b',
+        name: 'Siege Mortar',
+        desc: 'One huge shell. Slower, but it hits very hard.',
+        cost: 200,
+        stats: { dmg: 161.0, range: 13.5, rate: 0.4, splash: 2.3 },
+      },
+    },
+  },
 };
 
 // S-163 (Claude, W4-L1 brief, Mr. Scott Dec 10): the Harpoon Gun's pin. A Harpoon hit holds a flier (never a boss) in
@@ -1522,6 +1564,23 @@ export const HARPOON_RULES = {
 // Claude.
 export function laserCannotHurt(c: { laserResist?: number } | undefined): boolean {
   return (c?.laserResist || 0) >= 1;
+}
+
+// S-183 (Claude, W4-L3 brief): every healer pulses the way the Forge Weaver does. Every 3.4 seconds (the first pulse
+// 2.4 seconds after it appears) it heals the 3 most hurt creatures within 2.9 of it by 14% of their health (at least
+// 8) and shields them for 3 seconds. The game engine and the Balance Lab both use these numbers. Do not change without
+// Claude.
+export const HEALER_RULES = {
+  firstPulse: 2.4,
+  every: 3.4,
+  range: 2.9,
+  count: 3,
+  healShare: 0.14,
+  minHeal: 8,
+  shieldSeconds: 3.0,
+} as const;
+export function isHealer(type: string, c: { healer?: number } | undefined): boolean {
+  return type === 'weaver' || Boolean(c?.healer);
 }
 
 // S-152B (Claude, W3-L6 brief): the Frost Witch's ward and the Frostfang Wyrm's three rules. The game engine and
@@ -1555,6 +1614,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   flame: 'World 4',
   harpoon: 'World 5',
   laser: 'World 5',
+  mortar: 'World 5',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1579,6 +1639,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'flame',
   'harpoon',
   'laser',
+  'mortar',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -1920,6 +1981,30 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     slowResist: 0.4,
     gravityResist: 0.8,
     armor: 0.2,
+  },
+  // S-183: World 4 Level 3 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  // The Siren heals like the Forge Weaver (HEALER_RULES). The Tide Runner is fast; frost slows it only half as much.
+  siren: {
+    id: 'siren',
+    name: 'Siren',
+    hp: 170,
+    speed: 1.2,
+    anchor: 2,
+    shards: 6,
+    hit: 18,
+    size: 1.0,
+    healer: 1,
+  },
+  tiderunner: {
+    id: 'tiderunner',
+    name: 'Tide Runner',
+    hp: 100,
+    speed: 2.6,
+    anchor: 1,
+    shards: 3,
+    hit: 10,
+    size: 1.0,
+    slowResist: 0.5,
   },
 };
 
@@ -7428,10 +7513,69 @@ export const W4_LEVEL3: LevelConfig = {
   nextLevelId: undefined,
   vowels: ['oi', 'oy', 'aw', 'au'],
   runeRate: 0.30,
+  // S-183: the Tide Mortar joins. Chain Harpoon, Twin Laser and Cluster Mortar open in World 5.
+  defenders: [...W4_LEVEL2.defenders, 'mortar'],
+  lockedSpecs: { harpoon: 'a', laser: 'a', mortar: 'a' },
   realWords: W4_L3_REAL_WORDS,
   runes: W4_L3_RUNES,
   cutscenes: W4_L3_CUTSCENES,
 };
+
+// S-184 (Dec 12, 2026, Claude): Siren Reef's own waves and health. DRAFT: set on the brief's sketched roads, between
+// the robot and the Test Plans; Claude sets final health on AI Studio's traced roads at stage 6. Both rifts from
+// Wave 1: every group alternates rifts. New creatures come alone first (a Siren at the end of Wave 1, a Tide Runner at
+// the end of Wave 2). Labels are for the Balance Lab. Do not change without Claude.
+W4_LEVEL3.startCrystals = 580;
+W4_LEVEL3.waves = [
+  { hp: 1.12, label: 'intro', groups: [
+      { type: 'reefcrab', count: 4, gap: 2.4, path: 'both' },
+      { type: 'mirrorcrab', count: 3, gap: 2.4, delay: 4, path: 'both' },
+      { type: 'siren', count: 1, gap: 1, delay: 9, path: 'both' },
+  ] },
+  { hp: 1.3, label: 'intro', groups: [
+      { type: 'mirrorcrab', count: 4, gap: 2.2, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 3, path: 'both' },
+      { type: 'siren', count: 2, gap: 3, delay: 6, path: 'both' },
+      { type: 'tiderunner', count: 1, gap: 1, delay: 11, path: 'both' },
+  ] },
+  { hp: 1.5, label: 'normal', groups: [
+      { type: 'reefcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'siren', count: 3, gap: 2.6, delay: 3, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.6, delay: 7, path: 'both' },
+      { type: 'wyvern', count: 3, gap: 2, delay: 10, path: 'both' },
+  ] },
+  { hp: 1.74, label: 'test', groups: [
+      { type: 'mirrorcrab', count: 6, gap: 2, path: 'both' },
+      { type: 'siren', count: 3, gap: 2.4, delay: 3, path: 'both' },
+      { type: 'deeplurker', count: 1, gap: 1, delay: 6, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.55, delay: 10, path: 'both' },
+      { type: 'gullswarm', count: 8, gap: 0.45, delay: 13, path: 'both' },
+  ] },
+  { hp: 2, label: 'normal', groups: [
+      { type: 'reefcrab', count: 7, gap: 1.8, path: 'both' },
+      { type: 'siren', count: 4, gap: 2.2, delay: 3, path: 'both' },
+      { type: 'icegargoyle', count: 3, gap: 2.2, delay: 6, path: 'both' },
+      { type: 'tiderunner', count: 10, gap: 0.5, delay: 10, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 13, path: 'both' },
+  ] },
+  { hp: 2.28, label: 'spike', groups: [
+      { type: 'mirrorcrab', count: 8, gap: 1.6, path: 'both' },
+      { type: 'siren', count: 5, gap: 2, delay: 3, path: 'both' },
+      { type: 'gullswarm', count: 12, gap: 0.4, delay: 6, path: 'both' },
+      { type: 'tiderunner', count: 10, gap: 0.45, delay: 10, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 13, path: 'both' },
+  ] },
+  { hp: 2.55, label: 'spike', groups: [
+      { type: 'reefcrab', count: 8, gap: 1.6, path: 'both' },
+      { type: 'siren', count: 6, gap: 1.8, delay: 3, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 6, path: 'both' },
+      { type: 'mirrorcrab', count: 6, gap: 1.6, delay: 9, path: 'both' },
+      { type: 'tiderunner', count: 14, gap: 0.4, delay: 14, path: 'both' },
+  ] },
+];
+W4_LEVEL3.wavesByDifficulty = undefined;
+W4_LEVEL3.countScale = undefined;
+W4_LEVEL3.balance = { easy: 0.24, normal: 0.32, hard: 0.285, expert: 0.285 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

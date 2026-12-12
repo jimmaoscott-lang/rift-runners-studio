@@ -149,6 +149,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 4 Level 3 Siren Reef teaches oi, oy, aw and au, plus silent k and w (kn, wr; taught, no lock). 59 words, 23 runes (no kn or wr runes), rune share 0.30. (Claude, Dec 12, S-175)
 - W4-L3 (Mr. Scott, Dec 12): the new tower is the Tide Mortar (specialties Siege Mortar and Cluster Mortar); Siren Reef's two roads cross each other; the Siren's heal shows as a soft teal ring pulse and healed creatures flash teal, with no sound.
 - Siren Reef map (S-182): two roads traced on the painting; they cross four times without joining and share every point from the meeting point to the bell buoy; the coral islands are buildable (roads cross: Mr. Scott, Dec 12).
+- Tide Mortar (S-183): lobbed shell, ground only, physical splash; range 12.5, the longest in the game; Siege Mortar open, Cluster Mortar opens in World 5. Every healer heals like the Forge Weaver (HEALER_RULES: first pulse 2.4 s, then every 3.4 s, the 3 most hurt within 2.9, 14% and a 3 s shield), in the game and the Balance Lab. Siren: 170 health, heals; a soft teal ring and teal flash, no sound. Tide Runner: 100 health, speed 2.6, slow resist 0.5. (Claude and Mr. Scott, Dec 12)
+- Siren Reef waves and health (S-184): draft numbers, Easy 0.24, Normal 0.32, Hard 0.285, Expert 0.285, start 580; Claude sets final health on the traced roads. Do not change without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
