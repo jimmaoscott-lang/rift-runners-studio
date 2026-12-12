@@ -212,6 +212,7 @@ Follow these rules in all game text, cutscene scripts, UI labels, docs, and chat
 6. **Teacher Mode Lock**: Student screens show no test or setup tools. Every new test, preview or unlock tool goes behind Teacher Mode.
 7. **Tower ground (S-189)**: a tower's base is nine points around its shadow ellipse (`src/game/buildGround.ts`). Every point must be at least 26 px from the nearest road's centre line, and on open ground in the level's ground map (`src/data/buildGround.ts`, 10 px cells traced by Claude from the painting). A tower centred on a painted build pad (W2-L5) skips both checks. The game, the Lab battle and the Lab robot all use these two functions. Ground maps are Claude's; do not edit them by hand. A new map gets its ground map from Claude with its World prompts.
 8. **S-190**: every free-placement level has a ground map; the old colour test is gone. Barnacle Wreck (W4-L4) shares Siren Reef's ground until its own map.
+9. **S-191**: ground retraced on W2-L3, W1-L4, W3-L1 and W3-L4 from Mr. Scott's placement check; W3-L1's Fortress wall and right Cliff drop outlines pulled back to the painted edges.
 
 ## 4. Speech Verification and Calibration Rules (`src/lib/speech.ts`)
 

@@ -5285,9 +5285,9 @@ export const W3_LEVEL1: LevelConfig = {
   noBuildZones: [],
   noBuildPolys: [
     // Upper fortress masonry & cliff face
-    { points: [[0.0, 0.0], [0.70, 0.0], [0.68, 0.12], [0.38, 0.18], [0.31, 0.25], [0.0, 0.36]], label: 'Fortress wall' },
+    { points: [[0.0, 0.0], [0.70, 0.0], [0.69, 0.065], [0.60, 0.07], [0.50, 0.085], [0.42, 0.10], [0.37, 0.13], [0.31, 0.25], [0.0, 0.36]], label: 'Fortress wall' },
     // Right sky clouds & sheer cliff drop-off
-    { points: [[0.68, 0.0], [1.0, 0.0], [1.0, 0.70], [0.86, 0.52], [0.84, 0.28], [0.72, 0.14]], label: 'Cliff drop' },
+    { points: [[0.68, 0.0], [1.0, 0.0], [1.0, 0.70], [0.875, 0.52], [0.88, 0.30], [0.865, 0.20], [0.81, 0.12], [0.75, 0.08], [0.70, 0.065]], label: 'Cliff drop' },
     // Bottom-left sheer cliff drop & clouds
     { points: [[0.0, 0.44], [0.09, 0.60], [0.19, 0.82], [0.24, 1.0], [0.0, 1.0]], label: 'Cliff drop' },
   ],
