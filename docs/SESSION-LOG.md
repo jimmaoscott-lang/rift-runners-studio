@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-188): S-188: Barnacle Wreck battle orders (48, studio-code/S-188); 203 word clips, 18 order clips, the book-sound clip and 4 rule clips.
+
 ## 2026-12-12 (S-187): S-187: laser beam, Flamethrower fire and Flak shots drawn bigger and brighter (look only).
 
 ## 2026-12-12 (S-186): S-186: vowel teams oo (two sounds), ew, ue and ea as in head (rule cards, speech, tile sounds, voice checks, Spanish tips) and World 4 Level 4 Barnacle Wreck (60 words, 24 runes) with a borrowed map, from studio-code/S-186.

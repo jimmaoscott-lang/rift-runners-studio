@@ -282,14 +282,67 @@ export const W4_L3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w4c48', text: "Hold the reef till the sun is down.", key: 'sun', others: ['tide', 'light'] },
 ];
 
+// S-188 (Claude, Dec 12): Barnacle Wreck (W4-L4). Text: docs/W4-L4-ORDERS.md in the rift-runners repo, 0 flags.
+export const W4_L4_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w4d01', text: "Hold the wreck. Do not let them past the hull.", key: 'hull', others: ['mast', 'keel'] },
+  { id: 'w4d02', text: "Set the fog on the road. The brute will not heal in it.", key: 'fog', others: ['flame', 'frost'] },
+  { id: 'w4d03', text: "The brute has a thick shell. Look for a crack.", key: 'crack', others: ['hole', 'gap'] },
+  { id: 'w4d04', text: "A float beast flew in. Zap will not do a thing to it.", key: 'flew', others: ['grew', 'drew'] },
+  { id: 'w4d05', text: "Hook the float beast and drag it down.", key: 'hook', others: ['net', 'rope'] },
+  { id: 'w4d06', text: "The mist beast is back. Get an eye on it soon.", key: 'soon', others: ['now', 'next'] },
+  { id: 'w4d07', text: "You can not hit what you do not see. Keep an eye on it.", key: 'see', others: ['spot', 'find'] },
+  { id: 'w4d08', text: "Keep your head down and wait for the crew.", key: 'head', others: ['hand', 'foot'] },
+  { id: 'w4d09', text: "Spread the fog on the bend.", key: 'spread', others: ['set', 'drop'] },
+  { id: 'w4d10', text: "The brute grew back. Hit it with the fog.", key: 'grew', others: ['flew', 'drew'] },
+  { id: 'w4d11', text: "Good. Now look to the east road.", key: 'east', others: ['west', 'south'] },
+  { id: 'w4d12', text: "The crew stood by the wreck. Join them.", key: 'stood', others: ['shook', 'took'] },
+  { id: 'w4d13', text: "A few of them got past. Stop them at the bend.", key: 'bend', others: ['gate', 'hill'] },
+  { id: 'w4d14', text: "A new wave is due. Get set.", key: 'due', others: ['true', 'blue'] },
+  { id: 'w4d15', text: "Take a breath. Then hit them fast.", key: 'breath', others: ['bread', 'thread'] },
+  { id: 'w4d16', text: "Do not dread the brute. Fog will melt the shell.", key: 'melt', others: ['crack', 'split'] },
+  { id: 'w4d17', text: "Look up. A float beast is on the wind.", key: 'wind', others: ['tide', 'rain'] },
+  { id: 'w4d18', text: "Shoot the float beast. Do not let it get to the bell.", key: 'bell', others: ['ship', 'boat'] },
+  { id: 'w4d19', text: "The fog will spread. Set it on the bend in the road.", key: 'road', others: ['reef', 'hull'] },
+  { id: 'w4d20', text: "That was true. The brute is slow but strong.", key: 'slow', others: ['quick', 'weak'] },
+  { id: 'w4d21', text: "Use the fog and a flame on the same bend.", key: 'flame', others: ['frost', 'zap'] },
+  { id: 'w4d22', text: "Keep the song beast off the brute. It can heal it.", key: 'heal', others: ['help', 'feed'] },
+  { id: 'w4d23', text: "The mist beast is a threat. Keep an eye out for it.", key: 'threat', others: ['thread', 'treat'] },
+  { id: 'w4d24', text: "Save a shell. We will need it.", key: 'need', others: ['keep', 'find'] },
+  { id: 'w4d25', text: "Stand on the roof of the wreck and aim.", key: 'roof', others: ['mast', 'hull'] },
+  { id: 'w4d26', text: "The wood is wet, but it will hold.", key: 'wood', others: ['wool', 'rope'] },
+  { id: 'w4d27', text: "Get the crew off the wreck and to the bell.", key: 'crew', others: ['team', 'band'] },
+  { id: 'w4d28', text: "Chew on that, brute!", key: 'chew', others: ['chop', 'chase'] },
+  { id: 'w4d29', text: "A big beast is due on the last wave.", key: 'last', others: ['next', 'main'] },
+  { id: 'w4d30', text: "Do not let a beast slip past the gap in the hull.", key: 'gap', others: ['hole', 'crack'] },
+  { id: 'w4d31', text: "Hold the line. The tide will shift soon.", key: 'shift', others: ['drop', 'rise'] },
+  { id: 'w4d32', text: "Look at the fog. It is green and thick.", key: 'green', others: ['blue', 'gray'] },
+  { id: 'w4d33', text: "The brute took a hit and kept on.", key: 'took', others: ['shook', 'stood'] },
+  { id: 'w4d34', text: "Spread out. Do not stand in a bunch.", key: 'bunch', others: ['crowd', 'line'] },
+  { id: 'w4d35', text: "The quick beast is on the road. Slow it down.", key: 'quick', others: ['weak', 'big'] },
+  { id: 'w4d36', text: "A float beast drew close to the bell. Hit it!", key: 'drew', others: ['flew', 'grew'] },
+  { id: 'w4d37', text: "Lob a shell at the back of the pack.", key: 'pack', others: ['crowd', 'flock'] },
+  { id: 'w4d38', text: "The moon is up. Do not sleep.", key: 'moon', others: ['sun', 'tide'] },
+  { id: 'w4d39', text: "Look for a clue. Where will they strike?", key: 'clue', others: ['note', 'map'] },
+  { id: 'w4d40', text: "A good shot! The brute fell.", key: 'fell', others: ['fled', 'sank'] },
+  { id: 'w4d41', text: "Stand by the wreck and keep your post.", key: 'post', others: ['spot', 'place'] },
+  { id: 'w4d42', text: "The fog is set. Let the brute go in it.", key: 'set', others: ['spread', 'lit'] },
+  { id: 'w4d43', text: "A blue glow in the fog? The mist beast is close.", key: 'blue', others: ['green', 'gray'] },
+  { id: 'w4d44', text: "Wait for them to bunch up, then lob a shell.", key: 'lob', others: ['drop', 'toss'] },
+  { id: 'w4d45', text: "The crew drew a map of the wreck.", key: 'map', others: ['plan', 'list'] },
+  { id: 'w4d46', text: "A shell can not hit the float beast. Use a hook.", key: 'hook', others: ['net', 'spike'] },
+  { id: 'w4d47', text: "Keep your health up. Hold the bell.", key: 'health', others: ['wealth', 'breath'] },
+  { id: 'w4d48', text: "The wreck is safe. Hold it till the moon is high.", key: 'safe', others: ['still', 'free'] },
+];
+
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
- * The Mirror Shoals since S-167, Siren Reef since S-176. */
+ * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
   'w4-l1': W4_L1_BATTLE_ORDERS,
   'w4-l2': W4_L2_BATTLE_ORDERS,
   'w4-l3': W4_L3_BATTLE_ORDERS,
+  'w4-l4': W4_L4_BATTLE_ORDERS,
 };
 
 /**
