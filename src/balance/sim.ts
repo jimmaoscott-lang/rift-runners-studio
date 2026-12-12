@@ -38,6 +38,7 @@ import {
   SEAL_WORD_EQ,
 } from './readingExtras';
 import { forgeCrystalState, forgeWordPay } from '../lib/crystalLimit';
+import { towerGroundReason, towerRoadReason } from '../game/buildGround';
 
 export type SimDamageType =
   | 'arrow'
@@ -957,8 +958,10 @@ class HeadlessBattleSim {
     if ((u < 0.36 && v > 0.79) || (u < 0.24 && v < 0.12)) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Keep HUD clear', kind: 'tower' };
     }
-    if (nearest.dist < 36) {
-      return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to trail', kind: 'tower' };
+    // S-189: same two ground checks as the game (src/game/buildGround.ts).
+    const roadReason = towerRoadReason(this.level.id, wx, wy, (x, y) => this.nearestAny(x, y).dist);
+    if (roadReason) {
+      return { x: wx, y: wy, s: 0, valid: false, reason: roadReason, kind: 'tower' };
     }
     if (this.riverPath && this.riverPath.nearestPoint(wx, wy).dist < 46) {
       return {
@@ -992,6 +995,10 @@ class HeadlessBattleSim {
           return { x: wx, y: wy, s: 0, valid: false, reason: poly.label || 'Blocked terrain', kind: 'tower' };
         }
       }
+    }
+    const groundReason = towerGroundReason(this.level.id, wx, wy, nearest.dist);
+    if (groundReason) {
+      return { x: wx, y: wy, s: 0, valid: false, reason: groundReason, kind: 'tower' };
     }
     for (const def of this.defenders) {
       if (Math.hypot(wx - def.pad.x, wy - def.pad.y) < 48) {

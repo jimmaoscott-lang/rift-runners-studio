@@ -16,6 +16,8 @@ import {
   LEVELS,
 } from '../data/level1';
 import { LabRobotMode, NoRailBestSummary, RailOpeningsSummary } from './labTypes';
+import { towerGroundReason, towerRoadReason } from '../game/buildGround';
+import { BUILD_PADS } from '../data/buildGround';
 import {
   DEFENDER_FIELD_LIMITS,
   ReadingAccuracy,
@@ -434,7 +436,8 @@ function isLegalFreeSpot(
   if ((u < 0.36 && v > 0.79) || (u < 0.24 && v < 0.12)) {
     return { valid: false, x: wx, y: wy, pathS: nearest.s };
   }
-  if (nearest.dist < 36) return { valid: false, x: wx, y: wy, pathS: nearest.s };
+  // S-189: same two ground checks as the game (src/game/buildGround.ts).
+  if (towerRoadReason(level.id, wx, wy, (x, y) => path.nearestPoint(x, y).dist)) return { valid: false, x: wx, y: wy, pathS: nearest.s };
   if (riverPath && riverPath.nearestPoint(wx, wy).dist < 46) {
     return { valid: false, x: wx, y: wy, pathS: nearest.s };
   }
@@ -455,6 +458,7 @@ function isLegalFreeSpot(
       }
     }
   }
+  if (towerGroundReason(level.id, wx, wy, nearest.dist)) return { valid: false, x: wx, y: wy, pathS: nearest.s };
   return { valid: true, x: wx, y: wy, pathS: nearest.s };
 }
 
@@ -565,7 +569,8 @@ export function samplePlacementSpots(
 
   // Sample tower spots on both sides of the path at multiple tactical distances
   const towerSteps = 42;
-  const offsets = [50, 82, 118, 156];
+  // S-189: first ring at 62 px, the closest a tower base fits beside a road under the new ground rule.
+  const offsets = [62, 84, 106, 130, 156];
   for (const offset of offsets) {
     for (let i = 0; i <= towerSteps; i++) {
       const s = 0.04 + (0.92 * i) / towerSteps;
@@ -593,6 +598,33 @@ export function samplePlacementSpots(
           );
         }
       }
+    }
+  }
+
+  // S-189: maps with little open ground get a 20 px grid scan, so the robot can use every pocket a student can.
+  // Painted build pads come first, at their centres.
+  if (towerCandidates.length < 30) {
+    const scan: Array<[number, number]> = [...(BUILD_PADS[level.id] || [])];
+    for (let wy = 90; wy <= 810; wy += 20) {
+      for (let wx = 74; wx <= 1510; wx += 20) scan.push([wx, wy]);
+    }
+    for (const [wx, wy] of scan) {
+      const check = isLegalFreeSpot(level, path, riverPath, wx, wy, 'tower');
+      if (!check.valid) continue;
+      pushUnique(
+        towerCandidates,
+        {
+          id: `tw-${towerCandidates.length + 1}`,
+          kind: 'tower',
+          u: check.x / MAP_W,
+          v: check.y / MAP_H,
+          x: check.x,
+          y: check.y,
+          pathS: check.pathS,
+          coverage: path.countCoveredSamples(check.x, check.y, coverRadius),
+        },
+        50
+      );
     }
   }
 

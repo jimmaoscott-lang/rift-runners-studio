@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-190): S-190: ground maps for W3-L1 to W3-L6 and W4-L1 to W4-L3 (W4-L4 shares Siren Reef's), old colour test removed, from studio-code/S-190.
+
+## 2026-12-12 (S-189): S-189: one ground rule for towers (26 px trail gap for the whole base, traced open ground for Basic Training, World 1 and World 2, W2-L5 rune pads), shared by the game and the Lab, from studio-code/S-189.
+
 ## 2026-12-12 (S-188): S-188: Barnacle Wreck battle orders (48, studio-code/S-188); 203 word clips, 18 order clips, the book-sound clip and 4 rule clips.
 
 ## 2026-12-12 (S-187): S-187: laser beam, Flamethrower fire and Flak shots drawn bigger and brighter (look only).

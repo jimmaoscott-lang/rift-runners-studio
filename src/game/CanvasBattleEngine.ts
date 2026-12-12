@@ -36,6 +36,7 @@ import { readingPayScale } from '../data/battleOrders';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
 import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
 import { isTargetable, LensRing } from './camo';
+import { towerGroundReason, towerRoadReason } from './buildGround';
 
 export type CameraPreset = 'tactical' | 'action' | 'rift' | 'camp';
 
@@ -480,9 +481,6 @@ export class BattleEngine {
   private callbacks: BattleEngineCallbacks;
 
   private sprites: GameSpriteBank | null = null;
-  private readonly terrainMaskW = 320;
-  private readonly terrainMaskH = 180;
-  private terrainPixels: Uint8ClampedArray | null = null;
   private path: SmoothPath;
   private riverPath: SmoothPath | null;
   private riftPos: Vec2;
@@ -654,7 +652,6 @@ export class BattleEngine {
         cachedPortraitSprites = bank;
         if (!this.disposed) {
           this.sprites = bank;
-          this.initTerrainMask();
         }
       })
       .catch(() => {
@@ -841,70 +838,6 @@ export class BattleEngine {
     return best;
   }
 
-  private initTerrainMask() {
-    const mapImg = this.sprites?.maps[this.level.id] || this.sprites?.map;
-    if (!mapImg || !mapImg.complete || mapImg.naturalWidth === 0) return;
-    try {
-      const off = document.createElement('canvas');
-      off.width = this.terrainMaskW;
-      off.height = this.terrainMaskH;
-      const octx = off.getContext('2d', { willReadFrequently: true });
-      if (!octx) return;
-      octx.drawImage(mapImg, 0, 0, this.terrainMaskW, this.terrainMaskH);
-      this.terrainPixels = octx.getImageData(0, 0, this.terrainMaskW, this.terrainMaskH).data;
-    } catch {
-      this.terrainPixels = null;
-    }
-  }
-
-  private sampleTerrainHazard(wx: number, wy: number): string | null {
-    const data = this.terrainPixels;
-    if (!data) return null;
-    const w = this.terrainMaskW;
-    const h = this.terrainMaskH;
-    const sxScale = w / MAP_W;
-    const syScale = h / MAP_H;
-
-    // Sample a 17-point footprint disc where the tower foundation sits (center + 2 rings)
-    const sampleOffsets: Array<[number, number]> = [[0, 2]];
-    for (let i = 0; i < 8; i++) {
-      const ang = (i * Math.PI) / 4;
-      sampleOffsets.push([Math.cos(ang) * 11, 2 + Math.sin(ang) * 11]);
-      sampleOffsets.push([Math.cos(ang) * 22, 2 + Math.sin(ang) * 22]);
-    }
-
-    let lavaHits = 0;
-    let waterHits = 0;
-    let skyHits = 0;
-
-    for (const [ox, oy] of sampleOffsets) {
-      const px = Math.max(0, Math.min(w - 1, Math.round((wx + ox) * sxScale)));
-      const py = Math.max(0, Math.min(h - 1, Math.round((wy + oy) * syScale)));
-      const idx = (py * w + px) * 4;
-      const r = data[idx];
-      const g = data[idx + 1];
-      const b = data[idx + 2];
-
-      if (this.level.worldId === 'w2') {
-        if ((r >= 188 && r - b >= 92 && g >= 58 && b <= 120) || (r >= 225 && g >= 145 && b <= 110)) {
-          lavaHits += 1;
-        }
-      } else if (this.level.worldId === 'w1') {
-        if (b >= 118 && b - r >= 28 && g >= 98) {
-          waterHits += 1;
-        }
-      } else if (this.level.worldId === 'w3') {
-        if (r >= 188 && g >= 200 && b >= 212 && b >= r - 8) {
-          skyHits += 1;
-        }
-      }
-    }
-
-    if (lavaHits >= 2) return 'Molten lava';
-    if (waterHits >= 3) return 'Over water';
-    if (skyHits >= 4) return 'Cliff drop';
-    return null;
-  }
 
   private isInsideNoBuildPoly(
     wx: number,
@@ -1045,8 +978,10 @@ export class BattleEngine {
     if ((u < 0.36 && v > 0.79) || (u < 0.24 && v < 0.12)) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Keep HUD clear', kind: 'tower' };
     }
-    if (nearest.dist < 36) {
-      return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to trail', kind: 'tower' };
+    // S-189: every point of the tower's base must clear the road (src/game/buildGround.ts).
+    const roadReason = towerRoadReason(this.level.id, wx, wy, (x, y) => this.nearestRoad(x, y).dist);
+    if (roadReason) {
+      return { x: wx, y: wy, s: 0, valid: false, reason: roadReason, kind: 'tower' };
     }
     if (this.riverPath && this.riverPath.nearestPoint(wx, wy).dist < 46) {
       return {
@@ -1095,14 +1030,15 @@ export class BattleEngine {
         }
       }
     }
-    const pixelHazard = this.sampleTerrainHazard(wx, wy);
-    if (pixelHazard) {
+    // S-189, S-190: the base must sit on open ground from the level's ground map (src/game/buildGround.ts).
+    const groundReason = towerGroundReason(this.level.id, wx, wy, nearest.dist);
+    if (groundReason) {
       return {
         x: wx,
         y: wy,
         s: 0,
         valid: false,
-        reason: pixelHazard,
+        reason: groundReason,
         kind: 'tower',
       };
     }
