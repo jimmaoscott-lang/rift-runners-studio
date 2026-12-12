@@ -2,6 +2,18 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-11 (S-182): S-182: Siren Reef map and two traced roads.
+
+## 2026-12-11: Art bank: added sprite_tide_runner_1797046663491.jpg (not wired in).
+
+## 2026-12-11: Art bank: added sprite_siren_1797046591219.jpg (not wired in).
+
+## 2026-12-11: Art bank: added sprite_tide_mortar_1797046500113.jpg (not wired in).
+
+## 2026-12-11: Art bank: added map_w4_l3_siren_reef_1797046380961.jpg (not wired in).
+
+## 2026-12-11: Art bank: added map_w4_l2_mirror_shoals_1797046230593.jpg (not wired in).
+
 ## 2026-12-11 (S-181): S-181: the silent k and w card shows kn /n/ knot or wr /r/ wrap, picked by the word, from studio-code/S-181.
 
 ## 2026-12-11 (S-180): S-180: appended four spoken vowel sounds (snd:a, snd:o, snd:a_e, snd:o_e) from studio-code/S-180; sprite 14,292,909 bytes, SHA-256 checked.

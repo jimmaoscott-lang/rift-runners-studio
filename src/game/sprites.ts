@@ -81,8 +81,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l6': '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
   'w4-l1': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
   'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
-  // S-175: stand-in (The Mirror Shoals) until the World sitting wires the Siren Reef painting.
-  'w4-l3': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
+  'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

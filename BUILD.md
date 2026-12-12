@@ -148,6 +148,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Skins (Mr. Scott, Dec 11): tower and Rift Anchor skins are coming: looks only, a shop where every skin and price shows, a separate credit earned by winning levels, a few rare skins for hard feats. No loot crates, no random draws. Wait for Claude's prompts.
 - World 4 Level 3 Siren Reef teaches oi, oy, aw and au, plus silent k and w (kn, wr; taught, no lock). 59 words, 23 runes (no kn or wr runes), rune share 0.30. (Claude, Dec 12, S-175)
 - W4-L3 (Mr. Scott, Dec 12): the new tower is the Tide Mortar (specialties Siege Mortar and Cluster Mortar); Siren Reef's two roads cross each other; the Siren's heal shows as a soft teal ring pulse and healed creatures flash teal, with no sound.
+- Siren Reef map (S-182): two roads traced on the painting; they cross four times without joining and share every point from the meeting point to the bell buoy; the coral islands are buildable (roads cross: Mr. Scott, Dec 12).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
