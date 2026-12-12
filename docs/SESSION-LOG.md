@@ -2,6 +2,11 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-188B): S-188B: re-recorded twow and wole (long o as in go).
+
+- Appended cleaned Leda takes for `twow` ([2013.8968, 0.7009], peak -2.84 dB, start silence 0.018s, tail quiet 0.182s) and `wole` ([2014.8477, 1.0338], peak -3.25 dB, start silence 0.021s, tail quiet 0.157s) to the end of `public/assets/audio/words/sprite.mp3` without shifting any other clip, and updated only those two keys in `public/assets/audio/words/manifest.json["en"]`.
+- `npm run check:audio`: Checked 2099 "en" clips in sprite.mp3 (2016.51s, 15.39 MB); Stats: min word peak -7.1 dB | min snd peak -7.8 dB | max start silence 0.057s | worst tail -3.5 dB rel; 206 pre-existing problem clips; `twow` and `wole` both passed with zero issues and zero overlaps.
+
 ## 2026-12-12 (S-191): S-191: retraced tower ground for W2-L3, W1-L4, W3-L1 and W3-L4 (and two W3-L1 outlines), from studio-code/S-191.
 
 ## 2026-12-12 (S-190): S-190: ground maps for W3-L1 to W3-L6 and W4-L1 to W4-L3 (W4-L4 shares Siren Reef's), old colour test removed, from studio-code/S-190.
