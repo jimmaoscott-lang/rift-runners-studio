@@ -20,6 +20,7 @@ import {
   laserCannotHurt,
   zapCannotHurt,
   HERO_POWER_ORDER,
+  LEVIATHAN_RULES,
   HERO_POWERS,
   HeroPowerId,
   LevelConfig,
@@ -101,6 +102,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   rail: 3,
   // S-198: Poison Fog, at most 2 (the game reads this list too).
   fog: 2,
+  // S-205: Net Boat, at most 2 (the game reads this list too).
+  net: 2,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';
@@ -784,7 +787,8 @@ class HeadlessBattleSim {
     return (
       Boolean(cr.cfg.flying) &&
       // S-152B: the Frostfang Wyrm is on the ground during a swoop and after its wing is torn (real levels too).
-      !((this.powerPlanRules || cr.type === 'frostwyrm') && cr.groundUntil > this.simClock)
+      // S-205: Grounding Nets pull a flier down in real levels too (groundUntil is set only by the Wyrm and the Net Boat).
+      !(cr.groundUntil > this.simClock)
     );
   }
 
@@ -963,6 +967,28 @@ class HeadlessBattleSim {
     }
     if ((u < 0.36 && v > 0.79) || (u < 0.24 && v < 0.12)) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Keep HUD clear', kind: 'tower' };
+    }
+    {
+      // S-205: deep water (level.waterPolys, same rule as the game). Only a waterOnly tower (the Net Boat) stands in it, with its
+      // whole base in the water; no other tower may stand in it or on its shore.
+      const wp = this.level.waterPolys || [];
+      if ((cfg as { waterOnly?: boolean }).waterOnly) {
+        const inside = (x: number, y: number) => wp.some((poly) => this.isInsideNoBuildPoly(x, y, poly.points, 0));
+        const all = [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]].every(([dx, dy]) => inside(wx + dx, wy + dy));
+        if (!all) return { x: wx, y: wy, s: 0, valid: false, reason: 'Boats go on deep water', kind: 'tower' };
+        if (Math.hypot(wx - this.campPos.x, wy - this.campPos.y) < 78) {
+          return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to Anchor', kind: 'tower' };
+        }
+        for (const def of this.defenders) {
+          if (Math.hypot(wx - def.pad.x, wy - def.pad.y) < 48) {
+            return { x: wx, y: wy, s: 0, valid: false, reason: 'Space occupied', kind: 'tower' };
+          }
+        }
+        return { x: wx, y: wy, s: 0, valid: true, kind: 'tower' };
+      }
+      if (wp.some((poly) => this.isInsideNoBuildPoly(wx, wy, poly.points, 12))) {
+        return { x: wx, y: wy, s: 0, valid: false, reason: 'Deep water', kind: 'tower' };
+      }
     }
     // S-189: same two ground checks as the game (src/game/buildGround.ts).
     const roadReason = towerRoadReason(this.level.id, wx, wy, (x, y) => this.nearestAny(x, y).dist);
@@ -1670,6 +1696,8 @@ class HeadlessBattleSim {
   }
 
   private canTarget(cr: CreatureRuntime): boolean {
+    // S-204: on Easy a Pirate Wraith is plainly visible (camoEasyVisible), as in the game.
+    if ((cr.cfg as any).camoEasyVisible && this.difficulty === 'easy') return true;
     return camoVisible(cr, this.detectRings);
   }
 
@@ -2315,6 +2343,14 @@ class HeadlessBattleSim {
             this.spawnCreature('frostwitch', FROSTFANG_RULES.callHp, Math.max(0.01, cr.s - 0.02), k === 0 ? -18 : 18);
           }
         }
+      } else if (cr.type === 'leviathan') {
+        // S-204 Deep Call (as in the game): under each share in LEVIATHAN_RULES.callAt it calls callCount Eel Strikes beside it.
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        const k = cr.summonsUsed / Math.max(1, LEVIATHAN_RULES.callCount);
+        if (k < LEVIATHAN_RULES.callAt.length && frac < LEVIATHAN_RULES.callAt[k]) {
+          cr.summonsUsed += LEVIATHAN_RULES.callCount;
+          for (let j = 0; j < LEVIATHAN_RULES.callCount; j++) this.spawnCreature('eelstrike', LEVIATHAN_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 1) * 18);
+        }
       } else if (cr.type === 'ironwarden') {
         // Iron Warden boss: Iron Aegis shield slam + Cinder Imp summons (lines 2238-2278)
         cr.abilityCd -= dt;
@@ -2767,6 +2803,7 @@ class HeadlessBattleSim {
         const rangePx = (st.radius || st.range || 2.2) * RANGE_UNIT_PX;
         for (const cr of this.creatures) {
           if (!cr.alive || this.isCreatureFlying(cr)) continue;
+          if ((cr.cfg as any).leapsTraps) continue; // S-204: the Eel Strike leaps a Spike Pit
           if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
             // S-198: a Poison Fog (acid) also takes armor off for armorShred seconds after the creature leaves it.
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
@@ -2874,6 +2911,7 @@ class HeadlessBattleSim {
             if (!cr.alive || cr.heldBy || this.isCreatureFlying(cr) || def.holding.length >= holdCap) {
               continue;
             }
+            if ((cr.cfg as any).leapsTraps || (cr.cfg as any).noHold) continue; // S-204: leaps the Golem; too big to hold
             if (within(cr.x - def.pad.x, cr.y - def.pad.y, 68)) {
               cr.heldBy = def;
               def.holding.push(cr);
@@ -2915,7 +2953,7 @@ class HeadlessBattleSim {
           if (!cr.alive) continue;
           if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
             const crCfg = cr.cfg;
-            if (this.powerPlanRules && groundsAir && crCfg.flying && !(cr.groundNext > this.simClock)) {
+            if ((this.powerPlanRules || def.type === 'net') && groundsAir && crCfg.flying && !(cr.groundNext > this.simClock)) {
               cr.groundUntil = this.simClock + groundsAir;
               cr.groundNext = this.simClock + groundEvery;
               this.recordSupport(def.type, cr);

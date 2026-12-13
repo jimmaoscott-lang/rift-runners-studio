@@ -1246,6 +1246,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-205 (Claude, Dec 13). New lines for the Spanish teacher review.
+  net: {
+    nameEs: 'Bote de Redes',
+    descEs: 'Va en aguas profundas. Sus redes frenan a las criaturas. Máximo 2.',
+    spec: {
+      a: {
+        nameEs: 'Redes de Tierra',
+        descEs: 'Las redes bajan a los voladores al suelo.',
+      },
+      b: {
+        nameEs: 'Redes de Púas',
+        descEs: 'Redes que hacen daño.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

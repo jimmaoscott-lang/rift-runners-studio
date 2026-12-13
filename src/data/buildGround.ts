@@ -1940,9 +1940,6 @@ export const BUILD_GROUND: Record<string, number[][]> = {
   ],
 };
 
-// The Leviathan Deep (W4-L5) uses Barnacle Wreck's map until its own painting is wired in; it shares Barnacle Wreck's ground.
-BUILD_GROUND['w4-l5'] = BUILD_GROUND['w4-l4'];
-
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

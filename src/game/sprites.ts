@@ -19,6 +19,7 @@ export type SpriteKey =
   | 'laser'
   | 'mortar'
   | 'fog'
+  | 'net'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -50,6 +51,9 @@ export type SpriteKey =
   | 'tiderunner'
   | 'barnaclebrute'
   | 'jellydrifter'
+  | 'eelstrike'
+  | 'piratewraith'
+  | 'leviathan'
   | 'warden';
 
 export interface SpriteAsset {
@@ -89,11 +93,8 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
   'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
   'w4-l4': '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
-  'w4-l5': '', // S-201: set just below this list
+  'w4-l5': '/src/assets/images/map_w4_l5_leviathan_deep_1797142359921.jpg',
 };
-
-// S-201: stand-in until the World sitting wires The Leviathan Deep's painting: the level shows Barnacle Wreck's map.
-MAP_URLS['w4-l5'] = MAP_URLS['w4-l4'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',
@@ -113,6 +114,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   laser: '/src/assets/images/sprite_laser_turret_1796956696480.jpg',
   mortar: '/src/assets/images/sprite_tide_mortar_1797046500113.jpg',
   fog: '/src/assets/images/sprite_poison_fog_1797128165989.jpg',
+  net: '/src/assets/images/sprite_net_boat_1797142475609.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -144,6 +146,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   tiderunner: '/src/assets/images/sprite_tide_runner_1797046663491.jpg',
   barnaclebrute: '/src/assets/images/sprite_barnacle_brute_1797128299965.jpg',
   jellydrifter: '/src/assets/images/sprite_jelly_drifter_1797128447318.jpg',
+  eelstrike: '/src/assets/images/sprite_eel_strike_1797142577956.jpg',
+  piratewraith: '/src/assets/images/sprite_pirate_wraith_1797142666980.jpg',
+  leviathan: '/src/assets/images/sprite_leviathan_boss_1797142791869.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

@@ -100,6 +100,9 @@ export interface DefenderLevelStats {
   maxHits?: number;
   foam?: number;
   burnDps?: number;
+  // S-205: Net Boat. Grounding Nets pull a flier to the ground for groundsAir seconds, at most once every groundEvery seconds per flier.
+  groundsAir?: number;
+  groundEvery?: number;
 }
 
 export interface DefenderSpec {
@@ -127,7 +130,8 @@ export type DefenderType =
   | 'harpoon'
   | 'laser'
   | 'mortar'
-  | 'fog';
+  | 'fog'
+  | 'net';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -146,6 +150,8 @@ export interface DefenderDef {
   airOnly?: boolean;
   // S-152: Flamethrower. groundOnly: aims at and damages creatures on the ground only (its splash too).
   groundOnly?: boolean;
+  // S-205: Net Boat. waterOnly: can only be built on deep water (the level's waterPolys), and no other tower can.
+  waterOnly?: boolean;
   // S-163: Harpoon Gun. Damage times airBonus against a creature in the air (the Balance Lab reads it too).
   airBonus?: number;
   behavior?: DefenderType;
@@ -188,7 +194,10 @@ export type CreatureType =
   | 'siren'
   | 'tiderunner'
   | 'barnaclebrute'
-  | 'jellydrifter';
+  | 'jellydrifter'
+  | 'eelstrike'
+  | 'piratewraith'
+  | 'leviathan';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -210,6 +219,12 @@ export interface CreatureDef {
   fireResist?: number;
   // S-198: 1 = zap does nothing (the Jelly Drifter), so a Tesla never aims or chains to it (zapCannotHurt).
   electricResist?: number;
+  // S-204: the Eel Strike leaps a Stone Golem (never held) and a Spike Pit (no damage). It does not leap a Poison Fog or a Gravity Snare.
+  leapsTraps?: boolean;
+  // S-204: a Stone Golem can never hold it (the Leviathan).
+  noHold?: boolean;
+  // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
+  camoEasyVisible?: boolean;
   arrowResist?: number;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
   laserResist?: number;
@@ -328,6 +343,11 @@ export interface LevelConfig {
   freePlacement?: boolean;
   noBuildZones?: Array<{ u: number; v: number; r: number; label?: string }>;
   noBuildPolys?: Array<{ points: [number, number][]; label?: string }>;
+  // S-206: the level's roads never meet (the Lab robot splits its towers between them and owns one Lens per road).
+  separateRoads?: boolean;
+  // S-205: deep water (points as fractions of the map, like noBuildPolys). Only a waterOnly tower (the Net Boat) can be built
+  // here, and no other tower can. Do not list the same shape in noBuildPolys.
+  waterPolys?: Array<{ points: [number, number][]; label?: string }>;
   backdropImage: string;
   pathUv: [number, number][];
   riverUv: [number, number][];
@@ -1630,6 +1650,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-205: Net Boat (World 4 Level 5). A small boat anchored on deep water; it never moves. Slows ground and air creatures in
+  // its ring. The planned Net Launcher's numbers. Both specialties open with the tower (no reward path). At most 2 on the field.
+  // Grounding Nets pull a flier down for 2.5 s (once every 5 s per flier) so ground towers can hit it. The Balance Lab fights it
+  // as a Frost Totem with the same grounding (behavior 'frost'). Do not change without Claude.
+  net: {
+    id: 'net',
+    name: 'Net Boat',
+    shortName: 'Net',
+    desc: 'Goes on deep water. Its nets slow creatures. At most 2.',
+    kind: 'tower',
+    cost: 88,
+    up: [62, 92],
+    waterOnly: true,
+    behavior: 'frost',
+    damageType: 'frost',
+    levels: [
+      { range: 8.0, slow: 0.5 },
+      { range: 8.0, slow: 0.5 },
+      { range: 8.0, slow: 0.5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Grounding Nets',
+        desc: 'Nets pull fliers down to the ground.',
+        cost: 145,
+        stats: { range: 8.5, slow: 0.55, groundsAir: 2.5, groundEvery: 5 },
+      },
+      b: {
+        id: 'b',
+        name: 'Barbed Nets',
+        desc: 'Nets that hurt.',
+        cost: 145,
+        stats: { range: 8.5, slow: 0.5, dps: 10 },
+      },
+    },
+  },
 };
 
 // S-198 (Claude, W4-L4 brief): zap does nothing to a creature with electricResist 1 (the Jelly Drifter). A Tesla
@@ -1695,6 +1752,15 @@ export const FROSTFANG_RULES = {
   callHp: 1.6,
 } as const;
 
+// S-204 (Claude, W4-L5 brief): the Leviathan's Deep Call. Under each of these shares of its health it calls callCount
+// Eel Strikes beside it (health multiplier callHp). The game engine and the Balance Lab both read this.
+// Do not change without Claude.
+export const LEVIATHAN_RULES = {
+  callAt: [0.66, 0.33],
+  callCount: 3,
+  callHp: 1,
+} as const;
+
 // S-144 reward rule (Mr. Scott, Dec 9): each new tower's first specialty opens at Level 1 of the next world.
 // Where it is still locked, the specialty shows this label in place of its price and cannot be bought.
 export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
@@ -1729,6 +1795,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'laser',
   'mortar',
   'fog',
+  'net',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2121,6 +2188,50 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.0,
     flying: true,
     electricResist: 1,
+  },
+  // S-204: World 4 Level 5 creatures. Planned numbers (Power Plan), with the W4-L5 brief's changes: the Leviathan's health is
+  // 1,600 (plan 3,200). The Eel Strike is new (Mr. Scott, Dec 12). Do not change without Claude.
+  eelstrike: {
+    id: 'eelstrike',
+    name: 'Eel Strike',
+    hp: 150,
+    speed: 2.2,
+    anchor: 2,
+    shards: 5,
+    hit: 10,
+    size: 1.0,
+    slowResist: 0.3,
+    leapsTraps: true,
+  },
+  piratewraith: {
+    id: 'piratewraith',
+    name: 'Pirate Wraith',
+    hp: 190,
+    speed: 1.6,
+    anchor: 2,
+    shards: 6,
+    hit: 18,
+    size: 1.0,
+    flying: true,
+    arrowResist: 0.4,
+    camo: true,
+    camoEasyVisible: true,
+  },
+  leviathan: {
+    id: 'leviathan',
+    name: 'The Leviathan',
+    hp: 1600,
+    speed: 0.5,
+    anchor: 14,
+    shards: 90,
+    hit: 18,
+    size: 1.6,
+    isBoss: true,
+    armor: 0.5,
+    fireResist: 0.3,
+    slowResist: 0.6,
+    gravityResist: 0.95,
+    noHold: true,
   },
 };
 
@@ -8259,6 +8370,160 @@ export const W4_LEVEL5: LevelConfig = {
   id: 'w4-l5',
   num: 5,
   name: 'The Leviathan Deep',
+  // S-203: The Leviathan Deep map, two roads that never meet until the altar and two deep bays (waterPolys) for the Net Boat.
+  backdropImage: '/src/assets/images/map_w4_l5_leviathan_deep_1797142359921.jpg',
+  pathUv: [
+    [0.081, 0.281],
+    [0.066, 0.420],
+    [0.082, 0.560],
+    [0.095, 0.680],
+    [0.100, 0.700],
+    [0.108, 0.680],
+    [0.144, 0.460],
+    [0.181, 0.240],
+    [0.187, 0.220],
+    [0.193, 0.240],
+    [0.230, 0.460],
+    [0.267, 0.680],
+    [0.273, 0.700],
+    [0.279, 0.680],
+    [0.317, 0.460],
+    [0.354, 0.240],
+    [0.360, 0.220],
+    [0.366, 0.240],
+    [0.391, 0.365],
+    [0.415, 0.485],
+    [0.426, 0.500],
+    [0.485, 0.500],
+    [0.500, 0.500],
+  ],
+  extraPathsUv: [
+    [
+      [0.960, 0.700],
+      [0.930, 0.500],
+      [0.905, 0.320],
+      [0.900, 0.300],
+      [0.894, 0.320],
+      [0.857, 0.540],
+      [0.819, 0.760],
+      [0.813, 0.780],
+      [0.807, 0.760],
+      [0.770, 0.540],
+      [0.733, 0.320],
+      [0.727, 0.300],
+      [0.721, 0.320],
+      [0.684, 0.540],
+      [0.646, 0.760],
+      [0.640, 0.780],
+      [0.634, 0.760],
+      [0.609, 0.638],
+      [0.585, 0.515],
+      [0.574, 0.500],
+      [0.515, 0.500],
+      [0.500, 0.500],
+    ],
+  ],
+  riftUv: [0.081, 0.281],
+  extraRiftsUv: [[0.960, 0.700]],
+  campUv: [0.500, 0.500],
+  wardenUv: [0.362, 0.605],
+  riverUv: [],
+  waterPolys: [
+    {
+      points: [
+        [0.398, 0.000],
+        [0.640, 0.000],
+        [0.634, 0.045],
+        [0.610, 0.095],
+        [0.588, 0.145],
+        [0.576, 0.195],
+        [0.556, 0.232],
+        [0.528, 0.266],
+        [0.500, 0.282],
+        [0.470, 0.260],
+        [0.452, 0.215],
+        [0.440, 0.160],
+        [0.452, 0.105],
+        [0.438, 0.055],
+      ],
+      label: 'North bay',
+    },
+    {
+      points: [
+        [0.382, 1.000],
+        [0.398, 0.925],
+        [0.416, 0.875],
+        [0.436, 0.822],
+        [0.458, 0.775],
+        [0.482, 0.742],
+        [0.505, 0.730],
+        [0.532, 0.745],
+        [0.550, 0.785],
+        [0.560, 0.840],
+        [0.570, 0.892],
+        [0.606, 0.935],
+        [0.620, 1.000],
+      ],
+      label: 'South bay',
+    },
+  ],
+  noBuildPolys: [
+    {
+      points: [
+        [0.422, 0.295],
+        [0.455, 0.295],
+        [0.478, 0.372],
+        [0.530, 0.372],
+        [0.548, 0.305],
+        [0.582, 0.312],
+        [0.635, 0.420],
+        [0.615, 0.468],
+        [0.576, 0.468],
+        [0.575, 0.565],
+        [0.588, 0.610],
+        [0.550, 0.695],
+        [0.525, 0.672],
+        [0.460, 0.648],
+        [0.442, 0.675],
+        [0.392, 0.605],
+        [0.374, 0.505],
+        [0.430, 0.405],
+      ],
+      label: 'Drowned shrine altar and pillars',
+    },
+    {
+      points: [
+        [0.000, 0.000],
+        [0.088, 0.000],
+        [0.085, 0.140],
+        [0.120, 0.245],
+        [0.118, 0.345],
+        [0.062, 0.392],
+        [0.048, 0.465],
+        [0.052, 0.590],
+        [0.000, 0.600],
+      ],
+      label: 'West cliff and sea cave',
+    },
+    {
+      points: [
+        [1.000, 0.460],
+        [1.000, 1.000],
+        [0.680, 1.000],
+        [0.710, 0.875],
+        [0.728, 0.805],
+        [0.775, 0.822],
+        [0.822, 0.816],
+        [0.855, 0.765],
+        [0.876, 0.640],
+        [0.892, 0.555],
+        [0.938, 0.595],
+        [0.965, 0.635],
+        [0.978, 0.520],
+      ],
+      label: 'Wrecked ship and east reef',
+    },
+  ],
   headline: 'Hold the Leviathan Deep',
   description:
     'A drowned sea shrine at low tide, where the rift opens on two shores. Hold the broken altar while you read the vowel teams ea, ow and oo, each with two sounds.',
@@ -8271,6 +8536,70 @@ export const W4_LEVEL5: LevelConfig = {
   runes: W4_L5_RUNES,
   cutscenes: W4_L5_CUTSCENES,
 };
+
+// S-206 (Dec 13, 2026, Claude): The Leviathan Deep's own waves, health and towers. DRAFT: set on the brief's sketched roads with
+// the Lab's winning plans, without the Net Boat (the robot has no water spots yet); Claude sets final health on the traced roads at
+// stage 6. Both rifts from Wave 1; every group alternates rifts except the Pirate Wraiths and the Leviathan, which come only from
+// the east rift (path 1). The first Pirate Wraith comes alone at the end of Wave 1 and the first Eel Strike alone at the end of
+// Wave 2. The Leviathan comes only in the Final Wave. Labels are for the Balance Lab. separateRoads tells the Lab robot the two
+// roads never meet. The Net Boat joins the tower list; both its specialties are open. Do not change without Claude.
+W4_LEVEL5.startCrystals = 700;
+W4_LEVEL5.defenders = [...W4_LEVEL4.defenders, 'net'];
+W4_LEVEL5.separateRoads = true;
+W4_LEVEL5.waves = [
+  { hp: 1.12, label: 'intro', groups: [
+      { type: 'reefcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 4, path: 'both' },
+      { type: 'piratewraith', count: 1, gap: 1, delay: 9, path: 1 },
+  ] },
+  { hp: 1.3, label: 'intro', groups: [
+      { type: 'mirrorcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'piratewraith', count: 2, gap: 2, delay: 3, path: 1 },
+      { type: 'barnaclebrute', count: 2, gap: 3, delay: 6, path: 'both' },
+      { type: 'tiderunner', count: 4, gap: 0.6, delay: 10, path: 'both' },
+      { type: 'eelstrike', count: 1, gap: 1, delay: 15, path: 1 },
+  ] },
+  { hp: 1.5, label: 'normal', groups: [
+      { type: 'barnaclebrute', count: 4, gap: 2.4, path: 'both' },
+      { type: 'piratewraith', count: 2, gap: 1.8, delay: 3, path: 1 },
+      { type: 'siren', count: 3, gap: 2.4, delay: 6, path: 'both' },
+      { type: 'jellydrifter', count: 5, gap: 1.4, delay: 9, path: 'both' },
+      { type: 'eelstrike', count: 4, gap: 0.7, delay: 12, path: 'both' },
+  ] },
+  { hp: 1.74, label: 'test', groups: [
+      { type: 'reefcrab', count: 6, gap: 2, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 3, path: 'both' },
+      { type: 'piratewraith', count: 2, gap: 1.6, delay: 7, path: 1 },
+      { type: 'eelstrike', count: 8, gap: 0.6, delay: 11, path: 'both' },
+  ] },
+  { hp: 2, label: 'normal', groups: [
+      { type: 'mirrorcrab', count: 7, gap: 1.8, path: 'both' },
+      { type: 'barnaclebrute', count: 5, gap: 2.2, delay: 3, path: 'both' },
+      { type: 'piratewraith', count: 3, gap: 1.5, delay: 6, path: 1 },
+      { type: 'siren', count: 4, gap: 2, delay: 9, path: 'both' },
+      { type: 'gullswarm', count: 12, gap: 0.4, delay: 12, path: 'both' },
+      { type: 'eelstrike', count: 4, gap: 0.6, delay: 15, path: 'both' },
+  ] },
+  { hp: 2.28, label: 'spike', groups: [
+      { type: 'barnaclebrute', count: 6, gap: 2, path: 'both' },
+      { type: 'jellydrifter', count: 8, gap: 1.2, delay: 3, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 6, path: 'both' },
+      { type: 'piratewraith', count: 4, gap: 1.4, delay: 10, path: 1 },
+      { type: 'tiderunner', count: 6, gap: 0.45, delay: 13, path: 'both' },
+      { type: 'eelstrike', count: 6, gap: 0.6, delay: 16, path: 'both' },
+  ] },
+  { hp: 2.55, label: 'spike', groups: [
+      { type: 'leviathan', count: 1, gap: 1, path: 1, finalOnly: true },
+      { type: 'siren', count: 4, gap: 2, delay: 4, path: 'both' },
+      { type: 'barnaclebrute', count: 6, gap: 2, delay: 7, path: 'both' },
+      { type: 'piratewraith', count: 4, gap: 1.3, delay: 10, path: 1 },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 14, path: 'both' },
+      { type: 'eelstrike', count: 6, gap: 0.6, delay: 12, path: 'both' },
+  ] },
+];
+W4_LEVEL5.wavesByDifficulty = undefined;
+W4_LEVEL5.countScale = undefined;
+W4_LEVEL5.balance = { easy: 0.06, normal: 0.1, hard: 0.09, expert: 0.11 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

@@ -14,6 +14,7 @@ import {
   LevelConfig,
   specOpensLabel,
   FROSTFANG_RULES,
+  LEVIATHAN_RULES,
   HARPOON_RULES,
   HEALER_RULES,
   isHealer,
@@ -223,6 +224,8 @@ interface CreatureRuntime {
   frostWard?: number;
   /** S-152B Frostfang Wyrm: seconds left on the ground after a Frost Breath swoop. */
   swoopTimer?: number;
+  /** S-205 Net Boat: seconds until Grounding Nets can pull this flier down again. */
+  netCool?: number;
   /** S-152B Frostfang Wyrm: torn wing, on the ground for good. */
   landed?: boolean;
 }
@@ -978,6 +981,28 @@ export class BattleEngine {
     }
     if ((u < 0.36 && v > 0.79) || (u < 0.24 && v < 0.12)) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Keep HUD clear', kind: 'tower' };
+    }
+    {
+      // S-205: deep water (level.waterPolys, same rule as the Balance Lab). Only a waterOnly tower (the Net Boat) stands in it, with
+      // its whole base in the water; no other tower may stand in it or on its shore.
+      const wp = this.level.waterPolys || [];
+      if (cfg.waterOnly) {
+        const inside = (x: number, y: number) => wp.some((poly) => this.isInsideNoBuildPoly(x, y, poly.points, 0));
+        const all = [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]].every(([dx, dy]) => inside(wx + dx, wy + dy));
+        if (!all) return { x: wx, y: wy, s: 0, valid: false, reason: 'Boats go on deep water', kind: 'tower' };
+        if (Math.hypot(wx - this.campPos.x, wy - this.campPos.y) < 78) {
+          return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to Anchor', kind: 'tower' };
+        }
+        for (const def of this.defenders) {
+          if (Math.hypot(wx - def.pad.x, wy - def.pad.y) < 48) {
+            return { x: wx, y: wy, s: 0, valid: false, reason: 'Space occupied', kind: 'tower' };
+          }
+        }
+        return { x: wx, y: wy, s: 0, valid: true, kind: 'tower' };
+      }
+      if (wp.some((poly) => this.isInsideNoBuildPoly(wx, wy, poly.points, 12))) {
+        return { x: wx, y: wy, s: 0, valid: false, reason: 'Deep water', kind: 'tower' };
+      }
     }
     // S-189: every point of the tower's base must clear the road (src/game/buildGround.ts).
     const roadReason = towerRoadReason(this.level.id, wx, wy, (x, y) => this.nearestRoad(x, y).dist);
@@ -1919,7 +1944,9 @@ export class BattleEngine {
 
   // Use this at EVERY place a defender picks a target. Area effects (splash, auras, pools, trail defenders) do not call it.
   private canTarget(cr: CreatureRuntime): boolean {
-    return isTargetable(CREATURES[cr.type].camo, cr.x, cr.y, this.lensRings);
+    // S-204: on Easy a Pirate Wraith is plainly visible and shootable (camoEasyVisible).
+    const cd = CREATURES[cr.type];
+    return isTargetable(cd.camo && !(cd.camoEasyVisible && this.difficulty === 'easy'), cr.x, cr.y, this.lensRings);
   }
 
   // S-152: is this creature in the air right now? Use this at EVERY place that asks whether a creature flies
@@ -2452,6 +2479,8 @@ export class BattleEngine {
             ? 'IRON WARDEN FALLS!'
             : cr.type === 'frostwyrm'
             ? 'THE WYRM FALLS!'
+            : cr.type === 'leviathan'
+            ? 'THE LEVIATHAN FALLS!'
             : 'THORNKING FALLS!';
         this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
         this.rings.push({
@@ -2952,6 +2981,7 @@ export class BattleEngine {
       }
       if ((cr.frostWard || 0) > 0) cr.frostWard = Math.max(0, (cr.frostWard || 0) - dt);
       if ((cr.swoopTimer || 0) > 0) cr.swoopTimer = Math.max(0, (cr.swoopTimer || 0) - dt);
+      if ((cr.netCool || 0) > 0) cr.netCool = Math.max(0, (cr.netCool || 0) - dt);
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);
       }
@@ -3125,6 +3155,19 @@ export class BattleEngine {
           }
           // S-152B look: AI Studio may restyle
           this.spawnFloatingText(cr.x, cr.y - 124, 'WITCH CALL!', '#c4b5fd', 1.1);
+        }
+      } else if (cr.type === 'leviathan') {
+        // S-204 The Leviathan. Deep Call: under each share of its health in LEVIATHAN_RULES.callAt it calls callCount Eel Strikes beside it.
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        const k = cr.summonsUsed / Math.max(1, LEVIATHAN_RULES.callCount);
+        if (k < LEVIATHAN_RULES.callAt.length && frac < LEVIATHAN_RULES.callAt[k]) {
+          cr.summonsUsed += LEVIATHAN_RULES.callCount;
+          for (let j = 0; j < LEVIATHAN_RULES.callCount; j++) {
+            this.spawnCreature('eelstrike', LEVIATHAN_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 1) * 18, false, cr.pathIdx);
+          }
+          // S-204 look: AI Studio may restyle
+          this.spawnBurst(cr.x, cr.y - 10, '#38bdf8', 14);
+          this.spawnFloatingText(cr.x, cr.y - 124, 'DEEP CALL!', '#7dd3fc', 1.1);
         }
       } else if (cr.type === 'ironwarden') {
         // The Iron Warden boss: periodic Iron Aegis warhammer slam shields nearby escorts & spawns Cinder Imps
@@ -4124,6 +4167,7 @@ export class BattleEngine {
         let hitAny = false;
         for (const cr of this.creatures) {
           if (!cr.alive || this.isFlying(cr)) continue;
+          if (CREATURES[cr.type].leapsTraps) continue; // S-204: the Eel Strike leaps a Spike Pit
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             hitAny = true;
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
@@ -4325,6 +4369,8 @@ export class BattleEngine {
         if (def.holding.length < holdCap) {
           for (const cr of this.creatures) {
             if (!cr.alive || cr.heldBy || this.isFlying(cr) || def.holding.length >= holdCap) continue;
+            // S-204: the Eel Strike leaps over a Golem and the Leviathan is too big to hold.
+            if (CREATURES[cr.type].leapsTraps || CREATURES[cr.type].noHold) continue;
             if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= 68) {
               cr.heldBy = def;
               def.holding.push(cr);
@@ -4381,6 +4427,38 @@ export class BattleEngine {
           }
         } else if (def.hp < def.maxHp) {
           def.hp = Math.min(def.maxHp, def.hp + def.maxHp * 0.08 * dt);
+        }
+      } else if (def.type === 'net') {
+        // S-205 Net Boat. Slows every creature in its ring (ground and air); Grounding Nets (specialty a) pull a flier down for
+        // groundsAir seconds, at most once every groundEvery seconds per flier; Barbed Nets (specialty b) hurt (dps).
+        const rangePx = (st.range || 8) * this.RANGE_UNIT_PX;
+        const groundsAir = st.groundsAir || 0;
+        const groundEvery = st.groundEvery || 5;
+        let netted = false;
+        for (const cr of this.creatures) {
+          if (!cr.alive) continue;
+          if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) > rangePx) continue;
+          const crCfg = CREATURES[cr.type];
+          if (groundsAir && crCfg.flying && !((cr.netCool || 0) > 0)) {
+            cr.swoopTimer = Math.max(cr.swoopTimer || 0, groundsAir);
+            cr.netCool = groundEvery;
+            this.recordSupportEffect(cr, def.type, def);
+          }
+          if (!crCfg.frostproof) {
+            netted = true;
+            const resist = crCfg.slowResist || 0;
+            const mult = 1 - (st.slow || 0.5) * (1 - resist);
+            if (mult < cr.slowMult) cr.slowMult = mult;
+            cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            if (mult < 1) this.recordSupportEffect(cr, def.type, def);
+          }
+          if (st.dps) {
+            this.damageCreature(cr, st.dps * rateBoost * dt, { damageType: 'frost', isDot: true, source: def.type, sourceDef: def });
+          }
+        }
+        if (netted && Math.random() < dt * 2.2) {
+          // S-205 look: AI Studio may restyle
+          this.rings.push({ x: def.pad.x, y: def.pad.y, r0: 16, r1: rangePx * 0.85, color: '#a7f3d0', lineWidth: 2.5, age: 0, life: 0.65 });
         }
       } else if (def.type === 'frost') {
         const rangePx = (st.range || 3.8) * this.RANGE_UNIT_PX;
@@ -5501,7 +5579,7 @@ export class BattleEngine {
             ? 108
             : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar'
             ? 104
-            : this.buildSel === 'frost'
+            : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
             : this.buildSel === 'golem'
             ? 86
@@ -5932,7 +6010,7 @@ export class BattleEngine {
         ? 108
         : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar'
         ? 104
-        : def.type === 'frost'
+        : def.type === 'frost' || def.type === 'net'
         ? 102
         : def.type === 'golem'
         ? 86
@@ -6072,6 +6150,8 @@ export class BattleEngine {
     ctx.translate(cr.x, cr.y);
     // S-134 look: AI Studio may restyle. Hidden (camo) creatures outside every Lens ring are drawn faint.
     if (!this.canTarget(cr)) ctx.globalAlpha = 0.35;
+    // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
+    else if (CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy') ctx.globalAlpha = 0.62 + 0.18 * Math.sin(cr.animPhase * 1.7);
 
     const facingLeft = cr.vx < -0.05;
     const isFrozen = cr.freezeTimer > 0;
@@ -6219,7 +6299,7 @@ export class BattleEngine {
       : Math.sin(cr.animPhase) * 0.07;
 
     const drawH =
-      cr.type === 'frostwyrm'
+      cr.type === 'frostwyrm' || cr.type === 'leviathan'
         ? 144
         : cr.type === 'ironwarden'
         ? 136
@@ -6275,6 +6355,10 @@ export class BattleEngine {
         ? 110
         : cr.type === 'jellydrifter'
         ? 82
+        : cr.type === 'eelstrike'
+        ? 70
+        : cr.type === 'piratewraith'
+        ? 84
         : 58;
 
     const drawW = sprite

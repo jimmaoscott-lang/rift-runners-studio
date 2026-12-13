@@ -458,6 +458,14 @@ function isLegalFreeSpot(
       }
     }
   }
+  // S-205: no ordinary tower spot on deep water.
+  if (level.waterPolys) {
+    for (const poly of level.waterPolys) {
+      if (isInsideNoBuildPoly(wx, wy, poly.points, 12)) {
+        return { valid: false, x: wx, y: wy, pathS: nearest.s };
+      }
+    }
+  }
   if (towerGroundReason(level.id, wx, wy, nearest.dist)) return { valid: false, x: wx, y: wy, pathS: nearest.s };
   return { valid: true, x: wx, y: wy, pathS: nearest.s };
 }
@@ -1452,9 +1460,10 @@ function generateRandomGenes(
   difficulty: DifficultyId,
   startCrystalsOverride?: number
 ): InternalTowerGene[] {
-  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower');
+  // S-205: the robot leaves the Net Boat alone until it has water spots (S-206).
+  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower' && !(getDef(t) as { waterOnly?: boolean }).waterOnly);
   const availableTrails = level.defenders.filter((t) => getDef(t).kind === 'trail');
-  const allAvailable = level.defenders;
+  const allAvailable = level.defenders.filter((t) => !(getDef(t) as { waterOnly?: boolean }).waterOnly);
   const levelWaves = getLevelWaves(level, difficulty);
   const planHorizon = Math.max(2, Math.min(maxPlanWave, levelWaves.length));
 
@@ -1469,6 +1478,13 @@ function generateRandomGenes(
   const topAnchorCutoff = Math.max(1, Math.ceil(allSpotsSorted.length * 0.4));
   const anchor1 = allSpotsSorted[Math.floor(rng() * topAnchorCutoff)] || allSpotsSorted[0];
   let anchor2: PlacementSpot | null = null;
+  // S-206: on roads that never meet (level.separateRoads) the kill box always has a second anchor on the far side
+  // (more than 500 px away) and towers split between the two (below).
+  const sepRoads = Boolean(level.separateRoads);
+  if (useKillbox && sepRoads && allSpotsSorted.length > 4) {
+    const far = allSpotsSorted.filter((s) => Math.hypot(s.x - anchor1.x, s.y - anchor1.y) > 500);
+    if (far.length > 0) anchor2 = pick(rng, far.slice(0, Math.max(1, Math.ceil(far.length * 0.25))));
+  } else
   if (useKillbox && rng() < 0.38 && allSpotsSorted.length > 4) {
     const farCandidates = allSpotsSorted
       .slice(0, Math.max(4, Math.ceil(allSpotsSorted.length * 0.7)))
@@ -1487,7 +1503,7 @@ function generateRandomGenes(
     if (pool.length === 0) return null;
 
     if (useKillbox && anchor1) {
-      const targetAnchor = anchor2 && rng() < 0.3 ? anchor2 : anchor1;
+      const targetAnchor = anchor2 && rng() < (sepRoads ? 0.5 : 0.3) ? anchor2 : anchor1;
       const byNear = [...pool].sort((a, b) => {
         const da = Math.hypot(a.x - targetAnchor.x, a.y - targetAnchor.y) - a.coverage * 2.4;
         const db = Math.hypot(b.x - targetAnchor.x, b.y - targetAnchor.y) - b.coverage * 2.4;
@@ -1575,7 +1591,9 @@ function generateRandomGenes(
     // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
     if (waveHasCamo(threat)) {
       const detectors = detectorTypes(level);
-      if (detectors.length > 0 && !ownedByWave().some((g) => Boolean(getDef(g.type)?.detects))) {
+      // S-206: roads that never meet need one detector per road (level.separateRoads).
+      const needDet = level.separateRoads ? 1 + (level.extraPathsUv?.length || 0) : 1;
+      for (let k = ownedByWave().filter((g) => Boolean(getDef(g.type)?.detects)).length; detectors.length > 0 && k < needDet; k++) {
         addTower(pick(rng, detectors), w);
       }
     }
@@ -1845,8 +1863,9 @@ function generateRandomGenesMrScott(
   startCrystalsOverride?: number,
   opening: 'none' | 'a' | 'b' | 'c' = 'none'
 ): { genes: InternalTowerGene[]; saveHeroPowers: boolean } {
-  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower');
-  const allAvailable = level.defenders;
+  // S-205: the robot leaves the Net Boat alone until it has water spots (S-206).
+  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower' && !(getDef(t) as { waterOnly?: boolean }).waterOnly);
+  const allAvailable = level.defenders.filter((t) => !(getDef(t) as { waterOnly?: boolean }).waterOnly);
   const hasRail = allAvailable.includes('rail');
   const hasArcher = allAvailable.includes('archer');
   const hasGravity = allAvailable.includes('gravity');
@@ -1866,6 +1885,13 @@ function generateRandomGenesMrScott(
   const topAnchorCutoff = Math.max(1, Math.ceil(allSpotsSorted.length * 0.45));
   const anchor1 = allSpotsSorted[Math.floor(rng() * topAnchorCutoff)] || allSpotsSorted[0];
   let anchor2: PlacementSpot | null = null;
+  // S-206: on roads that never meet (level.separateRoads) the kill box always has a second anchor on the far side
+  // (more than 500 px away) and towers split between the two (below).
+  const sepRoads = Boolean(level.separateRoads);
+  if (useKillbox && sepRoads && allSpotsSorted.length > 4) {
+    const far = allSpotsSorted.filter((s) => Math.hypot(s.x - anchor1.x, s.y - anchor1.y) > 500);
+    if (far.length > 0) anchor2 = pick(rng, far.slice(0, Math.max(1, Math.ceil(far.length * 0.25))));
+  } else
   if (useKillbox && rng() < 0.42 && allSpotsSorted.length > 4) {
     const farCandidates = allSpotsSorted
       .slice(0, Math.max(4, Math.ceil(allSpotsSorted.length * 0.75)))
@@ -1893,7 +1919,7 @@ function generateRandomGenesMrScott(
     if (pool.length === 0) return null;
 
     if (useKillbox && anchor1) {
-      const targetAnchor = anchor2 && rng() < 0.3 ? anchor2 : anchor1;
+      const targetAnchor = anchor2 && rng() < (sepRoads ? 0.5 : 0.3) ? anchor2 : anchor1;
       const byNear = [...pool].sort((a, b) => {
         const da = Math.hypot(a.x - targetAnchor.x, a.y - targetAnchor.y) - a.coverage * 2.4;
         const db = Math.hypot(b.x - targetAnchor.x, b.y - targetAnchor.y) - b.coverage * 2.4;
@@ -2361,7 +2387,9 @@ function generateRandomGenesMrScott(
     // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
     if (waveHasCamo(threat)) {
       const detectors = detectorTypes(level);
-      if (detectors.length > 0 && !ownedByWave().some((g) => Boolean(getDef(g.type)?.detects))) {
+      // S-206: roads that never meet need one detector per road (level.separateRoads).
+      const needDet = level.separateRoads ? 1 + (level.extraPathsUv?.length || 0) : 1;
+      for (let k = ownedByWave().filter((g) => Boolean(getDef(g.type)?.detects)).length; detectors.length > 0 && k < needDet; k++) {
         addTower(pick(rng, detectors), w);
       }
     }
@@ -2624,7 +2652,8 @@ function mutateGenes(
   if (child.length === 0) return child;
   const maxAddTowers = mrScottMode ? 18 : 14;
 
-  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower');
+  // S-205: the robot leaves the Net Boat alone until it has water spots (S-206).
+  const availableTowers = level.defenders.filter((t) => getDef(t).kind === 'tower' && !(getDef(t) as { waterOnly?: boolean }).waterOnly);
   const availableTrails = level.defenders.filter((t) => getDef(t).kind === 'trail');
   const levelWaves = getLevelWaves(level, difficulty);
   const planHorizon = Math.max(2, Math.min(maxPlanWave, levelWaves.length));
@@ -2796,7 +2825,7 @@ function mutateGenes(
       const waveCreatures =
         levelThreats[Math.min(buyWave - 1, levelThreats.length - 1)]?.entries.map((e) => e.type) ||
         allLevelCreatures;
-      const legalTypes = level.defenders.filter((t) => canAddDefenderType(t, child));
+      const legalTypes = level.defenders.filter((t) => !(getDef(t) as { waterOnly?: boolean }).waterOnly && canAddDefenderType(t, child));
       if (legalTypes.length > 0) {
         const type =
           pickWeightedCounterType(rng, legalTypes, waveCreatures, false) ||
@@ -2972,6 +3001,26 @@ function runBalanceBotInner(input: BotSearchInput): BotSearchReport {
     origin: 'random' | 'refined' | 'opening',
     saveHeroPowers = false
   ): { genes: InternalTowerGene[]; saveHeroPowers: boolean; evalPlan: EvaluatedPlan } => {
+    // S-206 (roads that never meet only): a student who reads the Intel card puts the Sentinel Lens among the towers that can hit
+    // fliers. Each Lens moves to the free tower spot nearest the middle of the air towers on its side of the map (the left or the
+    // right half).
+    if (level.separateRoads && freePlacement) {
+      const lensIdx = genes.map((g, i) => (getDef(g.type)?.detects ? i : -1)).filter((i) => i >= 0);
+      for (const li of lensIdx) {
+        const me = genes[li];
+        const side = me.spot.x < MAP_W / 2;
+        const air = genes.filter((g, i) => i !== li && !getDef(g.type)?.detects && getDef(g.type)?.kind === 'tower' && canTowerDamageAir(g.type) && (g.spot.x < MAP_W / 2) === side);
+        if (air.length === 0) continue;
+        const cx = air.reduce((a, g) => a + g.spot.x, 0) / air.length, cy = air.reduce((a, g) => a + g.spot.y, 0) / air.length;
+        let best: PlacementSpot | null = null, bd = Infinity;
+        for (const sp of towerSpots) {
+          if (!canPlaceAtSpot(sp, genes, li)) continue;
+          const d = Math.hypot(sp.x - cx, sp.y - cy);
+          if (d < bd) { bd = d; best = sp; }
+        }
+        if (best) genes[li] = { ...me, spot: best };
+      }
+    }
     const plan = genesToTowerPlan(genes, freePlacement, isMrScott);
     const result = runSimWithSeed(plan, primarySimSeed, saveHeroPowers);
     const score = scorePlan(result);

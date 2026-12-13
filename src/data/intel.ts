@@ -265,6 +265,28 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Flota sobre el camino. Los rayos no le hacen nada.',
     esBeats: 'Usa Flak, un Harpoon o flechas.',
   },
+  // S-204 (Claude, W4-L5 brief). New Spanish lines for the Spanish teacher review.
+  eelstrike: {
+    id: 'eelstrike',
+    does: 'A fast eel. It leaps over a Golem or a Spike Pit.',
+    beats: 'Hit it as it runs. Use beams and shells, not traps.',
+    esDoes: 'Una anguila rápida. Salta sobre un Golem o un Spike Pit.',
+    esBeats: 'Golpéala mientras corre. Usa rayos y proyectiles, no trampas.',
+  },
+  piratewraith: {
+    id: 'piratewraith',
+    does: 'A ghost that flies. You can not see it without a Lens. It comes from the east.',
+    beats: 'Put a Sentinel Lens near the east road, then use Flak or a Harpoon. Arrows do little.',
+    esDoes: 'Un fantasma que vuela. No puedes verlo sin una Lens. Viene del este.',
+    esBeats: 'Pon una Sentinel Lens cerca del camino del este y usa Flak o un Harpoon. Las flechas hacen poco.',
+  },
+  leviathan: {
+    id: 'leviathan',
+    does: 'A sea beast as big as a ship. Its shell is thick. Hurt it and it calls eels.',
+    beats: 'It comes up the east road. A Golem can not hold it. Hit it hard with fire and the Poison Fog.',
+    esDoes: 'Una bestia marina grande como un barco. Su caparazón es grueso. Si la hieres, llama a las anguilas.',
+    esBeats: 'Sube por el camino del este. Un Golem no puede sujetarla. Golpéala fuerte con fuego y con la Poison Fog.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {
