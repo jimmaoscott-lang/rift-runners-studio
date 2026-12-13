@@ -3,12 +3,14 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  Cog,
   EyeOff,
   Flame,
   Map as MapIcon,
   RotateCcw,
   Sparkles,
   Star,
+  Volume2,
 } from 'lucide-react';
 import {
   CREATURES,
@@ -31,6 +33,7 @@ import {
   WeaponSourceId,
   WeaponTrackingKind,
 } from '../lib/metrics';
+import { cogLine, lastBattleShopResult, rareBannerText } from '../lib/shop';
 import { BattleEndData } from './ResultsScreen';
 import { CreaturePortraitCanvas, RiftIntelModal } from './RiftIntelModal';
 import { ForgeStats } from './RuneForgePanel';
@@ -200,6 +203,10 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
   const metaLine = level.isPlacement
     ? `Basic Training · ${difficultyLabel}`
     : `${level.worldName} · Level ${level.num}: ${level.name} · ${difficultyLabel}`;
+  const shopOn = progress.settings.skinShop !== false;
+  const shopResult = shopOn ? lastBattleShopResult() : null;
+  const awardLine = shopResult?.award ? cogLine(shopResult.award) : '';
+  const rareBanners = shopResult?.banners || [];
 
   const biomeFallbackBg =
     level.worldId === 'w2'
@@ -281,6 +288,57 @@ export const LevelReportOverlay: React.FC<LevelReportOverlayProps> = ({
               </button>
             </div>
           </header>
+
+          {/* S-215: Cogs earned line and rare skin banner(s), hidden when Skin shop is off */}
+          {awardLine && (
+            <div
+              data-testid="battle-cog-line"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/55 bg-[#17130d] px-5 py-3 shadow-xl"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Cog className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+                <span className="font-reading text-base font-bold text-amber-100 tabular-nums">
+                  {awardLine}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => sound.speakUI('report-cogs', awardLine, 'en')}
+                aria-label={`Read ${awardLine} aloud`}
+                title="Read aloud"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/45 bg-slate-900/90 text-amber-200 transition-colors hover:border-amber-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {rareBanners.map((skinId) => {
+            const bannerText = rareBannerText(skinId);
+            return (
+              <div
+                key={skinId}
+                data-testid={`rare-banner-${skinId}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-violet-400/65 bg-[#191230] px-5 py-3.5 shadow-xl"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Sparkles className="h-5 w-5 shrink-0 text-violet-300" aria-hidden="true" />
+                  <span className="font-reading text-base font-bold text-violet-100">
+                    {bannerText}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => sound.speakUI(`report-rare-${skinId}`, bannerText, 'en')}
+                  aria-label={`Read ${bannerText} aloud`}
+                  title="Read aloud"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-violet-400/50 bg-slate-900/90 text-violet-200 transition-colors hover:border-violet-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
 
           {/* Main Combat Report Cards: Left "This level", Right "Got past" (only when leaks > 0) */}
           <div

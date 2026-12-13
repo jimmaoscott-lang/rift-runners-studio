@@ -36,7 +36,13 @@ import {
 import { DEFENDER_FIELD_LIMITS, TRAIL_MIN_PROGRESS, waveKillCapForWorld } from '../balance/sim';
 import { readingPayScale } from '../data/battleOrders';
 import { TutorialBattlefieldTarget } from '../data/tutorial';
-import { GameSpriteBank, loadGameSprites, SpriteKey } from './sprites';
+import {
+  GameSpriteBank,
+  loadBattleSkinOverrides,
+  loadGameSprites,
+  SpriteAsset,
+  SpriteKey,
+} from './sprites';
 import { isTargetable, LensRing } from './camo';
 import { towerGroundReason, towerRoadReason } from './buildGround';
 
@@ -596,13 +602,15 @@ export class BattleEngine {
   // Keeps Level 1 towers focused on their local curve and Level 3 / Sharpshooter genuinely tactical.
   private readonly RANGE_UNIT_PX = 26;
   private lensRings: LensRing[] = [];
+  private towerSkinSprites: Partial<Record<DefenderType, SpriteAsset>> = {};
 
   constructor(
     container: HTMLElement,
     level: LevelConfig,
     callbacks: BattleEngineCallbacks,
     initialDifficulty: DifficultyId = 'normal',
-    initialDials?: DifficultyDials
+    initialDials?: DifficultyDials,
+    skinUrls?: Partial<Record<DefenderType, string>>
   ) {
     this.container = container;
     this.level = level;
@@ -661,6 +669,18 @@ export class BattleEngine {
       .catch(() => {
         // Fallback drawing handles missing images gracefully
       });
+
+    if (skinUrls && Object.keys(skinUrls).length > 0) {
+      loadBattleSkinOverrides(skinUrls)
+        .then((loaded) => {
+          if (!this.disposed) {
+            this.towerSkinSprites = loaded;
+          }
+        })
+        .catch(() => {
+          // Normal sprites stay in use if any skin image fails to load
+        });
+    }
 
     this.emitSnapshot();
     this.lastTs = performance.now();
@@ -5568,7 +5588,8 @@ export class BattleEngine {
       ctx.stroke();
 
       // Ghost preview sprite of the defender being placed
-      const ghostSprite = this.sprites?.sprites[this.buildSel as SpriteKey];
+      const ghostSprite =
+        this.towerSkinSprites[this.buildSel] || this.sprites?.sprites[this.buildSel as SpriteKey];
       if (ghostSprite) {
         const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog';
         const targetH =
@@ -5941,7 +5962,8 @@ export class BattleEngine {
   }
 
   private drawDefenderSprite(ctx: CanvasRenderingContext2D, def: DefenderRuntime) {
-    const sprite = this.sprites?.sprites[def.type as SpriteKey];
+    const sprite =
+      this.towerSkinSprites[def.type] || this.sprites?.sprites[def.type as SpriteKey];
     const { x, y } = def.pad;
     const isSelected = def === this.selectedDef;
     const isFlatTrap = def.type === 'spike' || def.type === 'gravity' || def.type === 'fog';

@@ -4,6 +4,7 @@ import {
   BarChart3,
   Check,
   ClipboardCopy,
+  Cog,
   Film,
   Gauge,
   Languages,
@@ -11,6 +12,7 @@ import {
   RotateCcw,
   Settings,
   Shield,
+  Sparkles,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import {
   LevelCombatTracking,
   StoredProgress,
 } from '../lib/metrics';
+import { cogLine, lastBattleShopResult, rareBannerText } from '../lib/shop';
 import { speech } from '../lib/speech';
 import { ForgeStats } from './RuneForgePanel';
 
@@ -132,6 +135,10 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     snapshot.voiceAdaptations.length > 0;
 
   const usageSummaryParts = formatSupportUse(snapshot);
+  const shopOn = progress.settings.skinShop !== false;
+  const shopResult = shopOn ? lastBattleShopResult() : null;
+  const awardLine = shopResult?.award ? cogLine(shopResult.award) : '';
+  const rareBanners = shopResult?.banners || [];
 
   const handleCopyTeacherNote = async () => {
     const text =
@@ -257,6 +264,57 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             </div>
           </div>
         </div>
+
+        {/* S-215: Cogs earned line and rare skin banner(s), hidden when Skin shop is off */}
+        {awardLine && (
+          <div
+            data-testid="battle-cog-line"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-amber-400/50 bg-[#17130d] px-4 py-3"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Cog className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+              <span className="font-reading text-base font-bold text-amber-100 tabular-nums">
+                {awardLine}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => sound.speakUI('results-cogs', awardLine, 'en')}
+              aria-label={`Read ${awardLine} aloud`}
+              title="Read aloud"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/45 bg-slate-900/90 text-amber-200 transition-colors hover:border-amber-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
+            >
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {rareBanners.map((skinId) => {
+          const bannerText = rareBannerText(skinId);
+          return (
+            <div
+              key={skinId}
+              data-testid={`rare-banner-${skinId}`}
+              className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-violet-400/65 bg-[#191230] px-4 py-3.5"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Sparkles className="h-5 w-5 shrink-0 text-violet-300" aria-hidden="true" />
+                <span className="font-reading text-base font-bold text-violet-100">
+                  {bannerText}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => sound.speakUI(`results-rare-${skinId}`, bannerText, 'en')}
+                aria-label={`Read ${bannerText} aloud`}
+                title="Read aloud"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-violet-400/50 bg-slate-900/90 text-violet-200 transition-colors hover:border-violet-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
 
         {/* Optional Bonus Surge Summary */}
         {result.win &&

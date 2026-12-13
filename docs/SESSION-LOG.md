@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-215): S-215: equipped skins on towers in battle; Level Report cog line; rare skin banner.
+
+## 2026-12-13 (S-214): S-214: Skins shop screen and title button; Teacher Mode Try any skin; Teacher setting Skin shop.
+
+## 2026-12-13 (S-213): S-213: skin shop logic, skins.ts and shop.ts, back pay on load, cogs at battle end, Teacher setting skinShop (studio-code/S-213).
+
 ## 2026-12-13 (S-212): S-212: W4-L5 health Normal 0.16, Hard 0.14, Expert 0.18; Lab Expert reads 95%, robot v3.2 (studio-code/S-212).
 
 ## 2026-12-13 (S-211): S-211: Sentinel Lens kills are booked to the Lens, not the Archer Tower (studio-code/S-211).

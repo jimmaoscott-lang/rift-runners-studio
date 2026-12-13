@@ -101,6 +101,7 @@ export interface GameSettings {
   tapOnlyMode: boolean;
   sealLength: SealLength; // S-153: Teacher setting, Rift Seal passage length (short, normal, long)
   languageAsked: boolean; // S-129: the first-launch Spanish help question was answered on this device
+  skinShop: boolean; // S-213: Teacher setting, the Skins shop and the Level Report cog line show (on by default)
 }
 
 export interface PatternHistory {
@@ -348,6 +349,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   tapOnlyMode: false,
   sealLength: DEFAULT_SEAL_LENGTH,
   languageAsked: false,
+  skinShop: true,
 };
 
 export function countActiveEllSupports(s: GameSettings): number {
@@ -686,6 +688,7 @@ export function loadProgress(): StoredProgress {
     mergedSettings.readIntelAloud = Boolean(mergedSettings.readIntelAloud);
     mergedSettings.showLevelReport = mergedSettings.showLevelReport !== false;
     mergedSettings.tapOnlyMode = mergedSettings.tapOnlyMode === true;
+    mergedSettings.skinShop = mergedSettings.skinShop !== false;
     mergedSettings.sealLength = asSealLength(mergedSettings.sealLength);
     if (
       typeof mergedSettings.teacherCode !== 'string' ||

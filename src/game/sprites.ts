@@ -1,4 +1,4 @@
-import { LevelId } from '../data/level1';
+import { DefenderType, LevelId } from '../data/level1';
 import { assetUrl } from '../lib/assetUrl';
 
 export type SpriteKey =
@@ -363,4 +363,35 @@ export function loadGameSprites(): Promise<GameSpriteBank> {
     };
   })();
   return cachedPromise;
+}
+
+const skinSpriteCache = new Map<string, Promise<SpriteAsset | null>>();
+
+export function loadSkinSpriteAsset(url: string): Promise<SpriteAsset | null> {
+  const existing = skinSpriteCache.get(url);
+  if (existing) return existing;
+  const promise = loadImage(url)
+    .then((img) => cutoutWhiteBackground(img, 340))
+    .catch(() => {
+      skinSpriteCache.delete(url);
+      return null;
+    });
+  skinSpriteCache.set(url, promise);
+  return promise;
+}
+
+export async function loadBattleSkinOverrides(
+  overrides: Partial<Record<DefenderType, string>>
+): Promise<Partial<Record<DefenderType, SpriteAsset>>> {
+  const entries = Object.entries(overrides).filter(
+    (entry): entry is [DefenderType, string] => typeof entry[1] === 'string' && entry[1].length > 0
+  );
+  if (entries.length === 0) return {};
+  const loaded = await Promise.all(entries.map(([, url]) => loadSkinSpriteAsset(url)));
+  const out: Partial<Record<DefenderType, SpriteAsset>> = {};
+  entries.forEach(([tower], idx) => {
+    const asset = loaded[idx];
+    if (asset) out[tower] = asset;
+  });
+  return out;
 }

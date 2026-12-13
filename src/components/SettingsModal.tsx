@@ -49,6 +49,7 @@ import {
   StoredProgress,
 } from '../lib/metrics';
 import { PatternVoiceProfile, speech, WordVoiceOverride } from '../lib/speech';
+import { SHOP_TEXT } from '../lib/shop';
 import {
   checkTeacherCodeChange,
   TEACHER_CODE_SUCCESS_MESSAGE,
@@ -475,6 +476,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 {settings.readIntelAloud ? 'On' : 'Off'}
+              </button>
+            </div>
+          </section>
+          {/* Teacher Setting: Skin shop */}
+          <section className="space-y-2 rounded-xl border border-amber-400/45 bg-amber-950/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold text-amber-200">
+                  {SHOP_TEXT.teacherSetting}
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Show the Skins button on the title screen. Cogs still save while it is off.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.skinShop !== false}
+                aria-label={SHOP_TEXT.teacherSetting}
+                onClick={() => {
+                  sound.sfx('tap');
+                  update('skinShop', !(settings.skinShop !== false));
+                }}
+                className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  settings.skinShop !== false
+                    ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                    : 'border border-slate-600 bg-slate-900 text-slate-200 hover:border-amber-400 hover:text-white'
+                }`}
+              >
+                {settings.skinShop !== false ? 'On' : 'Off'}
               </button>
             </div>
           </section>

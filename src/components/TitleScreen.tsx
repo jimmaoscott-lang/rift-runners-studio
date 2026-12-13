@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Cog,
   Film,
   Languages,
   Lock,
@@ -35,6 +36,7 @@ import {
   PatternLockStatus,
   StoredProgress,
 } from '../lib/metrics';
+import { SHOP_TEXT } from '../lib/shop';
 
 // Levels that are the boss of their world (the card says Boss).
 const BOSS_LEVEL_IDS = new Set(['w1-l5', 'w2-l5', 'w3-l6', 'w4-l5']);
@@ -54,6 +56,7 @@ interface TitleScreenProps {
   onOpenCutscene: (id: CutsceneId) => void;
   onWatchIntro?: () => void;
   onOpenSettings: () => void;
+  onOpenShop: () => void;
   onOpenEll: () => void;
   onOpenBalanceLab?: () => void;
   onClearLocks: (pattern?: PatternKey) => void;
@@ -74,6 +77,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenCutscene,
   onWatchIntro,
   onOpenSettings,
+  onOpenShop,
   onOpenEll,
   onOpenBalanceLab,
   onClearLocks,
@@ -207,6 +211,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
             Voice: {progress.settings.wardenVoice}
           </button>
+          {progress.settings.skinShop !== false && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.sfx('tap');
+                onOpenShop();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/65 bg-[#1c160d]/90 px-3 py-2 text-xs font-bold text-amber-100 hover:border-amber-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Cog className="h-3.5 w-3.5 text-amber-300" />
+              {SHOP_TEXT.title}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

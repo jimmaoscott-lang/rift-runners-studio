@@ -69,6 +69,12 @@ import { EllSupportModal } from './components/EllSupportModal';
 import { LanguageQuestionCard } from './components/LanguageQuestionCard';
 import { applyLanguageAnswer, shouldAskLanguage } from './lib/languageQuestion';
 import {
+  finishBattleShop,
+  loadShop,
+  startShopOnLoad,
+  towerSkinPicture,
+} from './lib/shop';
+import {
   battleDifficultyChange,
   difficultyForLevel,
   DIFFICULTY_TEXT,
@@ -96,10 +102,12 @@ import {
   RuneForgePanel,
 } from './components/RuneForgePanel';
 import { SettingsModal } from './components/SettingsModal';
+import { SkinShopModal } from './components/SkinShopModal';
 import { RiftIntelModal } from './components/RiftIntelModal';
 import { SpotlightTutorial } from './components/SpotlightTutorial';
 import { TitleScreen } from './components/TitleScreen';
 import { LevelReportOverlay } from './components/LevelReportOverlay';
+import type { SkinId } from './data/skins';
 
 type SceneMode = 'title' | 'intro' | 'cutscene' | 'battle' | 'report' | 'results';
 
@@ -381,6 +389,11 @@ export default function App() {
   const [placementRun, setPlacementRun] = useState<PlacementRunState | null>(null);
   const [lastPlacementReport, setLastPlacementReport] = useState<PlacementReport | null>(null);
   const [teacherMode, setTeacherMode] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  const [teacherTryAny, setTeacherTryAny] = useState(false);
+  const [teacherTriedEquipped, setTeacherTriedEquipped] = useState<
+    Partial<Record<DefenderType, SkinId>>
+  >({});
   // S-172: the difficulty of the battle on screen (null outside a battle). It only goes down, so it is also the
   // lowest difficulty used, and the win is saved under it.
   const battleDiffRef = useRef<DifficultyId | null>(null);
@@ -422,8 +435,21 @@ export default function App() {
   const sealWasPausedRef = useRef<boolean>(false);
   const progressRef = useRef<StoredProgress>(progress);
   progressRef.current = progress;
+
+  // S-213: skin shop back pay and rare feats from saved wins, once when the game loads (src/lib/shop.ts).
+  useEffect(() => {
+    startShopOnLoad(progressRef.current.levelDifficultyStars);
+  }, []);
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
   difficultyDialsRef.current = difficultyDials;
+  const teacherModeRef = useRef<boolean>(teacherMode);
+  teacherModeRef.current = teacherMode;
+  const teacherTryAnyRef = useRef<boolean>(teacherTryAny);
+  teacherTryAnyRef.current = teacherTryAny;
+  const teacherTriedEquippedRef = useRef<Partial<Record<DefenderType, SkinId>>>(
+    teacherTriedEquipped
+  );
+  teacherTriedEquippedRef.current = teacherTriedEquipped;
 
   const settings = progress.settings;
 
@@ -441,6 +467,8 @@ export default function App() {
     setTeacherMode(false);
     setBuilderMode(false);
     setBalanceLabOpen(false);
+    setTeacherTryAny(false);
+    setTeacherTriedEquipped({});
   }, []);
 
   useEffect(() => {
@@ -865,6 +893,31 @@ export default function App() {
       );
     }
 
+    // S-215: load equipped tower skins once when the battle starts (never changes mid-battle).
+    const battleSkinUrls: Partial<Record<DefenderType, string>> = {};
+    {
+      const baseShop = loadShop();
+      const tryAnyActive = teacherModeRef.current && teacherTryAnyRef.current;
+      const battleShop =
+        tryAnyActive && Object.keys(teacherTriedEquippedRef.current).length > 0
+          ? {
+              ...baseShop,
+              equipped: {
+                ...baseShop.equipped,
+                ...teacherTriedEquippedRef.current,
+              },
+            }
+          : baseShop;
+      const shopOn = progressRef.current.settings.skinShop !== false;
+      for (const towerType of Object.keys(DEFENDERS) as DefenderType[]) {
+        const pic = towerSkinPicture(battleShop, towerType, {
+          shopOn,
+          teacherTryAny: tryAnyActive,
+        });
+        if (pic) battleSkinUrls[towerType] = pic;
+      }
+    }
+
     const engine = new BattleEngine(canvasMountRef.current, lv, {
       onSnapshot: (nextSnap) => setSnap(nextSnap),
       onToast: (msg, speakId) => showToast(msg, speakId),
@@ -980,6 +1033,31 @@ export default function App() {
           })
         );
 
+        // S-213: skin shop cogs and words read, once per battle end, outside setProgress (src/lib/shop.ts).
+        {
+          const prevWins = curProg.levelDifficultyStars || {};
+          const winsAfter =
+            res.win && !lv.isPlacement
+              ? {
+                  ...prevWins,
+                  [lv.id]: {
+                    ...(prevWins[lv.id] || {}),
+                    [countedDifficulty]: Math.max(1, prevWins[lv.id]?.[countedDifficulty] ?? 0),
+                  },
+                }
+              : prevWins;
+          finishBattleShop(
+            {
+              levelId: lv.id,
+              difficulty: countedDifficulty,
+              win: res.win,
+              words: forgeStatsRef.current.forged,
+              firstTry: forgeStatsRef.current.firstTry,
+            },
+            winsAfter
+          );
+        }
+
         sound.stopSpeaking();
         speech.stop();
 
@@ -1000,7 +1078,7 @@ export default function App() {
           skipReport,
         });
       },
-    }, battleDiff, difficultyDialsRef.current);
+    }, battleDiff, difficultyDialsRef.current, battleSkinUrls);
     engine.setFocusMode(settings.focusMode);
     engine.setReducedMotion(settings.reducedMotion);
     engine.setDifficulty(battleDiff);
@@ -1607,6 +1685,7 @@ export default function App() {
           onOpenCutscene={(id) => dispatch({ type: 'PREVIEW_CUTSCENE', id, returnTo: 'title' })}
           onWatchIntro={() => dispatch({ type: 'PLAY_INTRO', returnTo: 'title' })}
           onOpenSettings={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
+          onOpenShop={() => setShopOpen(true)}
           onOpenEll={openEllModal}
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
           onClearLocks={(pattern) => handleClearLocks(false, pattern)}
@@ -2225,6 +2304,28 @@ export default function App() {
             onClose={closeBalanceLab}
           />
         </Suspense>
+      )}
+
+      {shopOpen && settings.skinShop !== false && (
+        <SkinShopModal
+          progress={progress}
+          teacherMode={teacherMode}
+          teacherTryAny={teacherTryAny}
+          teacherTriedEquipped={teacherTriedEquipped}
+          onToggleTeacherTryAny={(next) => {
+            setTeacherTryAny(next);
+            if (!next) setTeacherTriedEquipped({});
+          }}
+          onChangeTeacherTried={(tower, id) => {
+            setTeacherTriedEquipped((prev) => {
+              const next = { ...prev };
+              if (id === null) delete next[tower];
+              else next[tower] = id;
+              return next;
+            });
+          }}
+          onClose={() => setShopOpen(false)}
+        />
       )}
 
       {ellOpen && (
