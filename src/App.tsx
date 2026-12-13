@@ -107,8 +107,10 @@ import { RiftIntelModal } from './components/RiftIntelModal';
 import { SpotlightTutorial } from './components/SpotlightTutorial';
 import { TitleScreen } from './components/TitleScreen';
 import { LevelReportOverlay } from './components/LevelReportOverlay';
+import { RiftScanScreen } from './components/RiftScanScreen';
 import { RunnerCodeCard } from './components/RunnerCodeCard';
 import type { SkinId } from './data/skins';
+import { scanDue } from './lib/riftScan';
 import {
   cancelBattleLog,
   codeQuestionAnswered,
@@ -401,6 +403,7 @@ export default function App() {
   const [runnerCodeAnswered, setRunnerCodeAnswered] = useState<boolean>(() =>
     codeQuestionAnswered()
   );
+  const [activeScanReason, setActiveScanReason] = useState<string | null>(null);
   const [teacherTryAny, setTeacherTryAny] = useState(false);
   const [teacherTriedEquipped, setTeacherTriedEquipped] = useState<
     Partial<Record<DefenderType, SkinId | null>>
@@ -468,6 +471,35 @@ export default function App() {
   teacherTriedEquippedRef.current = teacherTriedEquipped;
 
   const settings = progress.settings;
+  const languageQuestionOpen =
+    state.scene === 'title' && shouldAskLanguage(progress.settings);
+  const runnerCodeCardOpen =
+    state.scene === 'title' &&
+    !languageQuestionOpen &&
+    !runnerCodeAnswered &&
+    !codeQuestionAnswered();
+
+  // S-220: Check whether a Rift Scan is due whenever the title screen shows
+  // (after the Spanish question, runner code card, a battle, or Settings closing).
+  useEffect(() => {
+    if (
+      state.scene === 'title' &&
+      !languageQuestionOpen &&
+      !runnerCodeCardOpen &&
+      !state.settingsOpen
+    ) {
+      const due = scanDue(progress.levelDifficultyStars);
+      setActiveScanReason(due);
+    } else if (state.scene !== 'title') {
+      setActiveScanReason(null);
+    }
+  }, [
+    state.scene,
+    languageQuestionOpen,
+    runnerCodeCardOpen,
+    state.settingsOpen,
+    progress.levelDifficultyStars,
+  ]);
 
   const handleSealRift = useCallback(() => {
     if (victoryFinishingRef.current) return;
@@ -1493,6 +1525,7 @@ export default function App() {
 
   const handleStartLevel = useCallback(
     (withOpeningCutscene: boolean) => {
+      if (activeScanReason) return;
       const targetId = activeLevel.isPlacement ? 'w1-l1' : activeLevel.id;
       if (targetId === 'w1-l1' && !progressRef.current.introSeen) {
         dispatch({ type: 'PLAY_INTRO', levelId: 'w1-l1', returnTo: 'battle' });
@@ -1504,7 +1537,7 @@ export default function App() {
         dispatch({ type: 'START_DIRECT_BATTLE' });
       }
     },
-    [activeLevel.id, activeLevel.isPlacement]
+    [activeLevel.id, activeLevel.isPlacement, activeScanReason]
   );
 
   const handleIntroComplete = useCallback(() => {
@@ -1742,7 +1775,7 @@ export default function App() {
         />
       )}
 
-      {state.scene === 'title' && shouldAskLanguage(progress.settings) && (
+      {languageQuestionOpen && (
         <LanguageQuestionCard
           onAnswer={(wantsSpanish) =>
             handleSettingsChange(applyLanguageAnswer(progress.settings, wantsSpanish))
@@ -1750,13 +1783,25 @@ export default function App() {
         />
       )}
 
+      {runnerCodeCardOpen && (
+        <RunnerCodeCard
+          spanishCaptions={settings.spanishCaptions}
+          onDone={() => setRunnerCodeAnswered(true)}
+        />
+      )}
+
       {state.scene === 'title' &&
-        !shouldAskLanguage(progress.settings) &&
-        !runnerCodeAnswered &&
-        !codeQuestionAnswered() && (
-          <RunnerCodeCard
+        !languageQuestionOpen &&
+        !runnerCodeCardOpen &&
+        !state.settingsOpen &&
+        activeScanReason && (
+          <RiftScanScreen
+            reason={activeScanReason}
+            levelDifficultyStars={progress.levelDifficultyStars}
             spanishCaptions={settings.spanishCaptions}
-            onDone={() => setRunnerCodeAnswered(true)}
+            teacherMode={teacherMode}
+            onComplete={() => setActiveScanReason(null)}
+            onTeacherEnd={() => setActiveScanReason(null)}
           />
         )}
 

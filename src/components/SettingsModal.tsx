@@ -57,8 +57,14 @@ import {
   usesStartingCode,
 } from '../lib/teacherCode';
 import {
+  requestTeacherScan,
+  scanDue,
+  skipDueScan,
+} from '../lib/riftScan';
+import {
   copyReportText,
   getStudentCode,
+  loadReportStore,
   reportStatus,
   sendPending,
   setStudentCode,
@@ -168,10 +174,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [teacherReportFallback, setTeacherReportFallback] = useState<string | null>(null);
   const [testAddrInput, setTestAddrInput] = useState('');
   const [testAddrMsg, setTestAddrMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // S-220: Teacher report Rift Scan status & controls
+  const [scanDueReason, setScanDueReason] = useState<string | null>(() =>
+    scanDue(progress.levelDifficultyStars)
+  );
+  const [scansOnDevice, setScansOnDevice] = useState<number>(() => loadReportStore().scans);
+  const [confirmSkipScan, setConfirmSkipScan] = useState(false);
+  const [scanActionMsg, setScanActionMsg] = useState('');
 
   const refreshReport = () => {
     setStudentCodeState(getStudentCode());
     setRepStatus(reportStatus());
+    setScanDueReason(scanDue(progress.levelDifficultyStars));
+    setScansOnDevice(loadReportStore().scans);
   };
 
   // Whenever Teacher Mode turns on or off, the code form starts empty again.
@@ -182,6 +197,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setShowCodes(false);
     setChangeCodeMsg(null);
     setConfirmRemoveStudentCode(false);
+    setConfirmSkipScan(false);
+    setScanActionMsg('');
     refreshReport();
   }, [teacherMode]);
 
@@ -1574,6 +1591,92 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* S-220: Rift Scan rows (shown when a student code is saved) */}
+              {studentCode && (
+                <div className="space-y-2.5 border-t border-cyan-500/20 pt-3">
+                  <div className="space-y-1 font-tabular text-slate-200">
+                    <div>
+                      Rift Scan due:{' '}
+                      <strong className="text-white">{scanDueReason || 'No'}</strong>
+                    </div>
+                    <div>
+                      Scans on this device:{' '}
+                      <strong className="text-white">{scansOnDevice}</strong>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.sfx('select');
+                        requestTeacherScan();
+                        setConfirmSkipScan(false);
+                        setScanActionMsg(
+                          'Rift Scan queued. Close Settings on the title screen to start it.'
+                        );
+                        refreshReport();
+                      }}
+                      className="rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Start a Rift Scan
+                    </button>
+
+                    {!confirmSkipScan && (
+                      <button
+                        type="button"
+                        disabled={!scanDueReason}
+                        onClick={() => {
+                          sound.sfx('tap');
+                          setConfirmSkipScan(true);
+                          setScanActionMsg('');
+                        }}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-200 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Skip the scan that is due
+                      </button>
+                    )}
+                  </div>
+
+                  {confirmSkipScan && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/50 bg-amber-950/35 px-3 py-2.5">
+                      <span className="text-xs font-semibold text-amber-100">
+                        Skip the scan on this device? No record is made.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.sfx('tap');
+                            skipDueScan(progress.levelDifficultyStars);
+                            setConfirmSkipScan(false);
+                            setScanActionMsg('Scan skipped on this device.');
+                            refreshReport();
+                          }}
+                          className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer whitespace-nowrap"
+                        >
+                          Skip scan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.sfx('tap');
+                            setConfirmSkipScan(false);
+                          }}
+                          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-white cursor-pointer whitespace-nowrap"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {scanActionMsg && (
+                    <p className="text-xs font-semibold text-cyan-200">{scanActionMsg}</p>
+                  )}
+                </div>
+              )}
 
               {/* Test address (this device only) */}
               <div className="space-y-2 border-t border-cyan-500/20 pt-3">

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-220): S-220: Rift Scan screen (word check, stories, questions, done) and Teacher report scan rows; 10 voice lines.
+
 ## 2026-12-13 (S-219): S-219: Rift Scan logic copied from studio-code/S-219 (words, stories, questions, stop rules, when a scan is due); 12 word clips.
 
 ## 2026-12-13 (S-218): S-218: runner code question on first launch, My report row, Teacher report section in Settings.
