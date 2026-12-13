@@ -25,7 +25,7 @@ export const REPORT_FORMAT = 1;
  * (a later prompt fills it in, or a teacher sets a test address in Teacher settings).
  */
 export const TEACHERS: Record<string, { address: string }> = {
-  RR: { address: '' },
+  RR: { address: 'https://script.google.com/macros/s/AKfycbz-6jxW7hroMZRFMZGjFjvOFujPArOnvjd-UWV_DE1EwrAf7WW_ohhXwepj4P9AiYBe/exec' },
 };
 
 // ---------- the student code ----------
