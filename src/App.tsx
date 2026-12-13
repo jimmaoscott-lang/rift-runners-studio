@@ -107,7 +107,15 @@ import { RiftIntelModal } from './components/RiftIntelModal';
 import { SpotlightTutorial } from './components/SpotlightTutorial';
 import { TitleScreen } from './components/TitleScreen';
 import { LevelReportOverlay } from './components/LevelReportOverlay';
+import { RunnerCodeCard } from './components/RunnerCodeCard';
 import type { SkinId } from './data/skins';
+import {
+  cancelBattleLog,
+  codeQuestionAnswered,
+  finishBattleLog,
+  startBattleLog,
+  startReportSender,
+} from './lib/teacherReport';
 
 type SceneMode = 'title' | 'intro' | 'cutscene' | 'battle' | 'report' | 'results';
 
@@ -390,6 +398,9 @@ export default function App() {
   const [lastPlacementReport, setLastPlacementReport] = useState<PlacementReport | null>(null);
   const [teacherMode, setTeacherMode] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [runnerCodeAnswered, setRunnerCodeAnswered] = useState<boolean>(() =>
+    codeQuestionAnswered()
+  );
   const [teacherTryAny, setTeacherTryAny] = useState(false);
   const [teacherTriedEquipped, setTeacherTriedEquipped] = useState<
     Partial<Record<DefenderType, SkinId | null>>
@@ -439,6 +450,11 @@ export default function App() {
   // S-213: skin shop back pay and rare feats from saved wins, once when the game loads (src/lib/shop.ts).
   useEffect(() => {
     startShopOnLoad(progressRef.current.levelDifficultyStars);
+  }, []);
+
+  // S-217: the teacher report sender: sends waiting records now, when the device comes back online, and on retries.
+  useEffect(() => {
+    startReportSender();
   }, []);
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
   difficultyDialsRef.current = difficultyDials;
@@ -872,11 +888,13 @@ export default function App() {
     sound.setMusic('calm');
 
     if (lv.isPlacement) {
+      cancelBattleLog(); // S-217: Basic Training makes no level record
       const initRun = createInitialPlacementRun();
       placementRunRef.current = initRun;
       setPlacementRun(initRun);
       setLastPlacementReport(null);
     } else {
+      startBattleLog(lv.id, battleDiff); // S-217: the teacher report log for this battle
       placementRunRef.current = null;
       setPlacementRun(null);
       const resetProgress = clearPatternLocks(progressRef.current, undefined, lv.id);
@@ -1059,6 +1077,35 @@ export default function App() {
             },
             winsAfter
           );
+        }
+
+        // S-217: the teacher report record for this level (src/lib/teacherReport.ts). Kept and sent only
+        // when this device has a student code.
+        if (!lv.isPlacement) {
+          finishBattleLog({
+            difficulty: countedDifficulty,
+            win: res.win,
+            stars: res.stars,
+            waves: res.waves,
+            anchor: res.anchor,
+            words: forgeStatsRef.current.forged,
+            firstTry: forgeStatsRef.current.firstTry,
+            runes: forgeStatsRef.current.runes,
+            runeFirst: forgeStatsRef.current.runeFirst,
+            supports: buildAccommodationSnapshot(
+              curProg.settings,
+              speech.getAllVoiceProfiles(),
+              speech.getAllWordVoiceOverrides()
+            ),
+            use: {
+              slowBlendUsed: forgeStatsRef.current.slowBlendUsed,
+              meaningTapped: forgeStatsRef.current.meaningTapped,
+              voiceFitMatches: forgeStatsRef.current.voiceFitMatches,
+              spanishFitMatches: forgeStatsRef.current.spanishFitMatches,
+              tapChecks: forgeStatsRef.current.tapChecks,
+              tapCheckRight: forgeStatsRef.current.tapCheckRight,
+            },
+          });
         }
 
         sound.stopSpeaking();
@@ -1702,6 +1749,16 @@ export default function App() {
           }
         />
       )}
+
+      {state.scene === 'title' &&
+        !shouldAskLanguage(progress.settings) &&
+        !runnerCodeAnswered &&
+        !codeQuestionAnswered() && (
+          <RunnerCodeCard
+            spanishCaptions={settings.spanishCaptions}
+            onDone={() => setRunnerCodeAnswered(true)}
+          />
+        )}
 
       {state.scene === 'intro' && <IntroVideoPlayer onComplete={handleIntroComplete} />}
 

@@ -26,6 +26,7 @@ import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
+import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
 
 export interface ForgeStats {
   forged: number;
@@ -203,6 +204,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const shownAtRef = useRef(performance.now());
   const ruleSeenRef = useRef<Record<string, boolean>>({});
   const practiceQueueRef = useRef<WordEntry[]>([]);
+  const lastCheckerRef = useRef<'azure' | 'chrome'>('azure'); // S-217: the checker of the last read aloud
   const spokenMissCountRef = useRef<Record<string, number>>({});
   const voiceCheckOfferedRef = useRef<Set<string>>(new Set());
   const unlockedPatternsRef = useRef<PatternKey[]>(unlockedPatterns);
@@ -467,6 +469,14 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       onPay(amount);
 
       const pattern = getWordPattern(cur, level.vowels[0]);
+      // S-217: the teacher report log (which checker scored the word: the speech worker, Chrome, or a tap)
+      logForgedWord({
+        w: cur.w,
+        pattern,
+        kind: cur.kind,
+        firstTry: firstClean,
+        checker: mode === 'tap' ? 'tap' : lastCheckerRef.current,
+      });
       onWordForged(pattern, firstClean, { ...st, practice: [...st.practice] });
 
       if (mega) {
@@ -547,6 +557,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const handleHearWord = () => {
     if (disabled || listening) return;
     setUsedHelp(true);
+    logHeardWord(cur.w); // S-217
     setBlendTileIdx(null);
     sound.sfx('tap');
     sound.speakWord(cur.w);
@@ -555,6 +566,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const handleHearWordSlow = () => {
     if (disabled || listening) return;
     setUsedHelp(true);
+    logHeardWord(cur.w); // S-217
     setShowTiles(true);
     statsRef.current.slowBlendUsed = (statsRef.current.slowBlendUsed || 0) + 1;
     sound.sfx('tap');
@@ -603,6 +615,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     }
 
     // Wrong choice: never lose crystals, teach with Sound Rule on first miss
+    logWrongPick(cur.w, picked); // S-217
     const nextTries = tries + 1;
     setTries(nextTries);
     statsRef.current.misses += 1;
@@ -637,6 +650,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       completeForge('speak', false);
       return;
     }
+    logWrongPick(cur.w, picked); // S-217
     const nextTries = tries + 1;
     setTries(nextTries);
     setSpeakTries((n) => n + 1);
@@ -698,6 +712,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setListening(false);
     setMicReady(false);
     setMicLevel(0);
+    if (res.engine === 'azure' || res.engine === 'chrome') lastCheckerRef.current = res.engine; // S-217
 
     // A teacher turned Tap only mode on while the mic was open: drop the result, show the tap text.
     if (speech.isTapOnly()) {

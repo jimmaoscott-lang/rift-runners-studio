@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-218): S-218: runner code question on first launch, My report row, Teacher report section in Settings.
+
+## 2026-12-13 (S-217): S-217: teacher report logic copied from studio-code/S-217 (student code, level records, queue, sender). No screen changes.
+
 ## 2026-12-13 (S-216): S-216: Teacher Mode Try any skin never saves; the student's own skins stay as they were.
 
 ## 2026-12-13 (S-215): S-215: equipped skins on towers in battle; Level Report cog line; rare skin banner.

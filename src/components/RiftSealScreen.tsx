@@ -25,6 +25,7 @@ import {
   SealWordMark,
   startSealRead,
 } from '../lib/sealReading';
+import { logSealRead } from '../lib/teacherReport';
 
 interface RiftSealScreenProps {
   level: LevelConfig;
@@ -262,6 +263,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
 
         const result = sealReadResult(r.wordsRight, r.wordsTotal);
         const speed = recordSealRead(seal.id, length, r);
+        logSealRead({ passage: seal.id, length, mode: 'aloud', right: r.wordsRight, total: r.wordsTotal, wcpm: r.wcpm }); // S-217
         const amount = sealPay(level, true, result);
         const paidNow = onPayOnce(amount);
         if (r.missed.length > 0) {
@@ -304,6 +306,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
       stopAudio();
       const firstPickRight = choice === tapCheck.check.key;
       const result = sealTapResult(firstPickRight);
+      logSealRead({ passage: seal.id, length, mode: 'tap', right: firstPickRight ? 1 : 0, total: 1, wcpm: null }); // S-217
       const amount = sealPay(level, false, result);
       const paidNow = onPayOnce(amount);
       sound.sfx(firstPickRight ? 'select' : 'soft');

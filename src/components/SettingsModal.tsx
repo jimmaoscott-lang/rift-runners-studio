@@ -56,6 +56,14 @@ import {
   unlockResult,
   usesStartingCode,
 } from '../lib/teacherCode';
+import {
+  copyReportText,
+  getStudentCode,
+  reportStatus,
+  sendPending,
+  setStudentCode,
+  setTestAddress,
+} from '../lib/teacherReport';
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 
 interface SettingsModalProps {
@@ -143,6 +151,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [showCodes, setShowCodes] = useState(false);
   const [changeCodeMsg, setChangeCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // S-218: student & teacher report state
+  const [repStatus, setRepStatus] = useState(() => reportStatus());
+  const [studentCode, setStudentCodeState] = useState<string | null>(() => getStudentCode());
+  const [studentReportCopied, setStudentReportCopied] = useState(false);
+  const [studentReportFallback, setStudentReportFallback] = useState<string | null>(null);
+  const [teacherStudentCodeInput, setTeacherStudentCodeInput] = useState('');
+  const [teacherStudentCodeMsg, setTeacherStudentCodeMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [confirmRemoveStudentCode, setConfirmRemoveStudentCode] = useState(false);
+  const [sendingReport, setSendingReport] = useState(false);
+  const [sendReportMsg, setSendReportMsg] = useState('');
+  const [teacherReportCopied, setTeacherReportCopied] = useState(false);
+  const [teacherReportFallback, setTeacherReportFallback] = useState<string | null>(null);
+  const [testAddrInput, setTestAddrInput] = useState('');
+  const [testAddrMsg, setTestAddrMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const refreshReport = () => {
+    setStudentCodeState(getStudentCode());
+    setRepStatus(reportStatus());
+  };
+
   // Whenever Teacher Mode turns on or off, the code form starts empty again.
   useEffect(() => {
     setCurrentCodeInput('');
@@ -150,6 +181,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setNewCodeAgainInput('');
     setShowCodes(false);
     setChangeCodeMsg(null);
+    setConfirmRemoveStudentCode(false);
+    refreshReport();
   }, [teacherMode]);
 
   const refreshVoiceAdaptations = () => {
@@ -192,6 +225,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
     setCopiedProgress(true);
     window.setTimeout(() => setCopiedProgress(false), 2400);
+  };
+
+  const handleCopyReport = async (target: 'student' | 'teacher') => {
+    const text = copyReportText();
+    sound.sfx('tap');
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      if (target === 'student') {
+        setStudentReportFallback(null);
+        setStudentReportCopied(true);
+      } else {
+        setTeacherReportFallback(null);
+        setTeacherReportCopied(true);
+      }
+      void sound.speakUI(
+        'report.copied',
+        'Report copied. Paste it where your teacher asked.'
+      );
+    } else {
+      if (target === 'student') {
+        setStudentReportCopied(false);
+        setStudentReportFallback(text);
+      } else {
+        setTeacherReportCopied(false);
+        setTeacherReportFallback(text);
+      }
+    }
+  };
+
+  const handleSendPendingNow = async () => {
+    if (sendingReport) return;
+    sound.sfx('tap');
+    setSendingReport(true);
+    setSendReportMsg('');
+    try {
+      const res = await sendPending();
+      refreshReport();
+      const base = `Sent ${res.sent}. Waiting ${res.left}.`;
+      setSendReportMsg(res.error ? `${base} ${res.error}` : base);
+    } finally {
+      setSendingReport(false);
+    }
   };
 
   const update = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
@@ -1287,6 +1370,344 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
           </section>
+          )}
+
+          {/* S-218: Teacher report section, Teacher Mode only */}
+          {teacherMode && (
+          <section className="space-y-3 pt-4 border-t border-slate-800">
+            <h3 className="text-sm font-semibold text-cyan-300">Teacher report</h3>
+
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/15 p-4 space-y-4 text-xs">
+              {/* Student code row */}
+              <div className="space-y-2.5">
+                <div className="text-xs font-semibold text-slate-200">
+                  Student code:{' '}
+                  <strong className="font-reading tracking-wide text-white">
+                    {studentCode || 'None'}
+                  </strong>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const saved = setStudentCode(teacherStudentCodeInput);
+                    if (saved) {
+                      sound.sfx('select');
+                      setTeacherStudentCodeInput('');
+                      setConfirmRemoveStudentCode(false);
+                      setTeacherStudentCodeMsg({ ok: true, text: `Code saved: ${saved}` });
+                      refreshReport();
+                    } else {
+                      sound.sfx('tap');
+                      const wrongMsg =
+                        'That code does not match. Check each letter and number, then try again.';
+                      setTeacherStudentCodeMsg({ ok: false, text: wrongMsg });
+                      void sound.speakUI('report.codeWrong', wrongMsg);
+                    }
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={teacherStudentCodeInput}
+                    onChange={(e) => {
+                      setTeacherStudentCodeInput(e.target.value);
+                      if (teacherStudentCodeMsg) setTeacherStudentCodeMsg(null);
+                    }}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoCapitalize="characters"
+                    maxLength={9}
+                    placeholder="Code"
+                    aria-label="Student code"
+                    className="w-40 rounded-lg border border-slate-700 bg-[#0b1122] px-3 py-2 font-reading text-xs font-extrabold uppercase tracking-wider text-white placeholder:normal-case placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-cyan-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Save code
+                  </button>
+                  {studentCode && !confirmRemoveStudentCode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.sfx('tap');
+                        setConfirmRemoveStudentCode(true);
+                        setTeacherStudentCodeMsg(null);
+                      }}
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-rose-400 hover:text-rose-200 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Remove code from this device
+                    </button>
+                  )}
+                </form>
+
+                {confirmRemoveStudentCode && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/50 bg-rose-950/35 px-3 py-2.5">
+                    <span className="text-xs font-semibold text-rose-100">
+                      Remove the code? Records already waiting still send.
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.sfx('tap');
+                          setStudentCode(null);
+                          setConfirmRemoveStudentCode(false);
+                          setTeacherStudentCodeMsg({
+                            ok: true,
+                            text: 'Code removed from this device.',
+                          });
+                          refreshReport();
+                        }}
+                        className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-400 cursor-pointer whitespace-nowrap"
+                      >
+                        Remove code
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.sfx('tap');
+                          setConfirmRemoveStudentCode(false);
+                        }}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-white cursor-pointer whitespace-nowrap"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {teacherStudentCodeMsg && (
+                  <p
+                    className={`text-xs font-semibold ${
+                      teacherStudentCodeMsg.ok ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {teacherStudentCodeMsg.text}
+                  </p>
+                )}
+              </div>
+
+              {/* Status summary */}
+              <div className="space-y-1.5 border-t border-cyan-500/20 pt-3 font-tabular text-slate-200">
+                <div>
+                  Waiting to send: <strong className="text-white">{repStatus.waiting}</strong>
+                </div>
+                <div>
+                  Last sent:{' '}
+                  <strong className="text-white">
+                    {repStatus.lastOk > 0
+                      ? new Date(repStatus.lastOk).toLocaleString()
+                      : 'Never'}
+                  </strong>
+                </div>
+                <div>
+                  Last problem:{' '}
+                  <strong className={repStatus.lastError ? 'text-amber-300' : 'text-white'}>
+                    {repStatus.lastError || 'None'}
+                  </strong>
+                </div>
+                <div>
+                  Sending to:{' '}
+                  <strong className="text-white">
+                    {repStatus.address === 'teacher'
+                      ? 'Teacher Sheet'
+                      : repStatus.address === 'test'
+                      ? 'Test address'
+                      : 'No address yet'}
+                  </strong>
+                </div>
+                <div>
+                  Device: <strong className="text-white">{repStatus.dev}</strong>
+                </div>
+              </div>
+
+              {/* Send now & Copy report actions */}
+              <div className="space-y-2 border-t border-cyan-500/20 pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sendingReport}
+                    onClick={handleSendPendingNow}
+                    className="rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 hover:text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {sendingReport ? 'Sending...' : 'Send now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyReport('teacher')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/60 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/25 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ClipboardCopy className="h-3.5 w-3.5" />
+                    <span>Copy report</span>
+                  </button>
+                </div>
+
+                {sendReportMsg && (
+                  <p className="text-xs font-semibold text-cyan-200 break-words">
+                    {sendReportMsg}
+                  </p>
+                )}
+
+                {teacherReportCopied && (
+                  <p className="text-xs font-semibold text-emerald-300">
+                    Report copied. Paste it where your teacher asked.
+                  </p>
+                )}
+
+                {teacherReportFallback !== null && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-amber-200">
+                      Clipboard is blocked here. Select and copy the report below:
+                    </p>
+                    <textarea
+                      readOnly
+                      rows={5}
+                      value={teacherReportFallback}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onClick={(e) => e.currentTarget.select()}
+                      aria-label="Report text"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1122] p-2.5 font-mono text-[11px] text-slate-200 focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Test address (this device only) */}
+              <div className="space-y-2 border-t border-cyan-500/20 pt-3">
+                <label
+                  htmlFor="teacher-test-address-input"
+                  className="block text-xs font-semibold text-slate-200"
+                >
+                  Test address (this device only)
+                </label>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const saved = setTestAddress(testAddrInput);
+                    refreshReport();
+                    if (saved) {
+                      sound.sfx('select');
+                      setTestAddrInput(saved);
+                      setTestAddrMsg({ ok: true, text: 'Test address saved.' });
+                    } else {
+                      sound.sfx('tap');
+                      setTestAddrMsg({
+                        ok: false,
+                        text: 'That is not an Apps Script web app address. It starts with https://script.google.com/ and ends with /exec.',
+                      });
+                    }
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input
+                    id="teacher-test-address-input"
+                    type="text"
+                    inputMode="url"
+                    value={testAddrInput}
+                    onChange={(e) => {
+                      setTestAddrInput(e.target.value);
+                      if (testAddrMsg) setTestAddrMsg(null);
+                    }}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="https://script.google.com/.../exec"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#0b1122] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-cyan-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.sfx('tap');
+                      setTestAddress('');
+                      setTestAddrInput('');
+                      setTestAddrMsg({ ok: true, text: 'Test address cleared.' });
+                      refreshReport();
+                    }}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Clear
+                  </button>
+                </form>
+                <p className="text-[11px] text-slate-400">
+                  For testing. Leave empty to use the teacher&apos;s Sheet.
+                </p>
+                {testAddrMsg && (
+                  <p
+                    className={`text-xs font-semibold ${
+                      testAddrMsg.ok ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {testAddrMsg.text}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+          )}
+
+          {/* S-218: Student My report row (no teacher lock; shown only when a student code is saved) */}
+          {studentCode && (
+            <section className="space-y-2.5 pt-4 border-t border-slate-800">
+              <h3 className="text-sm font-semibold text-cyan-300">My report</h3>
+              <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-3.5 space-y-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-slate-200">
+                    My runner code:{' '}
+                    <strong className="font-reading tracking-wide text-white">
+                      {studentCode}
+                    </strong>
+                  </div>
+                  {repStatus.waiting > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyReport('student')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/60 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/25 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <ClipboardCopy className="h-3.5 w-3.5" />
+                      <span>Copy my report</span>
+                    </button>
+                  )}
+                </div>
+
+                {repStatus.waiting > 0 && (
+                  <div className="font-tabular text-xs text-slate-300">
+                    Reports waiting to send:{' '}
+                    <strong className="text-white">{repStatus.waiting}</strong>
+                  </div>
+                )}
+
+                {studentReportCopied && (
+                  <p className="text-xs font-semibold text-emerald-300">
+                    Report copied. Paste it where your teacher asked.
+                  </p>
+                )}
+
+                {studentReportFallback !== null && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-amber-200">
+                      Select and copy this report for your teacher:
+                    </p>
+                    <textarea
+                      readOnly
+                      rows={5}
+                      value={studentReportFallback}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onClick={(e) => e.currentTarget.select()}
+                      aria-label="My report text"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1122] p-2.5 font-mono text-[11px] text-slate-200 focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {/* Audio Sliders */}
