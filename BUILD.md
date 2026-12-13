@@ -162,7 +162,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Lock rule and word focus (Mr. Scott and Claude, Dec 13, S-195): locks always ask for accuracy. On Easy a lock needs 80% of the level's own window, rounded up (8 of 10, 9 of 11; short windows such as 5 of 6 keep their rule) (S-196); Normal, Hard and Expert use the level's own rule. On Easy and Normal the Forge takes most words from the open locks from the first word and brings a missed word back 3 words later. Level length is not a target (Mr. Scott, Dec 13: "until they get it"); a student with a lock still open keeps playing (no cutoff, no timer). Rules live in src/lib/lockRule.ts, shared by the game and the Lab. Do not change them without Claude.
 - Barnacle Wreck map (S-197): two roads from the two mouths of one sea cave meet once near the cave and share every point from the meeting point to the bell; the open sea on the top and right edges is no-build. Claude traces the tower ground (BUILD_GROUND['w4-l4']) in a later prompt; until then the trail gap and these outlines decide.
 - Poison Fog (S-198): a trail tower like the Spike Pit, at most 2. Acid damage (armor and resists do not count); no regrowth while in it and for 1 s after; armor off while in it and for 3 s after (Corrosive Fog 5 s). Ground only. Damage is the Power Plan's x0.7 (23.9, 34.4, 47.7; Dense 53.7, Corrosive 75.5); both specialties open with the tower. Barnacle Brute: 360 health, armor 0.5, regrows 5% a second. Jelly Drifter: 140 health, flies, zap does nothing: a Tesla never aims or chains to it (zapCannotHurt), in the game and the Balance Lab. (Claude and Mr. Scott, Dec 12 and 13)
-- Barnacle Wreck waves and health (S-199): draft numbers, Easy 0.16, Normal 0.25, Hard 0.28, Expert 0.285, start 580; Claude sets final health on the traced roads and ground. Do not change without Claude.
+- Barnacle Wreck waves and health (S-199): final health (S-200), Easy 0.16, Normal 0.30, Hard 0.28, Expert 0.30, start 580; set by Claude on the traced roads and ground. Do not change without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -221,6 +221,7 @@ Follow these rules in all game text, cutscene scripts, UI labels, docs, and chat
 7. **Tower ground (S-189)**: a tower's base is nine points around its shadow ellipse (`src/game/buildGround.ts`). Every point must be at least 26 px from the nearest road's centre line, and on open ground in the level's ground map (`src/data/buildGround.ts`, 10 px cells traced by Claude from the painting). A tower centred on a painted build pad (W2-L5) skips both checks. The game, the Lab battle and the Lab robot all use these two functions. Ground maps are Claude's; do not edit them by hand. A new map gets its ground map from Claude with its World prompts.
 8. **S-190**: every free-placement level has a ground map; the old colour test is gone. Barnacle Wreck (W4-L4) shares Siren Reef's ground until its own map.
 9. **S-191**: ground retraced on W2-L3, W1-L4, W3-L1 and W3-L4 from Mr. Scott's placement check; W3-L1's Fortress wall and right Cliff drop outlines pulled back to the painted edges.
+10. **S-200**: W4-L4 Barnacle Wreck ground traced from its painting (the mast, crates, ship ribs, plank, seaweed, rocks and tide pools are not open ground).
 
 ## 4. Speech Verification and Calibration Rules (`src/lib/speech.ts`)
 

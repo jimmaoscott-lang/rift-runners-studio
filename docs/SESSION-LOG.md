@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-200): S-200: Barnacle Wreck tower ground and final health (Normal 0.30, Expert 0.30), from studio-code/S-200.
+
 ## 2026-12-12 (S-199): S-199: Barnacle Wreck waves (7, labeled, both rifts) and draft health, from studio-code/S-199.
 
 ## 2026-12-12 (S-198): S-198: Poison Fog, Barnacle Brute, Jelly Drifter, zap rule, Intel and Lab lists, from studio-code/S-198; banked sprites wired.
