@@ -3450,7 +3450,7 @@ export const LEVEL5: LevelConfig = {
   waveEvery: 8,
   anchor: 20,
   minWaves: 6,
-  bonusSurgeWaves: 0,
+  bonusSurgeWaves: 3,
   mastery: {
     window: 6,
     need: 5,
@@ -4956,7 +4956,7 @@ export const W2_LEVEL5: LevelConfig = {
   waveEvery: 7,
   anchor: 20,
   minWaves: 7,
-  bonusSurgeWaves: 0,
+  bonusSurgeWaves: 3,
   mastery: {
     window: 7,
     need: 6,
@@ -4966,7 +4966,7 @@ export const W2_LEVEL5: LevelConfig = {
     countStep: 0.14,
   },
   finalBoost: 1.2,
-  balance: { easy: 0.18, normal: 0.323, hard: 0.211, expert: 0.22 },
+  balance: { easy: 0.18, normal: 0.27, hard: 0.211, expert: 0.22 }, // S-193 (Dec 13): Normal set by Mr. Scott's play at 0.27.
   countScale: { normal: 0.77 },
   hasWalkthrough: false,
   freePlacement: true,
@@ -7292,7 +7292,7 @@ W4_LEVEL2.waves = [
 ];
 W4_LEVEL2.wavesByDifficulty = undefined;
 W4_LEVEL2.countScale = undefined;
-W4_LEVEL2.balance = { easy: 0.25, normal: 0.33, hard: 0.285, expert: 0.29 }; // S-171 (Claude, Dec 11): final health on the traced roads.
+W4_LEVEL2.balance = { easy: 0.22, normal: 0.33, hard: 0.285, expert: 0.29 }; // S-171 (Claude, Dec 11); S-193 (Dec 13): Easy 0.25 to 0.22 from Mr. Scott's play.
 
 // ---------------------------------------------------------------------------
 // World 4 · Level 3: Siren Reef (vowel teams oi, oy, aw, au; silent k and w taught with no lock)

@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-194): S-194: Lab robot v2.9, tower spot repair on tight maps (studio-code/S-194).
+
+## 2026-12-12 (S-193): S-193: Furnace Core Normal 0.27, Mirror Shoals Easy 0.22, bonus waves on for w1-l5 and w2-l5 (studio-code/S-193).
+
 ## 2026-12-12 (S-188B): S-188B: re-recorded twow and wole (long o as in go).
 
 - Appended cleaned Leda takes for `twow` ([2013.8968, 0.7009], peak -2.84 dB, start silence 0.018s, tail quiet 0.182s) and `wole` ([2014.8477, 1.0338], peak -3.25 dB, start silence 0.021s, tail quiet 0.157s) to the end of `public/assets/audio/words/sprite.mp3` without shifting any other clip, and updated only those two keys in `public/assets/audio/words/manifest.json["en"]`.

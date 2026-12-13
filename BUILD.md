@@ -155,6 +155,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - W4-L4 (Mr. Scott, Dec 12): Mist Stalkers come back in Barnacle Wreck; the Poison Fog is a bright yellow-green cloud with slow bubbles, creatures inside tinted yellow-green, no sound; Mr. Scott tests the Golem trap himself at his play check. From W4-L4 on, open deep water on a map is no-build (shallows, sand bars and islands stay buildable); open deep sea is no-build on every World 4 map since S-190 (Mr. Scott, Dec 12, tower placement fix); shallows, sand bars, tide pools and islands stay buildable.
 - Weapon effects (Mr. Scott, Dec 12): the laser beam, the Flamethrower fire and Flak shots must be easy to see on a Chromebook. Laser at least 4 pixels wide from the first hit; the Flamethrower is a flickering cone of fire, never a beam; each Flak shell is dark with a bright trail and bursts in a dark smoke puff. Look only: no change to damage or timing (S-187).
 - Tower placement (Mr. Scott, Dec 12; built S-189 and S-190): towers never stand on the trail, rocks, cliffs, water, lava, deep sea or ground off the painted map. One ground rule for the game and the Lab.
+- Bonus waves on every level (Mr. Scott, Dec 12): every level offers 3 bonus waves after the win, the World 1 and World 2 boss levels included (S-193).
+- Health from play (Mr. Scott and Claude, Dec 13, S-193): The Furnace Core Normal 0.27 and The Mirror Shoals Easy 0.22, set from Mr. Scott's plays. A health number Mr. Scott has played and approved is locked; only Claude changes it, and only after a new play.
+- S-192 is cancelled (Claude, Dec 13). Do not run it. Every other health number stays as it is.
+- Lab robot v2.9 (Claude, Dec 13, S-194): on tight maps the robot scans for tower spots on a 6 px grid, takes the spots with the best road reach first, and never uses a spot with no road within reach. Do not change the robot's spot rules without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

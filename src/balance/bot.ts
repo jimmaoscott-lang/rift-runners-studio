@@ -601,31 +601,45 @@ export function samplePlacementSpots(
     }
   }
 
-  // S-189: maps with little open ground get a 20 px grid scan, so the robot can use every pocket a student can.
-  // Painted build pads come first, at their centres.
+  // S-194: maps with little open ground get a fine 6 px grid scan, so the robot can use every pocket a student can.
+  // Painted build pads come first, at their centres. Then the scan points go in best road reach first,
+  // so a 50 px gap never lets a weak corner block a strong spot beside it.
   if (towerCandidates.length < 30) {
-    const scan: Array<[number, number]> = [...(BUILD_PADS[level.id] || [])];
-    for (let wy = 90; wy <= 810; wy += 20) {
-      for (let wx = 74; wx <= 1510; wx += 20) scan.push([wx, wy]);
-    }
-    for (const [wx, wy] of scan) {
+    const scanSpot = (wx: number, wy: number): PlacementSpot | null => {
       const check = isLegalFreeSpot(level, path, riverPath, wx, wy, 'tower');
-      if (!check.valid) continue;
-      pushUnique(
-        towerCandidates,
-        {
-          id: `tw-${towerCandidates.length + 1}`,
-          kind: 'tower',
-          u: check.x / MAP_W,
-          v: check.y / MAP_H,
-          x: check.x,
-          y: check.y,
-          pathS: check.pathS,
-          coverage: path.countCoveredSamples(check.x, check.y, coverRadius),
-        },
-        50
-      );
+      if (!check.valid) return null;
+      return {
+        id: '',
+        kind: 'tower',
+        u: check.x / MAP_W,
+        v: check.y / MAP_H,
+        x: check.x,
+        y: check.y,
+        pathS: check.pathS,
+        coverage: path.countCoveredSamples(check.x, check.y, coverRadius),
+      };
+    };
+    const padSpots: PlacementSpot[] = [];
+    for (const [wx, wy] of BUILD_PADS[level.id] || []) {
+      const sp = scanSpot(wx, wy);
+      if (sp) padSpots.push(sp);
     }
+    const gridSpots: PlacementSpot[] = [];
+    for (let wy = 90; wy <= 810; wy += 6) {
+      for (let wx = 74; wx <= 1510; wx += 6) {
+        const sp = scanSpot(wx, wy);
+        if (sp && sp.coverage > 0) gridSpots.push(sp);
+      }
+    }
+    gridSpots.sort((a, b) => b.coverage - a.coverage || a.pathS - b.pathS || a.y - b.y || a.x - b.x);
+    for (const sp of [...padSpots, ...gridSpots]) {
+      pushUnique(towerCandidates, { ...sp, id: `tw-${towerCandidates.length + 1}` }, 50);
+    }
+  }
+
+  // S-194: a tower spot that reaches no road (no road within 7.5 range units) is never used.
+  for (let i = towerCandidates.length - 1; i >= 0; i--) {
+    if (towerCandidates[i].coverage <= 0) towerCandidates.splice(i, 1);
   }
 
   // Select well-spread high-coverage spots to hit targetCount (40..60)
