@@ -119,6 +119,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   const [storyStage, setStoryStage] = useState<StoryStage>('ready');
   const [activeSentenceIdx, setActiveSentenceIdx] = useState(0);
   const [storyMicLevel, setStoryMicLevel] = useState(0);
+  const [storyHasMoreBelow, setStoryHasMoreBelow] = useState(false);
 
   // Question state
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -371,6 +372,37 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   // Stories: aloud vs tap path
   const useAloudStory = scan.phase === 'read' && !storyForceTap && canReadSealAloud();
 
+  const updateStoryMoreBelow = useCallback(() => {
+    const box = storyBoxRef.current;
+    if (!box) {
+      setStoryHasMoreBelow(false);
+      return;
+    }
+    setStoryHasMoreBelow(box.scrollHeight - box.scrollTop - box.clientHeight > 4);
+  }, []);
+
+  // Recalculate "More below" when the passage changes, layout shifts, or window resizes.
+  useEffect(() => {
+    if (!started || scan.phase !== 'read' || !passage) {
+      setStoryHasMoreBelow(false);
+      return;
+    }
+    updateStoryMoreBelow();
+    const raf = window.requestAnimationFrame(updateStoryMoreBelow);
+    window.addEventListener('resize', updateStoryMoreBelow);
+    const box = storyBoxRef.current;
+    let ro: ResizeObserver | null = null;
+    if (box && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateStoryMoreBelow);
+      ro.observe(box);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateStoryMoreBelow);
+      ro?.disconnect();
+    };
+  }, [started, scan.phase, scan.passageIndex, passage, storyMicFailed, useAloudStory, storyStage, updateStoryMoreBelow]);
+
   // Keep the lit sentence visible inside the story box on the read-aloud path.
   useEffect(() => {
     if (!started || scan.phase !== 'read' || !useAloudStory || storyStage !== 'recording') {
@@ -381,13 +413,15 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
     if (!box || !el) return;
     const boxRect = box.getBoundingClientRect();
     const elRect = el.getBoundingClientRect();
-    const pad = 8;
-    if (elRect.top < boxRect.top + pad) {
-      box.scrollTop += elRect.top - boxRect.top - pad;
-    } else if (elRect.bottom > boxRect.bottom - pad) {
-      box.scrollTop += elRect.bottom - boxRect.bottom + pad;
+    const topPad = 8;
+    const bottomPad = 44;
+    if (elRect.top < boxRect.top + topPad) {
+      box.scrollTop += elRect.top - boxRect.top - topPad;
+    } else if (elRect.bottom > boxRect.bottom - bottomPad) {
+      box.scrollTop += elRect.bottom - boxRect.bottom + bottomPad;
     }
-  }, [started, scan.phase, scan.passageIndex, useAloudStory, storyStage, activeSentenceIdx]);
+    updateStoryMoreBelow();
+  }, [started, scan.phase, scan.passageIndex, useAloudStory, storyStage, activeSentenceIdx, updateStoryMoreBelow]);
 
   const handleStartStoryAloud = () => {
     if (!passage || storyStage !== 'ready') return;
@@ -789,67 +823,81 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
             <div
               ref={storyBoxRef}
               data-testid="scan-story-box"
-              className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#141d35] px-5 py-4 space-y-2"
+              onScroll={updateStoryMoreBelow}
+              className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#141d35] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slate-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-cyan-200 hover:[&::-webkit-scrollbar-thumb]:bg-white"
             >
-              {passageSentenceChunks.map((chunks, sIdx) => {
-                const isLit =
-                  useAloudStory &&
-                  storyStage === 'recording' &&
-                  sIdx === activeSentenceIdx;
-                const isDim =
-                  useAloudStory &&
-                  storyStage === 'recording' &&
-                  sIdx !== activeSentenceIdx;
-                return (
-                  <p
-                    key={sIdx}
-                    ref={(el) => {
-                      sentenceRefs.current[sIdx] = el;
-                    }}
-                    data-testid={`scan-sentence-${sIdx}`}
-                    className={`font-reading text-xl sm:text-2xl font-semibold leading-relaxed rounded-lg px-2.5 py-1 transition-opacity duration-150 ${
-                      isLit
-                        ? 'bg-cyan-500/15 ring-1 ring-cyan-300/60 text-white opacity-100'
-                        : isDim
-                        ? 'text-slate-300 opacity-30'
-                        : 'text-white opacity-100'
-                    }`}
-                  >
-                    {chunks.map((chunk, cIdx) => {
-                      if (chunk.word === null) {
-                        return <React.Fragment key={cIdx}>{chunk.wordText}</React.Fragment>;
-                      }
-                      const key = `s-${sIdx}-${cIdx}`;
-                      const active = speakingKey === key;
-                      const wordBtn = (
-                        <button
-                          type="button"
-                          onClick={() => handleTapStoryOrQuestionWord(chunk.word!, key)}
-                          className={`m-0 inline align-baseline rounded border-0 px-0 py-0.5 transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
-                              : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
-                          }`}
-                        >
-                          {chunk.wordText}
-                        </button>
-                      );
-                      if (chunk.trailingPunct) {
-                        return (
-                          <React.Fragment key={cIdx}>
-                            <span className="whitespace-nowrap">
-                              {wordBtn}
-                              <span>{chunk.trailingPunct}</span>
-                            </span>
-                            {chunk.afterText}
-                          </React.Fragment>
+              <div className="px-5 py-4 space-y-2">
+                {passageSentenceChunks.map((chunks, sIdx) => {
+                  const isLit =
+                    useAloudStory &&
+                    storyStage === 'recording' &&
+                    sIdx === activeSentenceIdx;
+                  const isDim =
+                    useAloudStory &&
+                    storyStage === 'recording' &&
+                    sIdx !== activeSentenceIdx;
+                  return (
+                    <p
+                      key={sIdx}
+                      ref={(el) => {
+                        sentenceRefs.current[sIdx] = el;
+                      }}
+                      data-testid={`scan-sentence-${sIdx}`}
+                      className={`font-reading text-xl sm:text-2xl font-semibold leading-relaxed rounded-lg px-2.5 py-1 transition-opacity duration-150 ${
+                        isLit
+                          ? 'bg-cyan-500/15 ring-1 ring-cyan-300/60 text-white opacity-100'
+                          : isDim
+                          ? 'text-slate-300 opacity-30'
+                          : 'text-white opacity-100'
+                      }`}
+                    >
+                      {chunks.map((chunk, cIdx) => {
+                        if (chunk.word === null) {
+                          return <React.Fragment key={cIdx}>{chunk.wordText}</React.Fragment>;
+                        }
+                        const key = `s-${sIdx}-${cIdx}`;
+                        const active = speakingKey === key;
+                        const wordBtn = (
+                          <button
+                            type="button"
+                            onClick={() => handleTapStoryOrQuestionWord(chunk.word!, key)}
+                            className={`m-0 inline align-baseline rounded border-0 px-0 py-0.5 transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
+                                : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
+                            }`}
+                          >
+                            {chunk.wordText}
+                          </button>
                         );
-                      }
-                      return <React.Fragment key={cIdx}>{wordBtn}</React.Fragment>;
-                    })}
-                  </p>
-                );
-              })}
+                        if (chunk.trailingPunct) {
+                          return (
+                            <React.Fragment key={cIdx}>
+                              <span className="whitespace-nowrap">
+                                {wordBtn}
+                                <span>{chunk.trailingPunct}</span>
+                              </span>
+                              {chunk.afterText}
+                            </React.Fragment>
+                          );
+                        }
+                        return <React.Fragment key={cIdx}>{wordBtn}</React.Fragment>;
+                      })}
+                    </p>
+                  );
+                })}
+              </div>
+
+              {storyHasMoreBelow && (
+                <div
+                  data-testid="scan-story-more"
+                  className="pointer-events-none sticky bottom-0 inset-x-0 -mt-12 flex h-12 items-end justify-center bg-gradient-to-t from-[#141d35] via-[#141d35]/90 to-transparent pb-1.5 select-none"
+                >
+                  <span className="text-xs font-bold tracking-wide text-cyan-200 drop-shadow-[0_1px_2px_rgba(8,12,24,0.95)]">
+                    More below ↓
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Action bar: always pinned at the bottom of the card */}
