@@ -8,6 +8,15 @@
 // Shared by the game (App.tsx, RuneForgePanel.tsx) and the Balance Lab (sim.ts). Do not change without Claude.
 import type { DifficultyId, LevelConfig, PatternKey, WordEntry } from '../data/level1';
 
+/**
+ * S-201 (Claude, Dec 13): the lock a word counts toward. The head words (pattern ea_short: head, breath, dread) keep
+ * their own rule card and speech rule, and count toward the ea lock, as both ow sounds count toward the ow lock and both
+ * oo sounds toward the oo lock. Every other pattern counts toward itself.
+ */
+export function lockKeyFor(pattern: PatternKey): PatternKey {
+  return (pattern === 'ea_short' ? 'ea' : pattern) as PatternKey;
+}
+
 export interface LockRule {
   window: number;
   need: number;
@@ -57,9 +66,10 @@ export function focusCandidates(
   misses: Partial<Record<PatternKey, number>>,
   allLockCount: number,
   difficulty: DifficultyId | undefined,
-  patternOf: (w: WordEntry) => PatternKey,
+  patternOfRaw: (w: WordEntry) => PatternKey,
   rng: () => number
 ): WordEntry[] {
+  const patternOf = (w: WordEntry): PatternKey => lockKeyFor(patternOfRaw(w));
   const rule = FORGE_FOCUS[difficulty || 'normal'];
   if (open.length === 0) return candidates;
   if (!rule.fromFirstWord && open.length >= allLockCount) return candidates;

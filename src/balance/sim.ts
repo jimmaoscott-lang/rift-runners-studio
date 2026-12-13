@@ -39,7 +39,7 @@ import {
   SEAL_WORD_EQ,
 } from './readingExtras';
 import { forgeCrystalState, forgeWordPay } from '../lib/crystalLimit';
-import { ComebackQueue, focusCandidates, lockRuleFor, usesComeback } from '../lib/lockRule';
+import { ComebackQueue, focusCandidates, lockKeyFor, lockRuleFor, usesComeback } from '../lib/lockRule';
 import { towerGroundReason, towerRoadReason } from '../game/buildGround';
 
 export type SimDamageType =
@@ -1264,7 +1264,7 @@ class HeadlessBattleSim {
       readingCrystals += pay;
 
       // Locks fill from clean reads only (sliding mastery window — metrics.ts lines 589-594, 673-678)
-      const pattern = getWordPattern(entry, this.level.vowels[0]);
+      const pattern = lockKeyFor(getWordPattern(entry, this.level.vowels[0])); // S-201: head words count toward ea
       if (this.patternReads.has(pattern) && !this.sealedLocks.has(pattern)) {
         const reads = this.patternReads.get(pattern)!;
         reads.push(isClean);

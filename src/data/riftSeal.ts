@@ -78,9 +78,64 @@ const THE_RIFT_FROZE: RiftSealPassage = {
   },
 };
 
+// World 4, The Leviathan Deep: "The Deep Went Still" (Claude, Dec 13; S-202). Short 26 words, normal 61, long 89.
+// One-syllable words only, no endings (World 4 patterns and heart words). Text: docs/W4-L5-ORDERS-AND-SEAL.md.
+const THE_DEEP_WENT_STILL: RiftSealPassage = {
+  id: 'w4-seal-deep-still',
+  title: 'The Deep Went Still',
+  sentences: {
+    short: [
+      'The sea beast rose from the deep.',
+      'The net boat threw a net, and it sank.',
+      'The rift shut with a boom.',
+      'The sea went still.',
+    ],
+    normal: [
+      'The last wave broke on the reef.',
+      'Then the sea beast rose from the deep.',
+      'The dead crew flew at us with a howl.',
+      'We held the line by the bell.',
+      'The net boat threw a net, and the beast sank down.',
+      'The rift shook, then shut with a boom.',
+      'The sea went still, and dawn came up on the coast.',
+    ],
+    long: [
+      'The last wave broke on the reef.',
+      'Then the sea beast rose from the deep, big like a ship.',
+      'Foam flew up, and the day went gray.',
+      'A cold wind blew, and the dead crew flew at us with a howl.',
+      'A bright beam shot out in the gloom.',
+      'We held the line by the bell.',
+      'The net boat threw a net, and the beast sank down.',
+      'The rift shook, then shut with a boom.',
+      'The sea went still, and dawn came up on the coast.',
+      'We went home.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 0, key: 'deep', others: ['reef', 'coast'] },
+      { sentence: 2, key: 'boom', others: ['howl', 'bell'] },
+      { sentence: 3, key: 'still', others: ['deep', 'low'] },
+    ],
+    normal: [
+      { sentence: 0, key: 'reef', others: ['road', 'deep'] },
+      { sentence: 2, key: 'howl', others: ['boom', 'growl'] },
+      { sentence: 5, key: 'boom', others: ['howl', 'bell'] },
+    ],
+    long: [
+      { sentence: 0, key: 'reef', others: ['road', 'deep'] },
+      { sentence: 4, key: 'gloom', others: ['foam', 'day'] },
+      { sentence: 5, key: 'bell', others: ['boat', 'hull'] },
+      { sentence: 7, key: 'boom', others: ['howl', 'bell'] },
+    ],
+  },
+};
+
 /** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
 export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w3-l6': THE_RIFT_FROZE,
+  'w4-l5': THE_DEEP_WENT_STILL,
 };
 
 export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {

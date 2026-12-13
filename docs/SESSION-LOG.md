@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-202): S-202: The Leviathan Deep battle orders (12 own, 36 reused, studio-code/S-202), the World 4 Seal The Deep Went Still, 114 word clips.
+
+## 2026-12-12 (S-201): S-201: The Leviathan Deep words (69 words, 23 runes, locks ea ow oo, lockKeyFor), from studio-code/S-201.
+
 ## 2026-12-12 (S-200): S-200: Barnacle Wreck tower ground and final health (Normal 0.30, Expert 0.30), from studio-code/S-200.
 
 ## 2026-12-12 (S-199): S-199: Barnacle Wreck waves (7, labeled, both rifts) and draft health, from studio-code/S-199.

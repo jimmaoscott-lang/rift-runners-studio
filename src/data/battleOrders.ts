@@ -334,8 +334,49 @@ export const W4_L4_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w4d48', text: "The wreck is safe. Hold it till the moon is high.", key: 'safe', others: ['still', 'free'] },
 ];
 
+// S-202 (Claude, Dec 13): The Leviathan Deep (W4-L5), the World 4 boss level. Its own 12 cards come from
+// docs/W4-L5-ORDERS-AND-SEAL.md in the rift-runners repo (0 flags); 36 more are reused from the four World 4 banks (9 each).
+// The first order of a battle always comes from the 12 own cards (BOSS_OWN_ORDER_COUNT). Do not change without Claude.
+export const W4_L5_OWN_ORDERS: BattleOrder[] = [
+  { id: 'w4e01', text: "The sea beast is on the east road. Meet it there.", key: 'east', others: ['west', 'south'] },
+  { id: 'w4e02', text: "Hit the sea beast fast. Do not let it get to the bell.", key: 'bell', others: ['boat', 'reef'] },
+  { id: 'w4e03', text: "The dead crew flew in. Keep an eye on them.", key: 'flew', others: ['grew', 'threw'] },
+  { id: 'w4e04', text: "You can not hit the dead crew if you do not see them.", key: 'see', others: ['spot', 'find'] },
+  { id: 'w4e05', text: "Set the net boat in deep water.", key: 'deep', others: ['cool', 'slow'] },
+  { id: 'w4e06', text: "Net the dead crew and drag them down.", key: 'drag', others: ['sink', 'toss'] },
+  { id: 'w4e07', text: "An eel can leap past a trap. Hit it with a beam.", key: 'leap', others: ['seal', 'loop'] },
+  { id: 'w4e08', text: "The eel is quick. Do not count on a pit to stop it.", key: 'quick', others: ['slow', 'weak'] },
+  { id: 'w4e09', text: "Keep an eye on the west road and the east road.", key: 'west', others: ['south', 'main'] },
+  { id: 'w4e10', text: "The sea beast will bring an eel pack. Get set.", key: 'pack', others: ['crew', 'wave'] },
+  { id: 'w4e11', text: "Hold the west road. The east road is next.", key: 'next', others: ['last', 'then'] },
+  { id: 'w4e12', text: "This is the last fight. Hold the line.", key: 'line', others: ['gate', 'post'] },
+];
+
+/** The earlier World 4 orders the boss level reuses (ids from the four World 4 banks). */
+export const W4_BOSS_REUSED_IDS = [
+  'w4a02', 'w4a04', 'w4a09', 'w4a10', 'w4a19', 'w4a23', 'w4a26', 'w4a29', 'w4a32',
+  'w4b03', 'w4b05', 'w4b07', 'w4b13', 'w4b19', 'w4b21', 'w4b25', 'w4b30', 'w4b37',
+  'w4c02', 'w4c03', 'w4c05', 'w4c15', 'w4c22', 'w4c25', 'w4c33', 'w4c44', 'w4c46',
+  'w4d02', 'w4d03', 'w4d04', 'w4d05', 'w4d14', 'w4d15', 'w4d17', 'w4d29', 'w4d34',
+] as const;
+
+const W4_EARLIER_ORDERS: BattleOrder[] = [
+  ...W4_L1_BATTLE_ORDERS,
+  ...W4_L2_BATTLE_ORDERS,
+  ...W4_L3_BATTLE_ORDERS,
+  ...W4_L4_BATTLE_ORDERS,
+];
+
+export const W4_L5_BATTLE_ORDERS: BattleOrder[] = [
+  ...W4_L5_OWN_ORDERS,
+  ...W4_BOSS_REUSED_IDS.map((id) => W4_EARLIER_ORDERS.find((o) => o.id === id) as BattleOrder),
+];
+
+/** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
+export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
+
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
- * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188. */
+ * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188, The Leviathan Deep since S-202. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -343,6 +384,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w4-l2': W4_L2_BATTLE_ORDERS,
   'w4-l3': W4_L3_BATTLE_ORDERS,
   'w4-l4': W4_L4_BATTLE_ORDERS,
+  'w4-l5': W4_L5_BATTLE_ORDERS,
 };
 
 /**
@@ -408,8 +450,11 @@ export function pickBattleOrder(
 ): BattleOrder | null {
   const bank = BATTLE_ORDER_BANKS[level.id];
   if (!bank || bank.length === 0) return null;
-  const fresh = bank.filter((o) => !shownIds.includes(o.id));
-  const pool = fresh.length > 0 ? fresh : bank;
+  // S-202: on the World 4 boss level the first order of a battle comes from the level's own cards.
+  const own = BOSS_OWN_ORDER_COUNT[level.id];
+  const source = own && shownIds.length === 0 ? bank.slice(0, own) : bank;
+  const fresh = source.filter((o) => !shownIds.includes(o.id));
+  const pool = fresh.length > 0 ? fresh : source;
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
 }
 

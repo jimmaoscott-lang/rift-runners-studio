@@ -12,6 +12,7 @@ import {
   WardenVoiceId,
 } from '../data/level1';
 import { asSealLength, DEFAULT_SEAL_LENGTH, SealLength } from '../data/riftSeal';
+import { lockKeyFor } from './lockRule';
 
 const STORAGE_KEY = 'rift_runners_gemini_w1l1_v1';
 
@@ -862,11 +863,12 @@ export function saveProgress(data: StoredProgress): void {
 
 export function recordPatternRead(
   progress: StoredProgress,
-  pattern: PatternKey,
+  patternRaw: PatternKey,
   firstTryClean: boolean,
   levelId?: LevelId,
   mastery?: { window: number; need: number }
 ): StoredProgress {
+  const pattern = lockKeyFor(patternRaw); // S-201: head words count toward the ea lock
   const prev = progress.patterns[pattern]?.reads || [];
   const nextReads = [...prev, firstTryClean].slice(-120);
 

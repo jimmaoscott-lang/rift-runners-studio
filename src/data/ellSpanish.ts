@@ -962,6 +962,28 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   threat: { es: 'amenaza', enDef: 'Something that could cause harm.' },
   deaf: { es: 'sordo', enDef: 'Not able to hear.' },
   dread: { es: 'miedo o temor', enDef: 'A strong fear of what will come.' },
+  // S-201: World 4 Level 5, The Leviathan Deep (Claude, Dec 13).
+  beast: { es: 'bestia', enDef: 'A big, wild animal.' },
+  stream: { es: 'arroyo o corriente', enDef: 'A small river.' },
+  seal: { es: 'foca o sello', enDef: 'A sea animal with flippers, or to close up tight.' },
+  leak: { es: 'gotear o fuga', enDef: 'To let water or air out by mistake.' },
+  glow: { es: 'brillar o brillo', enDef: 'To shine with a soft light.' },
+  flow: { es: 'fluir o corriente', enDef: 'To move along like water.' },
+  grown: { es: 'crecido', enDef: 'Bigger than before (from grow).' },
+  owl: { es: 'búho', enDef: 'A night bird with big eyes.' },
+  growl: { es: 'gruñir o gruñido', enDef: 'A low, angry sound.' },
+  howl: { es: 'aullar o aullido', enDef: 'A long, loud cry, like a wolf.' },
+  frown: { es: 'fruncir el ceño', enDef: 'To turn your mouth down when you are sad or mad.' },
+  blown: { es: 'soplado', enDef: 'Pushed by the wind (from blow).' },
+  gloom: { es: 'penumbra o tristeza', enDef: 'Darkness, or a sad feeling.' },
+  doom: { es: 'perdición o destino', enDef: 'A terrible end that cannot be stopped.' },
+  boom: { es: 'estruendo o auge', enDef: 'A loud, deep sound.' },
+  loom: { es: 'asomarse', enDef: 'To rise up, big and dark.' },
+  hook: { es: 'gancho', enDef: 'A bent piece of metal for catching or hanging.' },
+  crook: { es: 'curva o gancho', enDef: 'A bend, or a bent hook.' },
+  brook: { es: 'arroyo', enDef: 'A small stream.' },
+  reef: { es: 'arrecife', enDef: 'A line of rock or coral near the top of the sea.' },
+  foam: { es: 'espuma', enDef: 'Many small bubbles on water.' },
 };
 
 export function getWordGloss(
@@ -1546,6 +1568,15 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   ],
   'w4-l04-def-v1-1': [
     'Las criaturas del rift tomaron el barco. Reagrúpate e inténtalo de nuevo.',
+  ],
+  'w4-l05-open-v1-1': [
+    'La Profundidad del Leviatán. Lee cada equipo ea, ow y oo para defender el santuario hundido.',
+  ],
+  'w4-l05-vic-v1-1': [
+    'La Profundidad del Leviatán está sellada. El mar se quedó quieto.',
+  ],
+  'w4-l05-def-v1-1': [
+    'Las criaturas del rift tomaron el santuario. Reagrúpate e inténtalo de nuevo.',
   ],
   'bt-open-v1-1': [
     'Bienvenido al Entrenamiento Básico de Corredores. Veamos qué habilidades ya dominas.',

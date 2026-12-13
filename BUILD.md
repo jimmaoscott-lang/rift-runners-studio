@@ -163,6 +163,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Barnacle Wreck map (S-197): two roads from the two mouths of one sea cave meet once near the cave and share every point from the meeting point to the bell; the open sea on the top and right edges is no-build. Claude traces the tower ground (BUILD_GROUND['w4-l4']) in a later prompt; until then the trail gap and these outlines decide.
 - Poison Fog (S-198): a trail tower like the Spike Pit, at most 2. Acid damage (armor and resists do not count); no regrowth while in it and for 1 s after; armor off while in it and for 3 s after (Corrosive Fog 5 s). Ground only. Damage is the Power Plan's x0.7 (23.9, 34.4, 47.7; Dense 53.7, Corrosive 75.5); both specialties open with the tower. Barnacle Brute: 360 health, armor 0.5, regrows 5% a second. Jelly Drifter: 140 health, flies, zap does nothing: a Tesla never aims or chains to it (zapCannotHurt), in the game and the Balance Lab. (Claude and Mr. Scott, Dec 12 and 13)
 - Barnacle Wreck waves and health (S-199): final health (S-200), Easy 0.16, Normal 0.30, Hard 0.28, Expert 0.30, start 580; set by Claude on the traced roads and ground. Do not change without Claude.
+- Dec 13, W4-L5: Pirate Wraiths are visible on Easy only (faint shimmer, still shootable); on Normal and above they are invisible. The Net Boat stays anchored where it is placed. The Leviathan always comes up the east road. Do not build these until the World prompts.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -222,6 +223,7 @@ Follow these rules in all game text, cutscene scripts, UI labels, docs, and chat
 8. **S-190**: every free-placement level has a ground map; the old colour test is gone. Barnacle Wreck (W4-L4) shares Siren Reef's ground until its own map.
 9. **S-191**: ground retraced on W2-L3, W1-L4, W3-L1 and W3-L4 from Mr. Scott's placement check; W3-L1's Fortress wall and right Cliff drop outlines pulled back to the painted edges.
 10. **S-200**: W4-L4 Barnacle Wreck ground traced from its painting (the mast, crates, ship ribs, plank, seaweed, rocks and tide pools are not open ground).
+11. **W4-L5 The Leviathan Deep**: 69 words, 23 runes, rune share 0.30, locks ea ow oo. The ea lock counts both ea sounds (head words carry ea_short; lockKeyFor maps it to ea). Stand-in battle on Barnacle Wreck until the World prompts.
 
 ## 4. Speech Verification and Calibration Rules (`src/lib/speech.ts`)
 

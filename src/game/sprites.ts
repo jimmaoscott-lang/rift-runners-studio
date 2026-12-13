@@ -89,7 +89,11 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
   'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
   'w4-l4': '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
+  'w4-l5': '', // S-201: set just below this list
 };
+
+// S-201: stand-in until the World sitting wires The Leviathan Deep's painting: the level shows Barnacle Wreck's map.
+MAP_URLS['w4-l5'] = MAP_URLS['w4-l4'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',
