@@ -167,6 +167,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Leviathan Deep map (S-203): two roads that never meet, from a west cave and an east reef, to one Anchor on the altar; the two dark bays are deep water (waterPolys), where only the Net Boat can be built. Claude traces the tower ground (BUILD_GROUND['w4-l5']) in a later prompt.
 - The Leviathan Deep (W4-L5), Dec 13: on Easy only the Pirate Wraiths are visible (a faint shimmer, towers can still shoot them); Normal and up keep them invisible. The Net Boat stays anchored on its deep bay (it does not drift). The Leviathan always comes up the east road. The two roads never meet; one Rift Anchor. Health numbers are drafts until Claude's stage 6 test.
 - The Leviathan Deep (W4-L5) final health, Dec 13 (Claude, Test 101): Easy 0.06, Normal 0.07, Hard 0.095, Expert 0.115. Tower ground traced (S-207): bay shores, tide pools, seaweed, rocks and the cliff base are closed to towers.
+- The Leviathan Deep (W4-L5) Expert health 0.20, Dec 13 (Mr. Scott's dial tests: won at 174%, Anchor 9 of 20). Nothing else changes. Fallback if the quiet middle waves bother him: an Expert-only wave list with tougher Waves 4 to 6.
+- Balance Lab, Dec 13 (S-209): towers start on the same target as in the game. Only the Rail Turret starts on Strongest; the Harpoon Gun starts on First. Lab numbers for World 4 levels move up a little; locked health stays locked.
+- Balance Lab, Dec 13 (S-210): the Best known plan check holds Mr. Scott's Expert win on The Leviathan Deep (one Sentinel Lens, east road). On roads that never meet, the robot owns one Lens per road that hidden creatures walk, on that road's side.
+- The Leviathan Deep (W4-L5) final health, Dec 13 (S-212): Easy 0.06, Normal 0.16, Hard 0.14, Expert 0.18. This replaces the Expert 0.20 line from S-208. Expert is judged with a 95% reader: the Balance Lab reads Expert at 95% (it was 100%), and its top column says 95%. Every level's Expert Lab score moves a little; locked health stays locked.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

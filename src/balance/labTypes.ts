@@ -18,9 +18,10 @@ import type {
   PowerPlanSeedPart,
 } from './powerPlanRunner';
 
-export const LAB_ROBOT_VERSION = 'v3.1 (S-196, Dec 13 2026)';
+export const LAB_ROBOT_VERSION = 'v3.2 (S-212, Dec 13 2026)';
 
-export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
+// S-212 (Mr. Scott, Dec 13): Expert is judged with a 95% reader, so the top column reads 95% (it was 100%).
+export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 0.95];
 
 export const LAB_WORD_ROLL_SEEDS = 5;
 export const SUGGEST_MIN_BALANCE = 0.1;
@@ -30,7 +31,7 @@ export const TARGET_ACCURACY_BY_DIFF: Record<DifficultyId, ReadingAccuracy> = {
   easy: 0.4,
   normal: 0.6,
   hard: 0.8,
-  expert: 1.0,
+  expert: 0.95,
 };
 
 export interface DifficultyTarget {

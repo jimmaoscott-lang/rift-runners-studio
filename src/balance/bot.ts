@@ -825,6 +825,28 @@ function waveHasCamo(threat: WaveThreatProfile): boolean {
   return threat.entries.some((e) => Boolean(getCr(e.type)?.camo));
 }
 
+// S-210: on roads that never meet (level.separateRoads), the roads hidden creatures walk in any difficulty's waves, as the
+// map half each road starts in (true = left half). The robot owns one detector per such road, on that road's side.
+function camoRoadSides(level: LevelConfig): boolean[] {
+  const roads = new Set<number>();
+  const extra = level.extraPathsUv?.length || 0;
+  for (const ws of [level.waves, ...Object.values(level.wavesByDifficulty || {})]) {
+    for (const w of ws || []) {
+      for (const g of w.groups) {
+        if (!getCr(g.type)?.camo) continue;
+        if (g.path === 'both') {
+          roads.add(0);
+          roads.add(1);
+        } else roads.add(g.path ?? 0);
+      }
+    }
+  }
+  return [...roads]
+    .filter((r) => r <= extra)
+    .sort((a, b) => a - b)
+    .map((r) => ((r === 0 ? level.pathUv?.[0]?.[0] : level.extraPathsUv?.[r - 1]?.[0]?.[0]) ?? 0.5) < 0.5);
+}
+
 function detectorTypes(level: LevelConfig): DefenderType[] {
   return level.defenders.filter((t) => getDef(t).kind === 'tower' && Boolean(getDef(t).detects));
 }
@@ -1539,7 +1561,7 @@ function generateRandomGenes(
     if (!canAddDefenderType(type, genes)) return null;
     const spot = pickSpot(getDef(type).kind);
     if (!spot) return null;
-    const defaultMode: TargetPriority = beh(type) === 'rail' ? 'strong' : 'first';
+    const defaultMode: TargetPriority = type === 'rail' ? 'strong' : 'first'; // S-209: the Harpoon starts on First, as in the game
     const targetMode: TargetPriority =
       rng() < 0.9 ? defaultMode : pick(rng, ['first', 'strong', 'last'] as const);
     const gene: InternalTowerGene = {
@@ -1591,8 +1613,8 @@ function generateRandomGenes(
     // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
     if (waveHasCamo(threat)) {
       const detectors = detectorTypes(level);
-      // S-206: roads that never meet need one detector per road (level.separateRoads).
-      const needDet = level.separateRoads ? 1 + (level.extraPathsUv?.length || 0) : 1;
+      // S-206, S-210: roads that never meet need one detector per road that hidden creatures walk (level.separateRoads).
+      const needDet = level.separateRoads ? Math.max(1, camoRoadSides(level).length) : 1;
       for (let k = ownedByWave().filter((g) => Boolean(getDef(g.type)?.detects)).length; detectors.length > 0 && k < needDet; k++) {
         addTower(pick(rng, detectors), w);
       }
@@ -2027,7 +2049,7 @@ function generateRandomGenesMrScott(
     if (!canAddDefenderType(type, genes)) return null;
     if (!canPlaceAtSpot(spot, genes)) return null;
 
-    const defaultMode: TargetPriority = beh(type) === 'rail' ? 'strong' : 'first';
+    const defaultMode: TargetPriority = type === 'rail' ? 'strong' : 'first'; // S-209: the Harpoon starts on First, as in the game
     const targetMode =
       opts?.targetMode ?? (rng() < 0.9 ? defaultMode : pick(rng, ['first', 'strong', 'last'] as const));
 
@@ -2387,8 +2409,8 @@ function generateRandomGenesMrScott(
     // 1b. Camo answer (S-136): own a detecting defender (Sentinel Lens) before a camo wave
     if (waveHasCamo(threat)) {
       const detectors = detectorTypes(level);
-      // S-206: roads that never meet need one detector per road (level.separateRoads).
-      const needDet = level.separateRoads ? 1 + (level.extraPathsUv?.length || 0) : 1;
+      // S-206, S-210: roads that never meet need one detector per road that hidden creatures walk (level.separateRoads).
+      const needDet = level.separateRoads ? Math.max(1, camoRoadSides(level).length) : 1;
       for (let k = ownedByWave().filter((g) => Boolean(getDef(g.type)?.detects)).length; detectors.length > 0 && k < needDet; k++) {
         addTower(pick(rng, detectors), w);
       }
@@ -2709,7 +2731,7 @@ function mutateGenes(
         if (g.spec !== null) {
           g.spec = chooseSmartSpec(rng, g.type, levelThreats);
         }
-        g.targetMode = beh(g.type) === 'rail' ? 'strong' : g.targetMode;
+        g.targetMode = g.type === 'rail' ? 'strong' : g.targetMode; // S-209
       } else {
         // Cross-kind swap with a legal spot of the other kind near current position
         const otherKind = getDef(g.type).kind === 'trail' ? 'tower' : 'trail';
@@ -2727,7 +2749,7 @@ function mutateGenes(
           );
           g.type = pickWeightedCounterType(rng, otherTypes, allLevelCreatures, false) || pick(rng, otherTypes);
           g.spot = otherSpots[Math.floor(rng() * Math.min(4, otherSpots.length))];
-          g.targetMode = beh(g.type) === 'rail' ? 'strong' : 'first';
+          g.targetMode = g.type === 'rail' ? 'strong' : 'first'; // S-209
         }
       }
     } else if (op < 0.56) {
@@ -2844,7 +2866,7 @@ function mutateGenes(
             lv3Wave: null,
             spec: null,
             specWave: null,
-            targetMode: beh(type) === 'rail' ? 'strong' : 'first',
+            targetMode: type === 'rail' ? 'strong' : 'first', // S-209
           };
           normalizeGeneTiming(gene, maxPlanWave);
           child.push(gene);
@@ -3006,9 +3028,11 @@ function runBalanceBotInner(input: BotSearchInput): BotSearchReport {
     // right half).
     if (level.separateRoads && freePlacement) {
       const lensIdx = genes.map((g, i) => (getDef(g.type)?.detects ? i : -1)).filter((i) => i >= 0);
-      for (const li of lensIdx) {
+      // S-210: the first Lenses go to the sides of the roads hidden creatures walk (one each); any extra Lens keeps its own side.
+      const camoSides = camoRoadSides(level);
+      for (const [k, li] of lensIdx.entries()) {
         const me = genes[li];
-        const side = me.spot.x < MAP_W / 2;
+        const side = k < camoSides.length ? camoSides[k] : me.spot.x < MAP_W / 2;
         const air = genes.filter((g, i) => i !== li && !getDef(g.type)?.detects && getDef(g.type)?.kind === 'tower' && canTowerDamageAir(g.type) && (g.spot.x < MAP_W / 2) === side);
         if (air.length === 0) continue;
         const cx = air.reduce((a, g) => a + g.spot.x, 0) / air.length, cy = air.reduce((a, g) => a + g.spot.y, 0) / air.length;

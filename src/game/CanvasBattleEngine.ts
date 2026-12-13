@@ -4881,7 +4881,8 @@ export class BattleEngine {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, {
               damageType: 'arrow',
-              source: 'archer',
+              // S-211: the Sentinel Lens shoots the same arrow; book its kills to the Lens.
+              source: p.sourceDef?.type === 'lens' ? 'lens' : 'archer',
               sourceDef: p.sourceDef,
             });
           }

@@ -1609,7 +1609,8 @@ class HeadlessBattleSim {
       pad,
       level: 1,
       spec: null,
-      targetMode: targetMode ?? (this.getBehavior(type) === 'rail' ? 'strong' : 'first'),
+      // S-209: aim like the game (CanvasBattleEngine): only the Rail Turret starts on Strongest. The Harpoon Gun shares the rail behavior but starts on First.
+      targetMode: targetMode ?? (type === 'rail' ? 'strong' : 'first'),
       spent: cfg.cost,
       cd: 0,
       freezeCd: 4,

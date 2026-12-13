@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-212): S-212: W4-L5 health Normal 0.16, Hard 0.14, Expert 0.18; Lab Expert reads 95%, robot v3.2 (studio-code/S-212).
+
+## 2026-12-13 (S-211): S-211: Sentinel Lens kills are booked to the Lens, not the Archer Tower (studio-code/S-211).
+
+## 2026-12-13 (S-210): S-210: Mr. Scott's W4-L5 Expert plan saved for check 21; robot buys one Lens per hidden road (studio-code/S-210).
+
+## 2026-12-13 (S-209): S-209: the Lab's Harpoon Gun starts on First, as in the game (studio-code/S-209).
+
+## 2026-12-13 (S-208): S-208: W4-L5 Expert health 0.115 to 0.20 (studio-code/S-208).
+
 ## 2026-12-13 (S-207): S-207: The Leviathan Deep tower ground and final health (studio-code/S-207).
 
 ## 2026-12-13 (S-206): S-206: The Leviathan Deep waves, draft health, 700 start crystals, Net Boat in the tower list, two-road robot (studio-code/S-206).
