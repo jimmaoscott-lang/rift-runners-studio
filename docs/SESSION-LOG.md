@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12: Art bank: added sprite_leviathan_boss_1797142791869.jpg (not wired in).
+
+## 2026-12-12: Art bank: added sprite_pirate_wraith_1797142666980.jpg (not wired in).
+
+## 2026-12-12: Art bank: added sprite_eel_strike_1797142577956.jpg (not wired in).
+
+## 2026-12-12: Art bank: added sprite_net_boat_1797142475609.jpg (not wired in).
+
+## 2026-12-12: Art bank: added map_w4_l5_leviathan_deep_1797142359921.jpg (not wired in).
+
 ## 2026-12-12 (S-202): S-202: The Leviathan Deep battle orders (12 own, 36 reused, studio-code/S-202), the World 4 Seal The Deep Went Still, 114 word clips.
 
 ## 2026-12-12 (S-201): S-201: The Leviathan Deep words (69 words, 23 runes, locks ea ow oo, lockKeyFor), from studio-code/S-201.
