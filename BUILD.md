@@ -175,6 +175,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Dec 13, 2026, teacher report: progress stays on the student's device, with one exception. Records with a student code and no name go to the teacher's own Google Sheet (docs/TEACHER-REPORT.md in the director's repo). Never send or store names, nicknames, typed text, audio, or what the speech checker heard. A device with no student code keeps and sends nothing. src/lib/teacherReport.ts holds the rules; change it only through Claude.
 - Dec 13, 2026, Rift Scan: a student with a code takes the Rift Scan (12 word groups and three short stories) before the first level, and again after the first win of each boss level. It is the teacher's baseline. Words, stories, questions and rules live in src/lib/riftScan.ts; change them only through Claude. No timer on screen, no score shown to the student, tap path always available.
 - Dec 13, 2026, teacher Sheet: teacher tag RR sends records to Mr. Scott's work Sheet, Rift Runners Teacher Data (the address in TEACHERS in src/lib/teacherReport.ts). The address is public on purpose: it can only add rows, and codes not on the Sheet's Roster go to its Holding tab. Change it only through Claude.
+- Dec 13, 2026, Rift Scan on shared devices: each student code gets its own first Rift Scan, even on a Chromebook where another code (a teacher's test code) already did one. End scan (teacher) also takes back a scan the teacher asked for.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-223): S-223: Rift Scan story screen keeps its buttons on screen at 1093 x 614; punctuation sits on its word.
+
+## 2026-12-13 (S-222): S-222: riftScan.ts from studio-code/S-222 (first scan per student code; End scan takes back a teacher scan).
+
 ## 2026-12-13 (S-221): S-221: RR records go to Mr. Scott's work Sheet (studio-code/S-221).
 
 ## 2026-12-13 (S-220): S-220: Rift Scan screen (word check, stories, questions, done) and Teacher report scan rows; 10 voice lines.

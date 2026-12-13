@@ -7,6 +7,7 @@ import type { StoredProgress } from '../lib/metrics';
 import {
   answerQuestion,
   answerWord,
+  cancelTeacherScan,
   createScan,
   currentPassage,
   currentQuestion,
@@ -40,6 +41,47 @@ interface RiftScanScreenProps {
 }
 
 type StoryStage = 'ready' | 'starting' | 'recording' | 'checking';
+
+interface RenderChunk {
+  word: string | null;
+  wordText: string;
+  trailingPunct: string;
+  afterText: string;
+}
+
+function buildRenderChunks(tokens: ReturnType<typeof sealTokens>): RenderChunk[] {
+  const chunks: RenderChunk[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.word !== null) {
+      let trailingPunct = '';
+      let afterText = '';
+      const next = tokens[i + 1];
+      if (next && next.word === null) {
+        const match = next.text.match(/^([.,?!:]+)(.*)$/);
+        if (match) {
+          trailingPunct = match[1];
+          afterText = match[2];
+          i += 1;
+        }
+      }
+      chunks.push({
+        word: tok.word,
+        wordText: tok.text,
+        trailingPunct,
+        afterText,
+      });
+    } else {
+      chunks.push({
+        word: null,
+        wordText: tok.text,
+        trailingPunct: '',
+        afterText: '',
+      });
+    }
+  }
+  return chunks;
+}
 
 function speakPhraseByWords(text: string): void {
   const words = text.toLowerCase().match(/[a-z]+/g) || [];
@@ -89,6 +131,8 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   const gotItTimerRef = useRef<number | null>(null);
   const readerRef = useRef<SealReader | null>(null);
   const speakSeqRef = useRef(0);
+  const storyBoxRef = useRef<HTMLDivElement | null>(null);
+  const sentenceRefs = useRef<Array<HTMLParagraphElement | null>>([]);
 
   const stopReader = useCallback(() => {
     const reader = readerRef.current;
@@ -146,6 +190,10 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
       setStoryStage('ready');
       setActiveSentenceIdx(0);
       setStoryMicLevel(0);
+      sentenceRefs.current = [];
+      if (storyBoxRef.current) {
+        storyBoxRef.current.scrollTop = 0;
+      }
     }
   }, [scan.passageIndex, scan.phase, stopReader]);
 
@@ -163,14 +211,14 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
     return wordChoices(word);
   }, [scan.phase, scan.wordIndex, word]);
 
-  const passageSentenceTokens = useMemo(() => {
+  const passageSentenceChunks = useMemo(() => {
     if (!passage) return [];
-    return passage.sentences.map((s) => sealTokens(s));
+    return passage.sentences.map((s) => buildRenderChunks(sealTokens(s)));
   }, [passage]);
 
-  const questionTextTokens = useMemo(() => {
+  const questionTextChunks = useMemo(() => {
     if (!question) return [];
-    return sealTokens(question.q);
+    return buildRenderChunks(sealTokens(question.q));
   }, [question]);
 
   const shuffledQuestionChoices = useMemo(() => {
@@ -212,6 +260,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   };
 
   const handleTeacherEndClick = () => {
+    cancelTeacherScan();
     clearGotItTimer();
     stopReader();
     sound.stopSpeaking();
@@ -322,6 +371,24 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   // Stories: aloud vs tap path
   const useAloudStory = scan.phase === 'read' && !storyForceTap && canReadSealAloud();
 
+  // Keep the lit sentence visible inside the story box on the read-aloud path.
+  useEffect(() => {
+    if (!started || scan.phase !== 'read' || !useAloudStory || storyStage !== 'recording') {
+      return;
+    }
+    const box = storyBoxRef.current;
+    const el = sentenceRefs.current[activeSentenceIdx];
+    if (!box || !el) return;
+    const boxRect = box.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const pad = 8;
+    if (elRect.top < boxRect.top + pad) {
+      box.scrollTop += elRect.top - boxRect.top - pad;
+    } else if (elRect.bottom > boxRect.bottom - pad) {
+      box.scrollTop += elRect.bottom - boxRect.bottom + pad;
+    }
+  }, [started, scan.phase, scan.passageIndex, useAloudStory, storyStage, activeSentenceIdx]);
+
   const handleStartStoryAloud = () => {
     if (!passage || storyStage !== 'ready') return;
     sound.stopSpeaking();
@@ -414,10 +481,12 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="rift-scan-title"
-        className="flex w-full max-w-3xl max-h-[94dvh] flex-col overflow-y-auto rounded-2xl border-2 border-cyan-400/55 bg-[#0e1526] p-5 sm:p-7 text-slate-100 shadow-2xl font-reading"
+        className={`flex w-full max-w-3xl max-h-[94dvh] flex-col rounded-2xl border-2 border-cyan-400/55 bg-[#0e1526] p-5 sm:p-7 text-slate-100 shadow-2xl font-reading ${
+          started && scan.phase === 'read' ? 'overflow-hidden' : 'overflow-y-auto'
+        }`}
       >
         {/* Top bar: quiet progress bar + Teacher Mode End button */}
-        <div className="flex items-center justify-between gap-4 pb-3">
+        <div className="flex shrink-0 items-center justify-between gap-4 pb-3">
           <div className="min-w-0 flex-1">
             <div
               role="progressbar"
@@ -667,10 +736,10 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
 
         {/* PHASE 2: STORY */}
         {started && scan.phase === 'read' && passage && (
-          <div className="mt-2 space-y-4">
+          <div className="mt-2 flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 overflow-hidden">
             <h2
               id="rift-scan-title"
-              className="text-xl sm:text-2xl font-extrabold text-cyan-300"
+              className="shrink-0 text-xl sm:text-2xl font-extrabold text-cyan-300"
             >
               {SCAN_TEXT.storyHeading}
             </h2>
@@ -678,7 +747,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
             {storyMicFailed && (
               <div
                 role="status"
-                className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/55 bg-amber-500/15 px-4 py-3"
+                className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-amber-400/55 bg-amber-500/15 px-4 py-2.5"
               >
                 <p className="text-sm sm:text-base font-bold text-amber-100">
                   {SCAN_TEXT.micFailed}
@@ -696,7 +765,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-700/75 bg-[#131c33] px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-slate-700/75 bg-[#131c33] px-4 py-2.5 sm:py-3">
               <p className="text-base sm:text-lg font-bold text-white">
                 {useAloudStory ? SCAN_TEXT.storyLineSay : SCAN_TEXT.storyLineTap}
               </p>
@@ -716,9 +785,13 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
               </button>
             </div>
 
-            {/* Passage sentences */}
-            <div className="rounded-xl border border-slate-700/80 bg-[#141d35] px-5 py-4 space-y-2">
-              {passageSentenceTokens.map((toks, sIdx) => {
+            {/* Passage sentences: only this box scrolls if the story does not fit */}
+            <div
+              ref={storyBoxRef}
+              data-testid="scan-story-box"
+              className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#141d35] px-5 py-4 space-y-2"
+            >
+              {passageSentenceChunks.map((chunks, sIdx) => {
                 const isLit =
                   useAloudStory &&
                   storyStage === 'recording' &&
@@ -730,6 +803,9 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
                 return (
                   <p
                     key={sIdx}
+                    ref={(el) => {
+                      sentenceRefs.current[sIdx] = el;
+                    }}
                     data-testid={`scan-sentence-${sIdx}`}
                     className={`font-reading text-xl sm:text-2xl font-semibold leading-relaxed rounded-lg px-2.5 py-1 transition-opacity duration-150 ${
                       isLit
@@ -739,34 +815,45 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
                         : 'text-white opacity-100'
                     }`}
                   >
-                    {toks.map((tok, tIdx) => {
-                      if (tok.word === null) {
-                        return <span key={tIdx}>{tok.text}</span>;
+                    {chunks.map((chunk, cIdx) => {
+                      if (chunk.word === null) {
+                        return <React.Fragment key={cIdx}>{chunk.wordText}</React.Fragment>;
                       }
-                      const key = `s-${sIdx}-${tIdx}`;
+                      const key = `s-${sIdx}-${cIdx}`;
                       const active = speakingKey === key;
-                      return (
+                      const wordBtn = (
                         <button
-                          key={tIdx}
                           type="button"
-                          onClick={() => handleTapStoryOrQuestionWord(tok.word!, key)}
-                          className={`inline rounded-md px-1 py-0.5 transition-colors cursor-pointer ${
+                          onClick={() => handleTapStoryOrQuestionWord(chunk.word!, key)}
+                          className={`m-0 inline align-baseline rounded border-0 px-0 py-0.5 transition-colors cursor-pointer ${
                             active
                               ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
                               : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
                           }`}
                         >
-                          {tok.text}
+                          {chunk.wordText}
                         </button>
                       );
+                      if (chunk.trailingPunct) {
+                        return (
+                          <React.Fragment key={cIdx}>
+                            <span className="whitespace-nowrap">
+                              {wordBtn}
+                              <span>{chunk.trailingPunct}</span>
+                            </span>
+                            {chunk.afterText}
+                          </React.Fragment>
+                        );
+                      }
+                      return <React.Fragment key={cIdx}>{wordBtn}</React.Fragment>;
                     })}
                   </p>
                 );
               })}
             </div>
 
-            {/* Action bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            {/* Action bar: always pinned at the bottom of the card */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 pt-1">
               {useAloudStory && storyStage === 'recording' ? (
                 <div
                   aria-hidden="true"
@@ -830,27 +917,38 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
             {/* Question box: every word tappable + speaker for whole question */}
             <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-700/80 bg-[#141d35] p-4 sm:p-5">
               <p className="font-reading text-xl sm:text-2xl font-bold leading-snug text-white">
-                {questionTextTokens.map((tok, tIdx) => {
-                  if (tok.word === null) {
-                    return <span key={tIdx}>{tok.text}</span>;
+                {questionTextChunks.map((chunk, cIdx) => {
+                  if (chunk.word === null) {
+                    return <React.Fragment key={cIdx}>{chunk.wordText}</React.Fragment>;
                   }
-                  const key = `q-${tIdx}`;
+                  const key = `q-${cIdx}`;
                   const active = speakingKey === key;
-                  return (
+                  const wordBtn = (
                     <button
-                      key={tIdx}
                       type="button"
                       disabled={gotItActive}
-                      onClick={() => handleTapStoryOrQuestionWord(tok.word!, key)}
-                      className={`inline rounded-md px-1 py-0.5 transition-colors cursor-pointer ${
+                      onClick={() => handleTapStoryOrQuestionWord(chunk.word!, key)}
+                      className={`m-0 inline align-baseline rounded border-0 px-0 py-0.5 transition-colors cursor-pointer ${
                         active
                           ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
                           : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
                       }`}
                     >
-                      {tok.text}
+                      {chunk.wordText}
                     </button>
                   );
+                  if (chunk.trailingPunct) {
+                    return (
+                      <React.Fragment key={cIdx}>
+                        <span className="whitespace-nowrap">
+                          {wordBtn}
+                          <span>{chunk.trailingPunct}</span>
+                        </span>
+                        {chunk.afterText}
+                      </React.Fragment>
+                    );
+                  }
+                  return <React.Fragment key={cIdx}>{wordBtn}</React.Fragment>;
                 })}
               </p>
               <button
