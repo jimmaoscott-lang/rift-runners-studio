@@ -49,6 +49,7 @@ import {
   saveProgress,
   StoredProgress,
 } from './lib/metrics';
+import { lockRuleFor } from './lib/lockRule';
 import { speech } from './lib/speech';
 import { TUTORIAL_STEPS } from './data/tutorial';
 import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
@@ -695,11 +696,13 @@ export default function App() {
       ? activeLevel.defenders.filter((id) => !visibleDefenders.includes(id))
       : [];
 
+  // S-195: the lock rule depends on the difficulty (src/lib/lockRule.ts).
+  const lockRule = lockRuleFor(activeLevel, settings.difficulty);
   const locks = getPatternLocks(
     progress,
     activeLevel.vowels,
-    activeLevel.mastery.window,
-    activeLevel.mastery.need,
+    lockRule.window,
+    lockRule.need,
     activeLevel.id
   );
 
@@ -1008,11 +1011,12 @@ export default function App() {
     if (lv.isPlacement) {
       engine.setLocksReady(false);
     } else {
+      const startRule = lockRuleFor(lv, battleDiff);
       const initialLocks = getPatternLocks(
         progressRef.current,
         lv.vowels,
-        lv.mastery.window,
-        lv.mastery.need,
+        startRule.window,
+        startRule.need,
         lv.id
       );
       engine.setLocksReady(initialLocks.every((l) => l.done));
@@ -1440,11 +1444,12 @@ export default function App() {
         return;
       }
 
+      const readRule = lockRuleFor(activeLevel, prev.settings.difficulty);
       const prevLocks = getPatternLocks(
         prev,
         activeLevel.vowels,
-        activeLevel.mastery.window,
-        activeLevel.mastery.need,
+        readRule.window,
+        readRule.need,
         activeLevel.id
       );
       const next = recordPatternRead(
@@ -1452,13 +1457,13 @@ export default function App() {
         pattern,
         firstTryClean,
         activeLevel.id,
-        activeLevel.mastery
+        readRule
       );
       const nextLocks = getPatternLocks(
         next,
         activeLevel.vowels,
-        activeLevel.mastery.window,
-        activeLevel.mastery.need,
+        readRule.window,
+        readRule.need,
         activeLevel.id
       );
       const newlyLocked = nextLocks.filter(
@@ -1740,6 +1745,9 @@ export default function App() {
                   level={activeLevel}
                   settings={settings}
                   unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
+                  lockMisses={Object.fromEntries(
+                    locks.filter((l) => !l.done).map((l) => [l.vowel, l.recentCount - l.recentCorrect])
+                  )}
                   placementGuide={placementGuide}
                   disabled={
                     snap.phase === 'done' ||

@@ -20,6 +20,7 @@ import {
 import { readingPayScale } from '../data/battleOrders';
 import { getWordGloss } from '../data/ellSpanish';
 import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
+import { ComebackQueue, focusCandidates, usesComeback } from '../lib/lockRule';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
@@ -68,6 +69,8 @@ interface RuneForgePanelProps {
   level: LevelConfig;
   settings: GameSettings;
   unlockedPatterns?: PatternKey[];
+  /** S-195: misses in each open lock's current window, so the Forge leans toward the weakest lock. */
+  lockMisses?: Partial<Record<PatternKey, number>>;
   placementGuide?: PlacementForgeGuide | null;
   disabled: boolean;
   azureStatus: 'checking' | 'azure' | 'chrome' | 'off';
@@ -120,6 +123,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   level,
   settings,
   unlockedPatterns = [],
+  lockMisses = {},
   placementGuide = null,
   disabled,
   azureStatus,
@@ -203,11 +207,17 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const voiceCheckOfferedRef = useRef<Set<string>>(new Set());
   const unlockedPatternsRef = useRef<PatternKey[]>(unlockedPatterns);
   unlockedPatternsRef.current = unlockedPatterns;
+  const lockMissesRef = useRef<Partial<Record<PatternKey, number>>>(lockMisses);
+  lockMissesRef.current = lockMisses;
+  const comebackRef = useRef(new ComebackQueue());
+  const difficultyRef = useRef(settings.difficulty);
+  difficultyRef.current = settings.difficulty;
   const placementGuideRef = useRef<PlacementForgeGuide | null>(placementGuide);
   placementGuideRef.current = placementGuide;
 
   const loadWordEntry = useCallback((next: WordEntry) => {
     recentWordsRef.current = [next.w, ...recentWordsRef.current].slice(0, 6);
+    comebackRef.current.noteShown();
     setCur(next);
     setChoices(shuffle([next.w, next.options[0], next.options[1]]));
     setTapCheck(null);
@@ -232,11 +242,19 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     }
 
     let next: WordEntry;
-    if (pg && pg.settled && pg.practicePool && pg.practicePool.length > 0) {
+    const comeback = !pg && usesComeback(difficultyRef.current) ? comebackRef.current.takeDue() : null;
+    if (comeback) {
+      // S-195: a missed word comes back 3 words later (Easy and Normal).
+      next = comeback;
+    } else if (pg && pg.settled && pg.practicePool && pg.practicePool.length > 0) {
       const fresh = pg.practicePool.filter((w) => !recentWordsRef.current.includes(w.w));
       const candidates = fresh.length ? fresh : pg.practicePool;
       next = candidates[Math.floor(Math.random() * candidates.length)];
-    } else if (practiceQueueRef.current.length > 0 && Math.random() < 0.35) {
+    } else if (
+      !usesComeback(difficultyRef.current) &&
+      practiceQueueRef.current.length > 0 &&
+      Math.random() < 0.35
+    ) {
       next = practiceQueueRef.current.shift()!;
     } else {
       const wantRune = Math.random() < level.runeRate;
@@ -244,16 +262,17 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       const fresh = pool.filter((w) => !recentWordsRef.current.includes(w.w));
       let candidates = fresh.length ? fresh : pool;
 
-      // Once some locks are already sealed, focus 75% of words on the remaining open locks
-      const open = unlockedPatternsRef.current;
-      if (open.length > 0 && open.length < level.vowels.length && Math.random() < 0.75) {
-        const focused = candidates.filter((w) =>
-          open.includes(getWordPattern(w, level.vowels[0]))
-        );
-        if (focused.length > 0) {
-          candidates = focused;
-        }
-      }
+      // S-195: focus words on the open locks (src/lib/lockRule.ts). Easy and Normal: from the first word,
+      // leaning toward the lock with the most recent misses. Hard and Expert: 75% once a lock has closed.
+      candidates = focusCandidates(
+        candidates,
+        unlockedPatternsRef.current,
+        lockMissesRef.current,
+        level.vowels.length,
+        difficultyRef.current,
+        (w) => getWordPattern(w, level.vowels[0]),
+        Math.random
+      );
 
       next = candidates[Math.floor(Math.random() * candidates.length)];
     }
@@ -264,6 +283,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   useEffect(() => {
     recentWordsRef.current = [];
     practiceQueueRef.current = [];
+    comebackRef.current.clear();
     spokenMissCountRef.current = {};
     voiceCheckOfferedRef.current.clear();
     setVoiceCheckOffer(null);
@@ -426,6 +446,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       }
       if (effRevealed) {
         practiceQueueRef.current.push(cur);
+      }
+      if (!firstClean && usesComeback(settings.difficulty)) {
+        comebackRef.current.addMiss(cur);
       }
 
       const howLabel = effRevealed

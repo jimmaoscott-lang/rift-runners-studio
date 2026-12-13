@@ -18,7 +18,7 @@ import type {
   PowerPlanSeedPart,
 } from './powerPlanRunner';
 
-export const LAB_ROBOT_VERSION = 'v2.9 (S-194, Dec 13 2026)';
+export const LAB_ROBOT_VERSION = 'v3.0 (S-195, Dec 13 2026)';
 
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 1.0];
 

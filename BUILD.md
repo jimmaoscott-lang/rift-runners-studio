@@ -159,6 +159,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Health from play (Mr. Scott and Claude, Dec 13, S-193): The Furnace Core Normal 0.27 and The Mirror Shoals Easy 0.22, set from Mr. Scott's plays. A health number Mr. Scott has played and approved is locked; only Claude changes it, and only after a new play.
 - S-192 is cancelled (Claude, Dec 13). Do not run it. Every other health number stays as it is.
 - Lab robot v2.9 (Claude, Dec 13, S-194): on tight maps the robot scans for tower spots on a 6 px grid, takes the spots with the best road reach first, and never uses a spot with no road within reach. Do not change the robot's spot rules without Claude.
+- Lock rule and word focus (Mr. Scott and Claude, Dec 13, S-195): locks always ask for accuracy. On Easy a lock needs 5 right in the last 7 first tries; Normal, Hard and Expert use the level's own rule. On Easy and Normal the Forge takes most words from the open locks from the first word and brings a missed word back 3 words later. An Easy level should take the weakest readers under 15 minutes; a student with a lock still open keeps playing (no cutoff, no timer). Rules live in src/lib/lockRule.ts, shared by the game and the Lab. Do not change them without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

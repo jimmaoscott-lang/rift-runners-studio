@@ -38,6 +38,7 @@ import {
   SEAL_WORD_EQ,
 } from './readingExtras';
 import { forgeCrystalState, forgeWordPay } from '../lib/crystalLimit';
+import { ComebackQueue, focusCandidates, lockRuleFor, usesComeback } from '../lib/lockRule';
 import { towerGroundReason, towerRoadReason } from '../game/buildGround';
 
 export type SimDamageType =
@@ -681,6 +682,8 @@ class HeadlessBattleSim {
   private recentWords: string[] = [];
   private patternReads = new Map<PatternKey, boolean[]>();
   private sealedLocks = new Set<PatternKey>();
+  // S-195: missed words come back 3 words later on Easy and Normal (src/lib/lockRule.ts).
+  private comeback = new ComebackQueue();
   private locksReady = false;
 
   // Tower plan state
@@ -1122,7 +1125,15 @@ class HeadlessBattleSim {
   }
 
   private pickSimulatedWord(): WordEntry {
-    // Mirrors RuneForgePanel.tsx lines 320-336
+    // Mirrors RuneForgePanel.tsx pickNextWord (S-195: comeback words, then focus from src/lib/lockRule.ts)
+    if (usesComeback(this.difficulty)) {
+      const due = this.comeback.takeDue();
+      if (due) {
+        this.comeback.noteShown();
+        this.recentWords = [due.w, ...this.recentWords].slice(0, 4);
+        return due;
+      }
+    }
     const wantRune = this.rng() < this.level.runeRate;
     const primaryPool = wantRune && this.level.runes.length > 0 ? this.level.runes : this.level.realWords;
     const pool = primaryPool.length > 0 ? primaryPool : this.level.runes;
@@ -1130,14 +1141,26 @@ class HeadlessBattleSim {
     let candidates = fresh.length > 0 ? fresh : pool;
 
     const open = this.level.vowels.filter((p) => !this.sealedLocks.has(p));
-    if (open.length > 0 && open.length < this.level.vowels.length && this.rng() < 0.75) {
-      const focused = candidates.filter((w) => open.includes(getWordPattern(w, this.level.vowels[0])));
-      if (focused.length > 0) {
-        candidates = focused;
+    const misses: Partial<Record<PatternKey, number>> = {};
+    if (usesComeback(this.difficulty)) {
+      const rule = lockRuleFor(this.level, this.difficulty);
+      for (const p of open) {
+        const reads = this.patternReads.get(p) || [];
+        misses[p] = reads.slice(-rule.window).filter((x) => !x).length;
       }
     }
+    candidates = focusCandidates(
+      candidates,
+      open,
+      misses,
+      this.level.vowels.length,
+      this.difficulty,
+      (w) => getWordPattern(w, this.level.vowels[0]),
+      this.rng
+    );
 
     const chosen = candidates[Math.floor(this.rng() * candidates.length)];
+    this.comeback.noteShown();
     this.recentWords = [chosen.w, ...this.recentWords].slice(0, 4);
     return chosen;
   }
@@ -1202,6 +1225,7 @@ class HeadlessBattleSim {
       const entry = this.pickSimulatedWord();
       const isRune = entry.kind === 'rune';
       const isClean = this.rng() < curAccuracy;
+      if (!isClean && usesComeback(this.difficulty)) this.comeback.addMiss(entry);
 
       this.totalWordsRead += 1;
 
@@ -1243,8 +1267,10 @@ class HeadlessBattleSim {
         reads.push(isClean);
         if (reads.length > 120) reads.shift();
 
-        const win = this.level.mastery.window;
-        const need = this.level.mastery.need;
+        // S-195: the lock rule depends on the difficulty (Easy: 5 of the last 7).
+        const lockRule = lockRuleFor(this.level, this.difficulty);
+        const win = lockRule.window;
+        const need = lockRule.need;
         const slice = reads.slice(-win);
         const cleanInWindow = slice.filter(Boolean).length;
         if (slice.length >= win && cleanInWindow >= need) {
