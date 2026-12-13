@@ -244,7 +244,7 @@ interface SkinShopModalProps {
   progress: StoredProgress;
   teacherMode: boolean;
   teacherTryAny: boolean;
-  teacherTriedEquipped: Partial<Record<DefenderType, SkinId>>;
+  teacherTriedEquipped: Partial<Record<DefenderType, SkinId | null>>;
   onToggleTeacherTryAny: (next: boolean) => void;
   onChangeTeacherTried: (tower: DefenderType, id: SkinId | null) => void;
   onClose: () => void;
@@ -253,15 +253,18 @@ interface SkinShopModalProps {
 function loadInitialShopState(
   teacherMode: boolean,
   teacherTryAny: boolean,
-  teacherTriedEquipped: Partial<Record<DefenderType, SkinId>>
+  teacherTriedEquipped: Partial<Record<DefenderType, SkinId | null>>
 ): ShopState {
   const base = loadShop();
   if (!teacherMode || !teacherTryAny) return base;
-  const entries = Object.entries(teacherTriedEquipped) as Array<[DefenderType, SkinId | undefined]>;
+  const entries = Object.entries(teacherTriedEquipped) as Array<
+    [DefenderType, SkinId | null | undefined]
+  >;
   if (entries.length === 0) return base;
   const equipped = { ...base.equipped };
   for (const [tower, id] of entries) {
-    if (id) equipped[tower] = id;
+    if (id === null) delete equipped[tower];
+    else if (id) equipped[tower] = id;
   }
   return { ...base, equipped };
 }
@@ -330,15 +333,12 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
     const next = equipSkin(shop, tower, targetId, effectiveTryAny);
     if (!next) return;
     sound.sfx('select');
-    saveShop(next);
     setShop(next);
     if (effectiveTryAny) {
-      if (targetId && !next.owned.includes(targetId)) {
-        onChangeTeacherTried(tower, targetId);
-      } else {
-        onChangeTeacherTried(tower, null);
-      }
+      onChangeTeacherTried(tower, targetId);
+      return;
     }
+    saveShop(next);
   };
 
   const handleConfirmBuy = () => {

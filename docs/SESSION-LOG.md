@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-216): S-216: Teacher Mode Try any skin never saves; the student's own skins stay as they were.
+
 ## 2026-12-13 (S-215): S-215: equipped skins on towers in battle; Level Report cog line; rare skin banner.
 
 ## 2026-12-13 (S-214): S-214: Skins shop screen and title button; Teacher Mode Try any skin; Teacher setting Skin shop.

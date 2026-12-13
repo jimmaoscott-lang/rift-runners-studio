@@ -392,7 +392,7 @@ export default function App() {
   const [shopOpen, setShopOpen] = useState(false);
   const [teacherTryAny, setTeacherTryAny] = useState(false);
   const [teacherTriedEquipped, setTeacherTriedEquipped] = useState<
-    Partial<Record<DefenderType, SkinId>>
+    Partial<Record<DefenderType, SkinId | null>>
   >({});
   // S-172: the difficulty of the battle on screen (null outside a battle). It only goes down, so it is also the
   // lowest difficulty used, and the win is saved under it.
@@ -446,7 +446,7 @@ export default function App() {
   teacherModeRef.current = teacherMode;
   const teacherTryAnyRef = useRef<boolean>(teacherTryAny);
   teacherTryAnyRef.current = teacherTryAny;
-  const teacherTriedEquippedRef = useRef<Partial<Record<DefenderType, SkinId>>>(
+  const teacherTriedEquippedRef = useRef<Partial<Record<DefenderType, SkinId | null>>>(
     teacherTriedEquipped
   );
   teacherTriedEquippedRef.current = teacherTriedEquipped;
@@ -898,16 +898,19 @@ export default function App() {
     {
       const baseShop = loadShop();
       const tryAnyActive = teacherModeRef.current && teacherTryAnyRef.current;
-      const battleShop =
-        tryAnyActive && Object.keys(teacherTriedEquippedRef.current).length > 0
-          ? {
-              ...baseShop,
-              equipped: {
-                ...baseShop.equipped,
-                ...teacherTriedEquippedRef.current,
-              },
-            }
-          : baseShop;
+      const battleShop = (() => {
+        if (!tryAnyActive) return baseShop;
+        const entries = Object.entries(teacherTriedEquippedRef.current) as Array<
+          [DefenderType, SkinId | null | undefined]
+        >;
+        if (entries.length === 0) return baseShop;
+        const equipped = { ...baseShop.equipped };
+        for (const [tower, id] of entries) {
+          if (id === null) delete equipped[tower];
+          else if (id) equipped[tower] = id;
+        }
+        return { ...baseShop, equipped };
+      })();
       const shopOn = progressRef.current.settings.skinShop !== false;
       for (const towerType of Object.keys(DEFENDERS) as DefenderType[]) {
         const pic = towerSkinPicture(battleShop, towerType, {
@@ -2317,12 +2320,10 @@ export default function App() {
             if (!next) setTeacherTriedEquipped({});
           }}
           onChangeTeacherTried={(tower, id) => {
-            setTeacherTriedEquipped((prev) => {
-              const next = { ...prev };
-              if (id === null) delete next[tower];
-              else next[tower] = id;
-              return next;
-            });
+            setTeacherTriedEquipped((prev) => ({
+              ...prev,
+              [tower]: id,
+            }));
           }}
           onClose={() => setShopOpen(false)}
         />
