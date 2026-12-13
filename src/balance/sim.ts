@@ -1267,7 +1267,7 @@ class HeadlessBattleSim {
         reads.push(isClean);
         if (reads.length > 120) reads.shift();
 
-        // S-195: the lock rule depends on the difficulty (Easy: 5 of the last 7).
+        // S-195: the lock rule depends on the difficulty (Easy: 8 of the last 10, S-196).
         const lockRule = lockRuleFor(this.level, this.difficulty);
         const win = lockRule.window;
         const need = lockRule.need;

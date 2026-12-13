@@ -1,6 +1,7 @@
 // S-195 (Claude, Dec 13 2026): Rift Lock rule and Forge word focus by difficulty.
-// Locks always ask for accuracy. On Easy the rule is 5 right in the last 7 first tries (about 70%,
-// the instructional range); Normal, Hard and Expert keep each level's own rule.
+// Locks always ask for accuracy. On Easy a lock needs 80% of the level's own window, rounded up (8 of 10, 9 of 11;
+// levels with a short window such as 5 of 6 keep their rule). S-196, Dec 13, after Mr. Scott's play: 5 of 7 let a
+// reader at about half right close every lock. Normal, Hard and Expert keep each level's own rule.
 // On Easy and Normal the Forge focuses words on the open locks from the first word, leans toward the
 // lock with the most recent misses, and brings a missed word back 3 words later.
 // Hard and Expert pick words exactly as before S-195.
@@ -12,7 +13,8 @@ export interface LockRule {
   need: number;
 }
 
-export const EASY_LOCK_RULE: LockRule = { window: 7, need: 5 };
+/** Easy asks for this share of the level's window (4 in 5 = 80%), rounded up, never more than the level's own rule. */
+export const EASY_LOCK_SHARE = { num: 4, den: 5 };
 
 /** The lock rule for this level on this difficulty. Easy never asks for more than the level's own rule. */
 export function lockRuleFor(
@@ -21,10 +23,8 @@ export function lockRuleFor(
 ): LockRule {
   const own = level.mastery;
   if (difficulty !== 'easy') return { window: own.window, need: own.need };
-  if (own.need / own.window <= EASY_LOCK_RULE.need / EASY_LOCK_RULE.window) {
-    return { window: own.window, need: own.need };
-  }
-  return { ...EASY_LOCK_RULE };
+  const easyNeed = Math.ceil((own.window * EASY_LOCK_SHARE.num) / EASY_LOCK_SHARE.den);
+  return { window: own.window, need: Math.min(own.need, easyNeed) };
 }
 
 /** Share of words taken from open locks, and whether that starts at the first word. */

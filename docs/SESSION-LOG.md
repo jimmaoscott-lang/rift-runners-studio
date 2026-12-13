@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-196): S-196: Easy locks ask for 80% of the level's window, Lab robot v3.1 (studio-code/S-196).
+
 ## 2026-12-12 (S-195): S-195: Easy lock rule 5 of 7, Forge focus and missed-word comeback on Easy and Normal, Lab robot v3.0 (studio-code/S-195).
 
 ## 2026-12-12 (S-194): S-194: Lab robot v2.9, tower spot repair on tight maps (studio-code/S-194).
