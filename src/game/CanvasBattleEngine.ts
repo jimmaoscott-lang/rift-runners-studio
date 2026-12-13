@@ -18,6 +18,7 @@ import {
   HEALER_RULES,
   isHealer,
   laserCannotHurt,
+  zapCannotHurt,
   WaveDef,
 } from '../data/level1';
 import { riftSealDue } from '../data/riftSeal';
@@ -2287,6 +2288,8 @@ export class BattleEngine {
       resistLabel = 'LASER RESIST';
       if (laserCannotHurt(cfg)) return;
     }
+    // S-198: zap does nothing to a Jelly Drifter (a Tesla never aims or chains to it anyway).
+    if (dType === 'electric' && zapCannotHurt(cfg)) return;
 
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
     const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
@@ -3074,7 +3077,7 @@ export class BattleEngine {
           let best: DefenderRuntime | null = null;
           let bestD = Infinity;
           for (const d of this.defenders) {
-            if (d.type === 'spike' || (d.frozenTimer || 0) > 0) continue;
+            if (d.type === 'spike' || d.type === 'fog' || (d.frozenTimer || 0) > 0) continue;
             const dd = Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y);
             if (dd <= reach && dd < bestD) {
               bestD = dd;
@@ -3690,15 +3693,20 @@ export class BattleEngine {
                   cr.alive &&
                   this.canTarget(cr) &&
                   cr.id === def.beamTargetId &&
+                  !zapCannotHurt(CREATURES[cr.type]) &&
                   Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
               );
               if (existing) target = existing;
             }
             if (!target) {
+              // S-198: a Tesla never aims at a creature zap cannot hurt (the Jelly Drifter).
               const inRange = this.sortTargetsByPriority(
                 this.creatures.filter(
                   (cr) =>
-                    cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+                    cr.alive &&
+                    this.canTarget(cr) &&
+                    !zapCannotHurt(CREATURES[cr.type]) &&
+                    Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
                 ),
                 def.targetMode
               );
@@ -3756,10 +3764,14 @@ export class BattleEngine {
             }
           } else {
             // Chain Lightning mode (hits primary target and arcs across nearby enemies, ground & air)
+            // S-198: the chain never aims or jumps at a creature zap cannot hurt (the Jelly Drifter).
             const inRange = this.sortTargetsByPriority(
               this.creatures.filter(
                 (cr) =>
-                  cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+                  cr.alive &&
+                  this.canTarget(cr) &&
+                  !zapCannotHurt(CREATURES[cr.type]) &&
+                  Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
               ),
               def.targetMode
             );
@@ -3779,7 +3791,7 @@ export class BattleEngine {
                 let nextTarget: CreatureRuntime | null = null;
                 let bestDist = chainRangePx;
                 for (const cand of this.creatures) {
-                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand)) continue;
+                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand) || zapCannotHurt(CREATURES[cand.type])) continue;
                   const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
                   if (d <= bestDist) {
                     bestDist = d;
@@ -4133,6 +4145,25 @@ export class BattleEngine {
           if (Math.random() < dt * 8) {
             this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, st.slow ? '#a855f7' : '#38e0ff', 4);
             sound.sfx('spike', 155);
+          }
+        }
+      } else if (def.type === 'fog') {
+        // S-198 Poison Fog: every ground creature in the cloud takes acid damage (armor and resist do not count),
+        // cannot regrow health while in it and for 1 second after, and loses its armor while in it and for
+        // armorShred seconds after. Fliers pass over it. No sound (Mr. Scott, Dec 12). The Balance Lab fights the
+        // same way (behavior 'spike', acid damage).
+        const rangePx = (st.radius || 3) * this.RANGE_UNIT_PX;
+        for (const cr of this.creatures) {
+          if (!cr.alive || this.isFlying(cr)) continue;
+          if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
+            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, {
+              damageType: 'acid',
+              isDot: true,
+              corrode: 1.0,
+              armorShred: st.armorShred,
+              source: def.type,
+              sourceDef: def,
+            });
           }
         }
       } else if (def.type === 'gravity') {
@@ -5460,7 +5491,7 @@ export class BattleEngine {
       // Ghost preview sprite of the defender being placed
       const ghostSprite = this.sprites?.sprites[this.buildSel as SpriteKey];
       if (ghostSprite) {
-        const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity';
+        const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog';
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens'
             ? 106
@@ -5684,9 +5715,9 @@ export class BattleEngine {
   }
 
   private drawDepthSortedEntities(ctx: CanvasRenderingContext2D) {
-    // 1. Flat trail traps (Spike Pit & Gravity Snare) lie recessed in the trail under walking creatures
+    // 1. Flat trail traps (Spike Pit, Gravity Snare, Poison Fog) lie recessed in the trail under walking creatures
     for (const def of this.defenders) {
-      if (def.type === 'spike' || def.type === 'gravity') {
+      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog') {
         this.drawDefenderSprite(ctx, def);
       }
     }
@@ -5696,7 +5727,7 @@ export class BattleEngine {
     const items: DrawItem[] = [];
 
     for (const def of this.defenders) {
-      if (def.type === 'spike' || def.type === 'gravity') continue;
+      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog') continue;
       items.push({ y: def.pad.y, draw: () => this.drawDefenderSprite(ctx, def) });
     }
 
@@ -5715,6 +5746,9 @@ export class BattleEngine {
     for (const it of items) {
       it.draw();
     }
+
+    // S-198: the Poison Fog cloud hangs over the road, over the creatures walking through it.
+    this.drawFogClouds(ctx);
 
     // S-152B look: crystalline Frost Ward ring on warded creatures and faceted ice shell on frozen towers
     for (const cr of this.creatures) {
@@ -5785,11 +5819,53 @@ export class BattleEngine {
     }
   }
 
+  // S-198 look: AI Studio may restyle (Mr. Scott, Dec 12: a bright yellow-green toxic cloud with slow bubbles; the
+  // creatures inside are tinted by the corrode tint; no sound). The cloud covers the Fog's damage radius exactly.
+  private drawFogClouds(ctx: CanvasRenderingContext2D) {
+    const calm = this.isCalmMotion();
+    for (const def of this.defenders) {
+      if (def.type !== 'fog') continue;
+      const r = (this.getDefenderStats(def).radius || 3) * this.RANGE_UNIT_PX;
+      const { x, y } = def.pad;
+      const t = calm ? 0 : this.clock;
+      ctx.save();
+      // A low cloud of overlapping puffs that drift slowly, brightest in the middle.
+      for (let k = 0; k < 5; k++) {
+        const ang = def.pulsePhase + k * 1.257 + t * 0.25;
+        const px = x + (k === 0 ? 0 : Math.cos(ang) * r * 0.42);
+        const py = y + (k === 0 ? 0 : Math.sin(ang) * r * 0.22);
+        const pr = k === 0 ? r : r * 0.62;
+        const g = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
+        g.addColorStop(0, 'rgba(217, 249, 157, 0.42)');
+        g.addColorStop(0.6, 'rgba(163, 230, 53, 0.30)');
+        g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(px, py, pr, pr * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Slow bubbles rising inside the cloud
+      ctx.strokeStyle = 'rgba(236, 252, 203, 0.9)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 7; i++) {
+        const seed = def.pulsePhase * 7 + i * 1.91;
+        const life = (t * 0.35 + i / 7) % 1;
+        const bx = x + Math.sin(seed * 3.7) * r * 0.62;
+        const by = y + Math.cos(seed * 2.3) * r * 0.32 - life * 26;
+        ctx.globalAlpha = calm ? 0.6 : Math.sin(life * Math.PI) * 0.9;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3 + (i % 3) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   private drawDefenderSprite(ctx: CanvasRenderingContext2D, def: DefenderRuntime) {
     const sprite = this.sprites?.sprites[def.type as SpriteKey];
     const { x, y } = def.pad;
     const isSelected = def === this.selectedDef;
-    const isFlatTrap = def.type === 'spike' || def.type === 'gravity';
+    const isFlatTrap = def.type === 'spike' || def.type === 'gravity' || def.type === 'fog';
 
     ctx.save();
     ctx.translate(x, y);
@@ -6195,6 +6271,10 @@ export class BattleEngine {
         ? 82
         : cr.type === 'tiderunner'
         ? 74
+        : cr.type === 'barnaclebrute'
+        ? 110
+        : cr.type === 'jellydrifter'
+        ? 82
         : 58;
 
     const drawW = sprite

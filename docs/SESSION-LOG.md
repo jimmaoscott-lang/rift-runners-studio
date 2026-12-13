@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-199): S-199: Barnacle Wreck waves (7, labeled, both rifts) and draft health, from studio-code/S-199.
+
+## 2026-12-12 (S-198): S-198: Poison Fog, Barnacle Brute, Jelly Drifter, zap rule, Intel and Lab lists, from studio-code/S-198; banked sprites wired.
+
 ## 2026-12-12 (S-197): S-197: Barnacle Wreck map and two traced roads; Siren Reef stand-ins removed.
 
 ## 2026-12-12: Art bank: added sprite_jelly_drifter_1797128447318.jpg (not wired in).

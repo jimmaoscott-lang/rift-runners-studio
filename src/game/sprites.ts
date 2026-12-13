@@ -18,6 +18,7 @@ export type SpriteKey =
   | 'harpoon'
   | 'laser'
   | 'mortar'
+  | 'fog'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -47,6 +48,8 @@ export type SpriteKey =
   | 'deeplurker'
   | 'siren'
   | 'tiderunner'
+  | 'barnaclebrute'
+  | 'jellydrifter'
   | 'warden';
 
 export interface SpriteAsset {
@@ -105,6 +108,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   harpoon: '/src/assets/images/sprite_harpoon_gun_1796921119202.jpg',
   laser: '/src/assets/images/sprite_laser_turret_1796956696480.jpg',
   mortar: '/src/assets/images/sprite_tide_mortar_1797046500113.jpg',
+  fog: '/src/assets/images/sprite_poison_fog_1797128165989.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -134,6 +138,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   deeplurker: '/src/assets/images/sprite_deep_lurker_1796956922219.jpg',
   siren: '/src/assets/images/sprite_siren_1797046591219.jpg',
   tiderunner: '/src/assets/images/sprite_tide_runner_1797046663491.jpg',
+  barnaclebrute: '/src/assets/images/sprite_barnacle_brute_1797128299965.jpg',
+  jellydrifter: '/src/assets/images/sprite_jelly_drifter_1797128447318.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

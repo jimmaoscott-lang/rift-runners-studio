@@ -126,7 +126,8 @@ export type DefenderType =
   | 'flame'
   | 'harpoon'
   | 'laser'
-  | 'mortar';
+  | 'mortar'
+  | 'fog';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -185,7 +186,9 @@ export type CreatureType =
   | 'mirrorcrab'
   | 'deeplurker'
   | 'siren'
-  | 'tiderunner';
+  | 'tiderunner'
+  | 'barnaclebrute'
+  | 'jellydrifter';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -205,6 +208,7 @@ export interface CreatureDef {
   gravityResist?: number;
   armor?: number;
   fireResist?: number;
+  // S-198: 1 = zap does nothing (the Jelly Drifter), so a Tesla never aims or chains to it (zapCannotHurt).
   electricResist?: number;
   arrowResist?: number;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
@@ -1588,7 +1592,52 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-198: Poison Fog (World 4 Level 4). Sits on the road like the Spike Pit. Creatures in the fog take acid damage
+  // (armor and resist do not count), cannot regrow health while in it and for 1 second after, and lose their armor
+  // while in it and for armorShred seconds after. Ground only. At most 2 on the field. Damage is the Power Plan's x0.7
+  // (W4-L4 brief, rule 3); cost, radius and armor time are the planned numbers. Both specialties open with the tower.
+  // The Balance Lab fights it as a Spike Pit (behavior 'spike') with acid damage. Do not change without Claude.
+  fog: {
+    id: 'fog',
+    name: 'Poison Fog',
+    shortName: 'Fog',
+    desc: 'Sits on the road. Creatures in the fog take damage, lose their armor and cannot heal. At most 2.',
+    kind: 'trail',
+    cost: 110,
+    up: [75, 115],
+    groundOnly: true,
+    behavior: 'spike',
+    damageType: 'acid',
+    levels: [
+      { dps: 23.9, radius: 3.0, armorShred: 3 },
+      { dps: 34.4, radius: 3.0, armorShred: 3 },
+      { dps: 47.7, radius: 3.0, armorShred: 3 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Dense Fog',
+        desc: 'A wider cloud.',
+        cost: 175,
+        stats: { dps: 53.7, radius: 3.8, armorShred: 3 },
+      },
+      b: {
+        id: 'b',
+        name: 'Corrosive Fog',
+        desc: 'Eats armor longer and hits harder.',
+        cost: 175,
+        stats: { dps: 75.5, radius: 3.0, armorShred: 5 },
+      },
+    },
+  },
 };
+
+// S-198 (Claude, W4-L4 brief): zap does nothing to a creature with electricResist 1 (the Jelly Drifter). A Tesla
+// never aims at it and its chain never jumps to it; it picks other creatures. The game engine and the Balance Lab both
+// follow this. Do not change without Claude.
+export function zapCannotHurt(c: { electricResist?: number } | undefined): boolean {
+  return (c?.electricResist || 0) >= 1;
+}
 
 // S-163 (Claude, W4-L1 brief, Mr. Scott Dec 10): the Harpoon Gun's pin. A Harpoon hit holds a flier (never a boss) in
 // place for pinSeconds; the same creature can be pinned again pinCooldown seconds after the pin starts. The game
@@ -1679,6 +1728,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'harpoon',
   'laser',
   'mortar',
+  'fog',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2044,6 +2094,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     slowResist: 0.5,
+  },
+  // S-198: World 4 Level 4 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  // The Barnacle Brute has a thick shell and regrows 5% of its health a second (fire, acid and Poison Fog stop it).
+  // The Jelly Drifter flies, and zap does nothing to it (zapCannotHurt).
+  barnaclebrute: {
+    id: 'barnaclebrute',
+    name: 'Barnacle Brute',
+    hp: 360,
+    speed: 0.85,
+    anchor: 4,
+    shards: 10,
+    hit: 18,
+    size: 1.2,
+    armor: 0.5,
+    regen: 0.05,
+  },
+  jellydrifter: {
+    id: 'jellydrifter',
+    name: 'Jelly Drifter',
+    hp: 140,
+    speed: 1.3,
+    anchor: 2,
+    shards: 4,
+    hit: 10,
+    size: 1.0,
+    flying: true,
+    electricResist: 1,
   },
 };
 
@@ -7946,10 +8023,71 @@ export const W4_LEVEL4: LevelConfig = {
   nextLevelId: undefined,
   vowels: ['oo', 'ew', 'ue'],
   runeRate: 0.32,
+  // S-198: the Poison Fog joins (both specialties open). Chain Harpoon, Twin Laser and Cluster Mortar open in World 5.
+  defenders: [...W4_LEVEL3.defenders, 'fog'],
   realWords: W4_L4_REAL_WORDS,
   runes: W4_L4_RUNES,
   cutscenes: W4_L4_CUTSCENES,
 };
+
+// S-199 (Dec 13, 2026, Claude): Barnacle Wreck's own waves and health. DRAFT: set on the brief's sketched roads with
+// the Lab's winning plans; Claude sets final health on the traced roads and the traced ground at stage 6. Both rifts
+// from Wave 1: every group alternates rifts. New creatures come alone first (a Barnacle Brute at the end of Wave 1, a
+// Jelly Drifter at the end of Wave 2, a Mist Stalker at the end of Wave 3). Labels are for the Balance Lab. Do not
+// change without Claude.
+W4_LEVEL4.startCrystals = 580;
+W4_LEVEL4.waves = [
+  { hp: 1.12, label: 'intro', groups: [
+      { type: 'tiderunner', count: 4, gap: 1, path: 'both' },
+      { type: 'siren', count: 2, gap: 3, delay: 4, path: 'both' },
+      { type: 'barnaclebrute', count: 1, gap: 1, delay: 9, path: 'both' },
+  ] },
+  { hp: 1.3, label: 'intro', groups: [
+      { type: 'reefcrab', count: 5, gap: 2.2, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 3, delay: 7, path: 'both' },
+      { type: 'tiderunner', count: 4, gap: 0.7, delay: 11, path: 'both' },
+      { type: 'jellydrifter', count: 1, gap: 1, delay: 16, path: 'both' },
+  ] },
+  { hp: 1.5, label: 'normal', groups: [
+      { type: 'barnaclebrute', count: 4, gap: 2.6, path: 'both' },
+      { type: 'jellydrifter', count: 7, gap: 1.6, delay: 3, path: 'both' },
+      { type: 'siren', count: 3, gap: 2.4, delay: 6, path: 'both' },
+      { type: 'mirrorcrab', count: 4, gap: 2.2, delay: 9, path: 'both' },
+      { type: 'miststalker', count: 1, gap: 1, delay: 18, path: 'both' },
+  ] },
+  { hp: 1.74, label: 'test', groups: [
+      { type: 'barnaclebrute', count: 5, gap: 2.4, path: 'both' },
+      { type: 'gullswarm', count: 10, gap: 0.45, delay: 3, path: 'both' },
+      { type: 'siren', count: 3, gap: 2.2, delay: 6, path: 'both' },
+      { type: 'jellydrifter', count: 6, gap: 1.4, delay: 9, path: 'both' },
+      { type: 'deeplurker', count: 1, gap: 1, delay: 12, path: 'both' },
+  ] },
+  { hp: 2, label: 'normal', groups: [
+      { type: 'barnaclebrute', count: 6, gap: 2.2, path: 'both' },
+      { type: 'jellydrifter', count: 7, gap: 1.3, delay: 3, path: 'both' },
+      { type: 'tiderunner', count: 10, gap: 0.5, delay: 6, path: 'both' },
+      { type: 'mirrorcrab', count: 6, gap: 1.8, delay: 9, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 12, path: 'both' },
+      { type: 'miststalker', count: 3, gap: 1.4, delay: 15, path: 'both' },
+  ] },
+  { hp: 2.28, label: 'spike', groups: [
+      { type: 'barnaclebrute', count: 7, gap: 2, path: 'both' },
+      { type: 'siren', count: 4, gap: 2, delay: 3, path: 'both' },
+      { type: 'jellydrifter', count: 8, gap: 1.2, delay: 6, path: 'both' },
+      { type: 'reefcrab', count: 7, gap: 1.7, delay: 9, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 12, path: 'both' },
+      { type: 'miststalker', count: 3, gap: 1.4, delay: 15, path: 'both' },
+  ] },
+  { hp: 2.55, label: 'spike', groups: [
+      { type: 'jellydrifter', count: 8, gap: 1.2, path: 'both' },
+      { type: 'siren', count: 5, gap: 1.8, delay: 3, path: 'both' },
+      { type: 'deeplurker', count: 2, gap: 4, delay: 6, path: 'both' },
+      { type: 'barnaclebrute', count: 10, gap: 1.4, delay: 12, path: 'both' },
+  ] },
+];
+W4_LEVEL4.wavesByDifficulty = undefined;
+W4_LEVEL4.countScale = undefined;
+W4_LEVEL4.balance = { easy: 0.16, normal: 0.25, hard: 0.28, expert: 0.285 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [

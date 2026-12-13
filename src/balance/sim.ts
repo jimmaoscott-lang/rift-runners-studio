@@ -18,6 +18,7 @@ import {
   isHealer,
   getLevelWaves,
   laserCannotHurt,
+  zapCannotHurt,
   HERO_POWER_ORDER,
   HERO_POWERS,
   HeroPowerId,
@@ -98,6 +99,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   golem: 2,
   spike: 2,
   rail: 3,
+  // S-198: Poison Fog, at most 2 (the game reads this list too).
+  fog: 2,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';
@@ -1877,6 +1880,8 @@ class HeadlessBattleSim {
     const armorActive = effectiveArmor > 0;
     let dType: SimDamageType = opts?.damageType || 'physical';
     if (ownerCfg?.damageType && dType !== 'true') dType = ownerCfg.damageType;
+    // S-198: zap does nothing to a Jelly Drifter (zapCannotHurt), as in the game.
+    if (dType === 'electric' && zapCannotHurt(cfg)) return;
     if (
       this.powerPlanRules &&
       cfg.phase &&
@@ -2601,7 +2606,7 @@ class HeadlessBattleSim {
                   cr.alive &&
                   this.canTarget(cr) &&
                   cr.id === def.beamTargetId &&
-                  !(isLaser && laserCannotHurt(cr.cfg)) &&
+                  !(isLaser ? laserCannotHurt(cr.cfg) : zapCannotHurt(cr.cfg)) &&
                   within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
               );
               if (existing) target = existing;
@@ -2612,7 +2617,7 @@ class HeadlessBattleSim {
                   (cr) =>
                     cr.alive &&
                     this.canTarget(cr) &&
-                    !(isLaser && laserCannotHurt(cr.cfg)) &&
+                    !(isLaser ? laserCannotHurt(cr.cfg) : zapCannotHurt(cr.cfg)) &&
                     within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
                 ),
                 def.targetMode
@@ -2641,11 +2646,13 @@ class HeadlessBattleSim {
               def.beamStacks = 0;
             }
           } else {
+            // S-198: the chain never aims or jumps at a creature zap cannot hurt (the Jelly Drifter), as in the game.
             const inRange = this.sortTargetsByPriority(
               this.creatures.filter(
                 (cr) =>
                   cr.alive &&
                   this.canTarget(cr) &&
+                  !zapCannotHurt(cr.cfg) &&
                   within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
               ),
               def.targetMode
@@ -2665,7 +2672,7 @@ class HeadlessBattleSim {
                 let nextTarget: CreatureRuntime | null = null;
                 let bestDist = chainRangePx;
                 for (const cand of this.creatures) {
-                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand)) continue;
+                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand) || zapCannotHurt(cand.cfg)) continue;
                   const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
                   if (d <= bestDist) {
                     bestDist = d;
@@ -2761,9 +2768,11 @@ class HeadlessBattleSim {
         for (const cr of this.creatures) {
           if (!cr.alive || this.isCreatureFlying(cr)) continue;
           if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
+            // S-198: a Poison Fog (acid) also takes armor off for armorShred seconds after the creature leaves it.
             this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
+              armorShred: st.armorShred,
             });
             if (st.slow) {
               const resist = cr.cfg.slowResist || 0;

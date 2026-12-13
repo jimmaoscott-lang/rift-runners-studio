@@ -250,6 +250,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Muy rápido. El hielo solo lo frena la mitad.',
     esBeats: 'Atrápalo con Tesla, fuego o una explosión amplia.',
   },
+  // S-198 (Claude, W4-L4 brief). New Spanish lines for the Spanish teacher review.
+  barnaclebrute: {
+    id: 'barnaclebrute',
+    does: 'A thick shell, and it heals itself fast.',
+    beats: 'Fire, acid or Poison Fog stop the healing. Fog also takes off its shell.',
+    esDoes: 'Un caparazón grueso, y se cura solo muy rápido.',
+    esBeats: 'El fuego, el ácido o la Poison Fog detienen la curación. La niebla también le quita el caparazón.',
+  },
+  jellydrifter: {
+    id: 'jellydrifter',
+    does: 'It floats over the road. Zap does nothing to it.',
+    beats: 'Use Flak, a Harpoon or arrows.',
+    esDoes: 'Flota sobre el camino. Los rayos no le hacen nada.',
+    esBeats: 'Usa Flak, un Harpoon o flechas.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

@@ -72,6 +72,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   harpoon: 'b',
   laser: 'b',
   mortar: 'b',
+  fog: 'b',
 };
 
 // S-163: the Harpoon Gun joins both lists.
@@ -109,6 +110,8 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   deeplurker: ['laser', 'tesla', 'rail'],
   siren: ['mortar', 'rail'],
   tiderunner: ['tesla', 'flame', 'mortar'],
+  barnaclebrute: ['fog', 'flame', 'acid'],
+  jellydrifter: ['flak', 'harpoon', 'archer'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

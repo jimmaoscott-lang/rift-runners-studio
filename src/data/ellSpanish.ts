@@ -1209,6 +1209,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-198 (Claude, Dec 13). New lines for the Spanish teacher review.
+  fog: {
+    nameEs: 'Niebla Venenosa',
+    descEs: 'Se queda en el camino. Las criaturas en la niebla reciben daño, pierden su armadura y no se pueden curar. Máximo 2.',
+    spec: {
+      a: {
+        nameEs: 'Niebla Densa',
+        descEs: 'Una nube más amplia.',
+      },
+      b: {
+        nameEs: 'Niebla Corrosiva',
+        descEs: 'Quita la armadura por más tiempo y golpea más fuerte.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {
