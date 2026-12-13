@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-207): S-207: The Leviathan Deep tower ground and final health (studio-code/S-207).
+
 ## 2026-12-13 (S-206): S-206: The Leviathan Deep waves, draft health, 700 start crystals, Net Boat in the tower list, two-road robot (studio-code/S-206).
 
 ## 2026-12-12 (S-203): S-203: The Leviathan Deep map, two traced roads, two deep bays, sprite keys pointed at banked art; Barnacle Wreck stand-ins removed.

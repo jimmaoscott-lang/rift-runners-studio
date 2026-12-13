@@ -166,6 +166,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Dec 13, W4-L5: Pirate Wraiths are visible on Easy only (faint shimmer, still shootable); on Normal and above they are invisible. The Net Boat stays anchored where it is placed. The Leviathan always comes up the east road. Do not build these until the World prompts.
 - The Leviathan Deep map (S-203): two roads that never meet, from a west cave and an east reef, to one Anchor on the altar; the two dark bays are deep water (waterPolys), where only the Net Boat can be built. Claude traces the tower ground (BUILD_GROUND['w4-l5']) in a later prompt.
 - The Leviathan Deep (W4-L5), Dec 13: on Easy only the Pirate Wraiths are visible (a faint shimmer, towers can still shoot them); Normal and up keep them invisible. The Net Boat stays anchored on its deep bay (it does not drift). The Leviathan always comes up the east road. The two roads never meet; one Rift Anchor. Health numbers are drafts until Claude's stage 6 test.
+- The Leviathan Deep (W4-L5) final health, Dec 13 (Claude, Test 101): Easy 0.06, Normal 0.07, Hard 0.095, Expert 0.115. Tower ground traced (S-207): bay shores, tide pools, seaweed, rocks and the cliff base are closed to towers.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

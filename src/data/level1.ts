@@ -8599,7 +8599,7 @@ W4_LEVEL5.waves = [
 ];
 W4_LEVEL5.wavesByDifficulty = undefined;
 W4_LEVEL5.countScale = undefined;
-W4_LEVEL5.balance = { easy: 0.06, normal: 0.1, hard: 0.09, expert: 0.11 };
+W4_LEVEL5.balance = { easy: 0.06, normal: 0.07, hard: 0.095, expert: 0.115 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
