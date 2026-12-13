@@ -1847,9 +1847,6 @@ export const BUILD_GROUND: Record<string, number[][]> = {
   ],
 };
 
-// Barnacle Wreck (W4-L4) uses Siren Reef's map until its own painting is wired in; it shares Siren Reef's ground.
-BUILD_GROUND['w4-l4'] = BUILD_GROUND['w4-l3'];
-
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

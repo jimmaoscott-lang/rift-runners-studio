@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-12 (S-197): S-197: Barnacle Wreck map and two traced roads; Siren Reef stand-ins removed.
+
+## 2026-12-12: Art bank: added sprite_jelly_drifter_1797128447318.jpg (not wired in).
+
+## 2026-12-12: Art bank: added sprite_barnacle_brute_1797128299965.jpg (not wired in).
+
+## 2026-12-12: Art bank: added sprite_poison_fog_1797128165989.jpg (not wired in).
+
+## 2026-12-12: Art bank: added map_w4_l4_barnacle_wreck_1797127991217.jpg (not wired in).
+
 ## 2026-12-12 (S-196): S-196: Easy locks ask for 80% of the level's window, Lab robot v3.1 (studio-code/S-196).
 
 ## 2026-12-12 (S-195): S-195: Easy lock rule 5 of 7, Forge focus and missed-word comeback on Easy and Normal, Lab robot v3.0 (studio-code/S-195).

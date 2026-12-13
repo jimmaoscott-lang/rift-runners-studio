@@ -160,6 +160,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - S-192 is cancelled (Claude, Dec 13). Do not run it. Every other health number stays as it is.
 - Lab robot v2.9 (Claude, Dec 13, S-194): on tight maps the robot scans for tower spots on a 6 px grid, takes the spots with the best road reach first, and never uses a spot with no road within reach. Do not change the robot's spot rules without Claude.
 - Lock rule and word focus (Mr. Scott and Claude, Dec 13, S-195): locks always ask for accuracy. On Easy a lock needs 80% of the level's own window, rounded up (8 of 10, 9 of 11; short windows such as 5 of 6 keep their rule) (S-196); Normal, Hard and Expert use the level's own rule. On Easy and Normal the Forge takes most words from the open locks from the first word and brings a missed word back 3 words later. Level length is not a target (Mr. Scott, Dec 13: "until they get it"); a student with a lock still open keeps playing (no cutoff, no timer). Rules live in src/lib/lockRule.ts, shared by the game and the Lab. Do not change them without Claude.
+- Barnacle Wreck map (S-197): two roads from the two mouths of one sea cave meet once near the cave and share every point from the meeting point to the bell; the open sea on the top and right edges is no-build. Claude traces the tower ground (BUILD_GROUND['w4-l4']) in a later prompt; until then the trail gap and these outlines decide.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

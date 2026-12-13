@@ -84,13 +84,9 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l6': '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
   'w4-l1': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
   'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
-  'w4-l4': '', // S-186: set just below this list
   'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
+  'w4-l4': '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
 };
-
-// S-186: stand-in until the World sitting wires the Barnacle Wreck painting: the level card shows Siren Reef's map,
-// whichever painting that is (S-185 may repaint it).
-MAP_URLS['w4-l4'] = MAP_URLS['w4-l3'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',
