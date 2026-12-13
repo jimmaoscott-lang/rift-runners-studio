@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-225): S-225: teacherReport.ts from studio-code/S-225 (pause sending); Pause and Resume sending in the Teacher report panel.
+
 ## 2026-12-13 (S-224): S-224: Rift Scan story box shows a More below cue and a visible scrollbar when the story does not fit.
 
 ## 2026-12-13 (S-223): S-223: Rift Scan story screen keeps its buttons on screen at 1093 x 614; punctuation sits on its word.

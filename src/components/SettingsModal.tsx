@@ -67,6 +67,7 @@ import {
   loadReportStore,
   reportStatus,
   sendPending,
+  setReportPaused,
   setStudentCode,
   setTestAddress,
 } from '../lib/teacherReport';
@@ -202,6 +203,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     refreshReport();
   }, [teacherMode]);
 
+  // S-225: Keep Teacher report counts live when Resume sending drains queued records in the background.
+  useEffect(() => {
+    if (!teacherMode || repStatus.paused || repStatus.waiting === 0) return;
+    const id = window.setInterval(() => {
+      setRepStatus(reportStatus());
+      setScansOnDevice(loadReportStore().scans);
+    }, 800);
+    return () => window.clearInterval(id);
+  }, [teacherMode, repStatus.paused, repStatus.waiting]);
+
   const refreshVoiceAdaptations = () => {
     setGraceList(speech.getAllPatternGrace());
     setVoiceProfiles(speech.getAllVoiceProfiles());
@@ -280,7 +291,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleSendPendingNow = async () => {
-    if (sendingReport) return;
+    if (sendingReport || repStatus.paused) return;
     sound.sfx('tap');
     setSendingReport(true);
     setSendReportMsg('');
@@ -291,6 +302,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setSendReportMsg(res.error ? `${base} ${res.error}` : base);
     } finally {
       setSendingReport(false);
+    }
+  };
+
+  const handleToggleReportPause = () => {
+    sound.sfx('tap');
+    const nextPaused = !repStatus.paused;
+    setReportPaused(nextPaused);
+    const nextStatus = reportStatus();
+    refreshReport();
+    if (!nextPaused && nextStatus.waiting > 0) {
+      setSendReportMsg('Resumed. Sending what is waiting.');
+    } else {
+      setSendReportMsg('');
     }
   };
 
@@ -1537,20 +1561,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </strong>
                 </div>
                 <div>
+                  Sending:{' '}
+                  <strong className={repStatus.paused ? 'text-amber-300' : 'text-white'}>
+                    {repStatus.paused ? 'Paused' : 'On'}
+                  </strong>
+                </div>
+                <div>
                   Device: <strong className="text-white">{repStatus.dev}</strong>
                 </div>
               </div>
 
-              {/* Send now & Copy report actions */}
+              {/* Send now, Pause/Resume & Copy report actions */}
               <div className="space-y-2 border-t border-cyan-500/20 pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    disabled={sendingReport}
+                    disabled={sendingReport || repStatus.paused}
                     onClick={handleSendPendingNow}
-                    className="rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 hover:text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                    className="rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {sendingReport ? 'Sending...' : 'Send now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleReportPause}
+                    className={
+                      repStatus.paused
+                        ? 'rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap'
+                        : 'rounded-lg border border-slate-500/80 bg-slate-800/60 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-slate-300 hover:bg-slate-700/70 hover:text-white transition-colors cursor-pointer whitespace-nowrap'
+                    }
+                  >
+                    {repStatus.paused ? 'Resume sending' : 'Pause sending'}
                   </button>
                   <button
                     type="button"
@@ -1561,6 +1602,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Copy report</span>
                   </button>
                 </div>
+
+                {repStatus.paused && (
+                  <p className="text-xs font-medium text-amber-200">
+                    Paused. New records wait on this device and are not sent. Copy report still works.
+                  </p>
+                )}
 
                 {sendReportMsg && (
                   <p className="text-xs font-semibold text-cyan-200 break-words">

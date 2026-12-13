@@ -95,6 +95,8 @@ export interface ReportStore {
   lastOk: number;
   lastError: string;
   failStreak: number;
+  /** S-225: a teacher paused sending on this device. Records keep waiting; nothing is posted until Resume. */
+  paused: boolean;
 }
 
 function randomTag(n: number): string {
@@ -117,6 +119,7 @@ function emptyStore(): ReportStore {
     lastOk: 0,
     lastError: '',
     failStreak: 0,
+    paused: false,
   };
 }
 
@@ -149,6 +152,7 @@ export function loadReportStore(): ReportStore {
       lastOk: num(p.lastOk),
       lastError: typeof p.lastError === 'string' ? p.lastError.slice(0, 120) : '',
       failStreak: num(p.failStreak),
+      paused: p.paused === true,
     };
   } catch {
     return base;
@@ -599,6 +603,7 @@ let timer: ReturnType<typeof setTimeout> | null = null;
  */
 export async function sendPending(fetchImpl: typeof fetch = fetch): Promise<SendResult> {
   if (sending) return { sent: 0, left: pendingCount(), error: 'busy' };
+  if (loadReportStore().paused) return { sent: 0, left: pendingCount(), error: PAUSED_MESSAGE };
   sending = true;
   let sent = 0;
   let error = '';
@@ -606,6 +611,10 @@ export async function sendPending(fetchImpl: typeof fetch = fetch): Promise<Send
     for (let round = 0; round < 20; round++) {
       const store = loadReportStore();
       const address = sendAddressFor(store, store.code);
+      if (store.paused) {
+        error = PAUSED_MESSAGE;
+        break;
+      }
       if (store.queue.length === 0) break;
       if (!address) {
         error = 'No Sheet address yet. Records wait on this device.';
@@ -674,9 +683,32 @@ export async function sendPending(fetchImpl: typeof fetch = fetch): Promise<Send
   return { sent, left, error };
 }
 
+export const PAUSED_MESSAGE = 'Sending is paused. Records wait on this device.';
+
+/** Teacher Mode: pause or resume sending on this device. While paused, records still queue and nothing is posted. */
+export function setReportPaused(on: boolean): void {
+  const s = loadReportStore();
+  s.paused = on === true;
+  saveReportStore(s);
+  if (s.paused) {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  } else if (s.queue.length > 0) {
+    scheduleSend(1500);
+  }
+}
+
+export function isReportPaused(): boolean {
+  return loadReportStore().paused;
+}
+
 function scheduleSend(ms: number): void {
   if (typeof window === 'undefined') return;
   if (timer) clearTimeout(timer);
+  timer = null;
+  if (loadReportStore().paused) return;
   timer = setTimeout(() => {
     timer = null;
     void sendPending();
@@ -689,7 +721,7 @@ export function startReportSender(): void {
   if (autoStarted || typeof window === 'undefined') return;
   autoStarted = true;
   window.addEventListener('online', () => scheduleSend(2000));
-  if (pendingCount() > 0) scheduleSend(3000);
+  if (pendingCount() > 0 && !isReportPaused()) scheduleSend(3000);
 }
 
 // ---------- the teacher panel and "Copy my report" ----------
@@ -702,6 +734,8 @@ export interface ReportStatus {
   lastOk: number;
   lastError: string;
   address: 'teacher' | 'test' | 'none';
+  /** S-225: sending is paused on this device. */
+  paused: boolean;
 }
 
 export function reportStatus(): ReportStatus {
@@ -715,6 +749,7 @@ export function reportStatus(): ReportStatus {
     lastOk: s.lastOk,
     lastError: s.lastError,
     address: s.testAddress ? 'test' : addr ? 'teacher' : 'none',
+    paused: s.paused,
   };
 }
 
@@ -724,7 +759,7 @@ export function reportStatus(): ReportStatus {
  */
 export function copyReportText(): string {
   const s = loadReportStore();
-  const lines: string[] = [`Rift Runners report for ${s.code || 'no code'} (${s.queue.length} waiting)`];
+  const lines: string[] = [`Rift Runners report for ${s.code || 'no code'} (${s.queue.length} waiting${s.paused ? ', sending paused' : ''})`];
   for (const r of s.queue) {
     const day = r.at.slice(0, 10);
     if (r.kind === 'level') {
