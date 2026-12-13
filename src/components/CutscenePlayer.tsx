@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FastForward, Languages, Play, RotateCcw, Upload, Volume2 } from 'lucide-react';
 import { getCutsceneSpanishCaption } from '../data/ellSpanish';
+import { getScriptSpanishCaption } from '../data/cutsceneScripts';
 import { CutsceneId, CutsceneScript } from '../data/level1';
 import { sound } from '../lib/audio';
 import { assetUrl } from '../lib/assetUrl';
@@ -43,6 +44,12 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const beat = script.beats[beatIndex];
+
+  // S-227: keep the newest onComplete in a ref, so a redraw of the app never restarts the voice line.
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     setBeatIndex(0);
@@ -114,7 +121,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
             setBeatIndex((b) => b + 1);
           } else {
             sound.stopSpeaking();
-            onComplete();
+            onCompleteRef.current();
           }
         }, 1450);
       });
@@ -125,7 +132,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
       if (fallbackCapTimer !== null) clearTimeout(fallbackCapTimer);
       sound.stopSpeaking();
     };
-  }, [beat, beatIndex, customVideoUrl, onComplete, replayNonce, script.beats, wardenVoice]);
+  }, [beat, beatIndex, customVideoUrl, replayNonce, script.beats, wardenVoice]);
 
   // Subtle atmospheric embers / rift sparks canvas layer
   useEffect(() => {
@@ -373,7 +380,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
                 {beat.captions[captionIndex] || beat.voiceText}
               </p>
               {spanishCaptions && (() => {
-                const esLine = getCutsceneSpanishCaption(beat.id, captionIndex);
+                const esLine = getScriptSpanishCaption(beat.id, captionIndex) ?? getCutsceneSpanishCaption(beat.id, captionIndex);
                 if (!esLine) return null;
                 return (
                   <p className="mt-1 font-reading text-xs md:text-sm font-medium text-cyan-200/95 leading-snug">

@@ -64,6 +64,7 @@ import {
 } from './data/battleOrders';
 import { getRiftSeal } from './data/riftSeal';
 import { CutscenePlayer } from './components/CutscenePlayer';
+import { getCutsceneScript } from './data/cutsceneScripts';
 import { IntroVideoPlayer } from './components/IntroVideoPlayer';
 import { EllSupportModal } from './components/EllSupportModal';
 import { LanguageQuestionCard } from './components/LanguageQuestionCard';
@@ -372,6 +373,9 @@ export default function App() {
   });
 
   const activeLevel = getLevelConfigById(state.activeLevelId);
+  // S-228: the words of the active cutscene (the level's own pictures, the scripts' text). A boss level's victory has no beats.
+  const activeCutsceneScript = getCutsceneScript(activeLevel, state.activeCutscene);
+  const skipEmptyCutscene = state.scene === 'cutscene' && activeCutsceneScript.beats.length === 0;
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
   const [azureStatus, setAzureStatus] = useState<'checking' | 'azure' | 'chrome' | 'off'>(
     progress.settings.tapOnlyMode === true ? 'off' : 'checking'
@@ -435,6 +439,11 @@ export default function App() {
   const bannerIdRef = useRef<number>(1);
   const [victoryFadeOut, setVictoryFadeOut] = useState(false);
   const [victoryCutsceneFadeIn, setVictoryCutsceneFadeIn] = useState(false);
+  useEffect(() => {
+    if (!skipEmptyCutscene) return;
+    setVictoryCutsceneFadeIn(false);
+    dispatch({ type: 'CUTSCENE_DONE' });
+  }, [skipEmptyCutscene]);
   const victoryFinishingRef = useRef(false);
   const victoryFadeTimerRef = useRef<number | null>(null);
   const prevWaveRef = useRef<number>(0);
@@ -1807,9 +1816,9 @@ export default function App() {
 
       {state.scene === 'intro' && <IntroVideoPlayer onComplete={handleIntroComplete} />}
 
-      {state.scene === 'cutscene' && (
+      {state.scene === 'cutscene' && !skipEmptyCutscene && (
         <CutscenePlayer
-          script={activeLevel.cutscenes[state.activeCutscene]}
+          script={activeCutsceneScript}
           wardenVoice={settings.wardenVoice}
           customVideoUrl={customVideos[`${activeLevel.id}:${state.activeCutscene}`] || null}
           reducedMotion={settings.reducedMotion}

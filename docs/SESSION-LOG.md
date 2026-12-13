@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-229 partial): S-229: 13 of 29 Leda cutscene clips recorded for World 1 (paused at daily TTS quota; 16 clips left).
+
+## 2026-12-13 (S-228): S-228: new cutscene words (src/data/cutsceneScripts.ts) for all 21 levels; boss levels skip the victory scene.
+
+## 2026-12-13 (S-227): S-227: cutscene voice no longer restarts when the app redraws (onComplete kept in a ref).
+
 ## 2026-12-13 (S-226): S-226: Rift Scan story box scrollbar made visible with its own CSS class; More below text 14 px.
 
 ## 2026-12-13 (S-225): S-225: teacherReport.ts from studio-code/S-225 (pause sending); Pause and Resume sending in the Teacher report panel.

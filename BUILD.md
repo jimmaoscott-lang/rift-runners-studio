@@ -177,6 +177,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Dec 13, 2026, teacher Sheet: teacher tag RR sends records to Mr. Scott's work Sheet, Rift Runners Teacher Data (the address in TEACHERS in src/lib/teacherReport.ts). The address is public on purpose: it can only add rows, and codes not on the Sheet's Roster go to its Holding tab. Change it only through Claude.
 - Dec 13, 2026, Rift Scan on shared devices: each student code gets its own first Rift Scan, even on a Chromebook where another code (a teacher's test code) already did one. End scan (teacher) also takes back a scan the teacher asked for.
 - Dec 13, 2026, teacher report: Teacher Mode has Pause sending and Resume sending (per device). While paused, records still queue on the device and nothing is posted; Resume sends what waits. Students see nothing different.
+- Cutscenes (Mr. Scott, Dec 13): every level has an opening (two scenes; W1-L1 three), a victory (two scenes) and a defeat (one scene), all spoken by the Rift Warden. The words live in src/data/cutsceneScripts.ts; the director's docs/CUTSCENE-SCRIPTS.md is the source. The four boss levels (W1-L5, W2-L5, W3-L6, W4-L5) have no victory scene: a short animated scene will play after a boss win later. Do not add a victory scene to a boss level. The pictures are stand-ins and stay AI Studio's job.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
