@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13 (S-226): S-226: Rift Scan story box scrollbar made visible with its own CSS class; More below text 14 px.
+
 ## 2026-12-13 (S-225): S-225: teacherReport.ts from studio-code/S-225 (pause sending); Pause and Resume sending in the Teacher report panel.
 
 ## 2026-12-13 (S-224): S-224: Rift Scan story box shows a More below cue and a visible scrollbar when the story does not fit.

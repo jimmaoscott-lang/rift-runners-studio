@@ -824,7 +824,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
               ref={storyBoxRef}
               data-testid="scan-story-box"
               onScroll={updateStoryMoreBelow}
-              className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#141d35] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slate-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-cyan-200 hover:[&::-webkit-scrollbar-thumb]:bg-white"
+              className="scan-story-scroll relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#141d35]"
             >
               <div className="px-5 py-4 space-y-2">
                 {passageSentenceChunks.map((chunks, sIdx) => {
@@ -893,7 +893,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
                   data-testid="scan-story-more"
                   className="pointer-events-none sticky bottom-0 inset-x-0 -mt-12 flex h-12 items-end justify-center bg-gradient-to-t from-[#141d35] via-[#141d35]/90 to-transparent pb-1.5 select-none"
                 >
-                  <span className="text-xs font-bold tracking-wide text-cyan-200 drop-shadow-[0_1px_2px_rgba(8,12,24,0.95)]">
+                  <span className="text-sm font-bold tracking-wide text-cyan-200 drop-shadow-[0_1px_2px_rgba(8,12,24,0.95)]">
                     More below ↓
                   </span>
                 </div>

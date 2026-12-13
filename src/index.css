@@ -256,3 +256,22 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.7);
 }
+
+/* S-226: Visible high-contrast scrollbar for the Rift Scan story box */
+.scan-story-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scan-story-scroll::-webkit-scrollbar-track {
+  background: #475569;
+  border-radius: 9999px;
+}
+
+.scan-story-scroll::-webkit-scrollbar-thumb {
+  background: #a5f3fc;
+  border-radius: 9999px;
+}
+
+.scan-story-scroll::-webkit-scrollbar-thumb:hover {
+  background: #ffffff;
+}
