@@ -917,7 +917,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         accent: "cyan",
         durationMs: 10000,
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
-        voiceText: "Your new Harpoon Gun has long range and spears fliers first. Use Flak on the flocks and acid on the crabs. Read the vowel teams e e, e a, a i, and a y to seal the shore.",
+        voiceText: "Your new Harpoon Gun has long range and spears fliers first. Use Flak on the flocks and acid on the crabs. Read the vowel teams E-E, E-A, A-I, and A-Y to seal the shore.",
         captions: ["Your new Harpoon Gun has long range and spears fliers first. Use Flak on the flocks and acid on the crabs.", "Read the vowel teams ee, ea, ai, and ay to seal the shore."],
         es: ["Tu nuevo Cañón Arpón tiene largo alcance y atraviesa primero a los voladores. Usa el Cañón Antiaéreo contra las bandadas y ácido contra los cangrejos.", "Lee los equipos de vocales \"ee\", \"ea\", \"ai\" y \"ay\" para sellar la orilla."],
       },

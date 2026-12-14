@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: World 4 cutscene art complete (added canonical W4-L4 Barnacle Wreck Opening/Victory, W4-L5 The Leviathan Deep Boss Opening, and Drowned Coast Defeat wired across W4-L1 through W4-L5; all 10 World 4 pieces in place; all 4 worlds now have unique cutscene art). Re-recorded Leda_w4-l01-open-v2-1.mp3 cleanly with zero pause after Runner, removed the truncated Leda_w4-l01-open-v2-2.wav, and updated beat 2 voiceText to E-E, E-A, A-I, and A-Y (beat 2 Leda MP3 awaits daily TTS quota reset).
+
 ## 2026-12-14: World 4 cutscene art part 1 (6 new canonical pieces for W4-L1 Saltglass Shore, W4-L2 The Mirror Shoals, and W4-L3 Siren Reef Opening and Victory) wired in.
 
 ## 2026-12-14: World 3 cutscene art complete (added canonical W3-L5 The Silver Crown Opening/Victory, W3-L6 Stormspire Keep Boss Opening, and World 3 Frostspire Defeat wired across W3-L1 through W3-L6; all 10 new World 3 pieces in place).
