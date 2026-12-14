@@ -4,19 +4,25 @@ import { assetUrl } from '../lib/assetUrl';
 import { sound } from '../lib/audio';
 
 interface IntroVideoPlayerProps {
+  src?: string;
+  errorText?: string;
   onComplete: () => void;
 }
 
 const INTRO_VIDEO_PATH = '/assets/video/rift-intro.mp4';
 
-export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({ onComplete }) => {
+export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
+  src = INTRO_VIDEO_PATH,
+  errorText = 'The intro video could not be loaded right now.',
+  onComplete,
+}) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
   const [status, setStatus] = useState<'loading' | 'playing' | 'blocked' | 'error'>('loading');
-  const videoSrc = assetUrl(INTRO_VIDEO_PATH);
+  const videoSrc = assetUrl(src);
 
   const finishOnce = useCallback(() => {
     if (completedRef.current) return;
@@ -148,7 +154,7 @@ export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({ onComplete }
       {status === 'error' && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-black/85 p-6 text-center">
           <p className="max-w-md text-base font-semibold text-slate-200">
-            The intro video could not be loaded right now.
+            {errorText}
           </p>
           <button
             type="button"

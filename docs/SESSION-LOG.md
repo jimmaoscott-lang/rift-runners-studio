@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-13: World 1 boss victory video (w1-boss-victory.mp4, 14.1s, 2.9 MB, 0 flashes) trimmed cleanly and wired into W1-L5 victory.
+
 ## 2026-12-13 (S-229 partial): S-229: 13 of 29 Leda cutscene clips recorded for World 1 (paused at daily TTS quota; 16 clips left).
 
 ## 2026-12-13 (S-228): S-228: new cutscene words (src/data/cutsceneScripts.ts) for all 21 levels; boss levels skip the victory scene.

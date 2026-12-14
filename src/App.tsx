@@ -375,7 +375,16 @@ export default function App() {
   const activeLevel = getLevelConfigById(state.activeLevelId);
   // S-228: the words of the active cutscene (the level's own pictures, the scripts' text). A boss level's victory has no beats.
   const activeCutsceneScript = getCutsceneScript(activeLevel, state.activeCutscene);
-  const skipEmptyCutscene = state.scene === 'cutscene' && activeCutsceneScript.beats.length === 0;
+  const bossVictoryVideoPath =
+    state.scene === 'cutscene' &&
+    state.activeCutscene === 'victory' &&
+    state.activeLevelId === 'w1-l5'
+      ? '/assets/video/w1-boss-victory.mp4'
+      : null;
+  const skipEmptyCutscene =
+    state.scene === 'cutscene' &&
+    activeCutsceneScript.beats.length === 0 &&
+    !bossVictoryVideoPath;
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
   const [azureStatus, setAzureStatus] = useState<'checking' | 'azure' | 'chrome' | 'off'>(
     progress.settings.tapOnlyMode === true ? 'off' : 'checking'
@@ -1816,7 +1825,18 @@ export default function App() {
 
       {state.scene === 'intro' && <IntroVideoPlayer onComplete={handleIntroComplete} />}
 
-      {state.scene === 'cutscene' && !skipEmptyCutscene && (
+      {state.scene === 'cutscene' && bossVictoryVideoPath && (
+        <IntroVideoPlayer
+          src={bossVictoryVideoPath}
+          errorText="The victory scene could not be loaded right now."
+          onComplete={() => {
+            setVictoryCutsceneFadeIn(false);
+            dispatch({ type: 'CUTSCENE_DONE' });
+          }}
+        />
+      )}
+
+      {state.scene === 'cutscene' && !bossVictoryVideoPath && !skipEmptyCutscene && (
         <CutscenePlayer
           script={activeCutsceneScript}
           wardenVoice={settings.wardenVoice}
