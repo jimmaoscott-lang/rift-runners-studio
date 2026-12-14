@@ -2453,7 +2453,7 @@ export const LEVEL2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l02-open-v1-1',
-        image: '/src/assets/images/cutscene_l2_bramble_opening_1795467449678.jpg',
+        image: '/src/assets/images/cutscene_w1_l2_opening_1797257410959.jpg',
         motion: 'zoom',
         durationMs: 10500,
         speaker: 'The Rift Warden',
@@ -2469,7 +2469,7 @@ export const LEVEL2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l02-open-v1-2',
-        image: '/src/assets/images/cutscene_l2_bramble_opening_1795467449678.jpg',
+        image: '/src/assets/images/cutscene_w1_l2_opening_1797257410959.jpg',
         motion: 'pan',
         durationMs: 11000,
         speaker: 'The Rift Warden',
@@ -2492,7 +2492,7 @@ export const LEVEL2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l02-vic-v1-1',
-        image: '/src/assets/images/cutscene_l2_bramble_victory_1795467449886.jpg',
+        image: '/src/assets/images/cutscene_w1_l2_victory_1797259258571.jpg',
         motion: 'lift',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -2508,7 +2508,7 @@ export const LEVEL2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l02-vic-v1-2',
-        image: '/src/assets/images/cutscene_l2_bramble_victory_1795467449886.jpg',
+        image: '/src/assets/images/cutscene_w1_l2_victory_1797259258571.jpg',
         motion: 'zoom',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -2734,7 +2734,7 @@ export const LEVEL2: LevelConfig = {
     // Bottom trees beside river
     { points: [[0.43, 0.78], [0.68, 0.80], [0.74, 1.0], [0.40, 1.0]], label: 'Dense forest' },
   ],
-  backdropImage: '/src/assets/images/cutscene_l2_bramble_opening_1795467449678.jpg',
+  backdropImage: '/src/assets/images/cutscene_w1_l2_opening_1797257410959.jpg',
   pathUv: [
     [0.195, 0.235],
     [0.255, 0.305],
@@ -2917,7 +2917,7 @@ export const LEVEL3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l03-open-v1-1',
-        image: '/src/assets/images/cutscene_l3_hollow_bridge_v2_1795472155574.jpg',
+        image: '/src/assets/images/cutscene_w1_l3_opening_1797257414583.jpg',
         motion: 'zoom',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -2932,7 +2932,7 @@ export const LEVEL3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l03-open-v1-2',
-        image: '/src/assets/images/cutscene_l3_hollow_bridge_v2_1795472155574.jpg',
+        image: '/src/assets/images/cutscene_w1_l3_opening_1797257414583.jpg',
         motion: 'pan',
         durationMs: 10500,
         speaker: 'The Rift Warden',
@@ -2954,7 +2954,7 @@ export const LEVEL3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l03-vic-v1-1',
-        image: '/src/assets/images/cutscene_l4_sunless_ruins_v2_1795472137783.jpg',
+        image: '/src/assets/images/cutscene_w1_l3_victory_1797257413310.jpg',
         motion: 'lift',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -2969,7 +2969,7 @@ export const LEVEL3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l03-vic-v1-2',
-        image: '/src/assets/images/cutscene_l4_sunless_ruins_v2_1795472137783.jpg',
+        image: '/src/assets/images/cutscene_w1_l3_victory_1797257413310.jpg',
         motion: 'zoom',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -3052,7 +3052,7 @@ export const LEVEL3: LevelConfig = {
     // Left and bottom-left dense pine forest
     { points: [[0.0, 0.16], [0.15, 0.20], [0.15, 0.66], [0.24, 0.84], [0.48, 0.86], [0.48, 1.0], [0.0, 1.0]], label: 'Dense forest' },
   ],
-  backdropImage: '/src/assets/images/cutscene_l3_hollow_bridge_v2_1795472155574.jpg',
+  backdropImage: '/src/assets/images/cutscene_w1_l3_opening_1797257414583.jpg',
   pathUv: [
     [0.165, 0.255],
     [0.245, 0.295],
@@ -3210,7 +3210,7 @@ export const LEVEL4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l04-open-v1-1',
-        image: '/src/assets/images/cutscene_l4_sunless_ruins_v2_1795472137783.jpg',
+        image: '/src/assets/images/cutscene_w1_l4_opening_1797257416431.jpg',
         motion: 'zoom',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -3225,7 +3225,7 @@ export const LEVEL4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l04-open-v1-2',
-        image: '/src/assets/images/cutscene_l4_sunless_ruins_v2_1795472137783.jpg',
+        image: '/src/assets/images/cutscene_w1_l4_opening_1797257416431.jpg',
         motion: 'pan',
         durationMs: 10500,
         speaker: 'The Rift Warden',
@@ -3247,7 +3247,7 @@ export const LEVEL4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l04-vic-v1-1',
-        image: '/src/assets/images/cutscene_l5_thornking_heart_v2_1795472137644.jpg',
+        image: '/src/assets/images/cutscene_w1_l4_victory_1797257417036.jpg',
         motion: 'lift',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -3262,7 +3262,7 @@ export const LEVEL4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l04-vic-v1-2',
-        image: '/src/assets/images/cutscene_l5_thornking_heart_v2_1795472137644.jpg',
+        image: '/src/assets/images/cutscene_w1_l4_victory_1797257417036.jpg',
         motion: 'zoom',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -3345,7 +3345,7 @@ export const LEVEL4: LevelConfig = {
     { points: [[0.89, 0.0], [1.0, 0.0], [1.0, 1.0], [0.89, 1.0]], label: 'Dense forest' },
     { points: [[0.11, 0.0], [0.89, 0.0], [0.89, 0.11], [0.11, 0.11]], label: 'Dense forest' },
   ],
-  backdropImage: '/src/assets/images/cutscene_l4_sunless_ruins_v2_1795472137783.jpg',
+  backdropImage: '/src/assets/images/cutscene_w1_l4_opening_1797257416431.jpg',
   pathUv: [
     [0.235, 0.285],
     [0.295, 0.340],
@@ -3527,7 +3527,7 @@ export const LEVEL5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'l05-open-v1-1',
-        image: '/src/assets/images/cutscene_l5_thornking_heart_v2_1795472137644.jpg',
+        image: '/src/assets/images/cutscene_w1_l5_opening_1797257418775.jpg',
         motion: 'zoom',
         durationMs: 10500,
         speaker: 'The Rift Warden',
@@ -3542,7 +3542,7 @@ export const LEVEL5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'l05-open-v1-2',
-        image: '/src/assets/images/cutscene_l5_thornking_heart_v2_1795472137644.jpg',
+        image: '/src/assets/images/cutscene_w1_l5_opening_1797257418775.jpg',
         motion: 'pan',
         durationMs: 10500,
         speaker: 'The Rift Warden',
@@ -3664,7 +3664,7 @@ export const LEVEL5: LevelConfig = {
     // Right bramble tangle above citadel
     { points: [[0.70, 0.55], [0.86, 0.50], [0.86, 0.66], [0.72, 0.68]], label: 'Thorn thicket' },
   ],
-  backdropImage: '/src/assets/images/cutscene_l5_thornking_heart_v2_1795472137644.jpg',
+  backdropImage: '/src/assets/images/cutscene_w1_l5_opening_1797257418775.jpg',
   pathUv: [
     [0.195, 0.295],
     [0.265, 0.365],
@@ -3813,7 +3813,7 @@ export const W2_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l01-open-v1-1',
-        image: '/src/assets/images/cutscene_w2_l1_opening_1795525103158.jpg',
+        image: '/src/assets/images/cutscene_w2_l1_opening_1797259264866.jpg',
         motion: 'zoom',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -3829,7 +3829,7 @@ export const W2_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'w2-l01-open-v1-2',
-        image: '/src/assets/images/cutscene_w2_l1_opening_1795525103158.jpg',
+        image: '/src/assets/images/cutscene_w2_l1_opening_1797259264866.jpg',
         motion: 'pan',
         durationMs: 11000,
         speaker: 'The Rift Warden',
@@ -3852,7 +3852,7 @@ export const W2_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l01-vic-v1-1',
-        image: '/src/assets/images/cutscene_w2_l1_victory_1795525102801.jpg',
+        image: '/src/assets/images/cutscene_w2_l1_victory_1797259264254.jpg',
         motion: 'lift',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -3868,7 +3868,7 @@ export const W2_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
       },
       {
         id: 'w2-l01-vic-v1-2',
-        image: '/src/assets/images/cutscene_w2_l1_victory_1795525102801.jpg',
+        image: '/src/assets/images/cutscene_w2_l1_victory_1797259264254.jpg',
         motion: 'zoom',
         durationMs: 10000,
         speaker: 'The Rift Warden',
@@ -3891,7 +3891,7 @@ export const W2_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l01-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w2_defeat_breach_1797259262305.jpg',
         motion: 'zoom',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -3954,7 +3954,7 @@ export const W2_LEVEL1: LevelConfig = {
     // Anchor camp tents bottom-right
     { points: [[0.75, 0.70], [1.0, 0.66], [1.0, 1.0], [0.70, 1.0]], label: 'Anchor camp' },
   ],
-  backdropImage: '/src/assets/images/cutscene_w2_l1_opening_1795525103158.jpg',
+  backdropImage: '/src/assets/images/cutscene_w2_l1_opening_1797259264866.jpg',
   pathUv: [
     [0.215, 0.275],
     [0.285, 0.335],
@@ -4188,7 +4188,7 @@ export const W2_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l02-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w2_defeat_breach_1797259262305.jpg',
         motion: 'zoom',
         durationMs: 9500,
         speaker: 'The Rift Warden',
@@ -4481,7 +4481,7 @@ export const W2_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l03-def-v1-1',
-        image: '/src/assets/images/cutscene_w2_l3_opening_1795608966519.jpg',
+        image: '/src/assets/images/cutscene_w2_defeat_breach_1797259262305.jpg',
         motion: 'zoom',
         durationMs: 6800,
         speaker: 'THE RIFT WARDEN',
@@ -4783,7 +4783,7 @@ export const W2_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l04-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w2_defeat_breach_1797259262305.jpg',
         motion: 'zoom',
         durationMs: 9800,
         speaker: 'The Rift Warden',
@@ -5107,7 +5107,7 @@ export const W2_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w2-l05-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w2_defeat_breach_1797259262305.jpg',
         motion: 'zoom',
         durationMs: 10200,
         speaker: 'The Rift Warden',

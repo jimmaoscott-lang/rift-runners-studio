@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: World 1 and World 2 cutscene art complete (added canonical W1-L2 Victory, W2-L1 Opening/Victory, and Sunken Foundry Defeat wired across W2-L1 through W2-L5).
+
+## 2026-12-14: World 1 cutscene art (6 new canonical Leda + double-wristband Runner pieces for W1-L2 Open, W1-L3 Open/Vic, W1-L4 Open/Vic, W1-L5 Open) wired in; rift-intro.mp4 transitions smoothed, 19s white flash removed, and smooth fade to black added.
+
+## 2026-12-14 (S-229 complete): S-229: recorded the remaining 16 Leda cutscene clips (all 29 of 29 done; 47 of 47 World 1 and World 2 cutscene beats now cached in tts-cache).
+
+## 2026-12-14: World 2 boss victory video (w2-boss-victory.mp4, 15.9s, 3.9 MB, 0 flashes) trimmed cleanly and wired into W2-L5 victory.
+
 ## 2026-12-13: World 1 boss victory video (w1-boss-victory.mp4, 14.1s, 2.9 MB, 0 flashes) trimmed cleanly and wired into W1-L5 victory.
 
 ## 2026-12-13 (S-229 partial): S-229: 13 of 29 Leda cutscene clips recorded for World 1 (paused at daily TTS quota; 16 clips left).

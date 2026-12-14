@@ -375,11 +375,13 @@ export default function App() {
   const activeLevel = getLevelConfigById(state.activeLevelId);
   // S-228: the words of the active cutscene (the level's own pictures, the scripts' text). A boss level's victory has no beats.
   const activeCutsceneScript = getCutsceneScript(activeLevel, state.activeCutscene);
+  const BOSS_VICTORY_VIDEOS: Partial<Record<string, string>> = {
+    'w1-l5': '/assets/video/w1-boss-victory.mp4',
+    'w2-l5': '/assets/video/w2-boss-victory.mp4',
+  };
   const bossVictoryVideoPath =
-    state.scene === 'cutscene' &&
-    state.activeCutscene === 'victory' &&
-    state.activeLevelId === 'w1-l5'
-      ? '/assets/video/w1-boss-victory.mp4'
+    state.scene === 'cutscene' && state.activeCutscene === 'victory'
+      ? BOSS_VICTORY_VIDEOS[state.activeLevelId] ?? null
       : null;
   const skipEmptyCutscene =
     state.scene === 'cutscene' &&
