@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: World 4 battle visual polish and pre-sync cleanup: scaled Eel Strike (70 to 42) and Tide Runner (74 to 44) sprites down 40% in CanvasBattleEngine.ts with matching 44px health bars; added purely visual Net Boat animations (water wake ripples, boat bobbing and recoil, bow-launched expanding woven hemp rope nets, caught-creature rope-net wrap, Grounding Nets anchor-rope yank with GROUNDED! callout, and Barbed Nets metal barbs and hit sparks, all S-205 numbers untouched); converted 40 live-cached tts-cache WAV files to normalized 64 kbps mono MP3 (26.1 MB down to 4.3 MB) for GitHub sync.
+
 ## 2026-12-14: World 4 cutscene art complete (added canonical W4-L4 Barnacle Wreck Opening/Victory, W4-L5 The Leviathan Deep Boss Opening, and Drowned Coast Defeat wired across W4-L1 through W4-L5; all 10 World 4 pieces in place; all 4 worlds now have unique cutscene art). Re-recorded Leda_w4-l01-open-v2-1.mp3 cleanly with zero pause after Runner, removed the truncated Leda_w4-l01-open-v2-2.wav, and updated beat 2 voiceText to E-E, E-A, A-I, and A-Y (beat 2 Leda MP3 awaits daily TTS quota reset).
 
 ## 2026-12-14: World 4 cutscene art part 1 (6 new canonical pieces for W4-L1 Saltglass Shore, W4-L2 The Mirror Shoals, and W4-L3 Siren Reef Opening and Victory) wired in.
