@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: World 4 cutscene art part 1 (6 new canonical pieces for W4-L1 Saltglass Shore, W4-L2 The Mirror Shoals, and W4-L3 Siren Reef Opening and Victory) wired in.
+
+## 2026-12-14: World 3 cutscene art complete (added canonical W3-L5 The Silver Crown Opening/Victory, W3-L6 Stormspire Keep Boss Opening, and World 3 Frostspire Defeat wired across W3-L1 through W3-L6; all 10 new World 3 pieces in place).
+
+## 2026-12-14: World 3 cutscene art part 1 (6 new canonical pieces for W3-L2 Stonewatch Pass, W3-L3 Skyreach Bridge, and W3-L4 Mistveil Gorge Opening and Victory) wired in.
+
 ## 2026-12-14: World 1 and World 2 cutscene art complete (added canonical W1-L2 Victory, W2-L1 Opening/Victory, and Sunken Foundry Defeat wired across W2-L1 through W2-L5).
 
 ## 2026-12-14: World 1 cutscene art (6 new canonical Leda + double-wristband Runner pieces for W1-L2 Open, W1-L3 Open/Vic, W1-L4 Open/Vic, W1-L5 Open) wired in; rift-intro.mp4 transitions smoothed, 19s white flash removed, and smooth fade to black added.
