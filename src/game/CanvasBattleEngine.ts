@@ -176,6 +176,8 @@ interface DefenderRuntime {
   supportCount: number;
   /** S-152B Frost Breath: seconds this tower stays frozen (it does nothing while frozen). */
   frozenTimer?: number;
+  /** Visual-only cooldown for launching a bow rope net from the Net Boat. */
+  netCastVisCd?: number;
 }
 
 interface CreatureRuntime {
@@ -232,6 +234,10 @@ interface CreatureRuntime {
   swoopTimer?: number;
   /** S-205 Net Boat: seconds until Grounding Nets can pull this flier down again. */
   netCool?: number;
+  /** Visual-only timer showing a woven rope net draped over a creature slowed by a Net Boat. */
+  netVisualTimer?: number;
+  /** Visual-only timer showing metal barbs/sparks when a Barbed Nets boat hurts this creature. */
+  netBarbedTimer?: number;
   /** S-152B Frostfang Wyrm: torn wing, on the ground for good. */
   landed?: boolean;
 }
@@ -298,6 +304,19 @@ interface RingEffect {
   life: number;
   fillAlpha?: number;
   circle?: boolean;
+}
+
+interface NetCastFX {
+  kind: 'cast' | 'grounding';
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  target?: CreatureRuntime;
+  barbed: boolean;
+  age: number;
+  life: number;
+  arcHeight: number;
 }
 
 type ExplosionTheme = 'fire' | 'inferno' | 'plasma' | 'electric' | 'frost' | 'earth' | 'gravity' | 'boss';
@@ -564,6 +583,7 @@ export class BattleEngine {
   private projectiles: ProjectileRuntime[] = [];
   private particles: Particle[] = [];
   private rings: RingEffect[] = [];
+  private netCasts: NetCastFX[] = [];
   private explosions: ExplosionFX[] = [];
   private craters: CraterDecal[] = [];
   private crystalDecals: CrystalGroundDecal[] = [];
@@ -2768,6 +2788,7 @@ export class BattleEngine {
     this.projectiles = [];
     this.particles = [];
     this.rings = [];
+    this.netCasts = [];
     this.explosions = [];
     this.craters = [];
     this.crystalDecals = [];
@@ -3002,6 +3023,8 @@ export class BattleEngine {
       if ((cr.frostWard || 0) > 0) cr.frostWard = Math.max(0, (cr.frostWard || 0) - dt);
       if ((cr.swoopTimer || 0) > 0) cr.swoopTimer = Math.max(0, (cr.swoopTimer || 0) - dt);
       if ((cr.netCool || 0) > 0) cr.netCool = Math.max(0, (cr.netCool || 0) - dt);
+      if ((cr.netVisualTimer || 0) > 0) cr.netVisualTimer = Math.max(0, (cr.netVisualTimer || 0) - dt);
+      if ((cr.netBarbedTimer || 0) > 0) cr.netBarbedTimer = Math.max(0, (cr.netBarbedTimer || 0) - dt);
       if (cr.shieldTimer > 0) {
         cr.shieldTimer = Math.max(0, cr.shieldTimer - dt);
       }
@@ -4454,15 +4477,37 @@ export class BattleEngine {
         const rangePx = (st.range || 8) * this.RANGE_UNIT_PX;
         const groundsAir = st.groundsAir || 0;
         const groundEvery = st.groundEvery || 5;
+        const isBarbed = (st.dps || 0) > 0;
         let netted = false;
+        const inRangeCreatures: CreatureRuntime[] = [];
         for (const cr of this.creatures) {
           if (!cr.alive) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) > rangePx) continue;
+          inRangeCreatures.push(cr);
           const crCfg = CREATURES[cr.type];
           if (groundsAir && crCfg.flying && !((cr.netCool || 0) > 0)) {
             cr.swoopTimer = Math.max(cr.swoopTimer || 0, groundsAir);
             cr.netCool = groundEvery;
             this.recordSupportEffect(cr, def.type, def);
+            // S-205 look: taut anchor-rope yank pulling the flier down from the air
+            def.facingLeft = cr.x < def.pad.x;
+            def.recoil = 1;
+            const bowX = def.pad.x + (def.facingLeft ? -26 : 26);
+            const bowY = def.pad.y - 44;
+            this.netCasts.push({
+              kind: 'grounding',
+              sx: bowX,
+              sy: bowY,
+              tx: cr.x,
+              ty: cr.y - 16,
+              target: cr,
+              barbed: isBarbed,
+              age: 0,
+              life: 0.42,
+              arcHeight: 14,
+            });
+            this.spawnBurst(cr.x, cr.y - 26, '#7dd3fc', 9);
+            this.spawnFloatingText(cr.x, cr.y - 54, 'GROUNDED!', '#bae6fd', 0.9);
           }
           if (!crCfg.frostproof) {
             netted = true;
@@ -4470,15 +4515,54 @@ export class BattleEngine {
             const mult = 1 - (st.slow || 0.5) * (1 - resist);
             if (mult < cr.slowMult) cr.slowMult = mult;
             cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            cr.netVisualTimer = Math.max(cr.netVisualTimer || 0, 0.6);
             if (mult < 1) this.recordSupportEffect(cr, def.type, def);
           }
           if (st.dps) {
+            cr.netBarbedTimer = Math.max(cr.netBarbedTimer || 0, 0.6);
             this.damageCreature(cr, st.dps * rateBoost * dt, { damageType: 'frost', isDot: true, source: def.type, sourceDef: def });
+            if (Math.random() < dt * 2.4) {
+              this.spawnBurst(cr.x, cr.y - 24, '#fda4af', 3);
+            }
           }
         }
-        if (netted && Math.random() < dt * 2.2) {
-          // S-205 look: AI Studio may restyle
-          this.rings.push({ x: def.pad.x, y: def.pad.y, r0: 16, r1: rangePx * 0.85, color: '#a7f3d0', lineWidth: 2.5, age: 0, life: 0.65 });
+        def.netCastVisCd = Math.max(0, (def.netCastVisCd || 0) - dt);
+        if ((netted || inRangeCreatures.length > 0) && def.netCastVisCd <= 0) {
+          // S-205 look: launch woven hemp rope nets from the bow ballista with boat recoil and hull ripples
+          def.netCastVisCd = 0.92;
+          inRangeCreatures.sort((a, b) => b.s - a.s);
+          const targets = inRangeCreatures.slice(0, 2);
+          const lead = targets[0];
+          def.facingLeft = lead.x < def.pad.x;
+          def.recoil = 1;
+          const bowX = def.pad.x + (def.facingLeft ? -26 : 26);
+          const bowY = def.pad.y - 44;
+          for (let ti = 0; ti < targets.length; ti++) {
+            const tgt = targets[ti];
+            const dist = Math.hypot(tgt.x - bowX, tgt.y - bowY);
+            this.netCasts.push({
+              kind: 'cast',
+              sx: bowX,
+              sy: bowY,
+              tx: tgt.x,
+              ty: tgt.y - 22,
+              target: tgt,
+              barbed: isBarbed,
+              age: 0,
+              life: Math.max(0.32, Math.min(0.56, dist / 620)),
+              arcHeight: Math.min(72, 24 + dist * 0.14),
+            });
+          }
+          this.rings.push({
+            x: def.pad.x,
+            y: def.pad.y + 4,
+            r0: 24,
+            r1: 68,
+            color: '#7dd3fc',
+            lineWidth: 2.2,
+            age: 0,
+            life: 0.55,
+          });
         }
       } else if (def.type === 'frost') {
         const rangePx = (st.range || 3.8) * this.RANGE_UNIT_PX;
@@ -5200,6 +5284,21 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.netCasts.length - 1; i >= 0; i--) {
+      const nc = this.netCasts[i];
+      nc.age += dt;
+      if (nc.target && nc.target.alive) {
+        nc.tx = nc.target.x;
+        nc.ty = nc.target.y - 22;
+      }
+      if (nc.age >= nc.life) {
+        if (nc.kind === 'cast') {
+          this.spawnBurst(nc.tx, nc.ty, nc.barbed ? '#fda4af' : '#e7c994', 6);
+        }
+        this.netCasts.splice(i, 1);
+      }
+    }
+
     for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
       const arc = this.lightningArcs[i];
       arc.age += dt;
@@ -5350,6 +5449,7 @@ export class BattleEngine {
 
     // 8. Projectiles, Lightning Arcs, Meteors & Multi-Stage Explosions
     this.drawProjectiles(ctx);
+    this.drawNetCasts(ctx);
     this.drawLightningArcs(ctx);
     this.drawMeteors(ctx);
     this.drawExplosions(ctx);
@@ -6005,8 +6105,17 @@ export class BattleEngine {
       ctx.stroke();
     }
 
-    // Grounded contact shadow (except flat trail traps)
-    if (!isFlatTrap) {
+    // Grounded contact shadow (water wake ripples for Net Boat; skip flat trail traps)
+    if (def.type === 'net') {
+      const wave = (this.clock * 1.1 + def.pulsePhase * 0.25) % 1;
+      ctx.save();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(0.45 * (1 - wave)).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 36 + wave * 18, 13 + wave * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (!isFlatTrap) {
       ctx.fillStyle = 'rgba(12, 22, 16, 0.44)';
       ctx.beginPath();
       ctx.ellipse(0, 4, def.type === 'golem' ? 32 : 29, 13, 0, 0, Math.PI * 2);
@@ -6022,7 +6131,12 @@ export class BattleEngine {
     const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
     const recoilStretch = 1 + def.recoil * 0.14;
     const recoilSquash = 1 - def.recoil * 0.09;
-    const idleBob = def.type === 'golem' ? Math.sin(def.pulsePhase) * 2 : 0;
+    const idleBob =
+      def.type === 'net'
+        ? Math.sin(def.pulsePhase * 0.9) * 2.4
+        : def.type === 'golem'
+        ? Math.sin(def.pulsePhase) * 2
+        : 0;
 
     const targetH =
       def.type === 'archer' || def.type === 'lens'
@@ -6048,8 +6162,12 @@ export class BattleEngine {
 
       ctx.save();
       ctx.translate(0, isFlatTrap ? 14 : 6 + idleBob);
+      if (def.type === 'net') {
+        const boatTilt = Math.sin(def.pulsePhase * 0.65) * 0.035 + (def.facingLeft ? 1 : -1) * def.recoil * 0.12;
+        ctx.rotate(boatTilt);
+      }
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'foam')) ||
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'foam' || def.type === 'net')) ||
         (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
@@ -6373,13 +6491,13 @@ export class BattleEngine {
         : cr.type === 'siren'
         ? 82
         : cr.type === 'tiderunner'
-        ? 74
+        ? 44
         : cr.type === 'barnaclebrute'
         ? 110
         : cr.type === 'jellydrifter'
         ? 82
         : cr.type === 'eelstrike'
-        ? 70
+        ? 42
         : cr.type === 'piratewraith'
         ? 84
         : 58;
@@ -6461,6 +6579,88 @@ export class BattleEngine {
       ctx.stroke();
     }
 
+    // Woven hemp rope-net wrap draped over creatures snared by a Net Boat
+    if ((cr.netVisualTimer || 0) > 0) {
+      const netAlpha = Math.min(0.9, (cr.netVisualTimer || 0) / 0.25);
+      const barbed = (cr.netBarbedTimer || 0) > 0;
+      const rx = Math.max(18, Math.min(48, drawW * 0.36));
+      const ry = Math.max(14, Math.min(42, drawH * 0.36));
+      const cy = -drawH * 0.44 + bobY;
+
+      ctx.save();
+      ctx.globalAlpha = netAlpha;
+      ctx.translate(0, cy);
+
+      // Clip woven diamond grid cleanly inside the net drape oval
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.save();
+      ctx.clip();
+
+      const step = 9;
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = 'rgba(62, 41, 18, 0.72)';
+      ctx.beginPath();
+      for (let d = -rx - ry; d <= rx + ry; d += step) {
+        ctx.moveTo(d - ry, -ry);
+        ctx.lineTo(d + ry, ry);
+        ctx.moveTo(d + ry, -ry);
+        ctx.lineTo(d - ry, ry);
+      }
+      ctx.stroke();
+
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = barbed ? '#f3d5a5' : '#e7c994';
+      ctx.stroke();
+
+      // Glinting metal barbs at knots for Barbed Nets specialty
+      if (barbed) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1;
+        for (let bx = -rx + 6; bx <= rx - 6; bx += step * 1.4) {
+          for (let by = -ry + 6; by <= ry - 6; by += step * 1.4) {
+            ctx.beginPath();
+            ctx.moveTo(bx, by - 3);
+            ctx.lineTo(bx + 2.5, by);
+            ctx.lineTo(bx, by + 3);
+            ctx.lineTo(bx - 2.5, by);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // Outer rope rim + 4 weighted corner sinkers
+      ctx.strokeStyle = '#5c3d1e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = barbed ? '#fca5a5' : '#e7c994';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const corners: [number, number][] = [
+        [-rx * 0.78, -ry * 0.62],
+        [rx * 0.78, -ry * 0.62],
+        [-rx * 0.78, ry * 0.62],
+        [rx * 0.78, ry * 0.62],
+      ];
+      for (const [cx, cwy] of corners) {
+        ctx.fillStyle = barbed ? '#94a3b8' : '#475569';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cwy, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
@@ -6468,7 +6668,7 @@ export class BattleEngine {
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
-      : cr.type === 'wisp' || cr.type === 'bat'
+      : cr.type === 'wisp' || cr.type === 'bat' || cr.type === 'eelstrike' || cr.type === 'tiderunner'
       ? 44
       : 52;
     const barH = cfg.isBoss ? 8 : 6;
@@ -7490,6 +7690,115 @@ export class BattleEngine {
         ctx.beginPath();
         ctx.arc(ex.x, ex.y, flashR, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawNetCasts(ctx: CanvasRenderingContext2D) {
+    if (this.netCasts.length === 0) return;
+    ctx.save();
+    for (const nc of this.netCasts) {
+      const t = Math.max(0, Math.min(1, nc.age / Math.max(0.01, nc.life)));
+      if (nc.kind === 'grounding') {
+        // Quick taut anchor-rope yank pulling a flier down from the air
+        const alpha = Math.max(0, 1 - t * 0.85);
+        const pullY = nc.ty - (1 - t) * 26;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Dark rope outline + bright hemp anchor line
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(30, 20, 10, 0.85)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(nc.sx, nc.sy);
+        ctx.quadraticCurveTo(
+          (nc.sx + nc.tx) * 0.5,
+          (nc.sy + pullY) * 0.5 + 18 * (1 - t),
+          nc.tx,
+          pullY
+        );
+        ctx.stroke();
+
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Snapping net ring around the grounded flier
+        const r = 14 + (1 - t) * 16;
+        ctx.strokeStyle = '#e7c994';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(nc.tx, pullY, r, r * 0.65, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Bow-launched expanding woven hemp rope net arcing toward the target
+        const x = nc.sx + (nc.tx - nc.sx) * t;
+        const baseY = nc.sy + (nc.ty - nc.sy) * t;
+        const y = baseY - Math.sin(t * Math.PI) * nc.arcHeight;
+        const spread = 8 + Math.pow(t, 0.72) * 22;
+        const rot = Math.atan2(nc.ty - nc.sy, nc.tx - nc.sx) + t * 0.7;
+        const alpha = t > 0.85 ? Math.max(0, (1 - t) / 0.15) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Trailing tether rope whisper from the bow ballista
+        ctx.strokeStyle = 'rgba(231, 201, 148, 0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(nc.sx, nc.sy);
+        ctx.quadraticCurveTo(
+          (nc.sx + x) * 0.5,
+          Math.min(nc.sy, y) - nc.arcHeight * 0.4,
+          x,
+          y
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Expanding diamond-woven rope net square with weighted corner stones
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        const half = spread;
+        const cells = 3;
+        const step = (half * 2) / cells;
+
+        ctx.strokeStyle = 'rgba(56, 36, 15, 0.88)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let k = 0; k <= cells; k++) {
+          const p = -half + k * step;
+          ctx.moveTo(p, -half);
+          ctx.lineTo(p, half);
+          ctx.moveTo(-half, p);
+          ctx.lineTo(half, p);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = nc.barbed ? '#fde68a' : '#e7c994';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Weighted iron corner balls (plus red barb glints if Barbed Nets)
+        const cPts: [number, number][] = [
+          [-half, -half],
+          [half, -half],
+          [half, half],
+          [-half, half],
+        ];
+        for (const [cx, cy] of cPts) {
+          ctx.fillStyle = nc.barbed ? '#fb7185' : '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
