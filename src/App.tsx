@@ -378,6 +378,7 @@ export default function App() {
   const BOSS_VICTORY_VIDEOS: Partial<Record<string, string>> = {
     'w1-l5': '/assets/video/w1-boss-victory.mp4',
     'w2-l5': '/assets/video/w2-boss-victory.mp4',
+    'w3-l6': '/assets/video/w3-boss-victory.mp4',
   };
   const bossVictoryVideoPath =
     state.scene === 'cutscene' && state.activeCutscene === 'victory'
