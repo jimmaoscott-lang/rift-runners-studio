@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-245): S-245: upgrade looks for Spike Pit, Poison Fog, Gravity Snare and Stone Golem. Look only.
+
+## 2026-12-15 (S-244): S-244: upgrade looks for Tesla Spire, Laser Turret, Rift Crystal Launcher, Frost Totem and Net Boat. Look only.
+
 ## 2026-12-15 (S-243): S-243: upgrade looks for Ember Cannon, Tide Mortar, Flak Cannon, Flamethrower and Acid Sprayer. Look only.
 
 ## 2026-12-15 (S-242): S-242: specialty rings (A pink, B lime) and upgrade looks for Archer, Lens, Harpoon and Rail. Look only.

@@ -245,6 +245,8 @@ interface CreatureRuntime {
   landed?: boolean;
   /** S-236 Magma Slug: seconds left that it cannot heal after a frost hit (it is drawn dark blue-gray). */
   cooledTimer?: number;
+  /** S-245 look-only flag: true when current freezeTimer comes from Stasis Anchor (still violet shell vs Glacier ice block). */
+  stasisLocked?: boolean;
 }
 
 interface ProjectileRuntime {
@@ -302,7 +304,11 @@ interface ProjectileRuntime {
     | 'acid_l2'
     | 'acid_l3'
     | 'acid_a'
-    | 'acid_b';
+    | 'acid_b'
+    | 'foam_l2'
+    | 'foam_l3'
+    | 'foam_a'
+    | 'foam_b';
   fanOffset?: number;
   trailPts?: Array<{ x: number; y: number }>;
 }
@@ -349,12 +355,15 @@ interface RingEffect {
   // S-241 look-only fields for Ice Lance ground spikes and calm-motion still ring
   iceSpikes?: number;
   still?: boolean;
-  // S-242 / S-243 look-only fields for reticles, shrapnel puffs, caustic mist, and acid hiss
+  // S-242 / S-243 / S-244 look-only fields for reticles, shrapnel puffs, caustic mist, acid hiss, crystal bloom spikes, and glacier ice wave
   reticle?: boolean;
   followTarget?: CreatureRuntime;
   shrapnelPuffs?: number;
   mistCloud?: boolean;
   acidHiss?: boolean;
+  crystalSpikes?: number;
+  iceWave?: boolean;
+  dustShock?: boolean;
 }
 
 interface NetCastFX {
@@ -368,6 +377,9 @@ interface NetCastFX {
   age: number;
   life: number;
   arcHeight: number;
+  // S-244 look-only fields for Net Boat tier size and Grounding Nets weighted drop
+  netScale?: number;
+  groundingSpec?: boolean;
 }
 
 type ExplosionTheme = 'fire' | 'inferno' | 'plasma' | 'electric' | 'frost' | 'earth' | 'gravity' | 'boss';
@@ -441,10 +453,15 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser';
-  // S-242 look-only fields for Harpoon Gun and Rail Turret upgrade visuals
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug';
+  // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
+  teslaSoftGlow?: boolean;
+  overchargeStacks?: number;
+  laserBright?: boolean;
+  laserSpot?: boolean;
+  laserHeat?: number;
 }
 
 interface SpawnTicket {
@@ -3037,20 +3054,21 @@ export class BattleEngine {
                 fillAlpha: 0.16,
               });
             }
-            if (!this.isCalmMotion() && Math.random() < dt * 7) {
+            if (!this.isCalmMotion() && Math.random() < dt * 8.5) {
               const isBoss = Boolean(CREATURES[cr.type].isBoss);
+              const roll = Math.random();
               this.pushParticle({
                 x: cr.x + (Math.random() - 0.5) * (isBoss ? 36 : 22),
-                y: cr.y - (isBoss ? 48 : 30) + (Math.random() - 0.5) * 14,
-                vx: (Math.random() - 0.5) * 18,
-                vy: -28 - Math.random() * 24,
-                r: 2.2 + Math.random() * 1.4,
-                color: Math.random() < 0.55 ? '#f97316' : '#fde047',
+                y: cr.y - (isBoss ? 46 : 28) + (Math.random() - 0.5) * 14,
+                vx: (Math.random() - 0.5) * 20,
+                vy: -32 - Math.random() * 28,
+                r: 2.3 + Math.random() * 1.5,
+                color: roll < 0.45 ? '#ef4444' : roll < 0.82 ? '#f97316' : '#fbbf24',
                 age: 0,
-                life: 0.38 + Math.random() * 0.22,
+                life: 0.42 + Math.random() * 0.24,
                 kind: 'dot',
                 glow: true,
-                gravity: -18,
+                gravity: -22,
               });
             }
             this.damageCreature(cr, cr.foamBurnDps * dt, {
@@ -4042,6 +4060,16 @@ export class BattleEngine {
             def.recoil = 0.62;
             def.facingLeft = target.x < def.pad.x;
             const isWildfire = (st.burnDps || 0) > 0;
+            const foamLook =
+              def.spec === 'a' || isWildfire
+                ? 'foam_a'
+                : def.spec === 'b' || (st.splash || 1.5) >= 2.5
+                ? 'foam_b'
+                : def.level >= 3
+                ? 'foam_l3'
+                : def.level === 2
+                ? 'foam_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'foam',
               sourceDef: def,
@@ -4064,10 +4092,12 @@ export class BattleEngine {
               foam: st.foam || 2.5,
               foamSlow: st.slow || 0.45,
               burnDps: st.burnDps || 0,
-              color: '#a78bfa',
+              color: foamLook === 'foam_a' ? '#fb923c' : '#a78bfa',
+              level: def.level,
+              look: foamLook,
             });
             if (!this.isCalmMotion()) {
-              this.spawnBurst(def.pad.x, def.pad.y - 56, '#a78bfa', 5);
+              this.spawnBurst(def.pad.x, def.pad.y - 56, foamLook === 'foam_a' ? '#fb923c' : '#a78bfa', 5);
               this.spawnBurst(def.pad.x, def.pad.y - 56, '#67e8f9', 3);
             }
             sound.sfx('cannonFire', 75);
@@ -4124,28 +4154,48 @@ export class BattleEngine {
               def.facingLeft = target.x < def.pad.x;
 
               const ty = target.y - (this.isFlying(target) ? 34 : 20);
+              const calm = this.isCalmMotion();
+              // S-244 look: Overcharge Beam — one thick white-blue arc that grows thicker and brighter as hits build up
+              const obColor =
+                stacks >= 6
+                  ? '#e0f2fe'
+                  : stacks >= 4
+                  ? '#bae6fd'
+                  : stacks >= 2
+                  ? '#7dd3fc'
+                  : '#38bdf8';
               this.lightningArcs.push({
-                points: this.buildJaggedArcPoints(orbX, orbY, target.x, ty, 11 + stacks * 1.4),
-                color: stacks >= 4 ? '#e879f9' : '#38e0ff',
+                points: calm
+                  ? [
+                      { x: orbX, y: orbY },
+                      { x: target.x, y: ty },
+                    ]
+                  : this.buildJaggedArcPoints(orbX, orbY, target.x, ty, 7 + stacks * 0.9),
+                color: obColor,
                 coreColor: '#ffffff',
-                width: 3.8 + stacks * 0.72,
+                width: 4.6 + stacks * 1.15,
                 age: 0,
-                life: 0.26,
+                life: 0.28,
+                railBright: stacks >= 2,
+                teslaSoftGlow: true,
+                overchargeStacks: stacks,
               });
-              // Secondary crackling plasma filament
-              this.lightningArcs.push({
-                points: this.buildJaggedArcPoints(orbX, orbY, target.x, ty, 19 + stacks * 2),
-                color: stacks >= 4 ? '#c084fc' : '#67e8f9',
-                coreColor: '#ffffff',
-                width: 1.6 + stacks * 0.2,
-                age: 0,
-                life: 0.18,
-              });
-              this.spawnExplosion(target.x, ty, 34 + stacks * 7, 'electric', {
-                shake: stacks >= 4 ? 3.5 : 0,
-                light: stacks < 3,
-              });
-              this.spawnBurst(target.x, ty, stacks >= 4 ? '#f0abfc' : '#67e8f9', 8 + stacks);
+              if (!calm) {
+                // Subtle braided white-blue surge filament along the locked arc
+                this.lightningArcs.push({
+                  points: this.buildJaggedArcPoints(orbX, orbY, target.x, ty, 13 + stacks * 1.3),
+                  color: stacks >= 4 ? '#f0f9ff' : '#7dd3fc',
+                  coreColor: '#ffffff',
+                  width: 1.5 + stacks * 0.25,
+                  age: 0,
+                  life: 0.18,
+                });
+                this.spawnExplosion(target.x, ty, 30 + stacks * 6, 'electric', {
+                  shake: stacks >= 4 ? 2.8 : 0,
+                  light: stacks < 3,
+                });
+                this.spawnBurst(target.x, ty, stacks >= 4 ? '#e0f2fe' : '#7dd3fc', 6 + stacks);
+              }
               this.damageCreature(target, hitDmg, {
                 damageType: 'electric',
                 source: def.type,
@@ -4202,43 +4252,67 @@ export class BattleEngine {
               let prevX = orbX;
               let prevY = orbY;
               const baseDmg = st.dmg || 20;
-              this.spawnExplosion(orbX, orbY, 24, 'electric', { shake: 0, light: true });
+              const calm = this.isCalmMotion();
+              const isStorm = def.spec === 'a';
+              const isL3 = !isStorm && def.level >= 3;
+              const isL2 = !isStorm && def.level === 2;
+              if (!calm) {
+                this.spawnExplosion(orbX, orbY, isL3 || isStorm ? 28 : 24, 'electric', { shake: 0, light: true });
+              }
               struck.forEach((cr, hopIdx) => {
                 const ty = cr.y - (this.isFlying(cr) ? 34 : 20);
                 const hopMult = Math.max(0.55, Math.pow(0.86, hopIdx));
                 const hopDmg = Math.round(baseDmg * hopMult);
+                const arcWidth = isStorm
+                  ? Math.max(3.4, 6.0 - hopIdx * 0.35)
+                  : isL3
+                  ? Math.max(3.6, 6.6 - hopIdx * 0.45)
+                  : isL2
+                  ? Math.max(2.9, 5.4 - hopIdx * 0.4)
+                  : Math.max(2.4, 4.6 - hopIdx * 0.4);
                 this.lightningArcs.push({
-                  points: this.buildJaggedArcPoints(prevX, prevY, cr.x, ty, hopIdx === 0 ? 13 : 10),
-                  color: def.spec === 'a' ? '#a855f7' : '#38e0ff',
-                  coreColor: '#e0f2fe',
-                  width: Math.max(2.4, 4.6 - hopIdx * 0.4),
+                  points: calm
+                    ? [
+                        { x: prevX, y: prevY },
+                        { x: cr.x, y: ty },
+                      ]
+                    : this.buildJaggedArcPoints(prevX, prevY, cr.x, ty, hopIdx === 0 ? 13 : 10),
+                  color: isStorm ? '#a855f7' : isL3 ? '#7dd3fc' : isL2 ? '#67e8f9' : '#38e0ff',
+                  coreColor: isStorm ? '#f5d0fe' : isL3 ? '#ffffff' : '#e0f2fe',
+                  width: arcWidth,
                   age: 0,
                   life: 0.25,
+                  railBright: isL3 || isStorm,
+                  teslaSoftGlow: isL3 || isStorm,
                 });
                 if (hopIdx === 0) {
-                  this.lightningArcs.push({
-                    points: this.buildJaggedArcPoints(prevX, prevY, cr.x, ty, 22),
-                    color: def.spec === 'a' ? '#e879f9' : '#67e8f9',
-                    coreColor: '#ffffff',
-                    width: 1.6,
-                    age: 0,
-                    life: 0.17,
-                  });
-                  this.spawnExplosion(cr.x, ty, 44, 'electric', { shake: 2.2 });
-                } else {
+                  if (!calm) {
+                    this.lightningArcs.push({
+                      points: this.buildJaggedArcPoints(prevX, prevY, cr.x, ty, 22),
+                      color: isStorm ? '#e879f9' : isL3 ? '#bae6fd' : '#67e8f9',
+                      coreColor: '#ffffff',
+                      width: isL3 || isStorm ? 2.1 : 1.6,
+                      age: 0,
+                      life: 0.17,
+                    });
+                    this.spawnExplosion(cr.x, ty, isL3 || isStorm ? 48 : 44, 'electric', { shake: 2.2 });
+                  }
+                } else if (!calm) {
                   this.spawnExplosion(cr.x, ty, 28, 'electric', { shake: 0, light: true });
                 }
                 this.rings.push({
                   x: cr.x,
                   y: ty,
                   r0: 6,
-                  r1: hopIdx === 0 ? 46 : 30,
-                  color: def.spec === 'a' ? '#c084fc' : '#38e0ff',
-                  lineWidth: 2.5,
+                  r1: hopIdx === 0 ? (isL3 || isStorm ? 50 : 46) : 30,
+                  color: isStorm ? '#c084fc' : isL3 ? '#bae6fd' : '#38e0ff',
+                  lineWidth: isL3 || isStorm ? 3.2 : 2.5,
                   age: 0,
                   life: 0.24,
                 });
-                this.spawnBurst(cr.x, ty, '#38e0ff', hopIdx === 0 ? 10 : 6);
+                if (!calm) {
+                  this.spawnBurst(cr.x, ty, isStorm ? '#e879f9' : '#38e0ff', hopIdx === 0 ? 9 : 5);
+                }
                 this.damageCreature(cr, hopDmg, {
                   damageType: 'electric',
                   source: def.type,
@@ -4286,21 +4360,122 @@ export class BattleEngine {
             const lensX = def.pad.x;
             const lensY = def.pad.y + 6 - 104 * lensTierScale * 0.9;
             const ty = target.y - (this.isFlying(target) ? 34 : 22);
-            // S-187 look: clear glowing straight laser beam from first hit (4px -> 9.6px)
-            this.lightningArcs.push({
-              points: [
-                { x: lensX, y: lensY },
-                { x: target.x, y: ty },
-              ],
-              color: stacks >= 5 ? '#f97316' : stacks >= 2 ? '#fb7185' : '#fda4af',
-              coreColor: '#fff7ed',
-              width: 4 + stacks * 0.8,
-              age: 0,
-              life: 1 / (st.rate || 1.5) + 0.04,
-              style: 'laser',
-            });
+            const beamLife = 1 / (st.rate || 1.5) + 0.04;
+
+            if (def.spec === 'a') {
+              // S-244 look: Twin Laser — two beams in two colors (red and orange) from the same lens (purely visual second beam)
+              const second =
+                this.sortTargetsByPriority(
+                  this.creatures.filter((cr) => cr.id !== target!.id && canHit(cr)),
+                  def.targetMode
+                )[0] || null;
+              const yOff1 = second ? 0 : -6;
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: target.x, y: ty + yOff1 },
+                ],
+                color: '#ef4444',
+                coreColor: '#fef2f2',
+                width: 4.4 + stacks * 0.55,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+                laserBright: true,
+              });
+              const tx2 = second ? second.x : target.x;
+              const ty2 = second ? second.y - (this.isFlying(second) ? 34 : 22) : ty + 6;
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: tx2, y: ty2 },
+                ],
+                color: '#f97316',
+                coreColor: '#fff7ed',
+                width: 4.4 + stacks * 0.55,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+                laserBright: true,
+              });
+            } else if (def.spec === 'b') {
+              // S-244 look: Focus Laser — thin beam turning from red to white-hot as it holds, with a glowing spot on the creature
+              const focusColors = [
+                '#ef4444',
+                '#f97316',
+                '#fb923c',
+                '#fbbf24',
+                '#fde047',
+                '#fef9c3',
+                '#ffffff',
+                '#ffffff',
+              ];
+              const focusColor = focusColors[Math.min(7, stacks)];
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: target.x, y: ty },
+                ],
+                color: focusColor,
+                coreColor: '#ffffff',
+                width: 2.3 + stacks * 0.34,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+                laserSpot: true,
+                laserHeat: stacks / 7,
+              });
+            } else if (def.level >= 3) {
+              // S-244 look: Laser Level 3 — noticeably brighter beam
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: target.x, y: ty },
+                ],
+                color: stacks >= 5 ? '#fb923c' : stacks >= 2 ? '#f43f5e' : '#fb7185',
+                coreColor: '#ffffff',
+                width: 5.4 + stacks * 0.9,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+                laserBright: true,
+              });
+            } else if (def.level === 2) {
+              // S-244 look: Laser Level 2 — slightly brighter/wider beam
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: target.x, y: ty },
+                ],
+                color: stacks >= 5 ? '#f97316' : stacks >= 2 ? '#fb7185' : '#fda4af',
+                coreColor: '#ffffff',
+                width: 4.6 + stacks * 0.85,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+              });
+            } else {
+              // Level 1: exact existing look (4px -> 9.6px)
+              this.lightningArcs.push({
+                points: [
+                  { x: lensX, y: lensY },
+                  { x: target.x, y: ty },
+                ],
+                color: stacks >= 5 ? '#f97316' : stacks >= 2 ? '#fb7185' : '#fda4af',
+                coreColor: '#fff7ed',
+                width: 4 + stacks * 0.8,
+                age: 0,
+                life: beamLife,
+                style: 'laser',
+              });
+            }
             if (stacks >= 3 && !this.isCalmMotion()) {
-              this.spawnBurst(target.x, ty, '#fdba74', 2 + Math.floor(stacks / 2));
+              this.spawnBurst(
+                target.x,
+                ty,
+                def.spec === 'b' && stacks >= 5 ? '#ffffff' : '#fdba74',
+                2 + Math.floor(stacks / 2)
+              );
             }
             this.damageCreature(target, hitDmg, {
               damageType: 'laser',
@@ -4663,13 +4838,35 @@ export class BattleEngine {
               const mult = 1 - st.slow * (1 - resist);
               if (mult < cr.slowMult) cr.slowMult = mult;
               cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+              // S-245 look: Tar Pit creatures leave small black tar drips behind them
+              if (!this.isCalmMotion() && Math.random() < dt * 6) {
+                this.pushParticle({
+                  x: cr.x + (Math.random() - 0.5) * 14,
+                  y: cr.y + 2 + (Math.random() - 0.5) * 5,
+                  vx: 0,
+                  vy: 4,
+                  r: 3.2 + Math.random() * 1.4,
+                  color: '#0f172a',
+                  age: 0,
+                  life: 0.9,
+                  kind: 'dot',
+                });
+              }
             }
           }
         }
         if (hitAny) {
           def.recoil = Math.max(def.recoil, 0.35);
           if (Math.random() < dt * 8) {
-            this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, st.slow ? '#a855f7' : '#38e0ff', 4);
+            if (!this.isCalmMotion()) {
+              if (def.spec === 'a') {
+                this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y - 4, '#e2e8f0', 4);
+              } else if (def.spec === 'b') {
+                this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 30, def.pad.y, '#1e293b', 3);
+              } else {
+                this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, st.slow ? '#a855f7' : '#38e0ff', 4);
+              }
+            }
             sound.sfx('spike', 155);
           }
         }
@@ -4690,6 +4887,22 @@ export class BattleEngine {
               source: def.type,
               sourceDef: def,
             });
+            // S-245 look: Corrosive Fog small hissing acid-green sparks on creatures inside it
+            if (def.spec === 'b' && !this.isCalmMotion() && Math.random() < dt * 7.5) {
+              const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.4;
+              const spd = 28 + Math.random() * 34;
+              this.pushParticle({
+                x: cr.x + (Math.random() - 0.5) * 20,
+                y: cr.y - 18 + (Math.random() - 0.5) * 14,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 2.0 + Math.random() * 0.9,
+                color: Math.random() < 0.5 ? '#86efac' : '#4ade80',
+                age: 0,
+                life: 0.28 + Math.random() * 0.14,
+                kind: 'streak',
+              });
+            }
           }
         }
       } else if (def.type === 'gravity') {
@@ -4727,28 +4940,33 @@ export class BattleEngine {
         if (def.pullCd <= 0 && trapped.length > 0) {
           def.pullCd = st.pullEvery || 3.2;
           def.recoil = 0.65;
+          const calm = this.isCalmMotion();
           this.rings.push({
             x: def.pad.x,
             y: def.pad.y,
             r0: rangePx * 0.85,
             r1: 18,
-            color: '#a855f7',
-            lineWidth: 4,
+            color: def.spec === 'a' ? '#c084fc' : '#a855f7',
+            lineWidth: def.spec === 'a' || def.level >= 3 ? 5 : 4,
             age: 0,
             life: 0.44,
             fillAlpha: 0.14,
+            still: calm,
           });
           this.rings.push({
             x: def.pad.x,
             y: def.pad.y,
             r0: 14,
             r1: rangePx * 0.65,
-            color: '#38e0ff',
+            color: def.spec === 'a' ? '#7e22ce' : '#38e0ff',
             lineWidth: 2.5,
             age: 0,
             life: 0.36,
+            still: calm,
           });
-          this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.62, 'gravity', { shake: 2.8 });
+          if (!calm) {
+            this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.62, 'gravity', { shake: 2.8 });
+          }
           for (const cr of trapped) {
             const cfg = CREATURES[cr.type];
             const gravResist = cfg.gravityResist || 0;
@@ -4771,7 +4989,24 @@ export class BattleEngine {
                 cr.y = pt.y + ny * cr.lane;
                 cr.pullImmuneTimer = 5.5;
                 this.recordSupportEffect(cr, def.type, def);
-                this.spawnBurst(cr.x, cr.y - 16, '#c084fc', 7);
+                // S-245 look: Singularity Well visible tug line on a creature when pulled
+                if (def.spec === 'a') {
+                  this.lightningArcs.push({
+                    points: [
+                      { x: def.pad.x, y: def.pad.y },
+                      { x: cr.x, y: cr.y - (this.isFlying(cr) ? 32 : 18) },
+                    ],
+                    color: '#c084fc',
+                    coreColor: '#f5d0fe',
+                    width: 3.4,
+                    age: 0,
+                    life: 0.44,
+                    style: 'gravity_tug',
+                  });
+                }
+                if (!calm) {
+                  this.spawnBurst(cr.x, cr.y - 16, '#c084fc', 7);
+                }
               }
             }
             if (st.armorShred && st.armorShred > 0) {
@@ -4806,6 +5041,7 @@ export class BattleEngine {
               if (dur >= 0.25) {
                 cr.freezeTimer = Math.max(cr.freezeTimer, dur);
                 cr.freezeImmuneTimer = dur + 3.5;
+                cr.stasisLocked = true;
                 this.recordSupportEffect(cr, def.type, def);
               }
             }
@@ -4814,16 +5050,17 @@ export class BattleEngine {
               y: def.pad.y,
               r0: 16,
               r1: rangePx,
-              color: '#38e0ff',
+              color: '#ddd6fe',
               lineWidth: 4.5,
               age: 0,
-              life: 0.45,
-              fillAlpha: 0.12,
+              life: 0.48,
+              fillAlpha: 0.14,
+              still: this.isCalmMotion(),
             });
           }
         }
 
-        if (hitAny && Math.random() < dt * 7) {
+        if (hitAny && !this.isCalmMotion() && Math.random() < dt * 7) {
           this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, '#c084fc', 3);
         }
       } else if (def.type === 'golem') {
@@ -4873,21 +5110,42 @@ export class BattleEngine {
               source: def.type,
               sourceDef: def,
             });
-            this.spawnExplosion(target.x, target.y, st.cleave ? 78 : 50, 'earth', {
-              shake: st.cleave ? 5.2 : 3.0,
-              crater: Boolean(st.cleave),
-            });
-            this.rings.push({
-              x: target.x,
-              y: target.y,
-              r0: 10,
-              r1: st.cleave ? 96 : 58,
-              color: st.cleave ? '#fbbf24' : '#38e0ff',
-              lineWidth: st.cleave ? 5.5 : 4,
-              age: 0,
-              life: 0.42,
-              fillAlpha: 0.14,
-            });
+            const calm = this.isCalmMotion();
+            const isQuake = Boolean(st.cleave) || def.spec === 'b';
+            if (!calm) {
+              this.spawnExplosion(target.x, target.y, isQuake ? 78 : 50, 'earth', {
+                shake: isQuake ? 5.2 : 3.0,
+                crater: isQuake,
+              });
+            }
+            if (isQuake) {
+              // S-245 look: Quake Golem sends a dust shock ring across the ground under the creatures it holds
+              this.rings.push({
+                x: def.pad.x,
+                y: def.pad.y,
+                r0: 16,
+                r1: 112,
+                color: '#d6b88d',
+                lineWidth: 6,
+                age: 0,
+                life: 0.52,
+                fillAlpha: 0.16,
+                dustShock: true,
+                still: calm,
+              });
+            } else {
+              this.rings.push({
+                x: target.x,
+                y: target.y,
+                r0: 10,
+                r1: def.level >= 3 ? 66 : 58,
+                color: def.spec === 'a' ? '#86efac' : '#38e0ff',
+                lineWidth: def.level >= 3 ? 4.8 : 4,
+                age: 0,
+                life: 0.42,
+                fillAlpha: 0.14,
+              });
+            }
             sound.sfx('golemSlam', 85);
 
             if (st.cleave) {
@@ -4928,7 +5186,7 @@ export class BattleEngine {
             cr.swoopTimer = Math.max(cr.swoopTimer || 0, groundsAir);
             cr.netCool = groundEvery;
             this.recordSupportEffect(cr, def.type, def);
-            // S-205 look: taut anchor-rope yank pulling the flier down from the air
+            // S-205 / S-244 look: weighted net dropping a flier down with a small splash ring
             def.facingLeft = cr.x < def.pad.x;
             def.recoil = 1;
             const bowX = def.pad.x + (def.facingLeft ? -26 : 26);
@@ -4938,14 +5196,40 @@ export class BattleEngine {
               sx: bowX,
               sy: bowY,
               tx: cr.x,
-              ty: cr.y - 16,
+              ty: cr.y - 12,
               target: cr,
               barbed: isBarbed,
               age: 0,
-              life: 0.42,
+              life: 0.48,
               arcHeight: 14,
+              netScale: 1.35,
+              groundingSpec: true,
             });
-            this.spawnBurst(cr.x, cr.y - 26, '#7dd3fc', 9);
+            // Small water splash ring where the grounded flier drops
+            this.rings.push({
+              x: cr.x,
+              y: cr.y - 4,
+              r0: 6,
+              r1: 36,
+              color: '#38bdf8',
+              lineWidth: 3.4,
+              age: 0,
+              life: 0.44,
+              fillAlpha: 0.16,
+            });
+            this.rings.push({
+              x: cr.x,
+              y: cr.y - 4,
+              r0: 4,
+              r1: 22,
+              color: '#f0f9ff',
+              lineWidth: 2,
+              age: 0,
+              life: 0.3,
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(cr.x, cr.y - 16, '#7dd3fc', 8);
+            }
             this.spawnFloatingText(cr.x, cr.y - 54, 'GROUNDED!', '#bae6fd', 0.9);
           }
           if (!crCfg.frostproof) {
@@ -4960,14 +5244,29 @@ export class BattleEngine {
           if (st.dps) {
             cr.netBarbedTimer = Math.max(cr.netBarbedTimer || 0, 0.6);
             this.damageCreature(cr, st.dps * rateBoost * dt, { damageType: 'frost', isDot: true, source: def.type, sourceDef: def });
-            if (Math.random() < dt * 2.4) {
-              this.spawnBurst(cr.x, cr.y - 24, '#fda4af', 3);
+            if (!this.isCalmMotion() && Math.random() < dt * 3.2) {
+              // S-244 look: small red sparks on creatures caught in Barbed Nets
+              for (let s = 0; s < 3; s++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 42 + Math.random() * 52;
+                this.pushParticle({
+                  x: cr.x + (Math.random() - 0.5) * 18,
+                  y: cr.y - 22 + (Math.random() - 0.5) * 14,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd - 14,
+                  r: 2.0 + Math.random() * 0.8,
+                  color: s === 0 ? '#fca5a5' : '#ef4444',
+                  age: 0,
+                  life: 0.24 + Math.random() * 0.12,
+                  kind: 'streak',
+                });
+              }
             }
           }
         }
         def.netCastVisCd = Math.max(0, (def.netCastVisCd || 0) - dt);
         if ((netted || inRangeCreatures.length > 0) && def.netCastVisCd <= 0) {
-          // S-205 look: launch woven hemp rope nets from the bow ballista with boat recoil and hull ripples
+          // S-205 / S-244 look: launch woven nets from bow ballista (L2 slightly bigger, L3 bigger, Grounding weighted, Barbed dark barbed)
           def.netCastVisCd = 0.92;
           inRangeCreatures.sort((a, b) => b.s - a.s);
           const targets = inRangeCreatures.slice(0, 2);
@@ -4976,6 +5275,16 @@ export class BattleEngine {
           def.recoil = 1;
           const bowX = def.pad.x + (def.facingLeft ? -26 : 26);
           const bowY = def.pad.y - 44;
+          const netScale =
+            def.spec === 'a'
+              ? 1.32
+              : def.spec === 'b' || isBarbed
+              ? 1.34
+              : def.level >= 3
+              ? 1.44
+              : def.level === 2
+              ? 1.18
+              : 1.0;
           for (let ti = 0; ti < targets.length; ti++) {
             const tgt = targets[ti];
             const dist = Math.hypot(tgt.x - bowX, tgt.y - bowY);
@@ -4986,18 +5295,20 @@ export class BattleEngine {
               tx: tgt.x,
               ty: tgt.y - 22,
               target: tgt,
-              barbed: isBarbed,
+              barbed: isBarbed || def.spec === 'b',
               age: 0,
               life: Math.max(0.32, Math.min(0.56, dist / 620)),
               arcHeight: Math.min(72, 24 + dist * 0.14),
+              netScale,
+              groundingSpec: def.spec === 'a' || groundsAir > 0,
             });
           }
           this.rings.push({
             x: def.pad.x,
             y: def.pad.y + 4,
             r0: 24,
-            r1: 68,
-            color: '#7dd3fc',
+            r1: def.level >= 3 || def.spec ? 76 : 68,
+            color: isBarbed ? '#fca5a5' : '#7dd3fc',
             lineWidth: 2.2,
             age: 0,
             life: 0.55,
@@ -5035,14 +5346,14 @@ export class BattleEngine {
             }
           }
         }
-        if (slowedAny && Math.random() < dt * 2.2) {
+        if (slowedAny && !this.isCalmMotion() && Math.random() < dt * 2.2) {
           this.rings.push({
             x: def.pad.x,
             y: def.pad.y,
             r0: 16,
             r1: rangePx * 0.85,
-            color: '#7dd3fc',
-            lineWidth: 2.5,
+            color: def.level >= 3 ? '#bae6fd' : '#7dd3fc',
+            lineWidth: def.level >= 3 ? 3.2 : 2.5,
             age: 0,
             life: 0.65,
           });
@@ -5075,20 +5386,26 @@ export class BattleEngine {
                 if (dur >= 0.25) {
                   v.freezeTimer = Math.max(v.freezeTimer, dur);
                   v.freezeImmuneTimer = dur + 3.5;
+                  v.stasisLocked = false;
                   this.recordSupportEffect(v, def.type, def);
                 }
               }
-              this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.72, 'frost', { shake: 2.6 });
+              if (!this.isCalmMotion()) {
+                this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.68, 'frost', { shake: 2.2 });
+              }
+              // S-244 look: Glacier Totem quick wave of ice crawling out across the ring
               this.rings.push({
                 x: def.pad.x,
                 y: def.pad.y,
-                r0: 12,
+                r0: 14,
                 r1: rangePx,
-                color: '#38e0ff',
-                lineWidth: 6,
+                color: '#e0f2fe',
+                lineWidth: 5.5,
                 age: 0,
-                life: 0.58,
-                fillAlpha: 0.18,
+                life: 0.62,
+                fillAlpha: 0.2,
+                iceWave: true,
+                still: this.isCalmMotion(),
               });
               sound.sfx('frost', 120);
             }
@@ -5698,31 +6015,36 @@ export class BattleEngine {
           sound.sfx('arrowHit', 65);
         } else if (p.kind === 'foam') {
           const splashR = p.splashRadius || 1.5 * this.RANGE_UNIT_PX;
-          const isEmber = (p.burnDps || 0) > 0;
-          const isBloom = splashR >= 75;
+          const isEmber = (p.burnDps || 0) > 0 || p.look === 'foam_a';
+          const isBloom = splashR >= 75 || p.look === 'foam_b';
+          const isFoamL3 = p.look === 'foam_l3';
+          const isFoamL2 = p.look === 'foam_l2';
           this.rings.push({
             x: p.tx,
             y: p.ty,
             r0: 10,
             r1: splashR * 1.05,
-            color: isEmber ? '#fb923c' : '#a78bfa',
-            lineWidth: isBloom ? 6.5 : 5,
+            color: isEmber ? '#f97316' : isFoamL3 ? '#c4b5fd' : '#a78bfa',
+            lineWidth: isBloom ? 6.5 : isFoamL3 ? 5.8 : 5,
             age: 0,
-            life: isBloom ? 0.48 : 0.38,
-            fillAlpha: 0.2,
+            life: isBloom ? 0.82 : 0.38,
+            fillAlpha: isBloom ? 0.22 : 0.2,
+            crystalSpikes: isBloom ? 12 : undefined,
+            still: isBloom && this.isCalmMotion(),
           });
           this.rings.push({
             x: p.tx,
             y: p.ty,
             r0: 5,
             r1: splashR * 0.65,
-            color: '#67e8f9',
-            lineWidth: 3,
+            color: isEmber ? '#fb923c' : '#67e8f9',
+            lineWidth: isFoamL3 || isBloom ? 3.5 : 3,
             age: 0,
-            life: 0.26,
+            life: 0.28,
           });
           if (this.crystalDecals.length >= 18) this.crystalDecals.shift();
-          const spikeCount = isBloom ? 14 : 7;
+          const spikeCount = isBloom ? 14 : isFoamL3 ? 9 : 7;
+          const spikeScale = isBloom ? 1.25 : isFoamL3 ? 1.32 : isFoamL2 ? 1.12 : 1.0;
           const spikes: Array<{ ox: number; oy: number; tilt: number; len: number; w: number }> = [];
           const baseRot = Math.random() * Math.PI * 2;
           for (let k = 0; k < spikeCount; k++) {
@@ -5736,7 +6058,7 @@ export class BattleEngine {
             const ox = Math.cos(ang) * dist;
             const oy = Math.sin(ang) * dist * 0.68;
             const tilt = Math.cos(ang) * 0.42 + (Math.random() - 0.5) * 0.16;
-            const len = (isBloom ? 16 : 12) + Math.random() * (isBloom ? 10 : 7);
+            const len = ((isBloom ? 16 : 12) + Math.random() * (isBloom ? 10 : 7)) * spikeScale;
             const w = len * (0.28 + Math.random() * 0.08);
             spikes.push({ ox, oy, tilt, len, w });
           }
@@ -5753,10 +6075,10 @@ export class BattleEngine {
             this.shakeStrength = Math.max(this.shakeStrength, 3);
           }
           if (!this.isCalmMotion()) {
-            this.spawnBurst(p.tx, p.ty, '#a78bfa', isBloom ? 16 : 9);
-            this.spawnBurst(p.tx, p.ty, '#67e8f9', isBloom ? 10 : 6);
+            this.spawnBurst(p.tx, p.ty, '#a78bfa', isBloom ? 14 : isFoamL3 ? 11 : 9);
+            this.spawnBurst(p.tx, p.ty, '#67e8f9', isBloom ? 9 : 6);
             if (isEmber) {
-              this.spawnBurst(p.tx, p.ty, '#fb923c', 6);
+              this.spawnBurst(p.tx, p.ty, '#f97316', 7);
             }
           }
           const hitList = this.creatures
@@ -6912,8 +7234,7 @@ export class BattleEngine {
     }
   }
 
-  // S-198 look: AI Studio may restyle (Mr. Scott, Dec 12: a bright yellow-green toxic cloud with slow bubbles; the
-  // creatures inside are tinted by the corrode tint; no sound). The cloud covers the Fog's damage radius exactly.
+  // S-198 / S-245 look: Poison Fog cloud (L1 standard, L2 slightly thicker, L3 thicker, Dense Fog heavier darker yellow-green, Corrosive Fog sharper acid-green)
   private drawFogClouds(ctx: CanvasRenderingContext2D) {
     const calm = this.isCalmMotion();
     for (const def of this.defenders) {
@@ -6921,33 +7242,96 @@ export class BattleEngine {
       const r = (this.getDefenderStats(def).radius || 3) * this.RANGE_UNIT_PX;
       const { x, y } = def.pad;
       const t = calm ? 0 : this.clock;
+      const isDense = def.spec === 'a';
+      const isCorrosive = def.spec === 'b';
+      const isL3 = !isDense && !isCorrosive && def.level >= 3;
+      const isL2 = !isDense && !isCorrosive && def.level === 2;
       ctx.save();
-      // A low cloud of overlapping puffs that drift slowly, brightest in the middle.
-      for (let k = 0; k < 5; k++) {
-        const ang = def.pulsePhase + k * 1.257 + t * 0.25;
-        const px = x + (k === 0 ? 0 : Math.cos(ang) * r * 0.42);
-        const py = y + (k === 0 ? 0 : Math.sin(ang) * r * 0.22);
-        const pr = k === 0 ? r : r * 0.62;
+
+      // Heavy dark olive base mist for Dense Fog, or crisp acid rim for Corrosive Fog / L3
+      if (isDense) {
+        const baseG = ctx.createRadialGradient(x, y, r * 0.12, x, y, r * 1.04);
+        baseG.addColorStop(0, 'rgba(63, 98, 18, 0.44)');
+        baseG.addColorStop(0.68, 'rgba(54, 83, 20, 0.34)');
+        baseG.addColorStop(1, 'rgba(26, 46, 5, 0)');
+        ctx.fillStyle = baseG;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.04, r * 0.66, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const puffCount = isDense ? 9 : isL3 || isCorrosive ? 7 : isL2 ? 6 : 5;
+      for (let k = 0; k < puffCount; k++) {
+        const ang = def.pulsePhase + k * ((Math.PI * 2) / Math.max(1, puffCount - 1)) + t * (isDense ? 0.16 : 0.25);
+        const distFrac = k === 0 ? 0 : isDense ? 0.46 : 0.42;
+        const px = x + (k === 0 ? 0 : Math.cos(ang) * r * distFrac);
+        const py = y + (k === 0 ? 0 : Math.sin(ang) * r * (isDense ? 0.26 : 0.22));
+        const pr = k === 0 ? r : r * (isDense ? 0.68 : isL3 || isCorrosive ? 0.66 : 0.62);
         const g = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
-        g.addColorStop(0, 'rgba(217, 249, 157, 0.42)');
-        g.addColorStop(0.6, 'rgba(163, 230, 53, 0.30)');
-        g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        if (isDense) {
+          g.addColorStop(0, 'rgba(132, 204, 22, 0.56)');
+          g.addColorStop(0.55, 'rgba(77, 124, 15, 0.52)');
+          g.addColorStop(1, 'rgba(54, 83, 20, 0)');
+        } else if (isCorrosive) {
+          g.addColorStop(0, 'rgba(187, 247, 208, 0.58)');
+          g.addColorStop(0.52, 'rgba(34, 197, 94, 0.48)');
+          g.addColorStop(1, 'rgba(21, 128, 61, 0)');
+        } else if (isL3) {
+          g.addColorStop(0, 'rgba(217, 249, 157, 0.62)');
+          g.addColorStop(0.6, 'rgba(163, 230, 53, 0.48)');
+          g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        } else if (isL2) {
+          g.addColorStop(0, 'rgba(217, 249, 157, 0.50)');
+          g.addColorStop(0.6, 'rgba(163, 230, 53, 0.38)');
+          g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        } else {
+          g.addColorStop(0, 'rgba(217, 249, 157, 0.42)');
+          g.addColorStop(0.6, 'rgba(163, 230, 53, 0.30)');
+          g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        }
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.ellipse(px, py, pr, pr * 0.62, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      if (isCorrosive) {
+        // Sharp acid-green cloud outline
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.62)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.96, r * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (isDense) {
+        ctx.strokeStyle = 'rgba(101, 163, 13, 0.48)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.98, r * 0.62, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (isL3) {
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.36)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.96, r * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Slow bubbles rising inside the cloud
-      ctx.strokeStyle = 'rgba(236, 252, 203, 0.9)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 7; i++) {
+      ctx.strokeStyle = isCorrosive
+        ? 'rgba(187, 247, 208, 0.95)'
+        : isDense
+        ? 'rgba(190, 242, 100, 0.82)'
+        : 'rgba(236, 252, 203, 0.9)';
+      ctx.lineWidth = isDense ? 2.4 : 2;
+      const bubbleCount = isDense ? 11 : isL3 || isCorrosive ? 10 : isL2 ? 8 : 7;
+      for (let i = 0; i < bubbleCount; i++) {
         const seed = def.pulsePhase * 7 + i * 1.91;
-        const life = (t * 0.35 + i / 7) % 1;
+        const life = (t * (isDense ? 0.24 : 0.35) + i / bubbleCount) % 1;
         const bx = x + Math.sin(seed * 3.7) * r * 0.62;
         const by = y + Math.cos(seed * 2.3) * r * 0.32 - life * 26;
-        ctx.globalAlpha = calm ? 0.6 : Math.sin(life * Math.PI) * 0.9;
+        ctx.globalAlpha = calm ? 0.62 : Math.sin(life * Math.PI) * 0.9;
         ctx.beginPath();
-        ctx.arc(bx, by, 3 + (i % 3) * 1.5, 0, Math.PI * 2);
+        ctx.arc(bx, by, (isDense ? 3.8 : 3) + (i % 3) * 1.5, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -6964,14 +7348,195 @@ export class BattleEngine {
     ctx.save();
     ctx.translate(x, y);
 
-    // Subtle spinning graviton aura ring for Gravity Snare
+    // S-245 look: Gravity Snare ground effects (L1 subtle ellipse, L2/L3 stronger purple swirl, Singularity Well dark core + inward streaks, Stasis Anchor wide pale violet ring)
     if (def.type === 'gravity') {
-      const pulse = 0.45 + 0.35 * Math.sin(this.clock * 4.5 + def.pulsePhase);
-      ctx.strokeStyle = `rgba(168, 85, 247, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 3;
+      const calm = this.isCalmMotion();
+      const gravR = (this.getDefenderStats(def).radius || 2.25) * this.RANGE_UNIT_PX;
+      ctx.save();
+      if (def.spec === 'b') {
+        // Stasis Anchor: wide pale violet ring with steady geometric anchor ticks
+        const stasisGrad = ctx.createRadialGradient(0, 0, gravR * 0.25, 0, 0, gravR);
+        stasisGrad.addColorStop(0, 'rgba(221, 214, 254, 0.08)');
+        stasisGrad.addColorStop(0.75, 'rgba(196, 181, 253, 0.16)');
+        stasisGrad.addColorStop(1, 'rgba(167, 139, 250, 0.26)');
+        ctx.fillStyle = stasisGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, gravR, gravR * 0.66, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(221, 214, 254, 0.78)';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, gravR, gravR * 0.66, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(245, 243, 255, 0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, gravR * 0.86, gravR * 0.56, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Steady geometric stasis anchor ticks around the wide ring
+        ctx.strokeStyle = 'rgba(237, 233, 254, 0.85)';
+        ctx.lineWidth = 2.2;
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (gravR - 8), 2 + Math.sin(ang) * (gravR - 8) * 0.66);
+          ctx.lineTo(Math.cos(ang) * (gravR + 5), 2 + Math.sin(ang) * (gravR + 5) * 0.66);
+          ctx.stroke();
+        }
+      } else if (def.spec === 'a') {
+        // Singularity Well: dark black-indigo center with violet accretion rim and streaks spiraling inward
+        const wellR = Math.max(48, gravR * 0.68);
+        const wellGlow = ctx.createRadialGradient(0, 2, 12, 0, 2, wellR);
+        wellGlow.addColorStop(0, 'rgba(88, 28, 135, 0.65)');
+        wellGlow.addColorStop(0.55, 'rgba(147, 51, 234, 0.34)');
+        wellGlow.addColorStop(1, 'rgba(147, 51, 234, 0)');
+        ctx.fillStyle = wellGlow;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, wellR, wellR * 0.64, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved streaks spiraling inward toward the dark center
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const phase = calm ? 0.45 : (this.clock * 0.85 + k / 6) % 1;
+          const baseAng = (k / 6) * Math.PI * 2 + (calm ? 0 : this.clock * 1.15);
+          const outerFrac = 1 - phase * 0.55;
+          const innerFrac = Math.max(0.24, outerFrac - 0.36);
+          const ox = Math.cos(baseAng) * wellR * outerFrac;
+          const oy = 2 + Math.sin(baseAng) * wellR * 0.62 * outerFrac;
+          const mx = Math.cos(baseAng + 0.42) * wellR * ((outerFrac + innerFrac) * 0.5);
+          const my = 2 + Math.sin(baseAng + 0.42) * wellR * 0.62 * ((outerFrac + innerFrac) * 0.5);
+          const ix = Math.cos(baseAng + 0.86) * wellR * innerFrac;
+          const iy = 2 + Math.sin(baseAng + 0.86) * wellR * 0.62 * innerFrac;
+          ctx.strokeStyle = k % 2 === 0 ? 'rgba(216, 180, 254, 0.82)' : 'rgba(168, 85, 247, 0.72)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.quadraticCurveTo(mx, my, ix, iy);
+          ctx.stroke();
+        }
+
+        // Dark void center with crisp bright violet rim
+        ctx.fillStyle = '#07040f';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 22, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (def.level >= 3) {
+        // Level 3: stronger purple swirl
+        const swirlR = Math.max(50, gravR * 0.58);
+        const aura = ctx.createRadialGradient(0, 2, 8, 0, 2, swirlR);
+        aura.addColorStop(0, 'rgba(192, 132, 252, 0.38)');
+        aura.addColorStop(0.6, 'rgba(147, 51, 234, 0.22)');
+        aura.addColorStop(1, 'rgba(147, 51, 234, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, swirlR, swirlR * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rot = calm ? 0.3 : this.clock * 1.55 + def.pulsePhase;
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 4; k++) {
+          const a0 = rot + (k / 4) * Math.PI * 2;
+          ctx.strokeStyle = k % 2 === 0 ? 'rgba(216, 180, 254, 0.85)' : 'rgba(168, 85, 247, 0.78)';
+          ctx.lineWidth = 3.4;
+          ctx.beginPath();
+          for (let s = 0; s <= 10; s++) {
+            const f = s / 10;
+            const ang = a0 + f * 1.45;
+            const rr = 16 + f * (swirlR - 18);
+            const sx = Math.cos(ang) * rr;
+            const sy = 2 + Math.sin(ang) * rr * 0.6;
+            if (s === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+        }
+      } else if (def.level === 2) {
+        // Level 2: slightly stronger purple ring + 2 gentle swirl arcs
+        const rot = calm ? 0.2 : this.clock * 1.2 + def.pulsePhase;
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.62)';
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 48, 28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(216, 180, 254, 0.68)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 2; k++) {
+          const a0 = rot + k * Math.PI;
+          ctx.beginPath();
+          ctx.ellipse(0, 2, 36, 21, 0, a0, a0 + 1.35);
+          ctx.stroke();
+        }
+      } else {
+        // Level 1: exact existing look (steady in calm motion)
+        const pulse = calm ? 0.55 : 0.45 + 0.35 * Math.sin(this.clock * 4.5 + def.pulsePhase);
+        ctx.strokeStyle = `rgba(168, 85, 247, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 42 + pulse * 8, 24 + pulse * 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // S-245 look: Tar Pit (Spike Pit specialty B) pool of black tar with slow bubbles underneath the spikes
+    if (def.type === 'spike' && def.spec === 'b') {
+      const calm = this.isCalmMotion();
+      const tarR = Math.max(46, (this.getDefenderStats(def).radius || 2.2) * this.RANGE_UNIT_PX * 0.72);
+      ctx.save();
+      // Main glossy black tar pool with irregular lobed edge
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.ellipse(0, 2, 42 + pulse * 8, 24 + pulse * 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, tarR, tarR * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(-tarR * 0.48, 8, tarR * 0.42, tarR * 0.26, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(tarR * 0.46, 0, tarR * 0.4, tarR * 0.25, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle glossy dark sheen highlight on tar surface
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(-tarR * 0.2, 0, tarR * 0.48, tarR * 0.22, -0.15, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+
+      // Slow tar bubbles rising gently on the pool (held still in calm motion)
+      const bubPts: [number, number][] = [
+        [-tarR * 0.56, 4],
+        [tarR * 0.52, 8],
+        [-tarR * 0.22, -tarR * 0.34],
+        [tarR * 0.28, tarR * 0.34],
+      ];
+      for (let b = 0; b < bubPts.length; b++) {
+        const [bx, by] = bubPts[b];
+        const cyc = calm ? 0.6 : (this.clock * 0.34 + b * 0.27 + def.pulsePhase * 0.13) % 1;
+        const br = 2.6 + Math.sin(cyc * Math.PI) * 3.8;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Tiny glossy crescent on bubble
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.beginPath();
+        ctx.arc(bx - br * 0.3, by - br * 0.3, Math.max(0.8, br * 0.25), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // S-242 look: Beacon Lens soft beam sweep at the edge of its reveal ring (slow, no flashing; calm motion keeps steady rim)
@@ -7012,6 +7577,128 @@ export class BattleEngine {
           ctx.arc(0, 0, revealR, sweepAng - arcSpan * 0.38, sweepAng + arcSpan * 0.38);
           ctx.stroke();
         }
+      }
+      ctx.restore();
+    }
+
+    // S-244 look: Frost Totem ground rings (L2 subtle, L3 brighter frost ring, Glacier crisp ice rim, Blizzard swirling snow & wind)
+    if (def.type === 'frost' && (def.level >= 2 || def.spec)) {
+      const frostR = (this.getDefenderStats(def).range || 3.8) * this.RANGE_UNIT_PX;
+      const calm = this.isCalmMotion();
+      ctx.save();
+      if (def.spec === 'b') {
+        // Blizzard Totem: misty frost ring with snowflakes and wind streaks drifting inside all the time
+        const mistGrad = ctx.createRadialGradient(0, 0, frostR * 0.15, 0, 0, frostR);
+        mistGrad.addColorStop(0, 'rgba(224, 242, 254, 0.16)');
+        mistGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.11)');
+        mistGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.44)';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Swirling pale wind streaks inside the ring (skipped in calm motion)
+        if (!calm) {
+          ctx.lineCap = 'round';
+          for (let w = 0; w < 6; w++) {
+            const orbitR = frostR * (0.36 + (w % 3) * 0.24);
+            const speed = 0.72 + (w % 2) * 0.34;
+            const ang = this.clock * speed + w * 1.05 + def.pulsePhase * 0.4;
+            ctx.strokeStyle = w % 2 === 0 ? 'rgba(240, 249, 255, 0.42)' : 'rgba(186, 230, 253, 0.34)';
+            ctx.lineWidth = w % 2 === 0 ? 2.2 : 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, orbitR, ang, ang + 0.68);
+            ctx.stroke();
+          }
+        }
+
+        // Drifting snowflakes inside the ring (held still in calm motion)
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.82)';
+        ctx.lineWidth = 1.4;
+        for (let s = 0; s < 14; s++) {
+          const fracR = 0.22 + ((s * 0.37) % 0.7);
+          const baseAng = (s / 14) * Math.PI * 2 + def.pulsePhase * 0.25;
+          const ang = calm ? baseAng : baseAng + this.clock * (0.45 + (s % 3) * 0.18);
+          const sx = Math.cos(ang) * frostR * fracR;
+          const sy = Math.sin(ang) * frostR * fracR;
+          const fSize = 3.2 + (s % 3) * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(sx - fSize, sy);
+          ctx.lineTo(sx + fSize, sy);
+          ctx.moveTo(sx, sy - fSize);
+          ctx.lineTo(sx, sy + fSize);
+          ctx.moveTo(sx - fSize * 0.68, sy - fSize * 0.68);
+          ctx.lineTo(sx + fSize * 0.68, sy + fSize * 0.68);
+          ctx.moveTo(sx - fSize * 0.68, sy + fSize * 0.68);
+          ctx.lineTo(sx + fSize * 0.68, sy - fSize * 0.68);
+          ctx.stroke();
+        }
+      } else if (def.spec === 'a') {
+        // Glacier Totem: crisp glacial frost ring with faceted ice rim
+        const gGrad = ctx.createRadialGradient(0, 0, frostR * 0.55, 0, 0, frostR);
+        gGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        gGrad.addColorStop(0.84, 'rgba(125, 211, 252, 0.12)');
+        gGrad.addColorStop(1, 'rgba(224, 242, 254, 0.28)');
+        ctx.fillStyle = gGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp steady ice notches around the perimeter
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.7)';
+        for (let n = 0; n < 8; n++) {
+          const ang = (n / 8) * Math.PI * 2 + 0.2;
+          const nx = Math.cos(ang) * frostR;
+          const ny = Math.sin(ang) * frostR;
+          ctx.beginPath();
+          ctx.moveTo(nx + Math.cos(ang) * 7, ny + Math.sin(ang) * 7);
+          ctx.lineTo(nx + Math.cos(ang + 1.57) * 4, ny + Math.sin(ang + 1.57) * 4);
+          ctx.lineTo(nx - Math.cos(ang) * 5, ny - Math.sin(ang) * 5);
+          ctx.lineTo(nx - Math.cos(ang + 1.57) * 4, ny - Math.sin(ang + 1.57) * 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (def.level >= 3) {
+        // Level 3: brighter steady frost ring on the ground
+        const l3Grad = ctx.createRadialGradient(0, 0, frostR * 0.5, 0, 0, frostR);
+        l3Grad.addColorStop(0, 'rgba(125, 211, 252, 0.04)');
+        l3Grad.addColorStop(0.78, 'rgba(186, 230, 253, 0.14)');
+        l3Grad.addColorStop(1, 'rgba(224, 242, 254, 0.3)');
+        ctx.fillStyle = l3Grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.58)';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR - 3, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Level 2: subtle steady frost ring on the ground
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.34)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -7070,7 +7757,9 @@ export class BattleEngine {
     } else if (!isFlatTrap) {
       ctx.fillStyle = 'rgba(12, 22, 16, 0.44)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, def.type === 'golem' ? 32 : 29, 13, 0, 0, Math.PI * 2);
+      const shadowRx = def.type === 'golem' ? (def.spec === 'a' ? 42 : def.level >= 3 || def.spec ? 36 : 32) : 29;
+      const shadowRy = def.type === 'golem' && def.spec === 'a' ? 16 : 13;
+      ctx.ellipse(0, 4, shadowRx, shadowRy, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -7109,8 +7798,30 @@ export class BattleEngine {
 
     if (sprite) {
       const aspect = sprite.width / Math.max(1, sprite.height);
-      const drawH = targetH * tierScale;
-      const drawW = drawH * aspect;
+      const golemHExtra =
+        def.type === 'golem'
+          ? def.spec === 'a'
+            ? 1.22
+            : def.spec === 'b' || def.level >= 3
+            ? 1.12
+            : def.level === 2
+            ? 1.04
+            : 1.0
+          : 1.0;
+      const golemWExtra =
+        def.type === 'golem'
+          ? def.spec === 'a'
+            ? 1.28
+            : def.spec === 'b'
+            ? 1.14
+            : def.level >= 3
+            ? 1.12
+            : def.level === 2
+            ? 1.04
+            : 1.0
+          : 1.0;
+      const drawH = targetH * tierScale * golemHExtra;
+      const drawW = drawH * aspect * (golemWExtra / golemHExtra);
 
       ctx.save();
       ctx.translate(0, isFlatTrap ? 14 : 6 + idleBob);
@@ -7133,6 +7844,114 @@ export class BattleEngine {
         drawW,
         drawH
       );
+
+      // S-245 look: Stone Golem tier & specialty body details (L2 faint rune, L3 glowing rune cracks, Mountain Golem stone plates & moss, Quake Golem amber fissures)
+      if (def.type === 'golem' && (def.level >= 2 || def.spec)) {
+        const chestY = -drawH * 0.52;
+        const shY = -drawH * 0.68;
+        if (def.spec === 'a') {
+          // Mountain Golem: heavy layered granite stone plates & green moss patches
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          // Left and right bulky granite shoulder plates
+          for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(dir * drawW * 0.16, shY - 8);
+            ctx.lineTo(dir * drawW * 0.42, shY - 3);
+            ctx.lineTo(dir * drawW * 0.46, shY + 14);
+            ctx.lineTo(dir * drawW * 0.22, shY + 17);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Bright stone bevel highlight
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(dir * drawW * 0.19, shY - 5);
+            ctx.lineTo(dir * drawW * 0.38, shY - 1);
+            ctx.stroke();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+          }
+          // Heavy chest slab plate
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          ctx.moveTo(-drawW * 0.18, chestY - 8);
+          ctx.lineTo(drawW * 0.18, chestY - 8);
+          ctx.lineTo(drawW * 0.14, chestY + 12);
+          ctx.lineTo(-drawW * 0.14, chestY + 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Lush green moss patches across shoulders, crown, and stone plates
+          const mossSpots: Array<[number, number, number, number]> = [
+            [-drawW * 0.3, shY - 5, 11, 5.5],
+            [drawW * 0.28, shY - 4, 12, 6],
+            [0, -drawH * 0.84, 10, 5],
+            [-drawW * 0.1, chestY - 5, 7, 4],
+            [drawW * 0.34, shY + 8, 7, 4.5],
+          ];
+          for (const [mx, my, mrx, mry] of mossSpots) {
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath();
+            ctx.ellipse(mx, my + 1.5, mrx, mry, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(mx - 1, my, mrx * 0.78, mry * 0.72, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (def.spec === 'b') {
+          // Quake Golem: steady warm amber-earth tremor cracks on chest & knuckles
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(-drawW * 0.16, chestY - 10);
+          ctx.lineTo(0, chestY + 2);
+          ctx.lineTo(drawW * 0.17, chestY - 8);
+          ctx.moveTo(0, chestY + 2);
+          ctx.lineTo(-drawW * 0.05, chestY + 17);
+          ctx.stroke();
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (def.level >= 3) {
+          // Level 3: glowing steady cyan-blue rune cracks across chest and shoulders
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(56, 224, 255, 0.58)';
+          ctx.lineWidth = 5.2;
+          ctx.beginPath();
+          ctx.moveTo(-drawW * 0.24, shY + 2);
+          ctx.lineTo(-drawW * 0.08, chestY - 4);
+          ctx.lineTo(0, chestY + 6);
+          ctx.lineTo(drawW * 0.1, chestY - 6);
+          ctx.lineTo(drawW * 0.24, shY + 3);
+          ctx.moveTo(0, chestY + 6);
+          ctx.lineTo(-drawW * 0.04, chestY + 20);
+          ctx.moveTo(0, chestY + 6);
+          ctx.lineTo(drawW * 0.12, chestY + 16);
+          ctx.stroke();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2.1;
+          ctx.stroke();
+        } else {
+          // Level 2: subtle steady cyan rune line on chest
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(56, 224, 255, 0.45)';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(-drawW * 0.1, chestY - 4);
+          ctx.lineTo(0, chestY + 5);
+          ctx.lineTo(drawW * 0.1, chestY - 4);
+          ctx.stroke();
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     } else {
       ctx.fillStyle = '#38e0ff';
@@ -7142,6 +7961,157 @@ export class BattleEngine {
     }
 
     ctx.globalAlpha = 1;
+
+    // S-245 look: Spike Pit tier & specialty spikes/blades rising crisply above the pit
+    if (def.type === 'spike' && (def.level >= 2 || def.spec)) {
+      const calm = this.isCalmMotion();
+      ctx.save();
+      if (def.spec === 'a') {
+        // Blade Pit: gleaming curved steel blades in place of spikes with a cold glint now and then
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 31, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const blades: Array<[number, number, number, number]> = [
+          [-22, 6, 22, -0.22],
+          [-12, 11, 26, -0.1],
+          [0, 12, 29, 0.02],
+          [12, 10, 26, 0.12],
+          [22, 5, 22, 0.24],
+          [-15, -1, 21, -0.14],
+          [14, -2, 21, 0.15],
+        ];
+        for (const [bx, by, bh, tilt] of blades) {
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(tilt);
+          // Broad curved steel blade body
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-4.5, 0);
+          ctx.quadraticCurveTo(-5.5, -bh * 0.65, 2.2, -bh);
+          ctx.quadraticCurveTo(5.2, -bh * 0.45, 3.8, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Bright honed cold-steel cutting edge
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(-3.2, -2);
+          ctx.quadraticCurveTo(-4.2, -bh * 0.62, 1.8, -bh + 1);
+          ctx.quadraticCurveTo(0.2, -bh * 0.48, -0.5, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Cold glint now and then (smooth fade, zero flashing; steady small highlight star in calm motion)
+        const glintCycle = (this.clock * 0.42 + def.pulsePhase * 0.31) % 1;
+        const glintEnv = calm ? 0.85 : glintCycle < 0.28 ? Math.sin((glintCycle / 0.28) * Math.PI) : 0;
+        if (glintEnv > 0.05) {
+          const gx = 2;
+          const gy = -15;
+          const gs = 6.5 * (0.65 + glintEnv * 0.35);
+          ctx.globalAlpha = glintEnv;
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(gx - gs, gy);
+          ctx.lineTo(gx + gs, gy);
+          ctx.moveTo(gx, gy - gs);
+          ctx.lineTo(gx, gy + gs);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (def.spec === 'b') {
+        // Tar Pit: dark tar-slick spikes poking up through the black tar pool
+        const tarSpikes: Array<[number, number, number]> = [
+          [-18, 7, 16],
+          [-6, 10, 19],
+          [8, 9, 18],
+          [19, 5, 15],
+          [0, 0, 17],
+        ];
+        for (const [sx, sy, sh] of tarSpikes) {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(sx - 4.2, sy);
+          ctx.lineTo(sx, sy - sh);
+          ctx.lineTo(sx + 4.2, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Glossy wet tar tip highlight
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(sx - 1.2, sy - 3);
+          ctx.lineTo(sx, sy - sh + 2);
+          ctx.stroke();
+        }
+      } else if (def.level >= 3) {
+        // Level 3: taller, sharper metallic spikes rising cleanly out of the pit
+        const spikes: Array<[number, number, number]> = [
+          [-22, 6, 22],
+          [-12, 10, 26],
+          [-1, 12, 28],
+          [11, 10, 26],
+          [22, 5, 22],
+          [-14, -1, 21],
+          [13, -1, 21],
+        ];
+        for (const [sx, sy, sh] of spikes) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx - 3.6, sy);
+          ctx.lineTo(sx, sy - sh);
+          ctx.lineTo(sx + 3.6, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Sharp white-silver edge highlight
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(sx - 1.2, sy - 3);
+          ctx.lineTo(sx, sy - sh + 1);
+          ctx.stroke();
+        }
+      } else {
+        // Level 2: slightly taller spikes peeking above the pit
+        const spikes: Array<[number, number, number]> = [
+          [-17, 7, 16],
+          [-5, 10, 19],
+          [8, 9, 18],
+          [18, 6, 15],
+          [0, 0, 16],
+        ];
+        for (const [sx, sy, sh] of spikes) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sx - 3.2, sy);
+          ctx.lineTo(sx, sy - sh);
+          ctx.lineTo(sx + 3.2, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
 
     // S-242 look: Beacon Lens steady pale light on top of the tower (zero pulsing/flashing)
     if (def.type === 'lens' && def.spec === 'a') {
@@ -8525,28 +9495,54 @@ export class BattleEngine {
       if (p.kind === 'foam') {
         ctx.save();
         ctx.translate(p.x, p.y);
-        const isBig = (p.splashRadius || 0) >= 75;
-        const sc = isBig ? 2.0 : 1.0;
+        const isBloom = p.look === 'foam_b' || (p.splashRadius || 0) >= 75;
+        const isEmber = p.look === 'foam_a' || (p.burnDps || 0) > 0;
+        const isL3 = p.look === 'foam_l3';
+        const isL2 = p.look === 'foam_l2';
+        const sc = isBloom ? 2.25 : isL3 ? 1.48 : isEmber ? 1.38 : isL2 ? 1.18 : 1.0;
         const spin = this.isCalmMotion() ? 0.35 : p.progress * Math.PI * 6;
         const glowR = 16 * sc;
 
-        // Cyan outer glow
+        // Outer glow (warm orange-violet halo for Ember Crystals, luminous cyan-violet for L3 / Bloom)
         const grad = ctx.createRadialGradient(0, 0, 2 * sc, 0, 0, glowR);
-        grad.addColorStop(0, 'rgba(103, 232, 249, 0.85)');
-        grad.addColorStop(0.5, 'rgba(167, 139, 250, 0.48)');
-        grad.addColorStop(1, 'rgba(103, 232, 249, 0)');
+        if (isEmber) {
+          grad.addColorStop(0, 'rgba(251, 146, 60, 0.88)');
+          grad.addColorStop(0.5, 'rgba(167, 139, 250, 0.52)');
+          grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        } else {
+          grad.addColorStop(0, isL3 || isBloom ? 'rgba(165, 243, 252, 0.92)' : 'rgba(103, 232, 249, 0.85)');
+          grad.addColorStop(0.5, 'rgba(167, 139, 250, 0.52)');
+          grad.addColorStop(1, 'rgba(103, 232, 249, 0)');
+        }
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(0, 0, glowR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Spinning six-sided violet rift shard
+        // Spinning six-sided rift shard (plus side crystal prongs for Crystal Bloom)
         ctx.rotate(spin);
         const hLen = 11 * sc;
         const wMid = 5.2 * sc;
-        ctx.fillStyle = '#a78bfa';
-        ctx.strokeStyle = '#e0e7ff';
-        ctx.lineWidth = isBig ? 2.2 : 1.6;
+
+        if (isBloom) {
+          // Side crystal cluster prongs on the large Bloom shard
+          ctx.fillStyle = '#c4b5fd';
+          ctx.strokeStyle = '#f5f3ff';
+          ctx.lineWidth = 1.6;
+          for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(dir * wMid * 0.45, -hLen * 0.1);
+            ctx.lineTo(dir * wMid * 1.65, -hLen * 0.52);
+            ctx.lineTo(dir * wMid * 1.15, hLen * 0.28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = isL3 || isBloom ? '#c4b5fd' : '#a78bfa';
+        ctx.strokeStyle = isEmber ? '#fed7aa' : '#e0e7ff';
+        ctx.lineWidth = isBloom ? 2.4 : isL3 ? 2.0 : 1.6;
         ctx.beginPath();
         ctx.moveTo(0, -hLen);
         ctx.lineTo(wMid, -hLen * 0.38);
@@ -8558,10 +9554,22 @@ export class BattleEngine {
         ctx.fill();
         ctx.stroke();
 
+        // Warm red-orange ember core inside Ember Crystals shards
+        if (isEmber) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(0, -hLen * 0.58);
+          ctx.lineTo(wMid * 0.48, 0);
+          ctx.lineTo(0, hLen * 0.55);
+          ctx.lineTo(-wMid * 0.48, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
         // Bright crystal facet highlight
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = isBig ? 1.6 : 1.1;
-        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = isBloom ? 1.8 : isL3 ? 1.4 : 1.1;
+        ctx.globalAlpha = 0.88;
         ctx.beginPath();
         ctx.moveTo(0, -hLen * 0.85);
         ctx.lineTo(-wMid * 0.32, hLen * 0.2);
@@ -8947,18 +9955,76 @@ export class BattleEngine {
       if (arc.points.length < 2) continue;
       const alpha = Math.max(0, 1 - arc.age / arc.life);
 
-      if (arc.style === 'laser') {
-        // S-187 look: straight glowing laser beam (no zigzag, no shadowBlur/filter)
+      if (arc.style === 'gravity_tug') {
+        // S-245 look: Singularity Well visible violet tug line pulling a creature back toward the dark center
         const p0 = arc.points[0];
         const p1 = arc.points[arc.points.length - 1];
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const ang = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.shadowBlur = 0;
+        // Soft purple outer pull tether
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = arc.width * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Crisp inner violet-white tug line
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = Math.max(1.8, arc.width * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Two inward-pointing tug chevrons along the line pointing back toward the well
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 2.2;
+        for (const frac of [0.42, 0.72]) {
+          const cx = p0.x + dx * frac;
+          const cy = p0.y + dy * frac;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(6, -5);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(6, 5);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Small violet grip ring on the pulled creature
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      if (arc.style === 'laser') {
+        // S-187 / S-244 look: straight glowing laser beam (L3 brighter, Twin dual red/orange, Focus thin red-to-white-hot + glowing spot)
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        const isBright = Boolean(arc.laserBright);
+        const isFocus = Boolean(arc.laserSpot);
+        const heat = arc.laserHeat || 0;
 
         ctx.save();
         ctx.shadowBlur = 0;
 
-        // Under-glow: same color, 2.5x width, 35% opacity
-        ctx.globalAlpha = alpha * 0.35;
+        // Under-glow: wider and brighter for Level 3 / Twin; tight for Focus Laser
+        ctx.globalAlpha = alpha * (isBright ? 0.5 : isFocus ? 0.32 + heat * 0.2 : 0.35);
         ctx.strokeStyle = arc.color;
-        ctx.lineWidth = arc.width * 2.5;
+        ctx.lineWidth = arc.width * (isBright ? 3.1 : isFocus ? 2.2 : 2.5);
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
@@ -8973,10 +10039,10 @@ export class BattleEngine {
         ctx.lineTo(p1.x, p1.y);
         ctx.stroke();
 
-        // White core: 35% width, at least 1.5px
+        // White core
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = arc.coreColor;
-        ctx.lineWidth = Math.max(1.5, arc.width * 0.35);
+        ctx.lineWidth = Math.max(1.5, arc.width * (isBright ? 0.48 : isFocus ? 0.42 + heat * 0.35 : 0.35));
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
@@ -8986,24 +10052,43 @@ export class BattleEngine {
         ctx.globalAlpha = alpha * 0.95;
         ctx.fillStyle = arc.color;
         ctx.beginPath();
-        ctx.arc(p0.x, p0.y, arc.width * 0.9, 0, Math.PI * 2);
+        ctx.arc(p0.x, p0.y, arc.width * (isBright ? 1.05 : 0.9), 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = arc.coreColor;
         ctx.beginPath();
-        ctx.arc(p0.x, p0.y, Math.max(1.5, arc.width * 0.45), 0, Math.PI * 2);
+        ctx.arc(p0.x, p0.y, Math.max(1.5, arc.width * 0.48), 0, Math.PI * 2);
         ctx.fill();
 
-        // Small flash at target (radius 1.4 * width)
-        ctx.globalAlpha = alpha * 0.72;
-        ctx.fillStyle = arc.color;
-        ctx.beginPath();
-        ctx.arc(p1.x, p1.y, arc.width * 1.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = alpha * 0.95;
-        ctx.fillStyle = arc.coreColor;
-        ctx.beginPath();
-        ctx.arc(p1.x, p1.y, Math.max(2, arc.width * 0.6), 0, Math.PI * 2);
-        ctx.fill();
+        // Target impact glow (Focus Laser gets a focused glowing hot spot right on the creature)
+        if (isFocus) {
+          const spotR = 9 + heat * 9;
+          const spotGrad = ctx.createRadialGradient(p1.x, p1.y, 1.5, p1.x, p1.y, spotR);
+          spotGrad.addColorStop(0, '#ffffff');
+          spotGrad.addColorStop(0.45, arc.color);
+          spotGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.globalAlpha = alpha * (0.85 + heat * 0.15);
+          ctx.fillStyle = spotGrad;
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, spotR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, 2.8 + heat * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.globalAlpha = alpha * (isBright ? 0.82 : 0.72);
+          ctx.fillStyle = arc.color;
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, arc.width * (isBright ? 1.65 : 1.4), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = alpha * 0.95;
+          ctx.fillStyle = arc.coreColor;
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, Math.max(2, arc.width * 0.65), 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.restore();
         continue;
@@ -9238,13 +10323,26 @@ export class BattleEngine {
         continue;
       }
 
-      // Outer electric glow stroke (S-242: Rail L3 is slightly brighter and wider)
+      // Outer electric glow stroke (S-242 / S-244: soft wide glow for Tesla L3, Storm Conduit, and Overcharge Beam)
       const isRailBright = Boolean(arc.railBright);
-      ctx.globalAlpha = alpha * (isRailBright ? 0.72 : 0.55);
+      const isTeslaSoft = Boolean(arc.teslaSoftGlow);
+      if (isTeslaSoft) {
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = arc.width * 4.0;
+        ctx.beginPath();
+        ctx.moveTo(arc.points[0].x, arc.points[0].y);
+        for (let i = 1; i < arc.points.length; i++) {
+          ctx.lineTo(arc.points[i].x, arc.points[i].y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = alpha * (isRailBright ? 0.74 : 0.55);
       ctx.strokeStyle = arc.color;
-      ctx.lineWidth = arc.width * (isRailBright ? 2.8 : 2.4);
+      ctx.lineWidth = arc.width * (isRailBright ? 2.7 : 2.4);
       ctx.shadowColor = arc.color;
-      ctx.shadowBlur = this.isCalmMotion() ? 0 : isRailBright ? 16 : 14;
+      ctx.shadowBlur = this.isCalmMotion() ? 0 : isRailBright ? 14 : 12;
       ctx.beginPath();
       ctx.moveTo(arc.points[0].x, arc.points[0].y);
       for (let i = 1; i < arc.points.length; i++) {
@@ -9263,6 +10361,35 @@ export class BattleEngine {
         ctx.lineTo(arc.points[i].x, arc.points[i].y);
       }
       ctx.stroke();
+
+      // S-244 look: Overcharge Beam steady white-blue focus glow on target & orb that scales with hits
+      if (arc.overchargeStacks !== undefined) {
+        const s = arc.overchargeStacks;
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        const endR = 11 + s * 2.4;
+        ctx.shadowBlur = 0;
+        const endGrad = ctx.createRadialGradient(p1.x, p1.y, 2, p1.x, p1.y, endR);
+        endGrad.addColorStop(0, '#ffffff');
+        endGrad.addColorStop(0.5, arc.color);
+        endGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = endGrad;
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, endR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const orbR = 8 + s * 1.6;
+        ctx.globalAlpha = alpha * 0.82;
+        ctx.fillStyle = arc.color;
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, orbR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, orbR * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -9615,77 +10742,116 @@ export class BattleEngine {
 
   private drawNetCasts(ctx: CanvasRenderingContext2D) {
     if (this.netCasts.length === 0) return;
+    const calm = this.isCalmMotion();
     ctx.save();
     for (const nc of this.netCasts) {
       const t = Math.max(0, Math.min(1, nc.age / Math.max(0.01, nc.life)));
+      const nScale = nc.netScale || 1.0;
       if (nc.kind === 'grounding') {
-        // Quick taut anchor-rope yank pulling a flier down from the air
-        const alpha = Math.max(0, 1 - t * 0.85);
-        const pullY = nc.ty - (1 - t) * 26;
+        // S-244 look: Grounding Nets weighted net dropping a flier down into a splash ring
+        const alpha = Math.max(0, 1 - t * 0.82);
+        const dropEase = calm ? 1 : Math.min(1, t * 1.35);
+        const pullY = nc.ty - (1 - dropEase) * 32;
         ctx.save();
         ctx.globalAlpha = alpha;
-        // Dark rope outline + bright hemp anchor line
+        // Dark rope outline + taut sky-blue anchor line
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(30, 20, 10, 0.85)';
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.lineWidth = 5.4;
         ctx.beginPath();
         ctx.moveTo(nc.sx, nc.sy);
         ctx.quadraticCurveTo(
           (nc.sx + nc.tx) * 0.5,
-          (nc.sy + pullY) * 0.5 + 18 * (1 - t),
+          (nc.sy + pullY) * 0.5 + 16 * (1 - dropEase),
           nc.tx,
           pullY
         );
         ctx.stroke();
 
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        // Snapping net ring around the grounded flier
-        const r = 14 + (1 - t) * 16;
-        ctx.strokeStyle = '#e7c994';
-        ctx.lineWidth = 2.2;
+        // Weighted dropping net draped over the grounded flier
+        const rx = (18 + (1 - dropEase) * 8) * Math.min(1.25, nScale);
+        const ry = rx * 0.66;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.4;
         ctx.beginPath();
-        ctx.ellipse(nc.tx, pullY, r, r * 0.65, 0, 0, Math.PI * 2);
+        ctx.ellipse(nc.tx, pullY, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.strokeStyle = '#e7c994';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Inner woven net crosslines
+        ctx.strokeStyle = 'rgba(231, 201, 148, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (const frac of [-0.45, 0, 0.45]) {
+          ctx.moveTo(nc.tx + frac * rx, pullY - ry * 0.85);
+          ctx.lineTo(nc.tx + frac * rx, pullY + ry * 0.85);
+          ctx.moveTo(nc.tx - rx * 0.85, pullY + frac * ry);
+          ctx.lineTo(nc.tx + rx * 0.85, pullY + frac * ry);
+        }
+        ctx.stroke();
+
+        // 4 heavy iron drop weights pulling the corners down
+        for (let w = 0; w < 4; w++) {
+          const ang = (w / 4) * Math.PI * 2 + Math.PI * 0.25;
+          const wx = nc.tx + Math.cos(ang) * rx;
+          const wy = pullY + Math.sin(ang) * ry + 3;
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(wx, wy, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(wx - 1.2, wy - 1.2, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       } else {
-        // Bow-launched expanding woven hemp rope net arcing toward the target
+        // Bow-launched expanding woven net arcing toward the target
         const x = nc.sx + (nc.tx - nc.sx) * t;
         const baseY = nc.sy + (nc.ty - nc.sy) * t;
-        const y = baseY - Math.sin(t * Math.PI) * nc.arcHeight;
-        const spread = 8 + Math.pow(t, 0.72) * 22;
-        const rot = Math.atan2(nc.ty - nc.sy, nc.tx - nc.sx) + t * 0.7;
+        const y = baseY - (calm ? 0 : Math.sin(t * Math.PI) * nc.arcHeight);
+        const spread = (8 + Math.pow(t, 0.72) * 22) * nScale;
+        const rot = Math.atan2(nc.ty - nc.sy, nc.tx - nc.sx) + (calm ? 0.25 : t * 0.7);
         const alpha = t > 0.85 ? Math.max(0, (1 - t) / 0.15) : 1;
 
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Trailing tether rope whisper from the bow ballista
-        ctx.strokeStyle = 'rgba(231, 201, 148, 0.35)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(nc.sx, nc.sy);
-        ctx.quadraticCurveTo(
-          (nc.sx + x) * 0.5,
-          Math.min(nc.sy, y) - nc.arcHeight * 0.4,
-          x,
-          y
-        );
-        ctx.stroke();
-        ctx.setLineDash([]);
+        // Trailing tether rope whisper from the bow ballista (skipped in calm motion)
+        if (!calm) {
+          ctx.strokeStyle = nc.barbed ? 'rgba(100, 116, 139, 0.45)' : 'rgba(231, 201, 148, 0.35)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(nc.sx, nc.sy);
+          ctx.quadraticCurveTo(
+            (nc.sx + x) * 0.5,
+            Math.min(nc.sy, y) - nc.arcHeight * 0.4,
+            x,
+            y
+          );
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
-        // Expanding diamond-woven rope net square with weighted corner stones
+        // Expanding woven net square (L3 bigger 4x4, Grounding heavier iron sinkers, Barbed dark iron mesh + glinting metal barbs)
         ctx.translate(x, y);
         ctx.rotate(rot);
         const half = spread;
-        const cells = 3;
+        const cells = nScale >= 1.3 ? 4 : 3;
         const step = (half * 2) / cells;
 
-        ctx.strokeStyle = 'rgba(56, 36, 15, 0.88)';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = nc.barbed ? 'rgba(15, 23, 42, 0.95)' : 'rgba(56, 36, 15, 0.88)';
+        ctx.lineWidth = nScale >= 1.3 ? 3.8 : 3.2;
         ctx.beginPath();
         for (let k = 0; k <= cells; k++) {
           const p = -half + k * step;
@@ -9696,23 +10862,49 @@ export class BattleEngine {
         }
         ctx.stroke();
 
-        ctx.strokeStyle = nc.barbed ? '#fde68a' : '#e7c994';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = nc.barbed
+          ? '#334155'
+          : nc.groundingSpec
+          ? '#bae6fd'
+          : nScale >= 1.3
+          ? '#f3d8a8'
+          : '#e7c994';
+        ctx.lineWidth = nScale >= 1.3 ? 1.9 : 1.6;
         ctx.stroke();
 
-        // Weighted iron corner balls (plus red barb glints if Barbed Nets)
+        if (nc.barbed) {
+          // S-244 look: Barbed Nets — sharp glinting silver metal barbs along grid crossings
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.5;
+          for (let r = 0; r <= cells; r++) {
+            for (let c = 0; c <= cells; c++) {
+              if ((r + c) % 2 !== 0) continue;
+              const bx = -half + c * step;
+              const by = -half + r * step;
+              ctx.beginPath();
+              ctx.moveTo(bx - 3.6, by - 3.6);
+              ctx.lineTo(bx + 3.6, by + 3.6);
+              ctx.moveTo(bx + 3.6, by - 3.6);
+              ctx.lineTo(bx - 3.6, by + 3.6);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Weighted corner balls (heavier dark iron weights for Grounding Nets, silver-red barbed tips for Barbed Nets)
         const cPts: [number, number][] = [
           [-half, -half],
           [half, -half],
           [half, half],
           [-half, half],
         ];
+        const weightR = nc.groundingSpec ? 4.8 : nScale >= 1.3 ? 3.8 : 3.2;
         for (const [cx, cy] of cPts) {
-          ctx.fillStyle = nc.barbed ? '#fb7185' : '#475569';
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 1.4;
+          ctx.fillStyle = nc.barbed ? '#e2e8f0' : nc.groundingSpec ? '#1e293b' : '#475569';
+          ctx.strokeStyle = nc.barbed ? '#ef4444' : '#0f172a';
+          ctx.lineWidth = nc.groundingSpec ? 1.8 : 1.4;
           ctx.beginPath();
-          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.arc(cx, cy, weightR, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
@@ -9848,6 +11040,91 @@ export class BattleEngine {
           ctx.fill();
         }
       }
+      // S-244 look: Crystal Bloom ring of crystal spikes bursting across the blast
+      if (r.crystalSpikes && r.crystalSpikes > 0) {
+        const pop = r.still ? 1 : Math.min(1, t / 0.18);
+        const spikeAlpha = Math.max(0, 1 - t * t);
+        const ringR = r.r1 * 0.78 * pop;
+        ctx.globalAlpha = spikeAlpha;
+        for (let i = 0; i < r.crystalSpikes; i++) {
+          const ang = (i / r.crystalSpikes) * Math.PI * 2 + 0.15;
+          const bx = rx + Math.cos(ang) * ringR;
+          const by = ry + Math.sin(ang) * ringR * 0.68;
+          const h = (20 + (i % 3) * 6) * pop;
+          const lean = Math.cos(ang) * 7 * pop;
+          const w = 5.2;
+          ctx.fillStyle = i % 2 === 0 ? '#c4b5fd' : '#a78bfa';
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(bx - w, by);
+          ctx.lineTo(bx - w * 0.65 + lean * 0.45, by - h * 0.55);
+          ctx.lineTo(bx + lean, by - h);
+          ctx.lineTo(bx + w * 0.65 + lean * 0.45, by - h * 0.55);
+          ctx.lineTo(bx + w, by);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      // S-244 look: Glacier Totem quick crawling wave of ice across the ring
+      if (r.iceWave) {
+        const waveAlpha = Math.max(0, 1 - t);
+        ctx.globalAlpha = waveAlpha * 0.92;
+        ctx.strokeStyle = '#f0f9ff';
+        ctx.lineWidth = 3.2;
+        const pts = 24;
+        ctx.beginPath();
+        for (let i = 0; i <= pts; i++) {
+          const ang = (i / pts) * Math.PI * 2;
+          const tooth = i % 2 === 0 ? 1.07 : 0.94;
+          const wx = rx + Math.cos(ang) * rad * tooth;
+          const wy = ry + Math.sin(ang) * rad * 0.68 * tooth;
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Trailing crystalline frost sheen inside the advancing ice front
+        ctx.globalAlpha = waveAlpha * 0.42;
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, Math.max(4, rad - 8), Math.max(3, (rad - 8) * 0.68), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // S-245 look: Quake Golem dust shock ring across the ground under held creatures
+      if (r.dustShock) {
+        const dustAlpha = Math.max(0, 1 - t);
+        // Dusty puffs rolling around the shock ring perimeter
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * Math.PI * 2 + 0.18;
+          const px = rx + Math.cos(ang) * rad * 0.96;
+          const py = ry + Math.sin(ang) * rad * 0.65;
+          const pr = 9 + (i % 3) * 3;
+          ctx.globalAlpha = dustAlpha * 0.58;
+          ctx.fillStyle = i % 2 === 0 ? '#a8845a' : '#d6b88d';
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Crisp inner earth fissure cracks radiating from under the golem
+        ctx.globalAlpha = dustAlpha * 0.75;
+        ctx.strokeStyle = '#573b22';
+        ctx.lineWidth = 2.4;
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2 + 0.35;
+          const x1 = rx + Math.cos(ang) * Math.min(20, rad * 0.3);
+          const y1 = ry + Math.sin(ang) * Math.min(13, rad * 0.2);
+          const x2 = rx + Math.cos(ang) * rad * 0.85;
+          const y2 = ry + Math.sin(ang) * rad * 0.58;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
       // S-241 look: Ice Lance ground spikes erupting in a tight circle and fading within 0.5s
       if (r.iceSpikes && r.iceSpikes > 0) {
         const pop = Math.min(1, t / 0.2);
@@ -9942,6 +11219,238 @@ export class BattleEngine {
         ctx.fill();
       }
       ctx.restore();
+    }
+
+    // S-244 / S-245 look: creature status overlays (Stasis Anchor violet shell, Glacier melting ice block, Ember Crystals glow, Barbed Nets glints, Tar Pit drips, Corrosive Fog sparks)
+    const calm = this.isCalmMotion();
+    const tarPits = this.defenders.filter((d) => d.type === 'spike' && d.spec === 'b');
+    const corrosiveFogs = this.defenders.filter((d) => d.type === 'fog' && d.spec === 'b');
+
+    for (const cr of this.creatures) {
+      if (!cr.alive) continue;
+      const isBoss = Boolean(CREATURES[cr.type].isBoss);
+      const scale = isBoss ? 1.45 : 1.0;
+
+      // Stasis Anchor (S-245): still translucent violet shell around locked creatures for the lock time
+      if (cr.freezeTimer > 0 && cr.stasisLocked) {
+        const sw = 21 * scale;
+        const sh = 42 * scale;
+        const baseY = cr.y + 2;
+        ctx.save();
+        ctx.translate(cr.x, baseY);
+
+        // Soft steady pale-violet stasis ground ring
+        ctx.strokeStyle = 'rgba(221, 214, 254, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, sw * 1.08, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Still hexagonal translucent violet shell
+        const sGrad = ctx.createLinearGradient(-sw, -sh, sw, 0);
+        sGrad.addColorStop(0, 'rgba(245, 243, 255, 0.52)');
+        sGrad.addColorStop(0.5, 'rgba(196, 181, 253, 0.36)');
+        sGrad.addColorStop(1, 'rgba(139, 92, 246, 0.48)');
+        ctx.fillStyle = sGrad;
+        ctx.strokeStyle = '#ddd6fe';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -sh);
+        ctx.lineTo(sw, -sh * 0.72);
+        ctx.lineTo(sw * 0.94, -sh * 0.16);
+        ctx.lineTo(0, 2);
+        ctx.lineTo(-sw * 0.94, -sh * 0.16);
+        ctx.lineTo(-sw, -sh * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp still vertical prism highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -sh * 0.94);
+        ctx.lineTo(0, -4);
+        ctx.stroke();
+        ctx.restore();
+      } else if (cr.freezeTimer > 0) {
+        // Glacier Totem (S-244): translucent faceted ice block encasing frozen creatures that visibly melts away
+        const melt = Math.min(1, cr.freezeTimer / 0.65);
+        const bw = 20 * scale;
+        const bh = (36 * melt + 6) * scale;
+        const baseY = cr.y + 2;
+        ctx.save();
+        ctx.translate(cr.x, baseY);
+
+        // Pale melt-water puddle at the creature's base as the block melts
+        ctx.fillStyle = `rgba(186, 230, 253, ${(0.34 * (1 - melt * 0.45)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, bw * (1.05 + (1 - melt) * 0.35), 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Faceted ice block body
+        ctx.globalAlpha = 0.25 + melt * 0.55;
+        const iceGrad = ctx.createLinearGradient(-bw, -bh, bw, 0);
+        iceGrad.addColorStop(0, 'rgba(240, 249, 255, 0.85)');
+        iceGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.58)');
+        iceGrad.addColorStop(1, 'rgba(56, 189, 248, 0.72)');
+        ctx.fillStyle = iceGrad;
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-bw, 0);
+        ctx.lineTo(-bw * 0.92, -bh * 0.88);
+        ctx.lineTo(-bw * 0.42, -bh);
+        ctx.lineTo(bw * 0.52, -bh * 0.96);
+        ctx.lineTo(bw, -bh * 0.78);
+        ctx.lineTo(bw * 0.94, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonal glossy crystal facet line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.52, -bh * 0.82);
+        ctx.lineTo(-bw * 0.12, -bh * 0.22);
+        ctx.moveTo(bw * 0.18, -bh * 0.76);
+        ctx.lineTo(bw * 0.52, -bh * 0.35);
+        ctx.stroke();
+
+        // Gentle falling melt drops when melting and not in calm motion
+        if (!calm && melt < 0.88) {
+          const dropT = (this.clock * 2.2 + cr.animPhase) % 1;
+          ctx.fillStyle = '#e0f2fe';
+          ctx.globalAlpha = (1 - dropT) * 0.8;
+          ctx.beginPath();
+          ctx.arc(-bw * 0.55, -bh * 0.5 + dropT * bh * 0.5, 2.2, 0, Math.PI * 2);
+          ctx.arc(bw * 0.48, -bh * 0.65 + ((dropT + 0.5) % 1) * bh * 0.65, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Ember Crystals: steady glowing red-orange aura once crystals ignite after 2 seconds (clearly visible in calm motion too)
+      if (cr.foamTimer > 0 && cr.foamIgnited) {
+        const cy = cr.y - (isBoss ? 42 : 24);
+        const auraR = 24 * scale;
+        ctx.save();
+        const eg = ctx.createRadialGradient(cr.x, cy, 3, cr.x, cy, auraR);
+        eg.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+        eg.addColorStop(0.55, 'rgba(239, 68, 68, 0.24)');
+        eg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(cr.x, cy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Barbed Nets: glinting silver metal barbs and small red spark glints on caught creatures
+      if ((cr.netBarbedTimer || 0) > 0) {
+        const cy = cr.y - (isBoss ? 36 : 20);
+        const bw = 16 * scale;
+        const bh = 12 * scale;
+        ctx.save();
+        ctx.translate(cr.x, cy);
+        // Dark barbed cord strands + glinting silver barbs
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-bw, -bh * 0.5);
+        ctx.lineTo(bw, bh * 0.5);
+        ctx.moveTo(-bw, bh * 0.5);
+        ctx.lineTo(bw, -bh * 0.5);
+        ctx.stroke();
+
+        const barbPts: [number, number][] = [
+          [-bw * 0.65, -bh * 0.35],
+          [0, 0],
+          [bw * 0.65, bh * 0.35],
+          [-bw * 0.55, bh * 0.4],
+          [bw * 0.55, -bh * 0.4],
+        ];
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        for (const [bx, by] of barbPts) {
+          ctx.beginPath();
+          ctx.moveTo(bx - 3.4, by);
+          ctx.lineTo(bx + 3.4, by);
+          ctx.moveTo(bx, by - 3.4);
+          ctx.lineTo(bx, by + 3.4);
+          ctx.stroke();
+        }
+        // Small steady red spark glints on caught creatures
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-bw * 0.65, -bh * 0.35, 2.1, 0, Math.PI * 2);
+        ctx.arc(bw * 0.65, bh * 0.35, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Tar Pit (S-245): small glossy black tar drips trailing at the feet of creatures in/leaving Tar Pit
+      if (tarPits.length > 0 && !this.isFlying(cr)) {
+        const inTar = tarPits.some(
+          (tp) =>
+            Math.hypot(cr.x - tp.pad.x, cr.y - tp.pad.y) <=
+            ((this.getDefenderStats(tp).radius || 2.2) * this.RANGE_UNIT_PX) * 1.25
+        );
+        if (inTar) {
+          const dirX = Math.hypot(cr.vx, cr.vy) > 0.01 ? cr.vx / Math.hypot(cr.vx, cr.vy) : 1;
+          const dirY = Math.hypot(cr.vx, cr.vy) > 0.01 ? cr.vy / Math.hypot(cr.vx, cr.vy) : 0;
+          ctx.save();
+          ctx.fillStyle = 'rgba(9, 13, 22, 0.9)';
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+          ctx.lineWidth = 1;
+          for (let d = 0; d < 3; d++) {
+            const back = (d + 1) * 7.5;
+            const dx = cr.x - dirX * back + (d === 1 ? -4 : 3);
+            const dy = cr.y + 3 - dirY * back + (d === 2 ? 2 : -1);
+            const rx = (4.2 - d * 0.8) * scale;
+            ctx.beginPath();
+            ctx.ellipse(dx, dy, rx, rx * 0.58, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Corrosive Fog (S-245): crisp acid-green hissing spark glints on ground creatures inside the cloud
+      if (corrosiveFogs.length > 0 && !this.isFlying(cr)) {
+        const inCorrosive = corrosiveFogs.some(
+          (cf) =>
+            Math.hypot(cr.x - cf.pad.x, cr.y - cf.pad.y) <=
+            (this.getDefenderStats(cf).radius || 3) * this.RANGE_UNIT_PX
+        );
+        if (inCorrosive) {
+          const cy = cr.y - (isBoss ? 34 : 19);
+          ctx.save();
+          ctx.strokeStyle = '#86efac';
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          const sparkOffsets: Array<[number, number]> = [
+            [-11 * scale, -7 * scale],
+            [10 * scale, -3 * scale],
+            [0, -14 * scale],
+          ];
+          for (const [ox, oy] of sparkOffsets) {
+            ctx.beginPath();
+            ctx.moveTo(cr.x + ox - 3, cy + oy);
+            ctx.lineTo(cr.x + ox + 3, cy + oy);
+            ctx.moveTo(cr.x + ox, cy + oy - 3);
+            ctx.lineTo(cr.x + ox, cy + oy + 3);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
     }
 
     // Gentle sunlit pollen & violet Rift motes
