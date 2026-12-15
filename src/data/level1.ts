@@ -7087,7 +7087,7 @@ export const W4_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l01-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l1_opening_1797261026078.jpg',
+        image: '/src/assets/images/cutscene_w4_l1_open_v3_1797356894334.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7106,7 +7106,7 @@ export const W4_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l01-vic-v1-1',
-        image: '/src/assets/images/cutscene_w4_l1_victory_1797261027372.jpg',
+        image: '/src/assets/images/cutscene_w4_l1_vic_v3_1797356893195.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7125,7 +7125,7 @@ export const W4_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l01-def-v1-1',
-        image: '/src/assets/images/cutscene_w4_defeat_breach_1797262115401.jpg',
+        image: '/src/assets/images/cutscene_w4_def_v3_1797357261705.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7217,7 +7217,7 @@ export const W4_LEVEL1: LevelConfig = {
     // Bottom-right rocky cliff drop into the sea
     { points: [[0.905, 0.688], [0.946, 0.735], [1.0, 0.738], [1.0, 1.0], [0.775, 1.0], [0.832, 0.940], [0.866, 0.878], [0.906, 0.822], [0.920, 0.750]], label: 'South-east sea cliffs' },
   ],
-  backdropImage: '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
+  backdropImage: '/src/assets/images/map_w4_l1_stormy_1797355900286.jpg',
   id: 'w4-l1',
   num: 1,
   worldId: 'w4',
@@ -7396,7 +7396,7 @@ export const W4_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l02-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l2_opening_1797261029673.jpg',
+        image: '/src/assets/images/cutscene_w4_l2_open_v3_1797356894547.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7415,7 +7415,7 @@ export const W4_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l02-vic-v1-1',
-        image: '/src/assets/images/cutscene_w4_l2_victory_1797261031079.jpg',
+        image: '/src/assets/images/cutscene_w4_l2_vic_v3_1797356900328.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7434,7 +7434,7 @@ export const W4_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l02-def-v1-1',
-        image: '/src/assets/images/cutscene_w4_defeat_breach_1797262115401.jpg',
+        image: '/src/assets/images/cutscene_w4_def_v3_1797357261705.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7454,7 +7454,7 @@ export const W4_LEVEL2: LevelConfig = {
   num: 2,
   name: 'The Mirror Shoals',
   // S-168: The Mirror Shoals map, two traced roads sharing the top pool junction and the tail from the bottom of the pool to the tide tower.
-  backdropImage: '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
+  backdropImage: '/src/assets/images/map_w4_l2_stormy_1797355868316.jpg',
   pathUv: [
     [0.048, 0.495],
     [0.078, 0.412],
@@ -7703,7 +7703,7 @@ export const W4_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l03-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l3_opening_1797261035127.jpg',
+        image: '/src/assets/images/cutscene_w4_l3_open_v3_1797356900449.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7722,7 +7722,7 @@ export const W4_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l03-vic-v1-1',
-        image: '/src/assets/images/cutscene_w4_l3_victory_1797261036777.jpg',
+        image: '/src/assets/images/cutscene_w4_l3_vic_v3_1797357254826.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7741,7 +7741,7 @@ export const W4_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l03-def-v1-1',
-        image: '/src/assets/images/cutscene_w4_defeat_breach_1797262115401.jpg',
+        image: '/src/assets/images/cutscene_w4_def_v3_1797357261705.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -7761,7 +7761,7 @@ export const W4_LEVEL3: LevelConfig = {
   num: 3,
   name: 'Siren Reef',
   // S-182: Siren Reef map, two braided roads crossing four times and sharing every point from the meeting point to the bell buoy.
-  backdropImage: '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
+  backdropImage: '/src/assets/images/map_w4_l3_stormy_1797355869878.jpg',
   pathUv: [
     [0.040, 0.430],
     [0.100, 0.358],
@@ -8027,7 +8027,7 @@ export const W4_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l04-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l4_opening_1797262109561.jpg',
+        image: '/src/assets/images/cutscene_w4_l4_open_v3_1797357257873.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -8046,7 +8046,7 @@ export const W4_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l04-vic-v1-1',
-        image: '/src/assets/images/cutscene_w4_l4_victory_1797262123216.jpg',
+        image: '/src/assets/images/cutscene_w4_l4_vic_v3_1797357259378.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -8065,7 +8065,7 @@ export const W4_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l04-def-v1-1',
-        image: '/src/assets/images/cutscene_w4_defeat_breach_1797262115401.jpg',
+        image: '/src/assets/images/cutscene_w4_def_v3_1797357261705.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -8085,7 +8085,7 @@ export const W4_LEVEL4: LevelConfig = {
   num: 4,
   name: 'Barnacle Wreck',
   // S-197: Barnacle Wreck map, two roads from the two mouths of one sea cave meeting near the cave and folding to the ship's bell.
-  backdropImage: '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
+  backdropImage: '/src/assets/images/map_w4_l4_stormy_1797355871745.jpg',
   pathUv: [
     [0.112, 0.235],
     [0.145, 0.340],
@@ -8432,7 +8432,7 @@ export const W4_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l05-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l5_opening_1797262112170.jpg',
+        image: '/src/assets/images/cutscene_w4_l5_open_v3_1797357262274.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -8470,7 +8470,7 @@ export const W4_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l05-def-v1-1',
-        image: '/src/assets/images/cutscene_w4_defeat_breach_1797262115401.jpg',
+        image: '/src/assets/images/cutscene_w4_def_v3_1797357261705.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -8490,7 +8490,7 @@ export const W4_LEVEL5: LevelConfig = {
   num: 5,
   name: 'The Leviathan Deep',
   // S-203: The Leviathan Deep map, two roads that never meet until the altar and two deep bays (waterPolys) for the Net Boat.
-  backdropImage: '/src/assets/images/map_w4_l5_leviathan_deep_1797142359921.jpg',
+  backdropImage: '/src/assets/images/map_w4_l5_stormy_1797355872297.jpg',
   pathUv: [
     [0.081, 0.281],
     [0.066, 0.420],

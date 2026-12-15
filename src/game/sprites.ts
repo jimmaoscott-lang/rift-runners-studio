@@ -92,11 +92,11 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w3-l4': '/src/assets/images/map_w3_l4_mistveil_gorge_1796678816761.jpg',
   'w3-l5': '/src/assets/images/map_w3_l5_silver_crown_1796817551972.jpg',
   'w3-l6': '/src/assets/images/map_w3_l6_stormspire_keep_1796879487496.jpg',
-  'w4-l1': '/src/assets/images/map_w4_l1_saltglass_shore_1796921158440.jpg',
-  'w4-l2': '/src/assets/images/map_w4_l2_mirror_shoals_1796956548755.jpg',
-  'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
-  'w4-l4': '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
-  'w4-l5': '/src/assets/images/map_w4_l5_leviathan_deep_1797142359921.jpg',
+  'w4-l1': '/src/assets/images/map_w4_l1_stormy_1797355900286.jpg',
+  'w4-l2': '/src/assets/images/map_w4_l2_stormy_1797355868316.jpg',
+  'w4-l3': '/src/assets/images/map_w4_l3_stormy_1797355869878.jpg',
+  'w4-l4': '/src/assets/images/map_w4_l4_stormy_1797355871745.jpg',
+  'w4-l5': '/src/assets/images/map_w4_l5_stormy_1797355872297.jpg',
   'w5-l1': '/src/assets/images/map_w5_l1_cinder_gate_1797305116088.jpg', // S-237: Cinder Gate's own painting
 };
 

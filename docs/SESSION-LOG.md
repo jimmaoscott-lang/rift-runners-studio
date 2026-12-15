@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15: World 4 cutscenes Batch 2 complete (all 10 of 10 World 4 cutscenes now use the soft, outline-free dark stormy painterly style: W4-L3 Victory, W4-L4 Opening/Victory, W4-L5 Boss Opening, and World 4 Defeat wired across W4-L1 through W4-L5, with the Runner strictly hooded from behind and gloved); cosmetic only, zero gameplay changes.
+
+## 2026-12-15: World 4 cutscenes Batch 1 (5 of 10: W4-L1 Opening/Victory, W4-L2 Opening/Victory, W4-L3 Opening) painted in soft, outline-free dark stormy fantasy style with the Runner strictly hooded from behind and gloved (no face or bare hands); cosmetic only.
+
+## 2026-12-15: World 4 battle maps restyled to dark and stormy painterly fantasy art (all 5 maps: Saltglass Shore, The Mirror Shoals, Siren Reef, Barnacle Wreck, The Leviathan Deep) with locked road and bay layouts; cosmetic only, zero gameplay changes.
+
 ## 2026-12-15 (S-231 partial): S-231: recorded 7 of 15 Leda cutscene clips (w3-l05-open-v2-2 re-recorded, plus w3-l03-vic-v2-1, w3-l03-vic-v2-2, w3-l05-vic-v2-1, w3-l05-vic-v2-2, w4-l01-open-v2-2, w4-l02-vic-v2-1); paused at daily TTS quota. Still missing 8 ids: w4-l02-vic-v2-2, w4-l03-vic-v2-1, w4-l03-vic-v2-2, w4-l04-vic-v2-1, w4-l04-vic-v2-2, w4-l04-def-v2-1, w4-l05-def-v2-1, and l02-vic-v1-1 (re-record).
 
 ## 2026-12-15 (S-245): S-245: upgrade looks for Spike Pit, Poison Fog, Gravity Snare and Stone Golem. Look only.
