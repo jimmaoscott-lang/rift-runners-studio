@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15: Art bank: added sprite_spark_mite_1797365397994.jpg (512x512, not wired in).
+
+## 2026-12-15: Art bank: added sprite_lava_drake_1797364416877.jpg (512x512, not wired in).
+
+## 2026-12-15: Art bank: added sprite_rocket_launcher_1797364207663.jpg (512x512, 31 KB, not wired in).
+
 ## 2026-12-15: Art bank: added map_w5_l2_lava_steps_1797363845398.jpg (1400x782, 182 KB, not wired in).
 
 ## 2026-12-15: World 4 cutscenes Batch 2 complete (all 10 of 10 World 4 cutscenes now use the soft, outline-free dark stormy painterly style: W4-L3 Victory, W4-L4 Opening/Victory, W4-L5 Boss Opening, and World 4 Defeat wired across W4-L1 through W4-L5, with the Runner strictly hooded from behind and gloved); cosmetic only, zero gameplay changes.
