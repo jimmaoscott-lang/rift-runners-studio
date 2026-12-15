@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: World 4 boss victory video (w4-boss-victory.mp4, 16.0s, 1280x720, smooth fade-in and fade-to-black, 0 flashes) encoded and wired into W4-L5 The Leviathan Deep victory; all 4 worlds now have full-motion boss victory videos.
+
 ## 2026-12-14: World 3 boss victory video (w3-boss-victory.mp4, 16.0s, 1280x720, smooth fade-in and fade-to-black, 0 flashes) encoded and wired into W3-L6 Stormspire Keep victory.
 
 ## 2026-12-14: World 4 battle visual polish and pre-sync cleanup: scaled Eel Strike (70 to 42) and Tide Runner (74 to 44) sprites down 40% in CanvasBattleEngine.ts with matching 44px health bars; added purely visual Net Boat animations (water wake ripples, boat bobbing and recoil, bow-launched expanding woven hemp rope nets, caught-creature rope-net wrap, Grounding Nets anchor-rope yank with GROUNDED! callout, and Barbed Nets metal barbs and hit sparks, all S-205 numbers untouched); converted 40 live-cached tts-cache WAV files to normalized 64 kbps mono MP3 (26.1 MB down to 4.3 MB) for GitHub sync.
