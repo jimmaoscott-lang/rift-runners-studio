@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14: Art bank: added sprite_ash_imp_1797305663455.jpg (not wired in).
+
+## 2026-12-14: Art bank: added sprite_magma_slug_1797305456277.jpg (not wired in).
+
+## 2026-12-14: Art bank: added sprite_cryo_cannon_1797305271622.jpg (not wired in).
+
+## 2026-12-14: Art bank: added map_w5_l1_cinder_gate_1797305116088.jpg (not wired in).
+
 ## 2026-12-14 (S-232): S-232: wave banner ignores the last attempt's snapshot after Play again (engineSnapRef).
 
 ## 2026-12-14: Tuned procedural audio in `src/lib/audio.ts` with a two-note brass `waveStart` war horn at 7/10 volume and 0.78s spotlight before waves, distinct 96 BPM G-major harp/flute calm music (no drums) vs 148 BPM D-minor battle march (war drums, gritty filtered strings/brass), 125 Hz highpass buzz cleanup, automatic AudioContext unlock, and one-click Music mute buttons next to Settings on both `BattleHUD.tsx` and `TitleScreen.tsx` (`src/App.tsx`); removed unused downloaded `public/assets/audio/music/music_calm.mp3` and `music_battle.mp3` (3.36 MB freed).
