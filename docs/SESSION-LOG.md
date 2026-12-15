@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-231 partial): S-231: recorded 7 of 15 Leda cutscene clips (w3-l05-open-v2-2 re-recorded, plus w3-l03-vic-v2-1, w3-l03-vic-v2-2, w3-l05-vic-v2-1, w3-l05-vic-v2-2, w4-l01-open-v2-2, w4-l02-vic-v2-1); paused at daily TTS quota. Still missing 8 ids: w4-l02-vic-v2-2, w4-l03-vic-v2-1, w4-l03-vic-v2-2, w4-l04-vic-v2-1, w4-l04-vic-v2-2, w4-l04-def-v2-1, w4-l05-def-v2-1, and l02-vic-v1-1 (re-record).
+
 ## 2026-12-15 (S-245): S-245: upgrade looks for Spike Pit, Poison Fog, Gravity Snare and Stone Golem. Look only.
 
 ## 2026-12-15 (S-244): S-244: upgrade looks for Tesla Spire, Laser Turret, Rift Crystal Launcher, Frost Totem and Net Boat. Look only.
