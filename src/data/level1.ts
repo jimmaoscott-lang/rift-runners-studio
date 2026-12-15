@@ -1,7 +1,7 @@
-export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4';
+export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -884,6 +884,26 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'head',
     ruleAudioId: 'rule.ea_short.v1',
     ruleLine: 'The letters e and a can also say short e, like in head. Try one sound. If it is not a word you know, try the other.',
+  },
+  // S-233 (Claude, Dec 15): ar and or, the first vowels with r. The r changes the vowel, so the two letters make one
+  // sound and sit on one tile. One card for the pair: each pattern shows its own sound and key word.
+  ar: {
+    label: 'Vowel with r: ar',
+    shortLabel: 'ar',
+    sound: 'ar',
+    show: '/ar/',
+    word: 'car',
+    ruleAudioId: 'rule.ar.v1',
+    ruleLine: 'When r comes after a, the two letters make one sound: ar, like in car. You do not hear short a.',
+  },
+  or: {
+    label: 'Vowel with r: or',
+    shortLabel: 'or',
+    sound: 'or',
+    show: '/or/',
+    word: 'corn',
+    ruleAudioId: 'rule.or.v1',
+    ruleLine: 'When r comes after o, the two letters make one sound: or, like in corn. You do not hear short o.',
   },
   br: {
     label: 'br blend',
@@ -8529,7 +8549,7 @@ export const W4_LEVEL5: LevelConfig = {
     'A drowned sea shrine at low tide, where the rift opens on two shores. Hold the broken altar while you read the vowel teams ea, ow and oo, each with two sounds.',
   wordsSummary: 'vowel teams ea, ow and oo, each with two sounds, with every team you know, plus runes',
   rewardSummary: 'The Leviathan Deep sealed',
-  nextLevelId: undefined,
+  nextLevelId: 'w5-l1',
   vowels: ['ea', 'ow', 'oo'],
   runeRate: 0.30,
   realWords: W4_L5_REAL_WORDS,
@@ -8604,6 +8624,188 @@ W4_LEVEL5.countScale = undefined;
 // 95% reader. Easy stays 0.06.
 W4_LEVEL5.balance = { easy: 0.06, normal: 0.16, hard: 0.14, expert: 0.18 };
 
+// ---------------------------------------------------------------------------
+// World 5 · Level 1: Cinder Gate (locks ar and or, the first vowels with r)
+// Word list by Claude (S-233). Do not change a word, rune or choice without Claude.
+// for is never offered against four or fore, and or never against oar or ore: they sound the same.
+// Until the World sitting it borrows Barnacle Wreck's map, towers, waves and health (stand-in, like S-201).
+// ---------------------------------------------------------------------------
+// Written by tools/studio-tests/w5l1_list.py --ts. Copy exactly; do not retype, reorder or fix any row.
+export const W5_L1_REAL_WORDS: WordEntry[] = [
+  { w: 'part', kind: 'real', pattern: 'ar', tiles: ['p', 'ar', 't'], targetTileIdx: 1, options: ['port', 'purt'], es: 'parte', vowelSound: 'ar' },
+  { w: 'start', kind: 'real', pattern: 'ar', tiles: ['st', 'ar', 't'], targetTileIdx: 1, options: ['stort', 'sturt'], es: 'empezar o comienzo', vowelSound: 'ar' },
+  { w: 'hard', kind: 'real', pattern: 'ar', tiles: ['h', 'ar', 'd'], targetTileIdx: 1, options: ['hord', 'hurd'], es: 'duro o difícil', vowelSound: 'ar' },
+  { w: 'far', kind: 'real', pattern: 'ar', tiles: ['f', 'ar'], targetTileIdx: 1, options: ['for', 'fur'], es: 'lejos', vowelSound: 'ar' },
+  { w: 'car', kind: 'real', pattern: 'ar', tiles: ['c', 'ar'], targetTileIdx: 1, options: ['cor', 'cur'], es: 'carro o coche', vowelSound: 'ar' },
+  { w: 'large', kind: 'real', pattern: 'ar', tiles: ['l', 'ar', 'ge'], targetTileIdx: 1, options: ['lorge', 'lurge'], es: 'grande', vowelSound: 'ar' },
+  { w: 'art', kind: 'real', pattern: 'ar', tiles: ['ar', 't'], targetTileIdx: 0, options: ['ort', 'urt'], es: 'arte', cognate: true, vowelSound: 'ar' },
+  { w: 'march', kind: 'real', pattern: 'ar', tiles: ['m', 'ar', 'ch'], targetTileIdx: 1, options: ['marsh', 'murch'], es: 'marchar', cognate: true, vowelSound: 'ar' },
+  { w: 'star', kind: 'real', pattern: 'ar', tiles: ['st', 'ar'], targetTileIdx: 1, options: ['stor', 'stur'], es: 'estrella', vowelSound: 'ar' },
+  { w: 'park', kind: 'real', pattern: 'ar', tiles: ['p', 'ar', 'k'], targetTileIdx: 1, options: ['pork', 'purk'], es: 'parque o estacionar', vowelSound: 'ar' },
+  { w: 'mark', kind: 'real', pattern: 'ar', tiles: ['m', 'ar', 'k'], targetTileIdx: 1, options: ['mork', 'murk'], es: 'marca o marcar', vowelSound: 'ar' },
+  { w: 'card', kind: 'real', pattern: 'ar', tiles: ['c', 'ar', 'd'], targetTileIdx: 1, options: ['cord', 'curd'], es: 'tarjeta o carta', vowelSound: 'ar' },
+  { w: 'dark', kind: 'real', pattern: 'ar', tiles: ['d', 'ar', 'k'], targetTileIdx: 1, options: ['durk', 'dack'], es: 'oscuro', vowelSound: 'ar' },
+  { w: 'charge', kind: 'real', pattern: 'ar', tiles: ['ch', 'ar', 'ge'], targetTileIdx: 1, options: ['sharge', 'churge'], es: 'cargar o atacar', vowelSound: 'ar' },
+  { w: 'bar', kind: 'real', pattern: 'ar', tiles: ['b', 'ar'], targetTileIdx: 1, options: ['var', 'bur'], es: 'barra', vowelSound: 'ar' },
+  { w: 'smart', kind: 'real', pattern: 'ar', tiles: ['sm', 'ar', 't'], targetTileIdx: 1, options: ['smort', 'smurt'], es: 'listo o inteligente', vowelSound: 'ar' },
+  { w: 'farm', kind: 'real', pattern: 'ar', tiles: ['f', 'ar', 'm'], targetTileIdx: 1, options: ['form', 'furm'], es: 'granja', vowelSound: 'ar' },
+  { w: 'arm', kind: 'real', pattern: 'ar', tiles: ['ar', 'm'], targetTileIdx: 0, options: ['orm', 'urm'], es: 'brazo', vowelSound: 'ar' },
+  { w: 'yard', kind: 'real', pattern: 'ar', tiles: ['y', 'ar', 'd'], targetTileIdx: 1, options: ['yord', 'yurd'], es: 'patio o yarda', vowelSound: 'ar' },
+  { w: 'sharp', kind: 'real', pattern: 'ar', tiles: ['sh', 'ar', 'p'], targetTileIdx: 1, options: ['charp', 'shurp'], es: 'afilado', vowelSound: 'ar' },
+  { w: 'chart', kind: 'real', pattern: 'ar', tiles: ['ch', 'ar', 't'], targetTileIdx: 1, options: ['chort', 'churt'], es: 'gráfica o tabla', vowelSound: 'ar' },
+  { w: 'harm', kind: 'real', pattern: 'ar', tiles: ['h', 'ar', 'm'], targetTileIdx: 1, options: ['horm', 'hurm'], es: 'daño o dañar', vowelSound: 'ar' },
+  { w: 'charm', kind: 'real', pattern: 'ar', tiles: ['ch', 'ar', 'm'], targetTileIdx: 1, options: ['sharm', 'churm'], es: 'encanto o amuleto', vowelSound: 'ar' },
+  { w: 'shark', kind: 'real', pattern: 'ar', tiles: ['sh', 'ar', 'k'], targetTileIdx: 1, options: ['chark', 'shurk'], es: 'tiburón', vowelSound: 'ar' },
+  { w: 'spark', kind: 'real', pattern: 'ar', tiles: ['sp', 'ar', 'k'], targetTileIdx: 1, options: ['spork', 'spurk'], es: 'chispa', vowelSound: 'ar' },
+  { w: 'barn', kind: 'real', pattern: 'ar', tiles: ['b', 'ar', 'n'], targetTileIdx: 1, options: ['born', 'burn'], es: 'granero', vowelSound: 'ar' },
+  { w: 'arch', kind: 'real', pattern: 'ar', tiles: ['ar', 'ch'], targetTileIdx: 0, options: ['orch', 'urch'], es: 'arco', vowelSound: 'ar' },
+  { w: 'scar', kind: 'real', pattern: 'ar', tiles: ['sc', 'ar'], targetTileIdx: 1, options: ['scor', 'scur'], es: 'cicatriz', vowelSound: 'ar' },
+  { w: 'scarf', kind: 'real', pattern: 'ar', tiles: ['sc', 'ar', 'f'], targetTileIdx: 1, options: ['scorf', 'scurf'], es: 'bufanda', vowelSound: 'ar' },
+  { w: 'carve', kind: 'real', pattern: 'ar', tiles: ['c', 'ar', 've'], targetTileIdx: 1, options: ['corve', 'curve'], es: 'tallar', vowelSound: 'ar' },
+  { w: 'for', kind: 'real', pattern: 'or', tiles: ['f', 'or'], targetTileIdx: 1, options: ['far', 'fur'], es: 'para o por', vowelSound: 'or' },
+  { w: 'or', kind: 'real', pattern: 'or', tiles: ['or'], targetTileIdx: 0, options: ['ar', 'ur'], es: 'o', vowelSound: 'or' },
+  { w: 'north', kind: 'real', pattern: 'or', tiles: ['n', 'or', 'th'], targetTileIdx: 1, options: ['narth', 'nurth'], es: 'norte', cognate: true, vowelSound: 'or' },
+  { w: 'short', kind: 'real', pattern: 'or', tiles: ['sh', 'or', 't'], targetTileIdx: 1, options: ['chort', 'shurt'], es: 'corto o bajo', vowelSound: 'or' },
+  { w: 'form', kind: 'real', pattern: 'or', tiles: ['f', 'or', 'm'], targetTileIdx: 1, options: ['farm', 'furm'], es: 'forma o formar', cognate: true, vowelSound: 'or' },
+  { w: 'force', kind: 'real', pattern: 'or', tiles: ['f', 'or', 'ce'], targetTileIdx: 1, options: ['farce', 'furce'], es: 'fuerza', cognate: true, vowelSound: 'or' },
+  { w: 'sort', kind: 'real', pattern: 'or', tiles: ['s', 'or', 't'], targetTileIdx: 1, options: ['sart', 'surt'], es: 'clasificar o tipo', vowelSound: 'or' },
+  { w: 'born', kind: 'real', pattern: 'or', tiles: ['b', 'or', 'n'], targetTileIdx: 1, options: ['vorn', 'burn'], es: 'nacido', vowelSound: 'or' },
+  { w: 'port', kind: 'real', pattern: 'or', tiles: ['p', 'or', 't'], targetTileIdx: 1, options: ['part', 'purt'], es: 'puerto', cognate: true, vowelSound: 'or' },
+  { w: 'sport', kind: 'real', pattern: 'or', tiles: ['sp', 'or', 't'], targetTileIdx: 1, options: ['spart', 'spurt'], es: 'deporte', cognate: true, vowelSound: 'or' },
+  { w: 'storm', kind: 'real', pattern: 'or', tiles: ['st', 'or', 'm'], targetTileIdx: 1, options: ['starm', 'sturm'], es: 'tormenta', vowelSound: 'or' },
+  { w: 'fort', kind: 'real', pattern: 'or', tiles: ['f', 'or', 't'], targetTileIdx: 1, options: ['furt', 'fot'], es: 'fuerte o fortaleza', cognate: true, vowelSound: 'or' },
+  { w: 'forth', kind: 'real', pattern: 'or', tiles: ['f', 'or', 'th'], targetTileIdx: 1, options: ['farth', 'furth'], es: 'adelante', vowelSound: 'or' },
+  { w: 'corn', kind: 'real', pattern: 'or', tiles: ['c', 'or', 'n'], targetTileIdx: 1, options: ['carn', 'curn'], es: 'maíz', vowelSound: 'or' },
+  { w: 'horn', kind: 'real', pattern: 'or', tiles: ['h', 'or', 'n'], targetTileIdx: 1, options: ['harn', 'hurn'], es: 'cuerno o bocina', vowelSound: 'or' },
+  { w: 'torn', kind: 'real', pattern: 'or', tiles: ['t', 'or', 'n'], targetTileIdx: 1, options: ['tarn', 'turn'], es: 'roto o rasgado', vowelSound: 'or' },
+  { w: 'fork', kind: 'real', pattern: 'or', tiles: ['f', 'or', 'k'], targetTileIdx: 1, options: ['vork', 'foke'], es: 'tenedor', vowelSound: 'or' },
+  { w: 'cord', kind: 'real', pattern: 'or', tiles: ['c', 'or', 'd'], targetTileIdx: 1, options: ['card', 'curd'], es: 'cuerda o cable', vowelSound: 'or' },
+  { w: 'porch', kind: 'real', pattern: 'or', tiles: ['p', 'or', 'ch'], targetTileIdx: 1, options: ['parch', 'purch'], es: 'porche o portal', vowelSound: 'or' },
+  { w: 'horse', kind: 'real', pattern: 'or', tiles: ['h', 'or', 'se'], targetTileIdx: 1, options: ['house', 'hurse'], es: 'caballo', vowelSound: 'or' },
+  { w: 'forge', kind: 'real', pattern: 'or', tiles: ['f', 'or', 'ge'], targetTileIdx: 1, options: ['farge', 'furge'], es: 'forja o forjar', vowelSound: 'or' },
+  { w: 'torch', kind: 'real', pattern: 'or', tiles: ['t', 'or', 'ch'], targetTileIdx: 1, options: ['tarch', 'turch'], es: 'antorcha', vowelSound: 'or' },
+  { w: 'cork', kind: 'real', pattern: 'or', tiles: ['c', 'or', 'k'], targetTileIdx: 1, options: ['cark', 'curk'], es: 'corcho', vowelSound: 'or' },
+  { w: 'thorn', kind: 'real', pattern: 'or', tiles: ['th', 'or', 'n'], targetTileIdx: 1, options: ['tharn', 'thurn'], es: 'espina', vowelSound: 'or' },
+  { w: 'scorn', kind: 'real', pattern: 'or', tiles: ['sc', 'or', 'n'], targetTileIdx: 1, options: ['scarn', 'scurn'], es: 'desprecio', vowelSound: 'or' },
+  { w: 'snort', kind: 'real', pattern: 'or', tiles: ['sn', 'or', 't'], targetTileIdx: 1, options: ['snart', 'snurt'], es: 'resoplar', vowelSound: 'or' },
+  { w: 'orb', kind: 'real', pattern: 'or', tiles: ['or', 'b'], targetTileIdx: 0, options: ['arb', 'urb'], es: 'orbe o esfera', vowelSound: 'or' },
+  { w: 'norm', kind: 'real', pattern: 'or', tiles: ['n', 'or', 'm'], targetTileIdx: 1, options: ['narm', 'nurm'], es: 'norma', cognate: true, vowelSound: 'or' },
+  { w: 'stork', kind: 'real', pattern: 'or', tiles: ['st', 'or', 'k'], targetTileIdx: 1, options: ['stark', 'sturk'], es: 'cigüeña', vowelSound: 'or' },
+  { w: 'lord', kind: 'real', pattern: 'or', tiles: ['l', 'or', 'd'], targetTileIdx: 1, options: ['lard', 'lurd'], es: 'señor', vowelSound: 'or' },
+];
+
+export const W5_L1_RUNES: WordEntry[] = [
+  { w: 'larm', kind: 'rune', pattern: 'ar', tiles: ['l', 'ar', 'm'], targetTileIdx: 1, options: ['lorm', 'lurm'], azureRef: 'larm', vowelSound: 'ar' },
+  { w: 'blorsh', kind: 'rune', pattern: 'or', tiles: ['bl', 'or', 'sh'], targetTileIdx: 1, options: ['blarsh', 'blursh'], azureRef: 'blorsh', vowelSound: 'or' },
+  { w: 'jarth', kind: 'rune', pattern: 'ar', tiles: ['j', 'ar', 'th'], targetTileIdx: 1, options: ['jorth', 'jurth'], azureRef: 'jarth', vowelSound: 'ar' },
+  { w: 'brorf', kind: 'rune', pattern: 'or', tiles: ['br', 'or', 'f'], targetTileIdx: 1, options: ['brarf', 'brurf'], azureRef: 'brorf', vowelSound: 'or' },
+  { w: 'crart', kind: 'rune', pattern: 'ar', tiles: ['cr', 'ar', 't'], targetTileIdx: 1, options: ['crort', 'crurt'], azureRef: 'crart', vowelSound: 'ar' },
+  { w: 'grorch', kind: 'rune', pattern: 'or', tiles: ['gr', 'or', 'ch'], targetTileIdx: 1, options: ['grorsh', 'grurch'], azureRef: 'grorch', vowelSound: 'or' },
+  { w: 'drarp', kind: 'rune', pattern: 'ar', tiles: ['dr', 'ar', 'p'], targetTileIdx: 1, options: ['drorp', 'drurp'], azureRef: 'drarp', vowelSound: 'ar' },
+  { w: 'prorl', kind: 'rune', pattern: 'or', tiles: ['pr', 'or', 'l'], targetTileIdx: 1, options: ['prarl', 'prurl'], azureRef: 'prorl', vowelSound: 'or' },
+  { w: 'grarch', kind: 'rune', pattern: 'ar', tiles: ['gr', 'ar', 'ch'], targetTileIdx: 1, options: ['grarsh', 'grurch'], azureRef: 'grarch', vowelSound: 'ar' },
+  { w: 'shork', kind: 'rune', pattern: 'or', tiles: ['sh', 'or', 'k'], targetTileIdx: 1, options: ['chork', 'shurk'], azureRef: 'shork', vowelSound: 'or' },
+  { w: 'plarth', kind: 'rune', pattern: 'ar', tiles: ['pl', 'ar', 'th'], targetTileIdx: 1, options: ['plorth', 'plurth'], azureRef: 'plarth', vowelSound: 'ar' },
+  { w: 'clorb', kind: 'rune', pattern: 'or', tiles: ['cl', 'or', 'b'], targetTileIdx: 1, options: ['clarb', 'clurb'], azureRef: 'clorb', vowelSound: 'or' },
+  { w: 'slarb', kind: 'rune', pattern: 'ar', tiles: ['sl', 'ar', 'b'], targetTileIdx: 1, options: ['slorb', 'slurb'], azureRef: 'slarb', vowelSound: 'ar' },
+  { w: 'thorch', kind: 'rune', pattern: 'or', tiles: ['th', 'or', 'ch'], targetTileIdx: 1, options: ['tharch', 'thurch'], azureRef: 'thorch', vowelSound: 'or' },
+  { w: 'slarsh', kind: 'rune', pattern: 'ar', tiles: ['sl', 'ar', 'sh'], targetTileIdx: 1, options: ['slorsh', 'slursh'], azureRef: 'slarsh', vowelSound: 'ar' },
+  { w: 'grort', kind: 'rune', pattern: 'or', tiles: ['gr', 'or', 't'], targetTileIdx: 1, options: ['grart', 'grurt'], azureRef: 'grort', vowelSound: 'or' },
+  { w: 'drarf', kind: 'rune', pattern: 'ar', tiles: ['dr', 'ar', 'f'], targetTileIdx: 1, options: ['drorf', 'drurf'], azureRef: 'drarf', vowelSound: 'ar' },
+  { w: 'thorth', kind: 'rune', pattern: 'or', tiles: ['th', 'or', 'th'], targetTileIdx: 1, options: ['tharth', 'thurth'], azureRef: 'thorth', vowelSound: 'or' },
+  { w: 'flark', kind: 'rune', pattern: 'ar', tiles: ['fl', 'ar', 'k'], targetTileIdx: 1, options: ['flork', 'flurk'], azureRef: 'flark', vowelSound: 'ar' },
+  { w: 'thord', kind: 'rune', pattern: 'or', tiles: ['th', 'or', 'd'], targetTileIdx: 1, options: ['thard', 'thurd'], azureRef: 'thord', vowelSound: 'or' },
+];
+
+export const W5_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Cinder Gate',
+    subtitle: 'World 5 · Level 1 Opening',
+    beats: [
+      {
+        id: 'w5-l01-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Cinder Gate. Read every ar and or word to hold the dark arch.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Cinder Gate Sealed',
+    subtitle: 'World 5 · Level 1 Victory',
+    beats: [
+      {
+        id: 'w5-l01-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Cinder Gate is sealed. The arch stands.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Gate Fell',
+    subtitle: 'World 5 · Level 1 Defeat',
+    beats: [
+      {
+        id: 'w5-l01-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the gate. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W5_LEVEL1: LevelConfig = {
+  ...W4_LEVEL4,
+  id: 'w5-l1',
+  worldId: 'w5',
+  num: 1,
+  worldName: 'World 5: The Ashfall Caldera',
+  name: 'Cinder Gate',
+  headline: 'Hold Cinder Gate',
+  description:
+    'A gate in the side of a volcano, where two roads cross over the lava. Hold the dark arch while you read words with ar and or.',
+  wordsSummary: 'ar and or, the first vowels with r, with the blends and digraphs you know, plus runes',
+  rewardSummary: 'Cinder Gate sealed',
+  nextLevelId: undefined,
+  vowels: ['ar', 'or'],
+  runeRate: 0.25,
+  realWords: W5_L1_REAL_WORDS,
+  runes: W5_L1_RUNES,
+  cutscenes: W5_L1_CUTSCENES,
+  // Stand-in battle (S-233): Barnacle Wreck's map (spread above), towers, waves, health and start crystals, until the
+  // World sitting gives Cinder Gate its own. Each stand-in is on its own line below.
+  startCrystals: W4_LEVEL4.startCrystals,
+  defenders: [...W4_LEVEL4.defenders],
+  lockedSpecs: W4_LEVEL4.lockedSpecs,
+  waves: W4_LEVEL4.waves,
+  wavesByDifficulty: W4_LEVEL4.wavesByDifficulty,
+  countScale: W4_LEVEL4.countScale,
+  balance: { ...W4_LEVEL4.balance },
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -8659,6 +8861,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w4-l3': W4_LEVEL3,
   'w4-l4': W4_LEVEL4,
   'w4-l5': W4_LEVEL5,
+  'w5-l1': W5_LEVEL1,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -8683,6 +8886,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w4-l3',
   'w4-l4',
   'w4-l5',
+  'w5-l1',
 ];
 
 export interface WorldDef {
@@ -8722,6 +8926,13 @@ export const WORLDS: Record<string, WorldDef> = {
     subtitle: 'Vowel Teams (ee, ea, ai, ay and more) · Two Rifts',
     levelIds: ['w4-l1', 'w4-l2', 'w4-l3', 'w4-l4', 'w4-l5'],
   },
+  w5: {
+    id: 'w5',
+    num: 5,
+    name: 'World 5: The Ashfall Caldera',
+    subtitle: 'Vowels with r (ar, or and more) · Lava Bridges',
+    levelIds: ['w5-l1'],
+  },
 };
 
-export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4'];
+export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5'];

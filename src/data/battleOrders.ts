@@ -372,11 +372,65 @@ export const W4_L5_BATTLE_ORDERS: BattleOrder[] = [
   ...W4_BOSS_REUSED_IDS.map((id) => W4_EARLIER_ORDERS.find((o) => o.id === id) as BattleOrder),
 ];
 
+/** Cinder Gate (W5-L1) battle orders (S-234). Text source: docs/W5-L1-ORDERS.md in the director's repo. Every word uses
+ * patterns taught through W5-L1 (ar and or are new) or a heart word taught through World 5. Five cards a battle. */
+export const W5_L1_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w5a01', text: "Hold the gate. Do not let them past the arch.", key: 'arch', others: ['cliff', 'peak'] },
+  { id: 'w5a02', text: "Flame will not harm the slug. Use frost.", key: 'frost', others: ['ice', 'mist'] },
+  { id: 'w5a03', text: "Hit the slug with frost. It can not heal then.", key: 'heal', others: ['grow', 'hide'] },
+  { id: 'w5a04', text: "An imp flew in. Flame will not stop it.", key: 'flew', others: ['ran', 'crept'] },
+  { id: 'w5a05', text: "Hook the imp and drag it down.", key: 'hook', others: ['net', 'rope'] },
+  { id: 'w5a06', text: "Do not set a trap on the bridge.", key: 'bridge', others: ['road', 'gate'] },
+  { id: 'w5a07', text: "They cross on the bridge. Keep an eye on it.", key: 'cross', others: ['split', 'bend'] },
+  { id: 'w5a08', text: "Start the charge! Now!", key: 'charge', others: ['march', 'dash'] },
+  { id: 'w5a09', text: "A spark lit the torch.", key: 'spark', others: ['flash', 'coal'] },
+  { id: 'w5a10', text: "Set the frost by the arch. Slow them down.", key: 'slow', others: ['stop', 'trap'] },
+  { id: 'w5a11', text: "Stand on the rock and aim.", key: 'rock', others: ['ledge', 'hill'] },
+  { id: 'w5a12', text: "The ash is thick. Look hard.", key: 'ash', others: ['smoke', 'dust'] },
+  { id: 'w5a13', text: "Smoke is up from the pit. Get set.", key: 'pit', others: ['hole', 'cave'] },
+  { id: 'w5a14', text: "Hold the north road.", key: 'north', others: ['south', 'east'] },
+  { id: 'w5a15', text: "Hold the south road.", key: 'south', others: ['north', 'west'] },
+  { id: 'w5a16', text: "The imp is fast. Shoot it down.", key: 'fast', others: ['slow', 'weak'] },
+  { id: 'w5a17', text: "Do not let the slug get to the gate.", key: 'slug', others: ['brute', 'beast'] },
+  { id: 'w5a18', text: "The slug grew back. Hit it with frost.", key: 'grew', others: ['flew', 'drew'] },
+  { id: 'w5a19', text: "Set fog on the road. It will keep the slug weak.", key: 'weak', others: ['slow', 'sick'] },
+  { id: 'w5a20', text: "A float beast is up. Zap will not harm it.", key: 'zap', others: ['flame', 'frost'] },
+  { id: 'w5a21', text: "The dead crew is back. Get an eye on it.", key: 'dead', others: ['lost', 'sea'] },
+  { id: 'w5a22', text: "You can not hit what you can not see. Look close.", key: 'see', others: ['find', 'spot'] },
+  { id: 'w5a23', text: "The brute has a thick shell. Flame will melt it.", key: 'shell', others: ['skin', 'hide'] },
+  { id: 'w5a24', text: "Now! Hit them hard!", key: 'hard', others: ['fast', 'quick'] },
+  { id: 'w5a25', text: "The forge is hot. Keep it lit.", key: 'forge', others: ['torch', 'stove'] },
+  { id: 'w5a26', text: "A dark storm is on the way.", key: 'storm', others: ['cloud', 'wind'] },
+  { id: 'w5a27', text: "Mark the spot. They will be back.", key: 'mark', others: ['find', 'pick'] },
+  { id: 'w5a28', text: "The lord of the forge sent them.", key: 'lord', others: ['king', 'boss'] },
+  { id: 'w5a29', text: "Stand strong. Do not run.", key: 'strong', others: ['still', 'bold'] },
+  { id: 'w5a30', text: "The quick beast is on the road. Slow it down.", key: 'quick', others: ['big', 'float'] },
+  { id: 'w5a31', text: "Think it out. Frost for the slug.", key: 'think', others: ['plan', 'pick'] },
+  { id: 'w5a32', text: "The bridge is hot. Do not stand on it.", key: 'hot', others: ['cold', 'wet'] },
+  { id: 'w5a33', text: "Let the slug cross. Then hit it with frost.", key: 'cross', others: ['pass', 'stop'] },
+  { id: 'w5a34', text: "Do not spend the frost on the imp.", key: 'spend', others: ['save', 'keep'] },
+  { id: 'w5a35', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'coin'] },
+  { id: 'w5a36', text: "A big slug is at the back of the pack.", key: 'back', others: ['end', 'top'] },
+  { id: 'w5a37', text: "The sun is red with ash.", key: 'red', others: ['black', 'gray'] },
+  { id: 'w5a38', text: "Hold this part of the road.", key: 'part', others: ['bend', 'end'] },
+  { id: 'w5a39', text: "A horn! They will charge.", key: 'horn', others: ['drum', 'bell'] },
+  { id: 'w5a40', text: "The torch will not stop the imp.", key: 'torch', others: ['lamp', 'flame'] },
+  { id: 'w5a41', text: "Keep the frost on the slug.", key: 'keep', others: ['set', 'aim'] },
+  { id: 'w5a42', text: "Look up! An imp is on the wind.", key: 'wind', others: ['smoke', 'rain'] },
+  { id: 'w5a43', text: "A good shot. The slug fell.", key: 'fell', others: ['fled', 'sank'] },
+  { id: 'w5a44', text: "Look to the far road. Is it safe?", key: 'far', others: ['next', 'west'] },
+  { id: 'w5a45', text: "The yard by the gate is a good spot.", key: 'yard', others: ['camp', 'ledge'] },
+  { id: 'w5a46', text: "Hit them hard and fast.", key: 'fast', others: ['slow', 'late'] },
+  { id: 'w5a47', text: "A sharp rock fell on the road.", key: 'sharp', others: ['flat', 'big'] },
+  { id: 'w5a48', text: "The gate is safe. Good job!", key: 'job', others: ['run', 'shot'] },
+];
+
 /** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
 export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
 
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
- * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188, The Leviathan Deep since S-202. */
+ * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188, The Leviathan Deep since S-202,
+ * Cinder Gate since S-234. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -385,6 +439,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w4-l3': W4_L3_BATTLE_ORDERS,
   'w4-l4': W4_L4_BATTLE_ORDERS,
   'w4-l5': W4_L5_BATTLE_ORDERS,
+  'w5-l1': W5_L1_BATTLE_ORDERS,
 };
 
 /**

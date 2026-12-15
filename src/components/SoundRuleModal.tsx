@@ -47,7 +47,9 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'oo' ||
     pattern === 'ew' ||
     pattern === 'ue' ||
-    pattern === 'ea_short';
+    pattern === 'ea_short' ||
+    pattern === 'ar' ||
+    pattern === 'or';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');

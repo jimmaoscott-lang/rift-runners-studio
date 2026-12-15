@@ -94,7 +94,11 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w4-l3': '/src/assets/images/map_w4_l3_siren_reef_1797046380961.jpg',
   'w4-l4': '/src/assets/images/map_w4_l4_barnacle_wreck_1797127991217.jpg',
   'w4-l5': '/src/assets/images/map_w4_l5_leviathan_deep_1797142359921.jpg',
+  'w5-l1': '', // S-233: set just below this list
 };
+
+// S-233: stand-in until the World sitting wires the Cinder Gate painting: the level shows Barnacle Wreck's map.
+MAP_URLS['w5-l1'] = MAP_URLS['w4-l4'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',

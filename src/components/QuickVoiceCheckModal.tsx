@@ -494,6 +494,25 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Here ea says short e. Open your mouth a little: e, like in head.',
     swapHint: 'Say the short e, so head does not turn into heed.',
   },
+  // S-233: ar and or.
+  ar: {
+    label: 'Vowel with r (ar)',
+    soundTile: 'ar',
+    anchor: 'farm',
+    contrast: 'form',
+    contrastPattern: 'or',
+    tip: 'Open your mouth wide, then pull your tongue back for the r: ar, like in car.',
+    swapHint: 'Keep your mouth open wide, so farm does not turn into form.',
+  },
+  or: {
+    label: 'Vowel with r (or)',
+    soundTile: 'or',
+    anchor: 'form',
+    contrast: 'farm',
+    contrastPattern: 'ar',
+    tip: 'Round your lips, then pull your tongue back for the r: or, like in corn.',
+    swapHint: 'Keep your lips round, so form does not turn into farm.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

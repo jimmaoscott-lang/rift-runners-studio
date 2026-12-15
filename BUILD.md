@@ -238,6 +238,7 @@ Follow these rules in all game text, cutscene scripts, UI labels, docs, and chat
 9. **S-191**: ground retraced on W2-L3, W1-L4, W3-L1 and W3-L4 from Mr. Scott's placement check; W3-L1's Fortress wall and right Cliff drop outlines pulled back to the painted edges.
 10. **S-200**: W4-L4 Barnacle Wreck ground traced from its painting (the mast, crates, ship ribs, plank, seaweed, rocks and tide pools are not open ground).
 11. **W4-L5 The Leviathan Deep**: 69 words, 23 runes, rune share 0.30, locks ea ow oo. The ea lock counts both ea sounds (head words carry ea_short; lockKeyFor maps it to ea). Stand-in battle on Barnacle Wreck until the World prompts.
+12. **W5-L1 Cinder Gate (World 5: The Ashfall Caldera)**: 60 words, 20 runes, rune share 0.25, locks ar and or. Each word's vowelSound is its pattern (ar or or). Speech checks the ar or or sound as the word's vowel. Stand-in battle on Barnacle Wreck until the World prompts.
 
 ## 4. Speech Verification and Calibration Rules (`src/lib/speech.ts`)
 

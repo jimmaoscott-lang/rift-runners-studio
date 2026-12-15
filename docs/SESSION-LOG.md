@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-234): S-234: Cinder Gate battle orders (48, studio-code/S-234), 228 word clips, snd:ar, snd:or, rule.ar.v1, rule.or.v1.
+
+## 2026-12-15 (S-233): S-233: Cinder Gate words (World 5 opens; 60 words, 20 runes, locks ar and or, ar and or speech check), from studio-code/S-233.
+
 ## 2026-12-14: Art bank: added sprite_ash_imp_1797305663455.jpg (not wired in).
 
 ## 2026-12-14: Art bank: added sprite_magma_slug_1797305456277.jpg (not wired in).

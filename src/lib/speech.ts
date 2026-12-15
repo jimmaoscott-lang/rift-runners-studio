@@ -501,6 +501,9 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   ew: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'i', 'ɛ'] },
   ue: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ʌ', 'i', 'ɛ'] },
   ea_short: { base: 52, min: 28, forbiddenSwaps: ['i', 'eɪ', 'æ', 'ɪ'] },
+  // S-233: ar wants the ar sound, never or, er or short a; or wants the or sound, never ar or er.
+  ar: { base: 52, min: 28, forbiddenSwaps: ['ɔ', 'oʊ', 'ɝ', 'ɚ', 'æ'] },
+  or: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -664,8 +667,8 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.endsWith('ue')) keys.add('ue');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
-  if (['oo', 'ew', 'ue', 'ea_short'].includes(explicit)) {
-    // no single-vowel key
+  if (['oo', 'ew', 'ue', 'ea_short', 'ar', 'or'].includes(explicit)) {
+    // no single-vowel key (S-233: car is not short a)
   } else if (vceMatch && vceMatch[1]) {
     keys.add(`${vceMatch[1]}_e`);
   } else {
@@ -749,6 +752,12 @@ const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', a
 function ooWant(vowelSound?: string): string {
   return vowelSound === 'oo_book' ? 'ʊ' : 'u';
 }
+// S-233: ar and or (r-controlled vowels). Azure scores the vowel and its r as one sound (ar as in car, or as in
+// corn). For an ar or or word that sound is read as its vowel alone, so the checks below treat it like any vowel.
+// Unlike short o and aw, the ar vowel and the or vowel are never taken for each other: far read as for is a miss.
+const R_VOWEL_AS: Record<string, string> = { 'ɑɹ': 'ɑ', 'ɔɹ': 'ɔ' };
+const R_CONTROLLED_OK: Record<string, string[]> = { ar: ['ɑ', 'a'], or: ['ɔ', 'oʊ', 'o'] };
+const R_CONTROLLED_NAME: Record<string, string> = { 'ɑ': 'ar', 'a': 'ar', 'ɔ': 'or', 'oʊ': 'or', 'o': 'or', 'ɝ': 'er', 'ɚ': 'er' };
 // S-175: a kn or wr word wants the vowel its vowel tile says (vowelSound), else the vowel of the word without kn or wr.
 const VOWEL_SOUND_WANT: Record<string, string> = { a_e: 'eɪ', e_e: 'i', i_e: 'aɪ', o_e: 'oʊ', u_e: 'u', ow_cow: 'aʊ' };
 function knWrWant(target: string, vowelSound?: string): string | null {
@@ -844,7 +853,9 @@ export function scoreAzureWord(
   }
   const w = res.word;
   // Azure sends long u after a y sound (cube, use) as one combined 'ju' sound. Score it as the vowel u.
-  const juToU = (q: string) => (q === 'ju' ? 'u' : q);
+  // S-233: only for ar and or words, an r-coloured vowel (ar, or) is read as its vowel.
+  const rControlled = ['ar', 'or'].includes(normalizePatternKey(opts?.pattern));
+  const juToU = (q: string) => (q === 'ju' ? 'u' : rControlled && R_VOWEL_AS[q] ? R_VOWEL_AS[q] : q);
   const ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = (w.phonemes || []).map(
     (q: any) => ({ ...q, p: juToU(q.p), best: Array.isArray(q.best) ? q.best.map((b: any) => ({ ...b, p: juToU(b.p) })) : q.best })
   );
@@ -871,7 +882,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -920,11 +931,14 @@ export function scoreAzureWord(
       ? knWrWant(target, opts?.vowelSound) || v.p
       : explicitKey === 'oo'
       ? ooWant(opts?.vowelSound)
+      : rControlled
+      ? R_CONTROLLED_OK[explicitKey][0]
       : VOWEL_TEAM_WANT[explicitKey] || shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
   let ok = (SAME[want] || [want]).slice();
   if (explicitKey === 'oo') ok = ['u', 'ʊ'];
+  if (rControlled) ok = R_CONTROLLED_OK[explicitKey].slice();
   if (nasal && (want === 'ɪ' || want === 'ɛ')) {
     ok = ok.concat(['ɪ', 'ɛ', 'i']);
   }
@@ -1850,8 +1864,8 @@ export function scoreAzureWord(
     const isBorderlineVowel = !topOther && vs >= 34;
     diagnostic = {
       kind: isBorderlineVowel ? 'borderline' : 'vowel_swap',
-      expected: ipaToPlainSound(want),
-      heard: ipaToPlainSound(top),
+      expected: rControlled ? explicitKey : ipaToPlainSound(want),
+      heard: rControlled ? (top && R_CONTROLLED_NAME[top]) || ipaToPlainSound(top) : ipaToPlainSound(top),
       score: Math.round(vs),
       usedGrace: graceActive,
       usedProfile: Boolean(activeProfile || usedSpanishL1),
