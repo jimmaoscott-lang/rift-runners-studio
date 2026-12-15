@@ -273,6 +273,38 @@ interface ProjectileRuntime {
   // S-241 look-only fields for Cryo Cannon upgrade visuals
   level?: number;
   isLance?: boolean;
+  // S-242 / S-243 look-only fields for tower upgrade visuals
+  look?:
+    | 'archer_l2'
+    | 'archer_l3'
+    | 'archer_a'
+    | 'archer_b'
+    | 'lens_l2'
+    | 'lens_l3'
+    | 'lens_a'
+    | 'lens_b'
+    | 'ember_l2'
+    | 'ember_l3'
+    | 'ember_a'
+    | 'ember_b'
+    | 'mortar_l2'
+    | 'mortar_l3'
+    | 'mortar_a'
+    | 'mortar_b'
+    | 'flak_l2'
+    | 'flak_l3'
+    | 'flak_a'
+    | 'flak_b'
+    | 'flame_l2'
+    | 'flame_l3'
+    | 'flame_a'
+    | 'flame_b'
+    | 'acid_l2'
+    | 'acid_l3'
+    | 'acid_a'
+    | 'acid_b';
+  fanOffset?: number;
+  trailPts?: Array<{ x: number; y: number }>;
 }
 
 interface FloatingText {
@@ -317,6 +349,12 @@ interface RingEffect {
   // S-241 look-only fields for Ice Lance ground spikes and calm-motion still ring
   iceSpikes?: number;
   still?: boolean;
+  // S-242 / S-243 look-only fields for reticles, shrapnel puffs, caustic mist, and acid hiss
+  reticle?: boolean;
+  followTarget?: CreatureRuntime;
+  shrapnelPuffs?: number;
+  mistCloud?: boolean;
+  acidHiss?: boolean;
 }
 
 interface NetCastFX {
@@ -404,6 +442,9 @@ interface LightningArcFX {
   age: number;
   life: number;
   style?: 'harpoon_shot' | 'harpoon_pin' | 'laser';
+  // S-242 look-only fields for Harpoon Gun and Rail Turret upgrade visuals
+  harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
+  railBright?: boolean;
 }
 
 interface SpawnTicket {
@@ -3525,25 +3566,116 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 1.1);
             def.recoil = 0.5;
             def.facingLeft = targets[0].x < def.pad.x;
-            for (const target of targets) {
+            const calm = this.isCalmMotion();
+            const isLens = def.type === 'lens';
+            const shotLook: ProjectileRuntime['look'] = isLens
+              ? def.spec === 'a'
+                ? 'lens_a'
+                : def.spec === 'b'
+                ? 'lens_b'
+                : def.level === 3
+                ? 'lens_l3'
+                : def.level === 2
+                ? 'lens_l2'
+                : undefined
+              : def.spec === 'a'
+              ? 'archer_a'
+              : def.spec === 'b'
+              ? 'archer_b'
+              : def.level === 3
+              ? 'archer_l3'
+              : def.level === 2
+              ? 'archer_l2'
+              : undefined;
+            const shotColor = isLens
+              ? def.spec === 'b'
+                ? '#f59e0b'
+                : def.spec === 'a'
+                ? '#e0f2fe'
+                : def.level === 3
+                ? '#a5f3fc'
+                : def.level === 2
+                ? '#67e8f9'
+                : '#38e0ff'
+              : def.spec === 'b'
+              ? '#fbbf24'
+              : def.spec === 'a'
+              ? '#e0f2fe'
+              : def.level === 3
+              ? '#7dd3fc'
+              : def.level === 2
+              ? '#67e8f9'
+              : '#38e0ff';
+            const baseArc =
+              shotLook === 'archer_a'
+                ? 28
+                : shotLook === 'lens_b'
+                ? 34
+                : shotLook === 'lens_a'
+                ? 42
+                : 46;
+            targets.forEach((target, idx) => {
+              let sx = def.pad.x;
+              let sy = def.pad.y - 54;
+              let fanOffset = 0;
+              let arcHeight = baseArc;
+              // S-242 look: Volley fans its gold arrows cleanly out from the bow so the spread is easy to see
+              if (shotLook === 'archer_b' && targets.length > 1) {
+                const fanSlot =
+                  targets.length === 2 ? (idx === 0 ? -0.85 : 0.85) : idx - (targets.length - 1) / 2;
+                const adx = target.x - sx;
+                const ady = target.y - 22 - sy;
+                const adist = Math.max(1, Math.hypot(adx, ady));
+                const perpX = -ady / adist;
+                const perpY = adx / adist;
+                sx += perpX * fanSlot * 10;
+                sy += perpY * fanSlot * 10;
+                fanOffset = fanSlot * 30;
+                arcHeight = baseArc + (Math.abs(fanSlot) < 0.2 ? 12 : -4);
+              }
               this.projectiles.push({
                 kind: 'arrow',
                 sourceDef: def,
-                sx: def.pad.x,
-                sy: def.pad.y - 54,
-                x: def.pad.x,
-                y: def.pad.y - 54,
+                sx,
+                sy,
+                x: sx,
+                y: sy,
                 tx: target.x,
                 ty: target.y - 22,
                 target,
                 progress: 0,
                 duration: Math.max(0.16, Math.min(0.42, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 760)),
-                arcHeight: 46,
+                arcHeight,
                 dmg: st.dmg || 14,
-                color: def.spec === 'b' ? '#fbbf24' : '#38e0ff',
+                color: shotColor,
+                look: shotLook,
+                fanOffset: fanOffset || undefined,
               });
+              // S-242 look: Hunter Lens marks the creature it aims at with a small gold reticle
+              if (shotLook === 'lens_b') {
+                this.rings.push({
+                  x: target.x,
+                  y: target.y,
+                  r0: 13,
+                  r1: 13,
+                  color: '#fbbf24',
+                  lineWidth: 2,
+                  age: 0,
+                  life: 0.65,
+                  reticle: true,
+                  still: true,
+                  followTarget: target,
+                });
+              }
+            });
+            if (!calm) {
+              this.spawnBurst(
+                def.pad.x,
+                def.pad.y - 54,
+                def.spec === 'b' ? '#fbbf24' : def.spec === 'a' ? '#e0f2fe' : '#67e8f9',
+                3
+              );
             }
-            this.spawnBurst(def.pad.x, def.pad.y - 54, def.spec === 'b' ? '#fbbf24' : '#67e8f9', 3);
             sound.sfx('arrow', 45);
           }
         }
@@ -3563,6 +3695,17 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 0.65);
             def.recoil = 0.72;
             def.facingLeft = target.x < def.pad.x;
+            const calm = this.isCalmMotion();
+            const emberLook: ProjectileRuntime['look'] =
+              def.spec === 'a'
+                ? 'ember_a'
+                : def.spec === 'b'
+                ? 'ember_b'
+                : def.level === 3
+                ? 'ember_l3'
+                : def.level === 2
+                ? 'ember_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'ember',
               sourceDef: def,
@@ -3575,14 +3718,32 @@ export class BattleEngine {
               target,
               progress: 0,
               duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
-              arcHeight: 82,
+              arcHeight:
+                emberLook === 'ember_a'
+                  ? 148
+                  : emberLook === 'ember_b'
+                  ? 34
+                  : emberLook === 'ember_l3'
+                  ? 90
+                  : emberLook === 'ember_l2'
+                  ? 86
+                  : 82,
               dmg: st.dmg || 22,
               splashRadius: (st.splash || 2.3) * this.RANGE_UNIT_PX,
               color: def.spec === 'a' ? '#f97316' : '#fbbf24',
+              look: emberLook,
             });
             // Fiery muzzle flash blast & smoke kickback
-            this.spawnExplosion(def.pad.x, def.pad.y - 58, 28, 'fire', { shake: 0, light: true });
-            this.spawnBurst(def.pad.x, def.pad.y - 56, '#fbbf24', 8);
+            if (!calm) {
+              this.spawnExplosion(
+                def.pad.x,
+                def.pad.y - 58,
+                emberLook === 'ember_b' ? 18 : emberLook === 'ember_a' ? 36 : 28,
+                'fire',
+                { shake: 0, light: true }
+              );
+              this.spawnBurst(def.pad.x, def.pad.y - 56, '#fbbf24', emberLook === 'ember_b' ? 4 : 8);
+            }
             sound.sfx('cannonFire', 60);
           }
         }
@@ -3607,6 +3768,17 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 0.45);
             def.recoil = 0.85;
             def.facingLeft = target.x < def.pad.x;
+            const calm = this.isCalmMotion();
+            const mortarLook: ProjectileRuntime['look'] =
+              def.spec === 'a'
+                ? 'mortar_a'
+                : def.spec === 'b'
+                ? 'mortar_b'
+                : def.level === 3
+                ? 'mortar_l3'
+                : def.level === 2
+                ? 'mortar_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'mortar',
               sourceDef: def,
@@ -3619,13 +3791,14 @@ export class BattleEngine {
               target,
               progress: 0,
               duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
-              // S-183 look: AI Studio may restyle (a high arc)
-              arcHeight: 150,
+              // S-183 / S-243 look: AI Studio may restyle (a high arc)
+              arcHeight: mortarLook === 'mortar_b' ? 170 : mortarLook === 'mortar_a' ? 156 : 150,
               dmg: st.dmg || 42.5,
               splashRadius: (st.splash || 3.0) * this.RANGE_UNIT_PX,
-              color: '#475569',
+              color: mortarLook === 'mortar_b' ? '#1e293b' : '#475569',
+              look: mortarLook,
             });
-            this.spawnBurst(def.pad.x, def.pad.y - 62, '#cbd5e1', 6);
+            if (!calm) this.spawnBurst(def.pad.x, def.pad.y - 62, '#cbd5e1', 6);
             sound.sfx('cannonFire', 70);
           }
         }
@@ -3699,6 +3872,16 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 0.9);
             def.recoil = 0.6;
             def.facingLeft = target.x < def.pad.x;
+            const flakLook: ProjectileRuntime['look'] =
+              def.spec === 'a'
+                ? 'flak_a'
+                : def.spec === 'b'
+                ? 'flak_b'
+                : def.level === 3
+                ? 'flak_l3'
+                : def.level === 2
+                ? 'flak_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'flak',
               sourceDef: def,
@@ -3711,13 +3894,18 @@ export class BattleEngine {
               target,
               progress: 0,
               duration: Math.max(0.2, Math.min(0.45, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 900)),
-              arcHeight: 24,
+              arcHeight: flakLook === 'flak_b' ? 38 : 24,
               dmg: st.dmg || 16,
               splashRadius: st.splash ? st.splash * this.RANGE_UNIT_PX : 0,
-              color: def.spec === 'a' ? '#fde68a' : '#fbbf24',
+              color: def.spec === 'b' ? '#ef4444' : def.spec === 'a' ? '#fde68a' : '#fbbf24',
+              look: flakLook,
+              fanOffset: flakLook === 'flak_b' ? (def.facingLeft ? -26 : 26) : undefined,
+              trailPts: flakLook === 'flak_b' ? [{ x: def.pad.x, y: def.pad.y - 60 }] : undefined,
             });
-            // S-187 look: orange muzzle flash at barrel
-            if (!this.isCalmMotion()) this.spawnBurst(def.pad.x, def.pad.y - 60, '#f59e0b', 6);
+            // S-187 / S-243 look: muzzle flash at barrel
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(def.pad.x, def.pad.y - 60, flakLook === 'flak_b' ? '#f87171' : '#f59e0b', 6);
+            }
             sound.sfx('cannonFire', 45);
           }
         }
@@ -3743,6 +3931,16 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 3.0);
             def.recoil = 0.3;
             def.facingLeft = target.x < def.pad.x;
+            const flameLook: ProjectileRuntime['look'] =
+              def.spec === 'a'
+                ? 'flame_a'
+                : def.spec === 'b'
+                ? 'flame_b'
+                : def.level === 3
+                ? 'flame_l3'
+                : def.level === 2
+                ? 'flame_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'flame',
               sourceDef: def,
@@ -3762,6 +3960,7 @@ export class BattleEngine {
               dmg: st.dmg || 12,
               splashRadius: (st.splash || 2.0) * this.RANGE_UNIT_PX,
               color: def.spec === 'b' ? '#60a5fa' : '#fb923c',
+              look: flameLook,
             });
             sound.sfx('cannonFire', 260);
           }
@@ -3785,6 +3984,16 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 1.2);
             def.recoil = 0.62;
             def.facingLeft = target.x < def.pad.x;
+            const acidLook: ProjectileRuntime['look'] =
+              def.spec === 'a'
+                ? 'acid_a'
+                : def.spec === 'b'
+                ? 'acid_b'
+                : def.level === 3
+                ? 'acid_l3'
+                : def.level === 2
+                ? 'acid_l2'
+                : undefined;
             this.projectiles.push({
               kind: 'acid',
               sourceDef: def,
@@ -3800,14 +4009,15 @@ export class BattleEngine {
                 0.28,
                 Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
               ),
-              arcHeight: st.splash ? 76 : 44,
+              arcHeight: acidLook === 'acid_b' ? 14 : st.splash ? 76 : 44,
               dmg: st.dmg || 6,
               splashRadius: st.splash ? st.splash * this.RANGE_UNIT_PX : undefined,
               armorShred: st.armorShred || 2.5,
               color: def.spec === 'b' ? '#4ade80' : '#84cc16',
+              look: acidLook,
             });
             if (!this.isCalmMotion()) {
-              this.spawnBurst(def.pad.x, def.pad.y - 56, '#84cc16', 6);
+              this.spawnBurst(def.pad.x, def.pad.y - 56, def.spec === 'b' ? '#4ade80' : '#84cc16', 6);
             }
             sound.sfx('cannonFire', 75);
           }
@@ -4153,18 +4363,61 @@ export class BattleEngine {
                 hitTargets.push(ex.cr);
               }
             }
-            // S-163 look: AI Studio may restyle (the spear and its line)
+            // S-163 / S-242 look: harpoon tier and specialty visuals (L2/L3 bigger head, Chain metal chain + sparks, Anchor head + thick rope + thud ring)
+            const calm = this.isCalmMotion();
+            const harpoonLook: LightningArcFX['harpoonLook'] =
+              def.spec === 'a'
+                ? 'chain'
+                : def.spec === 'b'
+                ? 'anchor'
+                : def.level === 3
+                ? 'l3'
+                : def.level === 2
+                ? 'l2'
+                : undefined;
+            let farTarget = primary;
+            if (harpoonLook === 'chain' && hitTargets.length > 1) {
+              let bestD = dist;
+              for (const cr of hitTargets) {
+                const cy = cr.y - (this.isFlying(cr) ? 34 : 24);
+                const d = Math.hypot(cr.x - muzzleX, cy - muzzleY);
+                if (d > bestD) {
+                  bestD = d;
+                  farTarget = cr;
+                }
+              }
+            }
+            const endX = farTarget.x;
+            const endY = farTarget.y - (this.isFlying(farTarget) ? 34 : 24);
             this.lightningArcs.push({
               points: [
                 { x: muzzleX, y: muzzleY },
-                { x: primary.x, y: ty },
+                { x: endX, y: endY },
               ],
-              color: '#c8a675',
-              coreColor: '#f5ead2',
-              width: def.spec === 'b' ? 4.4 : 3.2,
+              color:
+                harpoonLook === 'chain'
+                  ? '#94a3b8'
+                  : harpoonLook === 'anchor'
+                  ? '#b48a54'
+                  : '#c8a675',
+              coreColor:
+                harpoonLook === 'chain'
+                  ? '#e2e8f0'
+                  : harpoonLook === 'anchor'
+                  ? '#f5e1b8'
+                  : '#f5ead2',
+              width:
+                harpoonLook === 'anchor'
+                  ? 5.6
+                  : harpoonLook === 'chain' || harpoonLook === 'l3'
+                  ? 3.8
+                  : harpoonLook === 'l2'
+                  ? 3.5
+                  : 3.2,
               age: 0,
               life: 0.24,
               style: 'harpoon_shot',
+              harpoonLook,
             });
             const baseDmg = st.dmg || 15.9;
             const airBonus = DEFENDERS.harpoon.airBonus || 1;
@@ -4183,7 +4436,67 @@ export class BattleEngine {
                 cr.pinBy = def;
                 this.recordSupportEffect(cr, def.type, def);
               }
-              this.spawnBurst(cr.x, cr.y - (flying ? 34 : 24), '#e7d3a8', 6);
+              const hitY = cr.y - (flying ? 34 : 24);
+              if (harpoonLook === 'chain') {
+                if (!calm) {
+                  for (let s = 0; s < 5; s++) {
+                    const ang = (s / 5) * Math.PI * 2 + Math.random() * 0.5;
+                    const spd = 65 + Math.random() * 55;
+                    this.pushParticle({
+                      x: cr.x,
+                      y: hitY,
+                      vx: Math.cos(ang) * spd,
+                      vy: Math.sin(ang) * spd,
+                      r: 2.2,
+                      color: s % 2 === 0 ? '#ffffff' : '#fde047',
+                      age: 0,
+                      life: 0.22,
+                      kind: 'streak',
+                      drag: 3.5,
+                    });
+                  }
+                } else {
+                  this.rings.push({
+                    x: cr.x,
+                    y: hitY,
+                    r0: 14,
+                    r1: 14,
+                    color: '#e2e8f0',
+                    lineWidth: 2.4,
+                    age: 0,
+                    life: 0.24,
+                    circle: true,
+                    still: true,
+                  });
+                }
+              } else if (harpoonLook === 'anchor') {
+                this.rings.push({
+                  x: cr.x,
+                  y: cr.y,
+                  r0: 8,
+                  r1: 42,
+                  color: '#e2e8f0',
+                  lineWidth: 5.5,
+                  age: 0,
+                  life: 0.34,
+                  fillAlpha: 0.14,
+                  still: calm,
+                });
+                this.rings.push({
+                  x: cr.x,
+                  y: cr.y,
+                  r0: 5,
+                  r1: 28,
+                  color: '#b48a54',
+                  lineWidth: 3.5,
+                  age: 0,
+                  life: 0.28,
+                  still: calm,
+                });
+                if (!calm) this.spawnBurst(cr.x, hitY, '#e2e8f0', 5);
+              } else if (!calm) {
+                this.spawnBurst(cr.x, hitY, '#e7d3a8', 6);
+              }
             });
             sound.sfx('arrow', 50);
           }
@@ -4244,55 +4557,81 @@ export class BattleEngine {
             const endX = muzzleX + ux * endDist;
             const endY = muzzleY + uy * endDist;
 
+            // S-242 look: Rail Turret L2/L3 brighter and slightly wider beam (A and B unchanged; skip helix in calm motion)
+            const calm = this.isCalmMotion();
+            const isRailL3 = !def.spec && def.level === 3;
+            const isRailL2 = !def.spec && def.level === 2;
+            const railColor =
+              def.spec === 'b'
+                ? '#f59e0b'
+                : def.spec === 'a'
+                ? '#22d3ee'
+                : isRailL3
+                ? '#a5f3fc'
+                : isRailL2
+                ? '#38e0ff'
+                : '#22d3ee';
+            const railWidth = def.spec
+              ? 6.4
+              : isRailL3
+              ? 6.6
+              : isRailL2
+              ? 5.8
+              : 5.2;
             this.lightningArcs.push({
               points: [
                 { x: muzzleX, y: muzzleY },
                 { x: endX, y: endY },
               ],
-              color: def.spec === 'b' ? '#f59e0b' : '#22d3ee',
+              color: railColor,
               coreColor: '#ffffff',
-              width: def.spec ? 6.4 : 5.2,
+              width: railWidth,
               age: 0,
               life: 0.28,
+              railBright: isRailL3 || undefined,
             });
-            // Crackling electromagnetic helix around rail slug
-            this.lightningArcs.push({
-              points: this.buildJaggedArcPoints(muzzleX, muzzleY, endX, endY, 10),
-              color: def.spec === 'b' ? '#fde047' : '#67e8f9',
-              coreColor: '#ffffff',
-              width: 1.8,
-              age: 0,
-              life: 0.2,
-            });
-            this.spawnExplosion(muzzleX, muzzleY, 32, 'plasma', { shake: 0, light: true });
+            // Crackling electromagnetic helix around rail slug (skipped in calm motion)
+            if (!calm) {
+              this.lightningArcs.push({
+                points: this.buildJaggedArcPoints(muzzleX, muzzleY, endX, endY, 10),
+                color: def.spec === 'b' ? '#fde047' : isRailL3 ? '#e0f2fe' : '#67e8f9',
+                coreColor: '#ffffff',
+                width: isRailL3 ? 2.4 : isRailL2 ? 2.0 : 1.8,
+                age: 0,
+                life: 0.2,
+              });
+            }
+            this.spawnExplosion(muzzleX, muzzleY, isRailL3 ? 38 : 32, 'plasma', { shake: 0, light: true });
             this.rings.push({
               x: muzzleX,
               y: muzzleY,
               r0: 6,
-              r1: 38,
-              color: def.spec === 'b' ? '#fbbf24' : '#38e0ff',
-              lineWidth: 3.5,
+              r1: isRailL3 ? 46 : isRailL2 ? 41 : 38,
+              color: def.spec === 'b' ? '#fbbf24' : isRailL3 ? '#bae6fd' : '#38e0ff',
+              lineWidth: isRailL3 ? 4.4 : 3.5,
               age: 0,
               life: 0.24,
+              still: calm,
             });
 
             const baseDmg = st.dmg || 34;
             hitTargets.forEach((cr, idx) => {
               const cy = cr.y - (this.isFlying(cr) ? 34 : 24);
               const hitDmg = idx === 0 ? baseDmg : Math.round(baseDmg * 0.85);
-              this.spawnExplosion(cr.x, cy, def.spec === 'b' ? 66 : 48, def.spec === 'b' ? 'fire' : 'plasma', {
+              this.spawnExplosion(cr.x, cy, def.spec === 'b' ? 66 : isRailL3 ? 54 : 48, def.spec === 'b' ? 'fire' : 'plasma', {
                 shake: idx === 0 ? (def.spec ? 4.8 : 3.2) : 0,
               });
               this.rings.push({
                 x: cr.x,
                 y: cy,
                 r0: 10,
-                r1: def.spec === 'b' ? 68 : 48,
-                color: def.spec === 'b' ? '#fbbf24' : '#38e0ff',
-                lineWidth: 4,
+                r1: def.spec === 'b' ? 68 : isRailL3 ? 56 : 48,
+                color: def.spec === 'b' ? '#fbbf24' : isRailL3 ? '#a5f3fc' : '#38e0ff',
+                lineWidth: isRailL3 ? 4.8 : 4,
                 age: 0,
                 life: 0.34,
-                fillAlpha: 0.16,
+                fillAlpha: isRailL3 ? 0.24 : 0.16,
+                still: calm,
               });
               this.damageCreature(cr, hitDmg, {
                 armorPierce: Boolean(st.armorPierce),
@@ -4768,35 +5107,108 @@ export class BattleEngine {
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
         if (p.kind === 'ember' && p.splashRadius) {
-          const isInferno = p.splashRadius >= 75;
-          this.spawnExplosion(
-            p.tx,
-            p.ty,
-            Math.max(58, p.splashRadius * 0.96),
-            isInferno ? 'inferno' : 'fire',
-            { shake: isInferno ? 7.2 : 4.6, crater: true }
-          );
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 12,
-            r1: p.splashRadius * 1.15,
-            color: '#fb923c',
-            lineWidth: 7,
-            age: 0,
-            life: 0.48,
-            fillAlpha: 0.24,
-          });
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 6,
-            r1: p.splashRadius * 0.72,
-            color: '#fef08a',
-            lineWidth: 4.5,
-            age: 0,
-            life: 0.3,
-          });
+          const calm = this.isCalmMotion();
+          const isInferno = p.look === 'ember_a' || (!p.look && p.splashRadius >= 75);
+          const isRepeater = p.look === 'ember_b';
+          const isEmberL3 = p.look === 'ember_l3';
+          if (isRepeater) {
+            // S-243 look: Cinder Repeater compact quick blasts
+            this.spawnExplosion(
+              p.tx,
+              p.ty,
+              Math.max(30, p.splashRadius * 0.62),
+              'fire',
+              { shake: 0, light: true }
+            );
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 6,
+              r1: p.splashRadius * 0.85,
+              color: '#fbbf24',
+              lineWidth: 4,
+              age: 0,
+              life: 0.28,
+              fillAlpha: 0.18,
+              still: calm,
+            });
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#fde047', 5);
+          } else if (isInferno) {
+            // S-243 look: Inferno Mortar huge fireball blast + fading dark scorch mark on the ground
+            this.spawnExplosion(
+              p.tx,
+              p.ty,
+              Math.max(76, p.splashRadius * 1.12),
+              'inferno',
+              { shake: calm ? 0 : 6.0, crater: true }
+            );
+            this.rings.push({
+              x: p.tx,
+              y: p.ty + 4,
+              r0: p.splashRadius * 0.68,
+              r1: p.splashRadius * 0.72,
+              color: '#1c1917',
+              lineWidth: 0,
+              age: 0,
+              life: 2.6,
+              fillAlpha: 0.48,
+              still: true,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 14,
+              r1: p.splashRadius * 1.2,
+              color: '#f97316',
+              lineWidth: 8.5,
+              age: 0,
+              life: 0.54,
+              fillAlpha: 0.28,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 8,
+              r1: p.splashRadius * 0.82,
+              color: '#fef08a',
+              lineWidth: 5,
+              age: 0,
+              life: 0.34,
+              still: calm,
+            });
+          } else {
+            this.spawnExplosion(
+              p.tx,
+              p.ty,
+              Math.max(58, p.splashRadius * (isEmberL3 ? 1.06 : 0.96)),
+              'fire',
+              { shake: calm ? 0 : isEmberL3 ? 5.2 : 4.6, crater: true }
+            );
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 12,
+              r1: p.splashRadius * (isEmberL3 ? 1.2 : 1.15),
+              color: '#fb923c',
+              lineWidth: isEmberL3 ? 8 : 7,
+              age: 0,
+              life: 0.48,
+              fillAlpha: isEmberL3 ? 0.27 : 0.24,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 6,
+              r1: p.splashRadius * (isEmberL3 ? 0.78 : 0.72),
+              color: '#fef08a',
+              lineWidth: isEmberL3 ? 5 : 4.5,
+              age: 0,
+              life: 0.3,
+              still: calm,
+            });
+          }
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= p.splashRadius) {
@@ -4811,44 +5223,114 @@ export class BattleEngine {
         } else if (p.kind === 'flak') {
           // S-144: flak bursts in the air. Only flying creatures take damage (splash and Seeker shell alike).
           const r = p.splashRadius || 0;
-          // S-187 look: dark smoke puff, short orange-yellow flash, 5px amber burst ring, 8 dark gray specks
+          const calm = this.isCalmMotion();
+          // S-187 / S-243 look: L1 base burst, L2/L3 bigger bursts, Storm wide ring of shrapnel puffs, Seeker tight blast
           const puffR = r > 0 ? r : 26;
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: puffR,
-            r1: puffR,
-            color: '#475569',
-            lineWidth: 0,
-            age: 0,
-            life: 0.55,
-            fillAlpha: 0.45,
-            circle: true,
-          });
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 14,
-            r1: 14,
-            color: '#fbbf24',
-            lineWidth: 0,
-            age: 0,
-            life: 0.12,
-            fillAlpha: 0.9,
-            circle: true,
-          });
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 6,
-            r1: puffR,
-            color: '#f59e0b',
-            lineWidth: 5,
-            age: 0,
-            life: 0.3,
-            circle: true,
-          });
-          if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, '#64748b', 8);
+          if (p.look === 'flak_a') {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: Math.max(12, puffR * 0.35),
+              r1: puffR * 1.05,
+              color: '#fde68a',
+              lineWidth: 5.5,
+              age: 0,
+              life: 0.52,
+              fillAlpha: 0.14,
+              circle: true,
+              still: calm,
+              shrapnelPuffs: 7,
+            });
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, '#fde68a', 6);
+              this.spawnBurst(p.tx, p.ty, '#475569', 6);
+            }
+          } else if (p.look === 'flak_b') {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 20,
+              r1: 20,
+              color: '#334155',
+              lineWidth: 0,
+              age: 0,
+              life: 0.42,
+              fillAlpha: 0.48,
+              circle: true,
+              still: true,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 5,
+              r1: 26,
+              color: '#f97316',
+              lineWidth: 4.8,
+              age: 0,
+              life: 0.3,
+              fillAlpha: 0.28,
+              circle: true,
+              still: calm,
+            });
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#f87171', 6);
+          } else {
+            const burstScale = p.look === 'flak_l3' ? 1.25 : p.look === 'flak_l2' ? 1.12 : 1.0;
+            const scaledR = puffR * burstScale;
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: scaledR,
+              r1: scaledR,
+              color: '#475569',
+              lineWidth: 0,
+              age: 0,
+              life: 0.55,
+              fillAlpha: p.look === 'flak_l3' ? 0.5 : 0.45,
+              circle: true,
+              still: true,
+            });
+            if (!p.look) {
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: 14,
+                r1: 14,
+                color: '#fbbf24',
+                lineWidth: 0,
+                age: 0,
+                life: 0.12,
+                fillAlpha: 0.9,
+                circle: true,
+              });
+            } else {
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: 8,
+                r1: scaledR * 0.72,
+                color: '#fde68a',
+                lineWidth: p.look === 'flak_l3' ? 4 : 3,
+                age: 0,
+                life: 0.32,
+                fillAlpha: 0.25,
+                circle: true,
+                still: calm,
+              });
+            }
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 6,
+              r1: scaledR,
+              color: '#f59e0b',
+              lineWidth: p.look === 'flak_l3' ? 6.5 : p.look === 'flak_l2' ? 5.5 : 5,
+              age: 0,
+              life: 0.34,
+              circle: true,
+              still: calm,
+            });
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#64748b', p.look === 'flak_l3' ? 10 : 8);
+          }
           if (r > 0) {
             for (const cr of this.creatures) {
               if (!cr.alive || !this.isFlying(cr)) continue;
@@ -4863,19 +5345,108 @@ export class BattleEngine {
         } else if (p.kind === 'mortar') {
           // S-183: the shell lands. Ground creatures within the splash take physical damage; fliers take none.
           const r = p.splashRadius || 0;
-          // S-183 look: AI Studio may restyle (a gray splash ring)
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 10,
-            r1: r * 1.05,
-            color: '#94a3b8',
-            lineWidth: 6,
-            age: 0,
-            life: 0.45,
-            fillAlpha: 0.18,
-          });
-          if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, '#cbd5e1', 10);
+          const calm = this.isCalmMotion();
+          // S-183 / S-243 look: L3 water splash ring, Cluster 5 small splashes across blast area, Siege heavy blast + small shake
+          if (p.look === 'mortar_a') {
+            const spreadR = r * 0.62;
+            const subR = Math.max(22, r * 0.36);
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + 0.3;
+              const sx = p.tx + Math.cos(ang) * spreadR;
+              const sy = p.ty + Math.sin(ang) * spreadR * 0.68;
+              this.rings.push({
+                x: sx,
+                y: sy,
+                r0: 5,
+                r1: subR,
+                color: '#38bdf8',
+                lineWidth: 3.6,
+                age: 0,
+                life: 0.42,
+                fillAlpha: 0.18,
+                still: calm,
+              });
+              if (!calm) this.spawnBurst(sx, sy, '#bae6fd', 3);
+            }
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: r * 0.5,
+              r1: r,
+              color: '#bae6fd',
+              lineWidth: 2,
+              age: 0,
+              life: 0.44,
+              still: calm,
+            });
+          } else if (p.look === 'mortar_b') {
+            this.spawnExplosion(p.tx, p.ty, Math.max(66, r * 1.05), 'earth', {
+              shake: calm ? 0 : 3.2,
+              crater: true,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 12,
+              r1: r * 1.08,
+              color: '#94a3b8',
+              lineWidth: 8,
+              age: 0,
+              life: 0.52,
+              fillAlpha: 0.24,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 8,
+              r1: r * 0.66,
+              color: '#e2e8f0',
+              lineWidth: 4.5,
+              age: 0,
+              life: 0.34,
+              still: calm,
+            });
+          } else if (p.look === 'mortar_l3') {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 12,
+              r1: r * 1.08,
+              color: '#38bdf8',
+              lineWidth: 6,
+              age: 0,
+              life: 0.48,
+              fillAlpha: 0.2,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 6,
+              r1: r * 0.72,
+              color: '#e0f2fe',
+              lineWidth: 3,
+              age: 0,
+              life: 0.36,
+              still: calm,
+            });
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#7dd3fc', 10);
+          } else {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 10,
+              r1: r * 1.05,
+              color: p.look === 'mortar_l2' ? '#7dd3fc' : '#94a3b8',
+              lineWidth: p.look === 'mortar_l2' ? 6.5 : 6,
+              age: 0,
+              life: 0.45,
+              fillAlpha: 0.18,
+              still: calm,
+            });
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#cbd5e1', 10);
+          }
           for (const cr of this.creatures) {
             if (!cr.alive || this.isFlying(cr)) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
@@ -4955,21 +5526,78 @@ export class BattleEngine {
         } else if (p.kind === 'flame') {
           // S-152: the fire lands. Ground creatures within the splash take fire damage; fliers take none.
           const r = p.splashRadius || 0;
-          // S-187 look: warm ground glow (blue for Blue Flame) and 6 embers
-          const isBlue = p.color === '#60a5fa';
-          const glowR = Math.max(12, r * 0.8);
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: glowR,
-            r1: glowR,
-            color: isBlue ? '#38bdf8' : '#f97316',
-            lineWidth: 0,
-            age: 0,
-            life: 0.35,
-            fillAlpha: 0.25,
-          });
-          if (!this.isCalmMotion()) this.spawnBurst(p.tx, p.ty, isBlue ? '#60a5fa' : '#f97316', 6);
+          const calm = this.isCalmMotion();
+          // S-187 / S-243 look: warm ground glow (Firestorm wider blaze, Blue Flame narrow white-hot sear)
+          const isBlue = p.look === 'flame_b' || p.color === '#60a5fa';
+          const isStorm = p.look === 'flame_a';
+          const isFlameL3 = p.look === 'flame_l3';
+          if (isStorm) {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: Math.max(14, r * 0.45),
+              r1: Math.max(22, r * 1.05),
+              color: '#dc2626',
+              lineWidth: 4.5,
+              age: 0,
+              life: 0.42,
+              fillAlpha: 0.28,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: Math.max(10, r * 0.6),
+              r1: Math.max(16, r * 0.72),
+              color: '#f97316',
+              lineWidth: 0,
+              age: 0,
+              life: 0.34,
+              fillAlpha: 0.32,
+              still: true,
+            });
+          } else if (isBlue) {
+            const glowR = Math.max(12, r * 0.65);
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: glowR,
+              r1: glowR,
+              color: '#38bdf8',
+              lineWidth: 0,
+              age: 0,
+              life: 0.35,
+              fillAlpha: 0.28,
+              still: true,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: Math.max(6, glowR * 0.38),
+              r1: Math.max(6, glowR * 0.38),
+              color: '#f0f9ff',
+              lineWidth: 0,
+              age: 0,
+              life: 0.26,
+              fillAlpha: 0.5,
+              still: true,
+            });
+          } else {
+            const glowR = Math.max(12, r * (isFlameL3 ? 0.92 : 0.8));
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: glowR,
+              r1: glowR,
+              color: isFlameL3 ? '#fbbf24' : '#f97316',
+              lineWidth: 0,
+              age: 0,
+              life: 0.35,
+              fillAlpha: isFlameL3 ? 0.32 : 0.25,
+              still: true,
+            });
+          }
+          if (!calm) this.spawnBurst(p.tx, p.ty, isBlue ? '#60a5fa' : isStorm ? '#ea580c' : '#f97316', 6);
           for (const cr of this.creatures) {
             if (!cr.alive || this.isFlying(cr)) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
@@ -4978,31 +5606,53 @@ export class BattleEngine {
           }
         } else if (p.kind === 'acid') {
           const shredSec = p.armorShred || 2.5;
+          const calm = this.isCalmMotion();
           if (p.splashRadius) {
-            this.rings.push({
-              x: p.tx,
-              y: p.ty,
-              r0: 10,
-              r1: p.splashRadius * 1.05,
-              color: '#84cc16',
-              lineWidth: 5.5,
-              age: 0,
-              life: 0.42,
-              fillAlpha: 0.2,
-            });
-            this.rings.push({
-              x: p.tx,
-              y: p.ty,
-              r0: 5,
-              r1: p.splashRadius * 0.62,
-              color: '#bef264',
-              lineWidth: 3.5,
-              age: 0,
-              life: 0.26,
-            });
-            if (!this.isCalmMotion()) {
-              this.spawnBurst(p.tx, p.ty, '#84cc16', 12);
-              this.spawnBurst(p.tx, p.ty, '#bef264', 6);
+            if (p.look === 'acid_a') {
+              // S-243 look: Caustic Cloud — green mist that puffs out over the blast area and fades
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: Math.max(16, p.splashRadius * 0.38),
+                r1: p.splashRadius * 1.05,
+                color: '#84cc16',
+                lineWidth: 3.2,
+                age: 0,
+                life: 0.78,
+                fillAlpha: 0.26,
+                still: calm,
+                mistCloud: true,
+              });
+              if (!calm) this.spawnBurst(p.tx, p.ty, '#bef264', 8);
+            } else {
+              const isAcidL3 = p.look === 'acid_l3';
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: 10,
+                r1: p.splashRadius * 1.05,
+                color: '#84cc16',
+                lineWidth: isAcidL3 ? 7 : 5.5,
+                age: 0,
+                life: 0.42,
+                fillAlpha: isAcidL3 ? 0.26 : 0.2,
+                still: calm,
+              });
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: 5,
+                r1: p.splashRadius * (isAcidL3 ? 0.72 : 0.62),
+                color: '#bef264',
+                lineWidth: isAcidL3 ? 4.5 : 3.5,
+                age: 0,
+                life: 0.26,
+                still: calm,
+              });
+              if (!calm) {
+                this.spawnBurst(p.tx, p.ty, '#84cc16', isAcidL3 ? 12 : 10);
+                this.spawnBurst(p.tx, p.ty, '#bef264', 6);
+              }
             }
             for (const cr of this.creatures) {
               if (!cr.alive || this.isFlying(cr)) continue;
@@ -5017,19 +5667,23 @@ export class BattleEngine {
               }
             }
           } else {
+            // S-243 look: Melt Jet — hissing bright green glow on the creature it hits
             this.rings.push({
               x: p.tx,
               y: p.ty,
-              r0: 5,
-              r1: 28,
+              r0: 18,
+              r1: 18,
               color: '#4ade80',
-              lineWidth: 4,
+              lineWidth: 2.8,
               age: 0,
-              life: 0.24,
-              fillAlpha: 0.22,
+              life: 0.62,
+              fillAlpha: 0.24,
+              still: true,
+              acidHiss: p.look === 'acid_b' || undefined,
+              followTarget: p.look === 'acid_b' ? p.target : undefined,
             });
-            if (!this.isCalmMotion()) {
-              this.spawnBurst(p.tx, p.ty, '#4ade80', 10);
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, '#4ade80', 8);
             }
             if (p.target.alive && !this.isFlying(p.target)) {
               this.damageCreature(p.target, p.dmg, {
@@ -5159,32 +5813,99 @@ export class BattleEngine {
               sourceDef: p.sourceDef,
             });
           }
-          this.spawnBurst(p.tx, p.ty, p.color, 7);
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 4,
-            r1: 22,
-            color: p.color,
-            lineWidth: 2.5,
-            age: 0,
-            life: 0.18,
-          });
+          const calm = this.isCalmMotion();
+          if (p.look === 'archer_a') {
+            // S-242 look: Sharpshooter small white-blue spark on hit
+            if (!calm) {
+              for (let s = 0; s < 5; s++) {
+                const ang = (s / 5) * Math.PI * 2 + Math.random() * 0.4;
+                const spd = 70 + Math.random() * 60;
+                this.pushParticle({
+                  x: p.tx,
+                  y: p.ty,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 2.3,
+                  color: s % 2 === 0 ? '#ffffff' : '#bae6fd',
+                  age: 0,
+                  life: 0.22,
+                  kind: 'streak',
+                  drag: 3.2,
+                });
+              }
+            }
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 5,
+              r1: 28,
+              color: '#bae6fd',
+              lineWidth: 3.2,
+              age: 0,
+              life: 0.22,
+              circle: true,
+              still: calm,
+            });
+          } else if (p.look === 'lens_b') {
+            if (!calm) this.spawnBurst(p.tx, p.ty, '#fbbf24', 6);
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 5,
+              r1: 26,
+              color: '#fbbf24',
+              lineWidth: 3.2,
+              age: 0,
+              life: 0.22,
+              still: calm,
+            });
+          } else {
+            if (!calm) this.spawnBurst(p.tx, p.ty, p.color, 7);
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 4,
+              r1: p.look === 'lens_l3' || p.look === 'lens_a' ? 26 : 22,
+              color: p.color,
+              lineWidth: p.look === 'lens_l3' || p.look === 'lens_a' ? 3 : 2.5,
+              age: 0,
+              life: 0.18,
+              still: calm,
+            });
+          }
           sound.sfx('arrowHit', 65);
         }
         this.projectiles.splice(i, 1);
       } else {
         const t = p.progress;
-        p.x = p.sx + (p.tx - p.sx) * t;
-        p.y = p.sy + (p.ty - p.sy) * t - Math.sin(t * Math.PI) * p.arcHeight;
-        // Live fire & smoke trail behind airborne Ember Cannon shells
-        if (p.kind === 'ember' && !this.focusMode && Math.random() < dt * 36) {
+        let px = p.sx + (p.tx - p.sx) * t;
+        let py = p.sy + (p.ty - p.sy) * t - Math.sin(t * Math.PI) * p.arcHeight;
+        if (p.fanOffset) {
+          const fdx = p.tx - p.sx;
+          const fdy = p.ty - p.sy;
+          const fdist = Math.max(1, Math.hypot(fdx, fdy));
+          const lateral = Math.sin(t * Math.PI) * p.fanOffset;
+          px += (-fdy / fdist) * lateral;
+          py += (fdx / fdist) * lateral;
+        }
+        p.x = px;
+        p.y = py;
+        // S-243 look: record curved smoke trail points for Seeker Flak (skipped in calm motion)
+        if (p.look === 'flak_b' && p.trailPts && !this.isCalmMotion()) {
+          const last = p.trailPts[p.trailPts.length - 1];
+          if (!last || Math.hypot(px - last.x, py - last.y) >= 8) {
+            p.trailPts.push({ x: px, y: py });
+            if (p.trailPts.length > 10) p.trailPts.shift();
+          }
+        }
+        // Live fire & smoke trail behind airborne Ember Cannon shells (skipped in calm motion; Cinder Repeater uses its own thin bright trail)
+        if (p.kind === 'ember' && p.look !== 'ember_b' && !this.isCalmMotion() && Math.random() < dt * (p.look === 'ember_a' ? 42 : 34)) {
           this.pushParticle({
             x: p.x + (Math.random() - 0.5) * 6,
             y: p.y + (Math.random() - 0.5) * 6,
             vx: (Math.random() - 0.5) * 26,
             vy: -14 - Math.random() * 20,
-            r: 4 + Math.random() * 4.5,
+            r: (p.look === 'ember_a' ? 5.2 : 4) + Math.random() * 4.5,
             color: Math.random() < 0.55 ? '#fb923c' : 'rgba(38, 32, 30, 0.52)',
             age: 0,
             life: 0.28 + Math.random() * 0.2,
@@ -5192,18 +5913,19 @@ export class BattleEngine {
             gravity: -18,
             drag: 1.5,
           });
-        } else if (p.kind === 'acid' && !this.isCalmMotion() && Math.random() < dt * 28) {
+        } else if (p.kind === 'acid' && !this.isCalmMotion() && Math.random() < dt * (p.look === 'acid_b' ? 32 : 26)) {
+          const isJet = p.look === 'acid_b';
           this.pushParticle({
-            x: p.x + (Math.random() - 0.5) * 5,
-            y: p.y + (Math.random() - 0.5) * 5,
-            vx: (Math.random() - 0.5) * 18,
-            vy: 10 + Math.random() * 18,
-            r: 2.8 + Math.random() * 2.2,
-            color: Math.random() < 0.6 ? '#84cc16' : '#bef264',
+            x: p.x + (Math.random() - 0.5) * (isJet ? 3 : 5),
+            y: p.y + (Math.random() - 0.5) * (isJet ? 3 : 5),
+            vx: (Math.random() - 0.5) * (isJet ? 10 : 18),
+            vy: (isJet ? 28 : 10) + Math.random() * (isJet ? 32 : 18),
+            r: (isJet ? 2.2 : 2.8) + Math.random() * 2.0,
+            color: isJet ? (Math.random() < 0.55 ? '#4ade80' : '#bbf7d0') : Math.random() < 0.6 ? '#84cc16' : '#bef264',
             age: 0,
             life: 0.24 + Math.random() * 0.14,
             kind: 'dot',
-            gravity: 55,
+            gravity: isJet ? 125 : 55,
             drag: 1.0,
           });
         } else if (p.kind === 'foam' && !this.isCalmMotion() && Math.random() < dt * 26) {
@@ -6252,6 +6974,48 @@ export class BattleEngine {
       ctx.stroke();
     }
 
+    // S-242 look: Beacon Lens soft beam sweep at the edge of its reveal ring (slow, no flashing; calm motion keeps steady rim)
+    if (def.type === 'lens' && def.spec === 'a') {
+      const revealR = (this.getDefenderStats(def).range || 8) * this.RANGE_UNIT_PX;
+      const calm = this.isCalmMotion();
+      ctx.save();
+      if (calm) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, revealR, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Gentle periodic sweep around the reveal ring edge (~4.5s cycle, smooth sine fade in/out)
+        const cycle = (this.clock * 0.22 + def.pulsePhase * 0.17) % 1;
+        if (cycle < 0.72) {
+          const env = Math.sin((cycle / 0.72) * Math.PI);
+          const sweepAng = (this.clock * 0.55 + def.pulsePhase) % (Math.PI * 2);
+          const arcSpan = 0.62;
+          // Soft translucent beam wedge from lens crown out to the reveal edge
+          ctx.fillStyle = `rgba(224, 242, 254, ${(0.075 * env).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(0, -82);
+          ctx.arc(0, 0, revealR, sweepAng - arcSpan * 0.5, sweepAng + arcSpan * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          // Soft pale rim arc along the reveal edge
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(0.34 * env).toFixed(3)})`;
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, revealR, sweepAng - arcSpan * 0.5, sweepAng + arcSpan * 0.5);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(240, 249, 255, ${(0.56 * env).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, revealR, sweepAng - arcSpan * 0.38, sweepAng + arcSpan * 0.38);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     // S-241 look: steady pale blue frost glow around an Ice Lance Cryo Cannon base (no pulsing/blinking)
     if (def.type === 'cryo' && def.spec === 'b') {
       ctx.save();
@@ -6267,13 +7031,13 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // Tier & Specialty glowing ground rune rings
+    // Tier & Specialty glowing ground rune rings (S-242: Specialty A pink #e879f9, Specialty B lime #a3e635)
     if (def.level >= 2 || def.spec || this.rallyTimer > 0) {
       ctx.strokeStyle =
         this.rallyTimer > 0
           ? '#fbbf24'
-          : def.type === 'cryo' && def.spec === 'b'
-          ? '#bae6fd'
+          : def.spec === 'b'
+          ? '#a3e635'
           : def.spec
           ? '#e879f9'
           : def.level === 3
@@ -6379,14 +7143,52 @@ export class BattleEngine {
 
     ctx.globalAlpha = 1;
 
-    // Level star pips above upgraded towers (Lv 2, Lv 3, or Specialty star)
+    // S-242 look: Beacon Lens steady pale light on top of the tower (zero pulsing/flashing)
+    if (def.type === 'lens' && def.spec === 'a') {
+      const topY = -targetH * tierScale * 0.82;
+      ctx.save();
+      const beaconGlow = ctx.createRadialGradient(0, topY, 2, 0, topY, 26);
+      beaconGlow.addColorStop(0, 'rgba(240, 249, 255, 0.85)');
+      beaconGlow.addColorStop(0.45, 'rgba(186, 230, 253, 0.42)');
+      beaconGlow.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = beaconGlow;
+      ctx.beginPath();
+      ctx.arc(0, topY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Steady pale 4-point beacon glint
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.82)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-11, topY);
+      ctx.lineTo(11, topY);
+      ctx.moveTo(0, topY - 11);
+      ctx.lineTo(0, topY + 11);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f0f9ff';
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, topY, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Level star pips above upgraded towers (Lv 2, Lv 3, or Specialty star: A pink, B lime)
     if (def.level >= 2 || def.spec) {
       const pipY = isFlatTrap ? -26 : -targetH * tierScale - 2;
       const count = def.spec ? 4 : def.level;
       const gap = 11;
       const startX = -((count - 1) * gap) / 2;
       for (let i = 0; i < count; i++) {
-        ctx.fillStyle = def.spec && i === count - 1 ? '#e879f9' : '#fbbf24';
+        ctx.fillStyle =
+          def.spec && i === count - 1
+            ? def.spec === 'b'
+              ? '#a3e635'
+              : '#e879f9'
+            : '#fbbf24';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -7020,65 +7822,166 @@ export class BattleEngine {
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
       if (p.kind === 'ember') {
+        const calm = this.isCalmMotion();
         ctx.save();
+        if (p.look === 'ember_b') {
+          // S-243 look: Cinder Repeater — small quick shell on flat arc with thin bright trail
+          if (!calm) {
+            const vx = p.tx - p.sx;
+            const vy = p.ty - p.sy - Math.cos(p.progress * Math.PI) * Math.PI * p.arcHeight;
+            const vLen = Math.hypot(vx, vy) || 1;
+            const tailX = p.x - (vx / vLen) * 34;
+            const tailY = p.y - (vy / vLen) * 34;
+            const tGrad = ctx.createLinearGradient(tailX, tailY, p.x, p.y);
+            tGrad.addColorStop(0, 'rgba(251, 146, 60, 0)');
+            tGrad.addColorStop(0.6, 'rgba(254, 240, 138, 0.75)');
+            tGrad.addColorStop(1, '#ffffff');
+            ctx.strokeStyle = tGrad;
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(tailX, tailY);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+          ctx.translate(p.x, p.y);
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 13);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.45, '#fde047');
+          grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#9a3412';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        // S-243 look: short ember trail for L3 and Inferno Mortar (skipped in calm motion)
+        if (!calm && (p.look === 'ember_l3' || p.look === 'ember_a')) {
+          const steps = p.look === 'ember_a' ? 5 : 4;
+          for (let step = 1; step <= steps; step++) {
+            const tp = Math.max(0, p.progress - step * 0.048);
+            const tx = p.sx + (p.tx - p.sx) * tp;
+            const ty = p.sy + (p.ty - p.sy) * tp - Math.sin(tp * Math.PI) * p.arcHeight;
+            ctx.fillStyle =
+              step % 2 === 1
+                ? `rgba(254, 240, 138, ${(0.55 - step * 0.09).toFixed(2)})`
+                : `rgba(249, 115, 22, ${(0.5 - step * 0.08).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(tx, ty, Math.max(2.2, (p.look === 'ember_a' ? 8.5 : 6.2) - step * 1.1), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
         ctx.translate(p.x, p.y);
+        const isInferno = p.look === 'ember_a';
+        const auraR = isInferno ? 36 : p.look === 'ember_l3' ? 29 : p.look === 'ember_l2' ? 25 : 22;
+        const coreR = isInferno ? 13.5 : p.look === 'ember_l3' ? 11.2 : p.look === 'ember_l2' ? 9.6 : 8.5;
 
         // Glowing fiery aura
-        const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 22);
+        const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, auraR);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.35, '#fbbf24');
-        grad.addColorStop(0.75, '#ea580c');
+        grad.addColorStop(0.75, isInferno ? '#dc2626' : '#ea580c');
         grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Molten cannonball core
-        ctx.fillStyle = '#fde68a';
-        ctx.strokeStyle = '#7c2d12';
-        ctx.lineWidth = 2.5;
+        // Molten cannonball core (Inferno Mortar has dark crust + glowing lava seams)
+        ctx.fillStyle = isInferno ? '#f97316' : '#fde68a';
+        ctx.strokeStyle = isInferno ? '#450a0a' : '#7c2d12';
+        ctx.lineWidth = isInferno ? 3.2 : 2.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        if (isInferno) {
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(-2, -2, coreR * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-coreR * 0.7, -coreR * 0.2);
+          ctx.lineTo(coreR * 0.6, coreR * 0.35);
+          ctx.moveTo(coreR * 0.25, -coreR * 0.72);
+          ctx.lineTo(-coreR * 0.3, coreR * 0.65);
+          ctx.stroke();
+        }
 
         ctx.restore();
         continue;
       }
 
       if (p.kind === 'flame') {
-        // S-187 look: flickering cone of fire with 6 rising fire puffs (no shadowBlur/filter)
-        const dx = p.x - p.sx;
-        const dy = p.y - p.sy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1) {
-          const ux = dx / dist;
-          const uy = dy / dist;
+        // S-187 / S-243 look: L1 base cone, L2/L3 longer brighter flame, Firestorm wider orange-red rolling cone, Blue Flame narrow blue with white-hot core
+        const rawDx = p.x - p.sx;
+        const rawDy = p.y - p.sy;
+        const rawDist = Math.hypot(rawDx, rawDy);
+        if (rawDist > 1) {
+          const isBlue = p.look === 'flame_b' || p.color === '#60a5fa';
+          const isStorm = p.look === 'flame_a';
+          const isFlameL3 = p.look === 'flame_l3';
+          const isFlameL2 = p.look === 'flame_l2';
+          const lenScale = isFlameL3 ? 1.24 : isFlameL2 ? 1.1 : isStorm ? 1.12 : 1.0;
+          const dx = rawDx * lenScale;
+          const dy = rawDy * lenScale;
+          const tipX = p.sx + dx;
+          const tipY = p.sy + dy;
+          const ux = rawDx / rawDist;
+          const uy = rawDy / rawDist;
           const nx = -uy;
           const ny = ux;
-          const isBlue = p.color === '#60a5fa';
           const calm = this.isCalmMotion();
-          const flick = () => (calm ? 0 : (Math.random() * 2 - 1) * 3);
+          const flick = () => (calm ? 0 : (Math.random() * 2 - 1) * (isStorm ? 4.5 : isBlue ? 1.4 : 3));
 
-          const rStart = 2.5; // 5px wide at nozzle
-          const rTip = 10 + 5 * p.progress; // 20px growing to 30px at tip
-          const rMid = (rStart + rTip) * 0.56;
+          const rStart = isStorm ? 5.0 : isBlue ? 2.0 : isFlameL3 ? 3.2 : 2.5;
+          const rTip = isStorm
+            ? 24 + 14 * p.progress
+            : isBlue
+            ? 6.5 + 3.0 * p.progress
+            : isFlameL3
+            ? 13.5 + 7.5 * p.progress
+            : isFlameL2
+            ? 11.5 + 6 * p.progress
+            : 10 + 5 * p.progress;
+          const rMid = (rStart + rTip) * (isStorm ? 0.64 : 0.56);
           const mx = p.sx + dx * 0.55;
           const my = p.sy + dy * 0.55;
 
           const rMidL = Math.max(2, rMid + flick());
           const rMidR = Math.max(2, rMid + flick());
-          const rTipL = Math.max(4, rTip + flick());
-          const rTipR = Math.max(4, rTip + flick());
+          const rTipL = Math.max(3, rTip + flick());
+          const rTipR = Math.max(3, rTip + flick());
 
           ctx.save();
-          // Flickering outer fire cone (1 shape)
-          const grad = ctx.createLinearGradient(p.sx, p.sy, p.x, p.y);
+          // Outer fire cone
+          const grad = ctx.createLinearGradient(p.sx, p.sy, tipX, tipY);
           if (isBlue) {
-            grad.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
-            grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.84)');
-            grad.addColorStop(1, 'rgba(37, 99, 235, 0.52)');
+            grad.addColorStop(0, 'rgba(191, 219, 254, 0.94)');
+            grad.addColorStop(0.5, 'rgba(37, 99, 235, 0.88)');
+            grad.addColorStop(1, 'rgba(29, 78, 216, 0.52)');
+          } else if (isStorm) {
+            grad.addColorStop(0, 'rgba(254, 240, 138, 0.94)');
+            grad.addColorStop(0.4, 'rgba(249, 115, 22, 0.9)');
+            grad.addColorStop(0.78, 'rgba(220, 38, 38, 0.82)');
+            grad.addColorStop(1, 'rgba(153, 27, 27, 0.55)');
+          } else if (isFlameL3) {
+            grad.addColorStop(0, 'rgba(255, 255, 240, 0.96)');
+            grad.addColorStop(0.45, 'rgba(253, 224, 71, 0.9)');
+            grad.addColorStop(1, 'rgba(234, 88, 12, 0.62)');
           } else {
             grad.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
             grad.addColorStop(0.5, 'rgba(249, 115, 22, 0.86)');
@@ -7087,36 +7990,70 @@ export class BattleEngine {
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(p.sx + nx * rStart, p.sy + ny * rStart);
-          ctx.quadraticCurveTo(mx + nx * rMidL, my + ny * rMidL, p.x + nx * rTipL, p.y + ny * rTipL);
+          ctx.quadraticCurveTo(mx + nx * rMidL, my + ny * rMidL, tipX + nx * rTipL, tipY + ny * rTipL);
           ctx.quadraticCurveTo(
-            p.x + ux * (rTip * 0.45),
-            p.y + uy * (rTip * 0.45),
-            p.x - nx * rTipR,
-            p.y - ny * rTipR
+            tipX + ux * (rTip * 0.45),
+            tipY + uy * (rTip * 0.45),
+            tipX - nx * rTipR,
+            tipY - ny * rTipR
           );
           ctx.quadraticCurveTo(mx - nx * rMidR, my - ny * rMidR, p.sx - nx * rStart, p.sy - ny * rStart);
           ctx.closePath();
           ctx.fill();
 
-          // 6 fire puffs along the cone (30% to 100%), radius 5..10px, yellow center to orange edge, rising as they fade
-          const puffAlpha = 0.7 * (1 - p.progress * 0.42);
+          // Narrow white-hot inner core for Blue Flame (and luminous inner tongue for L3)
+          if (isBlue || isFlameL3) {
+            const cStart = isBlue ? 1.1 : 1.8;
+            const cTip = isBlue ? 2.8 + 1.2 * p.progress : 5.5 + 3 * p.progress;
+            const cEndX = p.sx + dx * (isBlue ? 0.88 : 0.72);
+            const cEndY = p.sy + dy * (isBlue ? 0.88 : 0.72);
+            const cGrad = ctx.createLinearGradient(p.sx, p.sy, cEndX, cEndY);
+            cGrad.addColorStop(0, '#ffffff');
+            cGrad.addColorStop(0.7, isBlue ? 'rgba(240, 249, 255, 0.95)' : 'rgba(254, 249, 195, 0.88)');
+            cGrad.addColorStop(1, isBlue ? 'rgba(186, 230, 253, 0.2)' : 'rgba(253, 224, 71, 0.15)');
+            ctx.fillStyle = cGrad;
+            ctx.beginPath();
+            ctx.moveTo(p.sx + nx * cStart, p.sy + ny * cStart);
+            ctx.lineTo(cEndX + nx * cTip, cEndY + ny * cTip);
+            ctx.lineTo(cEndX + ux * (cTip * 0.9), cEndY + uy * (cTip * 0.9));
+            ctx.lineTo(cEndX - nx * cTip, cEndY - ny * cTip);
+            ctx.lineTo(p.sx - nx * cStart, p.sy - ny * cStart);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Rolling flame billows (Firestorm: 8 wide rolling orange-red billows; others: 6 puffs, Blue Flame: 4 tight puffs)
+          const puffCount = isStorm ? 8 : isBlue ? 4 : 6;
+          const puffAlpha = (isStorm ? 0.78 : 0.7) * (1 - p.progress * 0.4);
           ctx.globalAlpha = puffAlpha;
-          for (let i = 0; i < 6; i++) {
-            const frac = 0.3 + (i / 5) * 0.7;
+          for (let i = 0; i < puffCount; i++) {
+            const frac = 0.25 + (i / Math.max(1, puffCount - 1)) * 0.75;
             const halfW = rStart + (rTip - rStart) * frac;
-            const side = (i % 2 === 0 ? 1 : -1) * halfW * 0.28 + (calm ? 0 : (Math.random() * 2 - 1) * 1.8);
-            const rise = p.progress * (5 + i * 1.8);
-            const puffX = p.sx + dx * frac + nx * side;
-            const puffY = p.sy + dy * frac + ny * side - rise;
-            const puffR = 5 + (i / 5) * 5;
+            const roll = isStorm && !calm ? Math.sin(p.progress * Math.PI * 2 + i * 1.1) * 4 : 0;
+            const side =
+              (i % 2 === 0 ? 1 : -1) * halfW * (isStorm ? 0.44 : 0.28) +
+              (calm ? 0 : (Math.random() * 2 - 1) * 1.6);
+            const rise = calm ? 0 : p.progress * (5 + i * 1.8);
+            const puffX = p.sx + dx * frac + nx * side + ux * roll;
+            const puffY = p.sy + dy * frac + ny * side + uy * roll - rise;
+            const puffR = isStorm
+              ? 8.5 + (i / Math.max(1, puffCount - 1)) * 9
+              : isBlue
+              ? 3.5 + (i / Math.max(1, puffCount - 1)) * 2.5
+              : (isFlameL3 ? 6 : 5) + (i / Math.max(1, puffCount - 1)) * (isFlameL3 ? 6.5 : 5);
             const pGrad = ctx.createRadialGradient(puffX, puffY, puffR * 0.15, puffX, puffY, puffR);
             if (isBlue) {
-              pGrad.addColorStop(0, '#e0f2fe');
-              pGrad.addColorStop(0.62, '#3b82f6');
-              pGrad.addColorStop(1, 'rgba(37, 99, 235, 0.12)');
-            } else {
+              pGrad.addColorStop(0, '#ffffff');
+              pGrad.addColorStop(0.55, '#60a5fa');
+              pGrad.addColorStop(1, 'rgba(37, 99, 235, 0.1)');
+            } else if (isStorm) {
               pGrad.addColorStop(0, '#fef08a');
-              pGrad.addColorStop(0.62, '#f97316');
+              pGrad.addColorStop(0.5, '#f97316');
+              pGrad.addColorStop(0.85, '#dc2626');
+              pGrad.addColorStop(1, 'rgba(153, 27, 27, 0.1)');
+            } else {
+              pGrad.addColorStop(0, isFlameL3 ? '#ffffff' : '#fef08a');
+              pGrad.addColorStop(0.62, isFlameL3 ? '#fbbf24' : '#f97316');
               pGrad.addColorStop(1, 'rgba(234, 88, 12, 0.12)');
             }
             ctx.fillStyle = pGrad;
@@ -7242,67 +8179,334 @@ export class BattleEngine {
       }
 
       if (p.kind === 'mortar') {
-        // S-183 look: AI Studio may restyle (a dark round shell)
+        // S-183 / S-243 look: L1 round shell, L2/L3 bigger shell, Cluster splits into 5 small shells, Siege huge dark shell + looming ground shadow
+        const calm = this.isCalmMotion();
         ctx.save();
+        if (p.look === 'mortar_b') {
+          // Heavy looming shadow on the ground under where the Siege shell will land
+          const shadowR = 19 + 18 * (1 - p.progress);
+          const shadowAlpha = 0.2 + 0.45 * p.progress;
+          ctx.fillStyle = `rgba(15, 23, 42, ${shadowAlpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(p.tx, p.ty + 6, shadowR, shadowR * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(148, 163, 184, ${(0.25 + 0.35 * p.progress).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Huge dark siege shell
+          ctx.translate(p.x, p.y);
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 16.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Riveted iron band & steel highlight
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11.5, -Math.PI * 0.78, -Math.PI * 0.18);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(-5.5, -5.5, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+
+        if (p.look === 'mortar_a' && p.progress >= 0.58) {
+          // Cluster Mortar splits into 5 small shells fanning out across the real blast area just before landing
+          const splitT = Math.min(1, (p.progress - 0.58) / 0.42);
+          const spreadR = (p.splashRadius || 80) * 0.62;
+          for (let k = 0; k < 5; k++) {
+            const ang = (k / 5) * Math.PI * 2 + 0.3;
+            const ox = Math.cos(ang) * spreadR * splitT;
+            const oy = Math.sin(ang) * spreadR * 0.68 * splitT;
+            const bx = p.x + ox;
+            const by = p.y + oy;
+            if (!calm) {
+              ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(p.x + ox * 0.55, p.y + oy * 0.55 - 10);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.arc(bx - 1.5, by - 1.5, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          continue;
+        }
+
+        const shellR =
+          p.look === 'mortar_l3' ? 12.2 : p.look === 'mortar_a' ? 11.2 : p.look === 'mortar_l2' ? 10.4 : 9;
         ctx.translate(p.x, p.y);
         ctx.fillStyle = p.color;
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = p.look === 'mortar_l3' ? 2.8 : 2.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.arc(0, 0, shellR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        if (p.look === 'mortar_a') {
+          // Cluster seam lines showing the canister is packed with sub-shells
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-shellR * 0.72, 0);
+          ctx.lineTo(shellR * 0.72, 0);
+          ctx.moveTo(0, -shellR * 0.72);
+          ctx.lineTo(0, shellR * 0.72);
+          ctx.stroke();
+        } else if (p.look === 'mortar_l3' || p.look === 'mortar_l2') {
+          ctx.fillStyle = p.look === 'mortar_l3' ? '#bae6fd' : '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(-shellR * 0.3, -shellR * 0.3, shellR * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
         continue;
       }
 
       if (p.kind === 'flak') {
-        // S-187 look: dark steel shell (r=8) with bright 22px fading trail (no shadowBlur/filter)
+        // S-187 / S-243 look: L1 base shell, L2/L3 bigger shell, Storm bright cap, Seeker pointed tracking shell with red guiding light + curved smoke trail
+        const calm = this.isCalmMotion();
+        ctx.save();
+        if (p.look === 'flak_b') {
+          // Curved smoke trail following the flier (skipped in calm motion)
+          if (!calm && p.trailPts && p.trailPts.length >= 2) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (let k = 1; k < p.trailPts.length; k++) {
+              const frac = k / p.trailPts.length;
+              ctx.strokeStyle = `rgba(203, 213, 225, ${(0.55 * frac).toFixed(2)})`;
+              ctx.lineWidth = 2 + frac * 4.5;
+              ctx.beginPath();
+              ctx.moveTo(p.trailPts[k - 1].x, p.trailPts[k - 1].y);
+              ctx.lineTo(p.trailPts[k].x, p.trailPts[k].y);
+              ctx.stroke();
+            }
+          }
+          const nextT = Math.min(1, p.progress + 0.05);
+          let nx = p.sx + (p.tx - p.sx) * nextT;
+          let ny = p.sy + (p.ty - p.sy) * nextT - Math.sin(nextT * Math.PI) * p.arcHeight;
+          if (p.fanOffset) {
+            const fdx = p.tx - p.sx;
+            const fdy = p.ty - p.sy;
+            const fdist = Math.max(1, Math.hypot(fdx, fdy));
+            const nLat = Math.sin(nextT * Math.PI) * p.fanOffset;
+            nx += (-fdy / fdist) * nLat;
+            ny += (fdx / fdist) * nLat;
+          }
+          const ang = Math.atan2(ny - p.y, nx - p.x);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang);
+          // Tail fins
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-11, 0);
+          ctx.lineTo(-15, -6);
+          ctx.lineTo(-7, -3.5);
+          ctx.lineTo(-7, 3.5);
+          ctx.lineTo(-15, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Heavy gunmetal seeker shell body
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(12, 0);
+          ctx.lineTo(4, -5);
+          ctx.lineTo(-10, -4.5);
+          ctx.lineTo(-10, 4.5);
+          ctx.lineTo(4, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Steady glowing red guiding light at nose (no blinking)
+          const rGlow = ctx.createRadialGradient(11, 0, 1, 11, 0, 10);
+          rGlow.addColorStop(0, '#ffffff');
+          rGlow.addColorStop(0.35, '#ef4444');
+          rGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = rGlow;
+          ctx.beginPath();
+          ctx.arc(11, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fecaca';
+          ctx.beginPath();
+          ctx.arc(10.5, 0, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+
         const vx = p.tx - p.sx;
         const vy = p.ty - p.sy - Math.cos(p.progress * Math.PI) * Math.PI * p.arcHeight;
         const vLen = Math.hypot(vx, vy) || 1;
-        const tailX = p.x - (vx / vLen) * 22;
-        const tailY = p.y - (vy / vLen) * 22;
-        const isStorm = p.sourceDef?.spec === 'a';
+        const isStorm = p.look === 'flak_a' || p.sourceDef?.spec === 'a';
+        const shellR = p.look === 'flak_a' ? 10.5 : p.look === 'flak_l3' ? 10 : p.look === 'flak_l2' ? 9 : 8;
 
-        ctx.save();
-        // Fading bright yellow-orange trail (Storm Flak: pale gold #fde68a)
-        const trailGrad = ctx.createLinearGradient(tailX, tailY, p.x, p.y);
-        trailGrad.addColorStop(0, isStorm ? 'rgba(253, 230, 138, 0)' : 'rgba(251, 191, 36, 0)');
-        trailGrad.addColorStop(1, isStorm ? '#fde68a' : '#fbbf24');
-        ctx.strokeStyle = trailGrad;
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
+        if (!calm) {
+          const tailLen = p.look === 'flak_a' ? 28 : p.look === 'flak_l3' ? 26 : 22;
+          const tailX = p.x - (vx / vLen) * tailLen;
+          const tailY = p.y - (vy / vLen) * tailLen;
+          const trailGrad = ctx.createLinearGradient(tailX, tailY, p.x, p.y);
+          trailGrad.addColorStop(0, isStorm ? 'rgba(253, 230, 138, 0)' : 'rgba(251, 191, 36, 0)');
+          trailGrad.addColorStop(1, isStorm ? '#fde68a' : '#fbbf24');
+          ctx.strokeStyle = trailGrad;
+          ctx.lineWidth = p.look === 'flak_a' || p.look === 'flak_l3' ? 3.8 : 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
 
         // Dark steel shell body with near-black outline
         ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, shellR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        if (isStorm || p.look === 'flak_l3') {
+          ctx.fillStyle = isStorm ? '#fde68a' : '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, shellR * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
         continue;
       }
 
       if (p.kind === 'acid') {
+        const calm = this.isCalmMotion();
         ctx.save();
-        ctx.translate(p.x, p.y);
+        if (p.look === 'acid_b') {
+          // S-243 look: Melt Jet — thin bright green focused jet stream with drips
+          const dx = p.x - p.sx;
+          const dy = p.y - p.sy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 2) {
+            const segStart = Math.max(0, 1 - 110 / dist);
+            const jx = p.sx + dx * segStart;
+            const jy = p.sy + dy * segStart;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#14532d';
+            ctx.lineWidth = 6.2;
+            ctx.beginPath();
+            ctx.moveTo(jx, jy);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(jx, jy);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            ctx.strokeStyle = '#dcfce7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(jx, jy);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            // Small hanging acid drips along the jet
+            for (let d = 1; d <= 3; d++) {
+              const frac = segStart + (1 - segStart) * (d / 4);
+              const dripX = p.sx + dx * frac;
+              const dripY = p.sy + dy * frac + (calm ? 5 : 4 + d * 2.4);
+              ctx.fillStyle = '#4ade80';
+              ctx.strokeStyle = '#14532d';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.arc(dripX, dripY, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+          // Bright focused jet tip
+          ctx.fillStyle = '#bbf7d0';
+          ctx.strokeStyle = '#14532d';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
 
-        // Bright green glowing acid aura
-        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+        if (p.look === 'acid_l3') {
+          // S-243 look: Acid L3 — thicker multi-glob spray stream
+          const vx = p.tx - p.sx;
+          const vy = p.ty - p.sy - Math.cos(p.progress * Math.PI) * Math.PI * p.arcHeight;
+          const vLen = Math.hypot(vx, vy) || 1;
+          const ux = vx / vLen;
+          const uy = vy / vLen;
+          const nx = -uy;
+          const ny = ux;
+          const globs = [
+            { back: 0, side: 0, r: 9.6 },
+            { back: 10, side: -5.5, r: 6.4 },
+            { back: 12, side: 5.5, r: 6.0 },
+            { back: 20, side: -1.5, r: 4.8 },
+          ];
+          const aura = ctx.createRadialGradient(p.x - ux * 6, p.y - uy * 6, 3, p.x - ux * 6, p.y - uy * 6, 26);
+          aura.addColorStop(0, '#ecfccb');
+          aura.addColorStop(0.5, 'rgba(132, 204, 22, 0.55)');
+          aura.addColorStop(1, 'rgba(22, 163, 74, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(p.x - ux * 6, p.y - uy * 6, 26, 0, Math.PI * 2);
+          ctx.fill();
+          for (let g = globs.length - 1; g >= 0; g--) {
+            const gx = p.x - ux * globs[g].back + nx * globs[g].side;
+            const gy = p.y - uy * globs[g].back + ny * globs[g].side;
+            ctx.fillStyle = g === 0 ? '#bef264' : '#84cc16';
+            ctx.strokeStyle = '#14532d';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(gx, gy, globs[g].r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+          continue;
+        }
+
+        ctx.translate(p.x, p.y);
+        const isCloud = p.look === 'acid_a';
+        const isL2 = p.look === 'acid_l2';
+        const auraR = isCloud ? 26 : isL2 ? 21 : 18;
+        const coreR = isCloud ? 9.2 : isL2 ? 8.4 : p.splashRadius ? 7.5 : 6.2;
+
+        // Bright green glowing acid aura (Caustic Cloud has soft billowing outer mist)
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, auraR);
         grad.addColorStop(0, '#ecfccb');
-        grad.addColorStop(0.4, '#84cc16');
-        grad.addColorStop(0.75, '#16a34a');
+        grad.addColorStop(0.42, isCloud ? 'rgba(163, 230, 53, 0.72)' : '#84cc16');
+        grad.addColorStop(0.76, isCloud ? 'rgba(132, 204, 22, 0.38)' : '#16a34a');
         grad.addColorStop(1, 'rgba(22, 163, 74, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
         ctx.fill();
 
         // Acid glob core
@@ -7310,7 +8514,7 @@ export class BattleEngine {
         ctx.strokeStyle = '#14532d';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(0, 0, p.splashRadius ? 7.5 : 6.2, 0, Math.PI * 2);
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
@@ -7367,48 +8571,315 @@ export class BattleEngine {
         continue;
       }
 
+      const calm = this.isCalmMotion();
       const nextT = Math.min(1, p.progress + 0.05);
-      const nx = p.sx + (p.tx - p.sx) * nextT;
-      const ny = p.sy + (p.ty - p.sy) * nextT - Math.sin(nextT * Math.PI) * p.arcHeight;
+      let nx = p.sx + (p.tx - p.sx) * nextT;
+      let ny = p.sy + (p.ty - p.sy) * nextT - Math.sin(nextT * Math.PI) * p.arcHeight;
+      if (p.fanOffset) {
+        const fdx = p.tx - p.sx;
+        const fdy = p.ty - p.sy;
+        const fdist = Math.max(1, Math.hypot(fdx, fdy));
+        const nLat = Math.sin(nextT * Math.PI) * p.fanOffset;
+        nx += (-fdy / fdist) * nLat;
+        ny += (fdx / fdist) * nLat;
+      }
       const ang = Math.atan2(ny - p.y, nx - p.x);
+
+      // S-242 look: Hunter Lens shows a small gold target mark right on the creature it aims at
+      if (p.look === 'lens_b' && p.target && p.target.alive) {
+        const my = p.target.y - (this.isFlying(p.target) ? 34 : 24);
+        ctx.save();
+        ctx.translate(p.target.x, my);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(-7, 0);
+        ctx.moveTo(7, 0);
+        ctx.lineTo(15, 0);
+        ctx.moveTo(0, -15);
+        ctx.lineTo(0, -7);
+        ctx.moveTo(0, 7);
+        ctx.lineTo(0, 15);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(ang);
 
-      // Glowing energy trail
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 4;
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.moveTo(-26, 0);
-      ctx.lineTo(2, 0);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      if (p.look === 'archer_a') {
+        // S-242 look: Sharpshooter — one long, heavy bolt with a bright white-blue streak
+        if (!calm) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 5.5;
+          ctx.globalAlpha = 0.52;
+          ctx.beginPath();
+          ctx.moveTo(-54, 0);
+          ctx.lineTo(4, 0);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.2;
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath();
+          ctx.moveTo(-46, 0);
+          ctx.lineTo(8, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        // Metallic tail vanes
+        ctx.fillStyle = '#bae6fd';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(-31, -5.5);
+        ctx.lineTo(-20, -2.2);
+        ctx.lineTo(-20, 2.2);
+        ctx.lineTo(-31, 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Heavy dark-outlined bolt shaft
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(15, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(14, 0);
+        ctx.stroke();
+        // Heavy armored broadhead
+        ctx.fillStyle = '#f0f9ff';
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(9, -6.8);
+        ctx.lineTo(13, 0);
+        ctx.lineTo(9, 6.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.look === 'archer_b') {
+        // S-242 look: Volley — fanned gold arrow with crisp gold fletching
+        if (!calm) {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3.5;
+          ctx.globalAlpha = 0.44;
+          ctx.beginPath();
+          ctx.moveTo(-28, 0);
+          ctx.lineTo(2, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        // Gold fletching
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-20, -4.5);
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-20, 4.5);
+        ctx.stroke();
+        // Shaft
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(11, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(10, 0);
+        ctx.stroke();
+        // Gold arrowhead
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(5, -5.2);
+        ctx.lineTo(7.5, 0);
+        ctx.lineTo(5, 5.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.look === 'archer_l3') {
+        // S-242 look: Archer Level 3 — longer arrow with a short faint streak behind it
+        if (!calm) {
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 3.5;
+          ctx.globalAlpha = 0.32;
+          ctx.beginPath();
+          ctx.moveTo(-36, 0);
+          ctx.lineTo(-4, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-21, 0);
+        ctx.lineTo(-25, -4);
+        ctx.moveTo(-21, 0);
+        ctx.lineTo(-25, 4);
+        ctx.stroke();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(-21, 0);
+        ctx.lineTo(13, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-19, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.moveTo(19, 0);
+        ctx.lineTo(6.5, -5.8);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(6.5, 5.8);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.look === 'lens_b') {
+        // S-242 look: Hunter Lens — thick gold bolt
+        if (!calm) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 6;
+          ctx.globalAlpha = 0.42;
+          ctx.beginPath();
+          ctx.moveTo(-36, 0);
+          ctx.lineTo(4, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(-19, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(-17, 0);
+        ctx.lineTo(11, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(10, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(21, 0);
+        ctx.lineTo(7, -7.5);
+        ctx.lineTo(10.5, 0);
+        ctx.lineTo(7, 7.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.look === 'lens_l3' || p.look === 'lens_a') {
+        // S-242 look: Sentinel Lens L3 / Beacon Lens — noticeably brighter luminous shot
+        const isBeacon = p.look === 'lens_a';
+        if (!calm) {
+          ctx.strokeStyle = isBeacon ? '#bae6fd' : '#67e8f9';
+          ctx.lineWidth = 6;
+          ctx.globalAlpha = 0.48;
+          ctx.beginPath();
+          ctx.moveTo(-32, 0);
+          ctx.lineTo(6, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        // Bright steady glow around tip
+        const tipGlow = ctx.createRadialGradient(8, 0, 2, 8, 0, 14);
+        tipGlow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+        tipGlow.addColorStop(0.5, isBeacon ? 'rgba(186, 230, 253, 0.5)' : 'rgba(103, 232, 249, 0.55)');
+        tipGlow.addColorStop(1, 'rgba(56, 224, 255, 0)');
+        ctx.fillStyle = tipGlow;
+        ctx.beginPath();
+        ctx.arc(8, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Crisp arrow shaft & glowing arrowhead
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-14, 0);
-      ctx.lineTo(10, 0);
-      ctx.stroke();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(11, 0);
+        ctx.stroke();
+        ctx.fillStyle = isBeacon ? '#f0f9ff' : '#a5f3fc';
+        ctx.beginPath();
+        ctx.moveTo(17, 0);
+        ctx.lineTo(5, -6);
+        ctx.lineTo(8, 0);
+        ctx.lineTo(5, 6);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Level 1 (exact existing look) and subtle Level 2 bump
+        const isL2 = p.look === 'archer_l2' || p.look === 'lens_l2';
+        if (!calm) {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = isL2 ? 4.6 : 4;
+          ctx.globalAlpha = isL2 ? 0.52 : 0.45;
+          ctx.beginPath();
+          ctx.moveTo(isL2 ? -28 : -26, 0);
+          ctx.lineTo(2, 0);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
 
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-12, 0);
-      ctx.lineTo(9, 0);
-      ctx.stroke();
+        // Crisp arrow shaft & glowing arrowhead
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = isL2 ? 4.2 : 4;
+        ctx.beginPath();
+        ctx.moveTo(isL2 ? -16 : -14, 0);
+        ctx.lineTo(isL2 ? 11 : 10, 0);
+        ctx.stroke();
 
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(4, -5);
-      ctx.lineTo(6, 0);
-      ctx.lineTo(4, 5);
-      ctx.closePath();
-      ctx.fill();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = isL2 ? 2.2 : 2;
+        ctx.beginPath();
+        ctx.moveTo(isL2 ? -14 : -12, 0);
+        ctx.lineTo(isL2 ? 10 : 9, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(isL2 ? 15.5 : 14, 0);
+        ctx.lineTo(4.5, isL2 ? -5.4 : -5);
+        ctx.lineTo(6.5, 0);
+        ctx.lineTo(4.5, isL2 ? 5.4 : 5);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       ctx.restore();
     }
@@ -7543,41 +9014,84 @@ export class BattleEngine {
         const p1 = arc.points[arc.points.length - 1];
         const dx = p1.x - p0.x;
         const dy = p1.y - p0.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
         const isPin = arc.style === 'harpoon_pin';
         const lineAlpha = isPin ? 0.92 : Math.min(1, alpha * 1.15);
+        const hLook = arc.harpoonLook;
 
         ctx.save();
         ctx.shadowBlur = 0;
 
-        // Weathered dark ink edge around taut hemp rope
-        ctx.globalAlpha = lineAlpha * 0.85;
-        ctx.strokeStyle = '#2c1e12';
-        ctx.lineWidth = (isPin ? 3.8 : arc.width + 1.8);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
+        if (!isPin && hLook === 'chain') {
+          // S-242 look: Chain Harpoon — interlocking steel chain links
+          ctx.save();
+          ctx.translate(p0.x, p0.y);
+          ctx.rotate(ang);
+          const linkStep = 11;
+          const links = Math.max(2, Math.floor(dist / linkStep));
+          for (let li = 0; li < links; li++) {
+            const lx = li * linkStep + linkStep * 0.5;
+            const flat = li % 2 === 0;
+            ctx.globalAlpha = lineAlpha;
+            if (flat) {
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 4.2;
+              ctx.beginPath();
+              ctx.ellipse(lx, 0, 5.2, 2.9, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(lx, 0, 5.2, 2.9, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            } else {
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 4.6;
+              ctx.beginPath();
+              ctx.moveTo(lx - 4.2, 0);
+              ctx.lineTo(lx + 4.2, 0);
+              ctx.stroke();
+              ctx.strokeStyle = '#94a3b8';
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(lx - 3.8, 0);
+              ctx.lineTo(lx + 3.8, 0);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        } else {
+          // Weathered dark ink edge around taut hemp rope (thicker for Anchor Harpoon)
+          const isAnchor = !isPin && hLook === 'anchor';
+          ctx.globalAlpha = lineAlpha * 0.88;
+          ctx.strokeStyle = '#2c1e12';
+          ctx.lineWidth = isPin ? 3.8 : isAnchor ? arc.width + 2.6 : arc.width + 1.8;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
 
-        // Warm braided sea-salvage hemp rope
-        ctx.globalAlpha = lineAlpha;
-        ctx.strokeStyle = arc.color;
-        ctx.lineWidth = isPin ? 2.2 : Math.max(2.0, arc.width * 0.68);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
+          // Warm braided sea-salvage hemp rope
+          ctx.globalAlpha = lineAlpha;
+          ctx.strokeStyle = arc.color;
+          ctx.lineWidth = isPin ? 2.2 : isAnchor ? arc.width * 0.85 : Math.max(2.0, arc.width * 0.68);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
 
-        // Rope-twist highlights along the line
-        ctx.globalAlpha = lineAlpha * 0.85;
-        ctx.strokeStyle = arc.coreColor;
-        ctx.lineWidth = 1.15;
-        ctx.setLineDash([4, 6]);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
+          // Rope-twist highlights along the line
+          ctx.globalAlpha = lineAlpha * 0.85;
+          ctx.strokeStyle = arc.coreColor;
+          ctx.lineWidth = isAnchor ? 1.8 : 1.15;
+          ctx.setLineDash(isAnchor ? [5, 5] : [4, 6]);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
         if (isPin) {
           // Hooked brass/iron barb anchor and subtle rift glint holding the flier
@@ -7603,60 +9117,134 @@ export class BattleEngine {
           ctx.fill();
           ctx.stroke();
         } else {
-          // Barbed iron-and-brass harpoon spear at the strike tip
-          const prog = Math.min(1, 0.35 + (arc.age / arc.life) * 0.85);
+          // Harpoon head at the strike tip (L1 standard, L2/L3 bigger, Chain piercing steel, Anchor nautical anchor)
+          const prog = this.isCalmMotion() ? 1 : Math.min(1, 0.35 + (arc.age / arc.life) * 0.85);
           const tipX = p0.x + dx * Math.min(1, prog);
           const tipY = p0.y + dy * Math.min(1, prog);
           ctx.translate(tipX, tipY);
           ctx.rotate(ang);
           ctx.globalAlpha = lineAlpha;
 
-          // Iron shaft behind the barbs
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 4.2;
-          ctx.beginPath();
-          ctx.moveTo(-24, 0);
-          ctx.lineTo(2, 0);
-          ctx.stroke();
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(-22, 0);
-          ctx.lineTo(2, 0);
-          ctx.stroke();
+          if (hLook === 'anchor') {
+            // S-242 look: Big anchor-shaped head
+            // Brass anchor ring & heavy iron shank
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 7.2;
+            ctx.beginPath();
+            ctx.moveTo(-26, 0);
+            ctx.lineTo(12, 0);
+            ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(-24, 0);
+            ctx.lineTo(11, 0);
+            ctx.stroke();
 
-          // Brass collar with purple rift crystal glint
-          ctx.fillStyle = '#d99b38';
-          ctx.fillRect(-10, -3.2, 5, 6.4);
-          ctx.fillStyle = '#c084fc';
-          ctx.beginPath();
-          ctx.arc(-7.5, 0, 2.2, 0, Math.PI * 2);
-          ctx.fill();
+            // Crossbar stock near the rope shackle
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 5.4;
+            ctx.beginPath();
+            ctx.moveTo(-16, -9);
+            ctx.lineTo(-16, 9);
+            ctx.stroke();
+            ctx.strokeStyle = '#d99b38';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-16, -8);
+            ctx.lineTo(-16, 8);
+            ctx.stroke();
 
-          // Barbed harpoon spearhead
-          ctx.fillStyle = '#e2e8f0';
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(11, 0);
-          ctx.lineTo(-4, -6.5);
-          ctx.lineTo(-0.5, 0);
-          ctx.lineTo(-4, 6.5);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
+            // Sweeping twin anchor flukes & pointed palms
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.quadraticCurveTo(4, -14, -6, -15);
+            ctx.moveTo(11, 0);
+            ctx.quadraticCurveTo(4, 14, -6, 15);
+            ctx.stroke();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3.4;
+            ctx.beginPath();
+            ctx.moveTo(10, 0);
+            ctx.quadraticCurveTo(4, -13.5, -5.5, -14.5);
+            ctx.moveTo(10, 0);
+            ctx.quadraticCurveTo(4, 13.5, -5.5, 14.5);
+            ctx.stroke();
+
+            // Triangular anchor palms at each fluke tip + central crown spike
+            ctx.fillStyle = '#f1f5f9';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.6;
+            for (const dir of [-1, 1]) {
+              ctx.beginPath();
+              ctx.moveTo(-9, dir * 16.5);
+              ctx.lineTo(-1, dir * 11);
+              ctx.lineTo(-3, dir * 18.5);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(16, 0);
+            ctx.lineTo(8, -4.5);
+            ctx.lineTo(8, 4.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            const headScale = hLook === 'l3' ? 1.48 : hLook === 'l2' ? 1.2 : hLook === 'chain' ? 1.25 : 1.0;
+            ctx.scale(headScale, headScale);
+
+            // Iron shaft behind the barbs
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4.2;
+            ctx.beginPath();
+            ctx.moveTo(-24, 0);
+            ctx.lineTo(2, 0);
+            ctx.stroke();
+            ctx.strokeStyle = hLook === 'l3' || hLook === 'chain' ? '#f8fafc' : '#cbd5e1';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(-22, 0);
+            ctx.lineTo(2, 0);
+            ctx.stroke();
+
+            // Collar with rift crystal glint
+            ctx.fillStyle = hLook === 'chain' ? '#64748b' : '#d99b38';
+            ctx.fillRect(-10, -3.2, 5, 6.4);
+            ctx.fillStyle = hLook === 'chain' ? '#e879f9' : '#c084fc';
+            ctx.beginPath();
+            ctx.arc(-7.5, 0, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Barbed harpoon spearhead
+            ctx.fillStyle = hLook === 'l3' ? '#f8fafc' : '#e2e8f0';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.lineTo(-4, -6.5);
+            ctx.lineTo(-0.5, 0);
+            ctx.lineTo(-4, 6.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
         }
 
         ctx.restore();
         continue;
       }
 
-      // Outer electric glow stroke
-      ctx.globalAlpha = alpha * 0.55;
+      // Outer electric glow stroke (S-242: Rail L3 is slightly brighter and wider)
+      const isRailBright = Boolean(arc.railBright);
+      ctx.globalAlpha = alpha * (isRailBright ? 0.72 : 0.55);
       ctx.strokeStyle = arc.color;
-      ctx.lineWidth = arc.width * 2.4;
+      ctx.lineWidth = arc.width * (isRailBright ? 2.8 : 2.4);
       ctx.shadowColor = arc.color;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = this.isCalmMotion() ? 0 : isRailBright ? 16 : 14;
       ctx.beginPath();
       ctx.moveTo(arc.points[0].x, arc.points[0].y);
       for (let i = 1; i < arc.points.length; i++) {
@@ -7666,9 +9254,9 @@ export class BattleEngine {
 
       // Inner blazing white-cyan lightning core
       ctx.globalAlpha = alpha;
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = this.isCalmMotion() ? 0 : 6;
       ctx.strokeStyle = arc.coreColor;
-      ctx.lineWidth = Math.max(1.5, arc.width * 0.72);
+      ctx.lineWidth = Math.max(1.5, arc.width * (isRailBright ? 0.88 : 0.72));
       ctx.beginPath();
       ctx.moveTo(arc.points[0].x, arc.points[0].y);
       for (let i = 1; i < arc.points.length; i++) {
@@ -8136,15 +9724,97 @@ export class BattleEngine {
 
   private drawRings(ctx: CanvasRenderingContext2D) {
     for (const r of this.rings) {
+      if (r.followTarget && !r.followTarget.alive) continue;
+      const rx = r.followTarget ? r.followTarget.x : r.x;
+      const ry = r.followTarget ? r.followTarget.y : r.y;
       const t = r.age / r.life;
       const rad = r.still ? r.r1 : r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
       const alpha = Math.max(0, 1 - t);
       ctx.save();
+      if (r.reticle) {
+        // S-242 look: small steady fading gold target mark around the creature Hunter Lens aims at
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.translate(rx, ry);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rad + 4, (rad + 4) * 0.65, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = r.lineWidth;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rad + 4, (rad + 4) * 0.65, 0, 0, Math.PI * 2);
+        ctx.moveTo(-(rad + 9), 0);
+        ctx.lineTo(-(rad + 1), 0);
+        ctx.moveTo(rad + 1, 0);
+        ctx.lineTo(rad + 9, 0);
+        ctx.moveTo(0, -(rad * 0.65 + 7));
+        ctx.lineTo(0, -(rad * 0.65 + 1));
+        ctx.moveTo(0, rad * 0.65 + 1);
+        ctx.lineTo(0, rad * 0.65 + 7);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (r.acidHiss) {
+        // S-243 look: Melt Jet hissing bright green glow on the creature it hits
+        const cy = ry - 18;
+        ctx.globalAlpha = alpha * 0.9;
+        const hissGrad = ctx.createRadialGradient(rx, cy, 3, rx, cy, 24);
+        hissGrad.addColorStop(0, 'rgba(220, 252, 231, 0.85)');
+        hissGrad.addColorStop(0.45, 'rgba(74, 222, 128, 0.55)');
+        hissGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        ctx.fillStyle = hissGrad;
+        ctx.beginPath();
+        ctx.arc(rx, cy, 24, 0, Math.PI * 2);
+        ctx.fill();
+        if (!this.isCalmMotion()) {
+          ctx.strokeStyle = '#bbf7d0';
+          ctx.lineWidth = 1.6;
+          for (let b = 0; b < 3; b++) {
+            const bx = rx + (b - 1) * 9;
+            const by = cy - 6 - t * (14 + b * 4);
+            ctx.beginPath();
+            ctx.arc(bx, by, 2.5 + (b % 2), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        continue;
+      }
+      if (r.mistCloud) {
+        // S-243 look: Caustic Cloud green mist that puffs out over the blast area and fades
+        const mistAlpha = Math.max(0, 1 - t * t);
+        ctx.globalAlpha = mistAlpha;
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2 + 0.4;
+          const dist = k === 0 ? 0 : rad * 0.54;
+          const mx = rx + Math.cos(ang) * dist;
+          const my = ry + Math.sin(ang) * dist * 0.68;
+          const pr = k === 0 ? rad * 0.72 : rad * 0.48;
+          const mg = ctx.createRadialGradient(mx, my, pr * 0.1, mx, my, pr);
+          mg.addColorStop(0, 'rgba(217, 249, 157, 0.46)');
+          mg.addColorStop(0.55, 'rgba(132, 204, 22, 0.3)');
+          mg.addColorStop(1, 'rgba(101, 163, 13, 0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.ellipse(mx, my, pr, pr * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = mistAlpha * 0.55;
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       ctx.beginPath();
       if (r.circle) {
-        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+        ctx.arc(rx, ry, rad, 0, Math.PI * 2);
       } else {
-        ctx.ellipse(r.x, r.y, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.ellipse(rx, ry, rad, rad * 0.68, 0, 0, Math.PI * 2);
       }
       if (r.lineWidth > 0) {
         ctx.globalAlpha = alpha;
@@ -8157,6 +9827,27 @@ export class BattleEngine {
         ctx.fillStyle = r.color;
         ctx.fill();
       }
+      // S-243 look: Storm Flak wide ring of shrapnel puffs
+      if (r.shrapnelPuffs && r.shrapnelPuffs > 0) {
+        const puffAlpha = Math.max(0, 1 - t);
+        const ringRad = rad * 0.88;
+        for (let i = 0; i < r.shrapnelPuffs; i++) {
+          const ang = (i / r.shrapnelPuffs) * Math.PI * 2 + 0.25;
+          const px = rx + Math.cos(ang) * ringRad;
+          const py = ry + Math.sin(ang) * ringRad;
+          const pr = 11 + (i % 2) * 3;
+          ctx.globalAlpha = puffAlpha * 0.62;
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = puffAlpha * 0.72;
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(px, py, pr * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       // S-241 look: Ice Lance ground spikes erupting in a tight circle and fading within 0.5s
       if (r.iceSpikes && r.iceSpikes > 0) {
         const pop = Math.min(1, t / 0.2);
@@ -8165,8 +9856,8 @@ export class BattleEngine {
         ctx.globalAlpha = spikeAlpha;
         for (let i = 0; i < r.iceSpikes; i++) {
           const ang = (i / r.iceSpikes) * Math.PI * 2 + 0.35;
-          const bx = r.x + Math.cos(ang) * ringR;
-          const by = r.y + Math.sin(ang) * ringR * 0.64;
+          const bx = rx + Math.cos(ang) * ringR;
+          const by = ry + Math.sin(ang) * ringR * 0.64;
           const h = (18 + (i % 2) * 6) * pop;
           const lean = Math.cos(ang) * 5 * pop;
           const w = 4.2;

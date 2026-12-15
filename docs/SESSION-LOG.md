@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-243): S-243: upgrade looks for Ember Cannon, Tide Mortar, Flak Cannon, Flamethrower and Acid Sprayer. Look only.
+
+## 2026-12-15 (S-242): S-242: specialty rings (A pink, B lime) and upgrade looks for Archer, Lens, Harpoon and Rail. Look only.
+
 ## 2026-12-15 (S-239): S-239: World 5 colors (map fallback, Level Report, title tab).
 
 ## 2026-12-15 (S-241): S-241: Cryo Cannon upgrade looks (bigger shell at levels 2 and 3, Ice Lance spear with ice spikes, steady base glow). Look only.
