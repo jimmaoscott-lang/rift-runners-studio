@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15: Art bank: added map_w5_l2_lava_steps_1797363845398.jpg (1400x782, 182 KB, not wired in).
+
 ## 2026-12-15: World 4 cutscenes Batch 2 complete (all 10 of 10 World 4 cutscenes now use the soft, outline-free dark stormy painterly style: W4-L3 Victory, W4-L4 Opening/Victory, W4-L5 Boss Opening, and World 4 Defeat wired across W4-L1 through W4-L5, with the Runner strictly hooded from behind and gloved); cosmetic only, zero gameplay changes.
 
 ## 2026-12-15: World 4 cutscenes Batch 1 (5 of 10: W4-L1 Opening/Victory, W4-L2 Opening/Victory, W4-L3 Opening) painted in soft, outline-free dark stormy fantasy style with the Runner strictly hooded from behind and gloved (no face or bare hands); cosmetic only.
