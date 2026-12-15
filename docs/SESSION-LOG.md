@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-239): S-239: World 5 colors (map fallback, Level Report, title tab).
+
+## 2026-12-15 (S-241): S-241: Cryo Cannon upgrade looks (bigger shell at levels 2 and 3, Ice Lance spear with ice spikes, steady base glow). Look only.
+
 ## 2026-12-15 (S-240): S-240: re-recorded 15 clips from Mr. Scott's listening list (coant, coash, doan, moath, soath, sproat, chout, mutch, paf, tast, vlew, noaf, tenk, snd:tr, snd:u_e_oo); check:audio: 2455 en clips (2406.55s, 18.36 MB), 0 issues on the 15 re-recorded clips, 428 pre-existing items (200 older end-not-quiet clips plus 228 W5-L1 draft words pending docs/word-ipa.json).
 
 ## 2026-12-15 (S-238): S-238: Cinder Gate waves, Easy flocks, 640 start crystals, Cryo Cannon in the tower list, health 0.08 / 0.17 / 0.26 / 0.29 (studio-code/S-238).

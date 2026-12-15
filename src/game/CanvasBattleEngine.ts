@@ -270,6 +270,9 @@ interface ProjectileRuntime {
   foamSlow?: number;
   burnDps?: number;
   color: string;
+  // S-241 look-only fields for Cryo Cannon upgrade visuals
+  level?: number;
+  isLance?: boolean;
 }
 
 interface FloatingText {
@@ -311,6 +314,9 @@ interface RingEffect {
   life: number;
   fillAlpha?: number;
   circle?: boolean;
+  // S-241 look-only fields for Ice Lance ground spikes and calm-motion still ring
+  iceSpikes?: number;
+  still?: boolean;
 }
 
 interface NetCastFX {
@@ -3644,6 +3650,7 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 0.6);
             def.recoil = 0.8;
             def.facingLeft = target.x < def.pad.x;
+            const isLance = def.spec === 'b';
             this.projectiles.push({
               kind: 'cryo',
               sourceDef: def,
@@ -3656,14 +3663,18 @@ export class BattleEngine {
               target,
               progress: 0,
               duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
-              // S-235 look: AI Studio may restyle (the arc and the shell color)
-              arcHeight: 82,
+              // S-235 / S-241 look: AI Studio may restyle (the arc and the shell/spear look)
+              arcHeight: isLance ? 40 : 82,
               dmg: st.dmg || 40.6,
               splashRadius: (st.splash || 2.4) * this.RANGE_UNIT_PX,
               chill: st.slow || 0,
-              color: def.spec === 'b' ? '#e0f2fe' : '#7dd3fc',
+              color: isLance ? '#f0f9ff' : def.level >= 3 ? '#bae6fd' : '#7dd3fc',
+              level: def.level,
+              isLance,
             });
-            this.spawnBurst(def.pad.x, def.pad.y - 58, '#bae6fd', 6);
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(def.pad.x, def.pad.y - 58, isLance ? '#f0f9ff' : '#bae6fd', isLance ? 8 : 6);
+            }
             sound.sfx('cannonFire', 55);
           }
         }
@@ -4876,32 +4887,57 @@ export class BattleEngine {
           // S-235: the frost shell lands. Ground creatures within the splash take frost damage and are slowed
           // (CRYO_RULES); fliers take nothing.
           const r = p.splashRadius || 0;
-          // S-235 look: AI Studio may restyle (a pale blue frost ring and ice specks)
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 10,
-            r1: r * 1.05,
-            color: '#7dd3fc',
-            lineWidth: 5.5,
-            age: 0,
-            life: 0.45,
-            fillAlpha: 0.22,
-          });
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: 6,
-            r1: r * 0.68,
-            color: '#f0f9ff',
-            lineWidth: 2.5,
-            age: 0,
-            life: 0.34,
-            fillAlpha: 0.14,
-          });
-          if (!this.isCalmMotion()) {
-            this.spawnBurst(p.tx, p.ty, '#e0f2fe', 8);
-            this.spawnBurst(p.tx, p.ty, '#7dd3fc', 6);
+          // S-235 / S-241 look: AI Studio may restyle (frost ring, brighter at L2/L3, Ice Lance spikes + blast-sized white ring)
+          const calm = this.isCalmMotion();
+          if (p.isLance) {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r : Math.max(6, r * 0.28),
+              r1: r,
+              color: '#f0f9ff',
+              lineWidth: 4,
+              age: 0,
+              life: 0.44,
+              fillAlpha: 0.22,
+              iceSpikes: calm ? undefined : 6,
+              still: calm,
+            });
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, '#f0f9ff', 7);
+              this.spawnBurst(p.tx, p.ty, '#7dd3fc', 5);
+            }
+          } else {
+            const lvl = p.level || 1;
+            const ringColor = lvl >= 3 ? '#e0f2fe' : lvl === 2 ? '#bae6fd' : '#7dd3fc';
+            const ringWidth = lvl >= 3 ? 6.5 : lvl === 2 ? 6.0 : 5.5;
+            const ringFill = lvl >= 3 ? 0.28 : lvl === 2 ? 0.25 : 0.22;
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 10,
+              r1: r * 1.05,
+              color: ringColor,
+              lineWidth: ringWidth,
+              age: 0,
+              life: 0.45,
+              fillAlpha: ringFill,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 6,
+              r1: r * 0.68,
+              color: '#f0f9ff',
+              lineWidth: lvl >= 3 ? 3.2 : 2.5,
+              age: 0,
+              life: 0.34,
+              fillAlpha: lvl >= 3 ? 0.2 : 0.14,
+            });
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, '#e0f2fe', lvl >= 3 ? 10 : 8);
+              this.spawnBurst(p.tx, p.ty, '#7dd3fc', 6);
+            }
           }
           for (const cr of this.creatures) {
             if (!cr.alive || this.isFlying(cr)) continue;
@@ -5526,6 +5562,8 @@ export class BattleEngine {
         ? '#0e1c2b'
         : this.level.worldId === 'w4'
         ? '#0b252b'
+        : this.level.worldId === 'w5'
+        ? '#1f1614'
         : '#1b3a22';
     ctx.fillRect(0, 0, this.viewW, this.viewH);
 
@@ -6214,11 +6252,28 @@ export class BattleEngine {
       ctx.stroke();
     }
 
+    // S-241 look: steady pale blue frost glow around an Ice Lance Cryo Cannon base (no pulsing/blinking)
+    if (def.type === 'cryo' && def.spec === 'b') {
+      ctx.save();
+      ctx.scale(1, 0.58);
+      const glow = ctx.createRadialGradient(0, 4, 8, 0, 4, 48);
+      glow.addColorStop(0, 'rgba(224, 242, 254, 0.62)');
+      glow.addColorStop(0.55, 'rgba(125, 211, 252, 0.34)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 4, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Tier & Specialty glowing ground rune rings
     if (def.level >= 2 || def.spec || this.rallyTimer > 0) {
       ctx.strokeStyle =
         this.rallyTimer > 0
           ? '#fbbf24'
+          : def.type === 'cryo' && def.spec === 'b'
+          ? '#bae6fd'
           : def.spec
           ? '#e879f9'
           : def.level === 3
@@ -7075,16 +7130,76 @@ export class BattleEngine {
       }
 
       if (p.kind === 'cryo') {
-        // S-235 look: AI Studio may restyle (a pale blue crystalline frost shell with icy vapor trail)
+        // S-235 / S-241 look: Ice Lance long ice spear or L1/L2/L3 scaled frost shell (no flashing)
         ctx.save();
-        if (!this.isCalmMotion()) {
+        const calm = this.isCalmMotion();
+        if (p.isLance) {
+          const arc = p.arcHeight || 40;
+          if (!calm) {
+            for (let step = 1; step <= 4; step++) {
+              const tp = Math.max(0, p.progress - step * 0.048);
+              const tx = p.sx + (p.tx - p.sx) * tp;
+              const ty = p.sy + (p.ty - p.sy) * tp - Math.sin(tp * Math.PI) * arc;
+              const alpha = 0.42 - step * 0.085;
+              const rad = 5.5 - step * 0.9;
+              ctx.fillStyle =
+                step % 2 === 1
+                  ? `rgba(240, 249, 255, ${alpha.toFixed(2)})`
+                  : `rgba(125, 211, 252, ${alpha.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(tx, ty, Math.max(1.8, rad), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // Exact tangent along parabolic flight path so the spear always points the way it flies
+          const vx = p.tx - p.sx;
+          const vy = p.ty - p.sy - Math.cos(p.progress * Math.PI) * Math.PI * arc;
+          const ang = Math.atan2(vy, vx);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang);
+          // Long ice spear (~34px long x ~11px wide = ~3:1 ratio), pointed front, pale white-blue with dark blue edge
+          const spearGrad = ctx.createLinearGradient(-16, 0, 18, 0);
+          spearGrad.addColorStop(0, '#7dd3fc');
+          spearGrad.addColorStop(0.55, '#e0f2fe');
+          spearGrad.addColorStop(1, '#ffffff');
+          ctx.fillStyle = spearGrad;
+          ctx.strokeStyle = '#0369a1';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(18, 0);      // sharp spear tip
+          ctx.lineTo(4, -5.5);    // upper blade shoulder
+          ctx.lineTo(-14, -3.5);  // upper shaft
+          ctx.lineTo(-17, -6);    // upper tail fin
+          ctx.lineTo(-13, 0);     // tail notch
+          ctx.lineTo(-17, 6);     // lower tail fin
+          ctx.lineTo(-14, 3.5);   // lower shaft
+          ctx.lineTo(4, 5.5);     // lower blade shoulder
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Crisp white center ice ridge
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.lineTo(13, 0);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        const shellScale = p.level && p.level >= 3 ? 1.3 : p.level === 2 ? 1.15 : 1.0;
+        if (!calm) {
           for (let step = 1; step <= 4; step++) {
             const tp = Math.max(0, p.progress - step * 0.055);
             const tx = p.sx + (p.tx - p.sx) * tp;
             const ty = p.sy + (p.ty - p.sy) * tp - Math.sin(tp * Math.PI) * (p.arcHeight || 82);
-            const alpha = (0.34 - step * 0.07);
-            const rad = 7 - step * 1.1;
-            ctx.fillStyle = step % 2 === 1 ? `rgba(224, 242, 254, ${alpha.toFixed(2)})` : `rgba(125, 211, 252, ${alpha.toFixed(2)})`;
+            const alpha = 0.34 - step * 0.07;
+            const rad = (7 - step * 1.1) * shellScale;
+            ctx.fillStyle =
+              step % 2 === 1
+                ? `rgba(224, 242, 254, ${alpha.toFixed(2)})`
+                : `rgba(125, 211, 252, ${alpha.toFixed(2)})`;
             ctx.beginPath();
             ctx.arc(tx, ty, Math.max(2, rad), 0, Math.PI * 2);
             ctx.fill();
@@ -7094,10 +7209,10 @@ export class BattleEngine {
         // Subtle icy halo (steady pale blue, no flashing)
         ctx.fillStyle = 'rgba(186, 230, 253, 0.34)';
         ctx.beginPath();
-        ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, 12.5 * shellScale, 0, Math.PI * 2);
         ctx.fill();
         // Faceted ice shell body
-        const grad = ctx.createRadialGradient(-2.5, -2.5, 1.5, 0, 0, 9);
+        const grad = ctx.createRadialGradient(-2.5 * shellScale, -2.5 * shellScale, 1.5 * shellScale, 0, 0, 9 * shellScale);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.45, p.color || '#bae6fd');
         grad.addColorStop(1, '#38bdf8');
@@ -7108,7 +7223,7 @@ export class BattleEngine {
         const pts = 6;
         for (let k = 0; k < pts; k++) {
           const ang = (k / pts) * Math.PI * 2 + p.progress * 3.2;
-          const rad = k % 2 === 0 ? 9.5 : 7.6;
+          const rad = (k % 2 === 0 ? 9.5 : 7.6) * shellScale;
           const px = Math.cos(ang) * rad;
           const py = Math.sin(ang) * rad;
           if (k === 0) ctx.moveTo(px, py);
@@ -7120,7 +7235,7 @@ export class BattleEngine {
         // Crisp white frost core glint
         ctx.fillStyle = '#f0f9ff';
         ctx.beginPath();
-        ctx.arc(-2.5, -2.5, 2.5, 0, Math.PI * 2);
+        ctx.arc(-2.5 * shellScale, -2.5 * shellScale, 2.5 * shellScale, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
         continue;
@@ -8022,7 +8137,7 @@ export class BattleEngine {
   private drawRings(ctx: CanvasRenderingContext2D) {
     for (const r of this.rings) {
       const t = r.age / r.life;
-      const rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
+      const rad = r.still ? r.r1 : r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
       const alpha = Math.max(0, 1 - t);
       ctx.save();
       ctx.beginPath();
@@ -8034,13 +8149,38 @@ export class BattleEngine {
       if (r.lineWidth > 0) {
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = r.color;
-        ctx.lineWidth = r.lineWidth * (1 - t * 0.5);
+        ctx.lineWidth = r.still ? r.lineWidth : r.lineWidth * (1 - t * 0.5);
         ctx.stroke();
       }
       if (r.fillAlpha) {
         ctx.globalAlpha = alpha * r.fillAlpha;
         ctx.fillStyle = r.color;
         ctx.fill();
+      }
+      // S-241 look: Ice Lance ground spikes erupting in a tight circle and fading within 0.5s
+      if (r.iceSpikes && r.iceSpikes > 0) {
+        const pop = Math.min(1, t / 0.2);
+        const spikeAlpha = Math.max(0, 1 - t * t);
+        const ringR = Math.min(r.r1 * 0.55, 26);
+        ctx.globalAlpha = spikeAlpha;
+        for (let i = 0; i < r.iceSpikes; i++) {
+          const ang = (i / r.iceSpikes) * Math.PI * 2 + 0.35;
+          const bx = r.x + Math.cos(ang) * ringR;
+          const by = r.y + Math.sin(ang) * ringR * 0.64;
+          const h = (18 + (i % 2) * 6) * pop;
+          const lean = Math.cos(ang) * 5 * pop;
+          const w = 4.2;
+          ctx.fillStyle = i % 2 === 0 ? '#f0f9ff' : '#bae6fd';
+          ctx.strokeStyle = '#0369a1';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(bx - w, by);
+          ctx.lineTo(bx + lean, by - h);
+          ctx.lineTo(bx + w, by);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
