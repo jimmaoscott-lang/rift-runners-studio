@@ -6,6 +6,7 @@ import {
   Flame,
   Gem,
   Lock,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -77,6 +78,8 @@ interface BattleHUDProps {
   onTogglePause: () => void;
   onToggleSpeed: () => void;
   onCycleDifficulty: () => void;
+  musicMuted?: boolean;
+  onToggleMusicMute?: () => void;
   onOpenSettings: () => void;
   onExitToTitle: () => void;
 }
@@ -395,6 +398,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   onTogglePause,
   onToggleSpeed,
   onCycleDifficulty,
+  musicMuted = false,
+  onToggleMusicMute,
   onOpenSettings,
   onExitToTitle,
 }) => {
@@ -962,6 +967,29 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </button>
           )}
         </div>
+      )}
+
+      {/* Compact Bottom-Right Background Music Mute Toggle */}
+      {onToggleMusicMute && (
+        <button
+          type="button"
+          onClick={onToggleMusicMute}
+          aria-label={musicMuted ? 'Unmute background music' : 'Mute background music'}
+          title={musicMuted ? 'Background music muted (click to unmute)' : 'Mute background music'}
+          className={`pointer-events-auto absolute bottom-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl border-2 shadow-xl transition-colors cursor-pointer ${
+            musicMuted
+              ? 'border-slate-500/75 bg-[#141024]/94 text-slate-400 hover:border-cyan-300 hover:text-white'
+              : 'border-cyan-400/75 bg-[#161030]/94 text-cyan-200 hover:border-cyan-300 hover:text-white'
+          }`}
+        >
+          <Music className="h-3.5 w-3.5" />
+          {musicMuted && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute h-[2px] w-5 -rotate-45 rounded-full bg-rose-400"
+            />
+          )}
+        </button>
       )}
 
       {/* Placed Defender Upgrade / Specialty / Sell Popover (kept safely inside battlefield viewport) */}

@@ -4,6 +4,7 @@ import {
   Film,
   Languages,
   Lock,
+  Music,
   Play,
   Settings,
   Shield,
@@ -56,6 +57,8 @@ interface TitleScreenProps {
   onOpenCutscene: (id: CutsceneId) => void;
   onWatchIntro?: () => void;
   onOpenSettings: () => void;
+  musicMuted?: boolean;
+  onToggleMusicMute?: () => void;
   onOpenShop: () => void;
   onOpenEll: () => void;
   onOpenBalanceLab?: () => void;
@@ -77,6 +80,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenCutscene,
   onWatchIntro,
   onOpenSettings,
+  musicMuted = false,
+  onToggleMusicMute,
   onOpenShop,
   onOpenEll,
   onOpenBalanceLab,
@@ -222,6 +227,27 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             >
               <Cog className="h-3.5 w-3.5 text-amber-300" />
               {SHOP_TEXT.title}
+            </button>
+          )}
+          {onToggleMusicMute && (
+            <button
+              type="button"
+              onClick={onToggleMusicMute}
+              aria-label={musicMuted ? 'Unmute background music' : 'Mute background music'}
+              title={musicMuted ? 'Background music muted (click to unmute)' : 'Mute background music'}
+              className={`relative inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                musicMuted
+                  ? 'border-slate-600/80 bg-slate-900/90 text-slate-400 hover:border-cyan-400 hover:text-white'
+                  : 'border-cyan-400/65 bg-slate-900/90 text-cyan-200 hover:border-cyan-300 hover:text-white'
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" />
+              {musicMuted && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-[2px] w-5 -rotate-45 rounded-full bg-rose-400"
+                />
+              )}
             </button>
           )}
           <button

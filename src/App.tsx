@@ -460,6 +460,9 @@ export default function App() {
   const victoryFinishingRef = useRef(false);
   const victoryFadeTimerRef = useRef<number | null>(null);
   const prevWaveRef = useRef<number>(0);
+  // S-232: the newest snapshot the running battle sent. The wave banner ignores any snapshot that is not this one,
+  // so numbers left over from the last attempt never trigger a banner on a restart.
+  const engineSnapRef = useRef<BattleSnapshot | null>(null);
   const pendingKillCapTipRef = useRef<{ wave: number; cap: number } | null>(null);
   const [activeOrder, setActiveOrder] = useState<{
     order: BattleOrder;
@@ -816,6 +819,24 @@ export default function App() {
     []
   );
 
+  const lastMusicVolRef = useRef<number>(settings.musicVol > 0 ? settings.musicVol : 5);
+  useEffect(() => {
+    if (settings.musicVol > 0) {
+      lastMusicVolRef.current = settings.musicVol;
+    }
+  }, [settings.musicVol]);
+
+  const handleToggleMusicMute = useCallback(() => {
+    sound.sfx('tap');
+    const cur = progressRef.current.settings;
+    const nextVol = cur.musicVol > 0 ? 0 : Math.max(1, lastMusicVolRef.current || 5);
+    const updated = { ...cur, musicVol: nextVol };
+    const nextProg: StoredProgress = { ...progressRef.current, settings: updated };
+    progressRef.current = nextProg;
+    setProgress(nextProg);
+    saveProgress(nextProg);
+  }, []);
+
   // Sync fonts, reduced motion, and volumes
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -837,6 +858,12 @@ export default function App() {
       engineRef.current.setDifficulty(settings.difficulty || 'normal');
     }
   }, [settings]);
+
+  useEffect(() => {
+    if (state.scene === 'title') {
+      sound.setMusic('calm');
+    }
+  }, [state.scene]);
 
   // Preload cutout sprites, audio manifests, and Azure voice verification once on startup
   useEffect(() => {
@@ -937,6 +964,7 @@ export default function App() {
     setVictoryCutsceneFadeIn(false);
 
     prevWaveRef.current = 0;
+    engineSnapRef.current = null; // S-232
     setToast('');
     if (battleDiff !== chosenDiff) showToast(DIFFICULTY_TEXT.startedOnHard);
     sound.setMusic('calm');
@@ -994,7 +1022,10 @@ export default function App() {
     }
 
     const engine = new BattleEngine(canvasMountRef.current, lv, {
-      onSnapshot: (nextSnap) => setSnap(nextSnap),
+      onSnapshot: (nextSnap) => {
+        engineSnapRef.current = nextSnap; // S-232
+        setSnap(nextSnap);
+      },
       onToast: (msg, speakId) => showToast(msg, speakId),
       onBattleEnd: (res) => {
         const curProg = progressRef.current;
@@ -1223,6 +1254,8 @@ export default function App() {
   // Trigger dramatic fly-in & dissolve Wave Announcement whenever a wave launches
   useEffect(() => {
     if (state.scene !== 'battle') return;
+    // S-232: skip the leftover snapshot from the last attempt (it is not the new battle's snapshot).
+    if (snap !== engineSnapRef.current) return;
     if (snap.wave > prevWaveRef.current) {
       prevWaveRef.current = snap.wave;
       if (snap.bonusActive) {
@@ -1242,6 +1275,7 @@ export default function App() {
       }
     }
   }, [
+    snap,
     snap.wave,
     snap.finalWave,
     snap.bonusActive,
@@ -1790,6 +1824,8 @@ export default function App() {
           onOpenCutscene={(id) => dispatch({ type: 'PREVIEW_CUTSCENE', id, returnTo: 'title' })}
           onWatchIntro={() => dispatch({ type: 'PLAY_INTRO', returnTo: 'title' })}
           onOpenSettings={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
+          musicMuted={settings.musicVol <= 0}
+          onToggleMusicMute={handleToggleMusicMute}
           onOpenShop={() => setShopOpen(true)}
           onOpenEll={openEllModal}
           onOpenBalanceLab={builderMode ? openBalanceLab : undefined}
@@ -1913,6 +1949,8 @@ export default function App() {
                   engineRef.current?.setSpeed(nextSpeed);
                 }}
                 onCycleDifficulty={handleCycleDifficulty}
+                musicMuted={settings.musicVol <= 0}
+                onToggleMusicMute={handleToggleMusicMute}
                 onOpenSettings={() => {
                   engineRef.current?.setExternalHold(true);
                   dispatch({ type: 'SET_SETTINGS_OPEN', open: true });

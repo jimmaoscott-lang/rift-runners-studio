@@ -187,8 +187,20 @@ class SoundManager {
   private fxMasterGain: GainNode | null = null;
   private fxCompressor: DynamicsCompressorNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private musicNodes: { gain: GainNode; oscs: OscillatorNode[] } | null = null;
+  private musicState: {
+    mood: 'calm' | 'battle';
+    masterGain: GainNode;
+    compressor: DynamicsCompressorNode;
+    highpass: BiquadFilterNode;
+    lowpass: BiquadFilterNode;
+    timerId: number | null;
+    startTimeoutId: number | null;
+    step: number;
+    activeSources: Set<AudioScheduledSourceNode>;
+    stopped: boolean;
+  } | null = null;
   private musicMood: 'calm' | 'battle' | null = null;
+  private unlockBound = false;
   private duckLevel = 0; // 0 = normal, 1 = soft, 2 = muted for mic
   private volumes: AudioVolumes = { voice: 8, music: 5, effects: 8 };
   private wardenVoice = 'Leda';
@@ -327,17 +339,48 @@ class SoundManager {
     return this.duckLevel === 1 ? base * 0.35 : base;
   }
 
+  private musicTargetGain(): number {
+    const base = Math.max(0, Math.min(1, this.volumes.music / 10)) * 0.30;
+    const mult = this.duckLevel === 2 ? 0 : this.duckLevel === 1 ? 0.24 : 1;
+    return base * mult;
+  }
+
   private applyMusicGain() {
-    if (!this.musicNodes || !this.audioCtx) return;
-    const base = Math.max(0, Math.min(1, this.volumes.music / 10)) * 0.06;
-    const mult = this.duckLevel === 2 ? 0 : this.duckLevel === 1 ? 0.3 : 1;
-    const target = base * mult;
-    const tc = this.duckLevel === 2 ? 0.02 : 0.18;
+    if (!this.musicState || this.musicState.stopped || !this.audioCtx) return;
+    const target = this.musicTargetGain();
+    const tc = this.duckLevel === 2 ? 0.02 : 0.22;
     try {
-      this.musicNodes.gain.gain.setTargetAtTime(target, this.audioCtx.currentTime, tc);
+      this.musicState.masterGain.gain.setTargetAtTime(target, this.audioCtx.currentTime, tc);
     } catch {
       // ignore
     }
+  }
+
+  private ensureAudioUnlock() {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const onGesture = () => {
+      if (!this.audioCtx && !this.musicMood) return;
+      const ctx = this.getCtx();
+      if (!ctx) return;
+      const startIfReady = () => {
+        if (this.musicMood && (!this.musicState || this.musicState.mood !== this.musicMood)) {
+          this.startMusicEngine(this.musicMood);
+        }
+        if (ctx.state === 'running') {
+          window.removeEventListener('pointerdown', onGesture, true);
+          window.removeEventListener('keydown', onGesture, true);
+          this.unlockBound = false;
+        }
+      };
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(startIfReady).catch(() => {});
+      } else {
+        startIfReady();
+      }
+    };
+    window.addEventListener('pointerdown', onGesture, true);
+    window.addEventListener('keydown', onGesture, true);
   }
 
   stopSpeaking() {
@@ -1403,11 +1446,49 @@ class SoundManager {
       case 'sell':
         tone(440, 290, 0.14, 'triangle', 0.16);
         break;
-      case 'waveStart':
-        tone(146.83, 142, 0.52, 'sawtooth', 0.16);
-        tone(220, 218, 0.6, 'triangle', 0.18, 0.12);
-        tone(73.42, 68, 0.65, 'sine', 0.26, 0.04);
+      case 'waveStart': {
+        // Bold two-note medieval brass war-horn fanfare (D -> A) with real sustain, clear on laptop speakers
+        const brassNote = (freq: number, delay: number, sustain: number, release: number, vol: number) => {
+          const start = t + delay;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(2600, freq * 5.2), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 2.4), start + sustain + release);
+          filter.Q.value = 1.4;
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, start);
+          env.gain.linearRampToValueAtTime(vol * g, start + 0.045);
+          env.gain.setValueAtTime(vol * g * 0.92, start + 0.045 + sustain);
+          env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045 + sustain + release);
+
+          filter.connect(env);
+          env.connect(dest);
+
+          // Layered slightly detuned sawtooth + triangle for warm resonant brass timbre
+          [
+            { f: freq, detune: -5, type: 'sawtooth' as OscillatorType },
+            { f: freq, detune: 5, type: 'sawtooth' as OscillatorType },
+            { f: freq * 2, detune: 0, type: 'triangle' as OscillatorType },
+          ].forEach((layer) => {
+            const osc = ctx.createOscillator();
+            osc.type = layer.type;
+            osc.frequency.setValueAtTime(layer.f, start);
+            osc.detune.setValueAtTime(layer.detune, start);
+            osc.connect(filter);
+            osc.start(start);
+            osc.stop(start + 0.045 + sustain + release + 0.05);
+          });
+        };
+
+        // Call note 1 (D3/D4) -> Heroic rising fifth call note 2 (A3/A4) + war drum strike (7/10 level)
+        brassNote(146.83, 0, 0.18, 0.22, 0.24);
+        brassNote(293.66, 0, 0.18, 0.22, 0.17);
+        brassNote(220.0, 0.2, 0.44, 0.46, 0.28);
+        brassNote(440.0, 0.2, 0.42, 0.44, 0.15);
+        tone(160, 118, 0.24, 'sine', 0.22, 0, 0.006);
         break;
+      }
       case 'waveClear':
         [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.18, i * 0.08));
         break;
@@ -1434,88 +1515,360 @@ class SoundManager {
     }
   }
 
-  setMusic(mood: 'calm' | 'battle' | null) {
-    if (mood === this.musicMood) return;
-    this.musicMood = mood;
-    if (this.musicNodes) {
-      const old = this.musicNodes;
-      this.musicNodes = null;
-      const oldCtx = this.audioCtx;
-      try {
-        if (oldCtx) {
-          const now = oldCtx.currentTime;
-          old.gain.gain.setTargetAtTime(0, now, 0.08);
-          old.oscs.forEach((o) => o.stop(now + 0.4));
-        } else {
-          old.oscs.forEach((o) => o.stop());
-          old.gain.disconnect();
-        }
-      } catch {
-        // ignore
-      }
+  private stopMusicEngine() {
+    const old = this.musicState;
+    if (!old) return;
+    old.stopped = true;
+    this.musicState = null;
+    if (old.startTimeoutId !== null) {
+      window.clearTimeout(old.startTimeoutId);
+      old.startTimeoutId = null;
     }
-    if (!mood) return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
-
-    const highpass = ctx.createBiquadFilter();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 110;
-    highpass.Q.value = 0.7;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = mood === 'battle' ? 1200 : 900;
-    filter.Q.value = 0.7;
-
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    highpass.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    // Subtle twilight forest drone (D minor atmospheric pad, pure sine waves)
-    const freqs = mood === 'battle' ? [146.83, 220.0, 293.66, 349.23] : [146.83, 220.0, 293.66];
-    const oscLevels = [1.0, 0.7, 0.5, 0.35];
-    const oscGains: GainNode[] = [];
-    const oscs = freqs.map((f, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = f;
-      osc.detune.value = 0;
-      const oscGain = ctx.createGain();
-      oscGain.gain.value = oscLevels[i] ?? 0.35;
-      osc.connect(oscGain);
-      oscGain.connect(highpass);
-      osc.start();
-      oscGains.push(oscGain);
-      return osc;
-    });
-
-    let remaining = oscs.length;
-    oscs.forEach((osc, i) => {
-      osc.onended = () => {
-        try {
-          osc.disconnect();
-          oscGains[i].disconnect();
-        } catch {
-          // ignore
-        }
-        remaining -= 1;
-        if (remaining === 0) {
+    if (old.timerId !== null) {
+      window.clearInterval(old.timerId);
+      old.timerId = null;
+    }
+    const ctx = this.audioCtx;
+    try {
+      if (ctx) {
+        const now = ctx.currentTime;
+        old.masterGain.gain.cancelScheduledValues(now);
+        old.masterGain.gain.setTargetAtTime(0, now, 0.07);
+        old.activeSources.forEach((src) => {
           try {
-            highpass.disconnect();
-            filter.disconnect();
-            gain.disconnect();
+            src.stop(now + 0.32);
           } catch {
             // ignore
           }
+        });
+        window.setTimeout(() => {
+          try {
+            old.highpass.disconnect();
+            old.lowpass.disconnect();
+            old.compressor.disconnect();
+            old.masterGain.disconnect();
+          } catch {
+            // ignore
+          }
+        }, 420);
+      } else {
+        old.activeSources.forEach((src) => {
+          try {
+            src.stop();
+          } catch {
+            // ignore
+          }
+        });
+        old.highpass.disconnect();
+        old.lowpass.disconnect();
+        old.compressor.disconnect();
+        old.masterGain.disconnect();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private startMusicEngine(mood: 'calm' | 'battle') {
+    this.stopMusicEngine();
+    const ctx = this.getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+
+    // 125 Hz highpass removes laptop/Chromebook speaker buzz; warm lowpass keeps melodies crisp without harshness
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 125;
+    highpass.Q.value = 0.707;
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = mood === 'battle' ? 2800 : 1550;
+    lowpass.Q.value = mood === 'battle' ? 0.85 : 0.55;
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.008;
+    compressor.release.value = 0.18;
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    highpass.connect(lowpass);
+    lowpass.connect(compressor);
+    compressor.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    const state = {
+      mood,
+      masterGain,
+      compressor,
+      highpass,
+      lowpass,
+      timerId: null as number | null,
+      startTimeoutId: null as number | null,
+      step: 0,
+      activeSources: new Set<AudioScheduledSourceNode>(),
+      stopped: false,
+    };
+    this.musicState = state;
+    this.applyMusicGain();
+
+    // CALM: Light, airy, peaceful G-major outpost harp & flute (~96 BPM, zero drums, warm & relaxing)
+    const calmBars = [
+      {
+        bass: [196.0, 293.66], // G3, D4
+        pad: [293.66, 392.0, 493.88], // G
+        harp: [293.66, 392.0, 493.88, 587.33],
+      },
+      {
+        bass: [164.81, 246.94], // E3, B3
+        pad: [246.94, 329.63, 392.0], // Em
+        harp: [246.94, 329.63, 392.0, 493.88],
+      },
+      {
+        bass: [130.81, 196.0], // C3, G3
+        pad: [261.63, 329.63, 392.0], // C
+        harp: [261.63, 329.63, 392.0, 523.25],
+      },
+      {
+        bass: [146.83, 220.0], // D3, A3
+        pad: [293.66, 369.99, 440.0], // D
+        harp: [293.66, 369.99, 440.0, 587.33],
+      },
+    ];
+    const calmMelody: Array<Array<[number, number, number]>> = [
+      // [eighthIndex, freq, durEighths] - spacious gentle flute phrases
+      [[0, 587.33, 2.2], [3, 659.25, 1.4], [5, 587.33, 2.2]],
+      [[0, 493.88, 2.4], [4, 392.0, 2.8]],
+      [[0, 523.25, 2.0], [2, 587.33, 1.8], [4, 659.25, 2.6]],
+      [[0, 587.33, 2.4], [4, 440.0, 2.8]],
+      [[0, 783.99, 2.2], [3, 659.25, 1.5], [5, 587.33, 2.2]],
+      [[0, 493.88, 2.0], [3, 587.33, 1.5], [5, 493.88, 2.2]],
+      [[0, 523.25, 2.2], [3, 493.88, 1.5], [5, 392.0, 2.4]],
+      [[0, 440.0, 2.4], [4, 587.33, 2.8]],
+    ];
+
+    // BATTLE: Urgent, driving D-minor action march (~148 BPM, punchy war drums + gritty brass-strings chug)
+    const battleBars = [
+      {
+        root: 146.83, // D3
+        fifth: 220.0, // A3
+        oct: 293.66,  // D4
+        pad: [293.66, 349.23, 440.0], // Dm
+      },
+      {
+        root: 174.61, // F3 (Bb inversion, cleanly above 125 Hz)
+        fifth: 233.08, // Bb3
+        oct: 349.23,  // F4
+        pad: [233.08, 293.66, 349.23], // Bb
+      },
+      {
+        root: 130.81, // C3
+        fifth: 196.0, // G3
+        oct: 261.63,  // C4
+        pad: [261.63, 329.63, 392.0], // C
+      },
+      {
+        root: 164.81, // E3 (A7 turnaround)
+        fifth: 220.0, // A3
+        oct: 277.18,  // C#4
+        pad: [277.18, 329.63, 440.0], // A
+      },
+    ];
+    const battleMelody: Array<Array<[number, number, number]>> = [
+      [[0, 587.33, 1.4], [2, 587.33, 0.8], [3, 698.46, 1.5], [5, 659.25, 0.8], [6, 587.33, 1.5]],
+      [[0, 466.16, 1.4], [2, 587.33, 1.4], [4, 698.46, 1.6], [6, 659.25, 1.4]],
+      [[0, 523.25, 1.4], [2, 659.25, 1.4], [4, 783.99, 1.6], [6, 659.25, 1.4]],
+      [[0, 659.25, 1.4], [2, 554.37, 1.4], [4, 440.0, 1.6], [6, 554.37, 1.4]],
+      [[0, 880.0, 1.4], [2, 783.99, 0.8], [3, 698.46, 1.5], [5, 659.25, 0.8], [6, 587.33, 1.5]],
+      [[0, 932.33, 1.4], [2, 880.0, 1.4], [4, 783.99, 1.6], [6, 698.46, 1.4]],
+      [[0, 783.99, 1.4], [2, 698.46, 1.4], [4, 659.25, 1.6], [6, 523.25, 1.4]],
+      [[0, 659.25, 1.4], [2, 698.46, 1.4], [4, 659.25, 1.6], [6, 554.37, 1.4]],
+    ];
+
+    const scheduleTone = (
+      freq: number,
+      startTime: number,
+      attack: number,
+      hold: number,
+      release: number,
+      peak: number,
+      type: OscillatorType = 'sine',
+      freqEnd?: number
+    ) => {
+      if (state.stopped || !this.audioCtx) return;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      if (freqEnd && freqEnd !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(125, freqEnd), startTime + attack + hold + release);
+      }
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(peak, startTime + attack);
+      if (hold > 0.001) {
+        env.gain.setValueAtTime(peak, startTime + attack + hold);
+      }
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + attack + hold + release);
+      osc.connect(env);
+      env.connect(highpass);
+      state.activeSources.add(osc);
+      osc.onended = () => {
+        state.activeSources.delete(osc);
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch {
+          // ignore
         }
       };
-    });
+      osc.start(startTime);
+      osc.stop(startTime + attack + hold + release + 0.04);
+    };
 
-    this.musicNodes = { gain, oscs };
-    this.applyMusicGain();
+    const schedulePerc = (startTime: number, dur: number, peak: number, freq: number, q = 1.6) => {
+      if (state.stopped || !this.audioCtx) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const maxOffset = Math.max(0.01, src.buffer.duration - dur - 0.04);
+      const offset = Math.random() * maxOffset;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq, startTime);
+      bp.Q.value = q;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(peak, startTime + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      src.connect(bp);
+      bp.connect(env);
+      env.connect(highpass);
+      state.activeSources.add(src);
+      src.onended = () => {
+        state.activeSources.delete(src);
+        try {
+          src.disconnect();
+          bp.disconnect();
+          env.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+      src.start(startTime, offset, dur + 0.02);
+      src.stop(startTime + dur + 0.03);
+    };
+
+    const playBar = (leadDelay = 0.04) => {
+      if (state.stopped || !this.audioCtx || ctx.state !== 'running') return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const now = ctx.currentTime + leadDelay;
+      const barIndex = state.step % 8;
+      const chordIndex = barIndex % 4;
+      state.step += 1;
+
+      if (mood === 'calm') {
+        const eighth = 0.3125; // 96 BPM - unhurried, peaceful, bright
+        const bar = calmBars[chordIndex];
+
+        // 1. Soft breathing harmonic cushion
+        bar.pad.forEach((f, i) => {
+          scheduleTone(f, now + i * 0.05, 0.55, 0.7, 1.5, 0.09, 'sine');
+        });
+
+        // 2. Gentle acoustic bass notes on beats 1 and 3
+        scheduleTone(bar.bass[0], now, 0.02, 0.06, 0.65, 0.22, 'sine');
+        scheduleTone(bar.bass[1], now + eighth * 4, 0.02, 0.05, 0.55, 0.16, 'sine');
+
+        // 3. Light harp plucks (spacious, peaceful, zero drums)
+        [0, 2, 4, 6].forEach((slot, i) => {
+          const f = bar.harp[i % bar.harp.length];
+          scheduleTone(f, now + slot * eighth, 0.012, 0.02, 0.42, 0.14, 'sine');
+        });
+
+        // 4. Airy flute lead melody
+        const notes = calmMelody[barIndex];
+        notes.forEach(([slot, f, durE]) => {
+          const dur = durE * eighth;
+          scheduleTone(f, now + slot * eighth, 0.035, Math.max(0.05, dur * 0.3), dur * 0.72, 0.2, 'sine');
+        });
+      } else {
+        const eighth = 0.2027; // 148 BPM - fast, urgent, energetic action!
+        const bar = battleBars[chordIndex];
+
+        // 1. Gritty driving staccato battle-strings / brass gallop on every eighth note
+        const gallop = [bar.root, bar.root, bar.fifth, bar.root, bar.oct, bar.fifth, bar.root, bar.fifth];
+        gallop.forEach((f, slot) => {
+          const accent = slot === 0 || slot === 4 ? 0.22 : slot === 2 || slot === 6 ? 0.17 : 0.13;
+          scheduleTone(f, now + slot * eighth, 0.006, 0.02, 0.13, accent, 'sawtooth');
+        });
+
+        // 2. Unmistakable marching war drums (punchy toms above 125 Hz + crisp military snare on 2 & 4)
+        scheduleTone(175, now, 0.004, 0.01, 0.14, 0.34, 'sine', 126);
+        scheduleTone(165, now + eighth * 3, 0.004, 0.01, 0.12, 0.22, 'sine', 126);
+        scheduleTone(175, now + eighth * 4, 0.004, 0.01, 0.14, 0.32, 'sine', 126);
+        scheduleTone(160, now + eighth * 7, 0.004, 0.01, 0.1, 0.2, 'sine', 126);
+        // Snare crack on beats 2 & 4 + crisp double-time marching ticks
+        schedulePerc(now + eighth * 2, 0.11, 0.26, 1750, 1.1);
+        schedulePerc(now + eighth * 6, 0.11, 0.28, 1850, 1.1);
+        schedulePerc(now + eighth * 1, 0.035, 0.08, 2500, 2.2);
+        schedulePerc(now + eighth * 5, 0.035, 0.08, 2500, 2.2);
+        schedulePerc(now + eighth * 7.5, 0.045, 0.12, 2000, 1.5);
+
+        // 3. Bold heroic brass/horn lead melody (sawtooth + triangle unison)
+        const notes = battleMelody[barIndex];
+        notes.forEach(([slot, f, durE]) => {
+          const dur = durE * eighth;
+          scheduleTone(f, now + slot * eighth, 0.014, Math.max(0.05, dur * 0.42), dur * 0.55, 0.2, 'sawtooth');
+          scheduleTone(f, now + slot * eighth, 0.016, Math.max(0.04, dur * 0.36), dur * 0.5, 0.15, 'triangle');
+        });
+      }
+    };
+
+    const intervalMs = mood === 'battle' ? Math.round(8 * 0.2027 * 1000) : Math.round(8 * 0.3125 * 1000);
+    if (mood === 'battle') {
+      // Leave 0.78s spotlight so the waveStart war horn rings out boldly before the battle groove drops in
+      state.startTimeoutId = window.setTimeout(() => {
+        state.startTimeoutId = null;
+        if (state.stopped) return;
+        playBar(0.04);
+        state.timerId = window.setInterval(() => playBar(0.04), intervalMs);
+      }, 780);
+    } else {
+      playBar(0.04);
+      state.timerId = window.setInterval(() => playBar(0.04), intervalMs);
+    }
+  }
+
+  setMusic(mood: 'calm' | 'battle' | null) {
+    if (!mood) {
+      this.musicMood = null;
+      this.stopMusicEngine();
+      return;
+    }
+    this.musicMood = mood;
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    if (this.musicState && !this.musicState.stopped && this.musicState.mood === mood) {
+      if (ctx.state === 'suspended') {
+        this.ensureAudioUnlock();
+        ctx.resume().catch(() => {});
+      }
+      this.applyMusicGain();
+      return;
+    }
+    if (ctx.state === 'running') {
+      this.startMusicEngine(mood);
+    } else {
+      this.ensureAudioUnlock();
+      ctx.resume()
+        .then(() => {
+          if (this.musicMood === mood && (!this.musicState || this.musicState.mood !== mood)) {
+            this.startMusicEngine(mood);
+          }
+        })
+        .catch(() => {});
+    }
   }
 }
 

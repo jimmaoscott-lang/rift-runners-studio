@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-14 (S-232): S-232: wave banner ignores the last attempt's snapshot after Play again (engineSnapRef).
+
+## 2026-12-14: Tuned procedural audio in `src/lib/audio.ts` with a two-note brass `waveStart` war horn at 7/10 volume and 0.78s spotlight before waves, distinct 96 BPM G-major harp/flute calm music (no drums) vs 148 BPM D-minor battle march (war drums, gritty filtered strings/brass), 125 Hz highpass buzz cleanup, automatic AudioContext unlock, and one-click Music mute buttons next to Settings on both `BattleHUD.tsx` and `TitleScreen.tsx` (`src/App.tsx`); removed unused downloaded `public/assets/audio/music/music_calm.mp3` and `music_battle.mp3` (3.36 MB freed).
+
 ## 2026-12-14: World 4 boss victory video (w4-boss-victory.mp4, 16.0s, 1280x720, smooth fade-in and fade-to-black, 0 flashes) encoded and wired into W4-L5 The Leviathan Deep victory; all 4 worlds now have full-motion boss victory videos.
 
 ## 2026-12-14: World 3 boss victory video (w3-boss-victory.mp4, 16.0s, 1280x720, smooth fade-in and fade-to-black, 0 flashes) encoded and wired into W3-L6 Stormspire Keep victory.
