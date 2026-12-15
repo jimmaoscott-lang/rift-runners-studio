@@ -12,6 +12,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   FORGE_CONFIG,
+  CRYO_RULES,
   FROSTFANG_RULES,
   HARPOON_RULES,
   HEALER_RULES,
@@ -19,6 +20,8 @@ import {
   getLevelWaves,
   laserCannotHurt,
   zapCannotHurt,
+  fireCannotHurt,
+  MAGMA_RULES,
   HERO_POWER_ORDER,
   LEVIATHAN_RULES,
   HERO_POWERS,
@@ -372,6 +375,8 @@ interface ProjectileRuntime {
   foam?: number;
   foamSlow?: number;
   burnDps?: number;
+  // S-235: a Cryo Cannon shell slows the ground creatures in its blast by this share.
+  chill?: number;
   owner?: DefenderRuntime;
 }
 
@@ -795,6 +800,8 @@ class HeadlessBattleSim {
   private getWeaponTrackingKind(type: string): 'kills' | 'slowed' | 'held' {
     const base = this.getDefenderDef(type)?.levels[0];
     if (!base) return 'kills';
+    // S-235: the Cryo Cannon slows, but it is a damage tower: it counts kills.
+    if (type === 'cryo') return 'kills';
     if ((base.hold ?? 0) > 0) return 'held';
     if ((base.slow ?? 0) > 0) return 'slowed';
     return 'kills';
@@ -942,6 +949,10 @@ class HeadlessBattleSim {
       }
       if (nearest.s < TRAIL_MIN_PROGRESS) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Too close to Rift', kind: 'trail' };
+      }
+      // S-237: no trail defender on a bridge (level.bridgePolys, same rule as the game).
+      if ((this.level.bridgePolys || []).some((bp) => this.isInsideNoBuildPoly(px, py, bp.points, 0))) {
+        return { x: px, y: py, s: nearest.s, valid: false, reason: 'Not on a bridge', kind: 'trail' };
       }
       if (u < 0.36 && v > 0.81) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Keep HUD clear', kind: 'trail' };
@@ -1932,6 +1943,8 @@ class HeadlessBattleSim {
 
     let typeResist = 0;
     if (dType === 'fire') {
+      // S-236: fire does nothing to a fireproof creature (no damage, no burn), as in the game.
+      if (fireCannotHurt(cfg)) return;
       typeResist = cfg.fireResist || 0;
     } else if (dType === 'electric') {
       typeResist = cfg.electricResist || 0;
@@ -1986,6 +1999,11 @@ class HeadlessBattleSim {
 
     if (opts?.corrode && opts.corrode > 0) {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
+    }
+
+    // S-236: a frost hit stops a Magma Slug's healing (the Lab's corrode timer only ever stops healing).
+    if (dType === 'frost' && cfg.frostStopsRegen) {
+      cr.corrodeTimer = Math.max(cr.corrodeTimer, MAGMA_RULES.coolSeconds);
     }
 
     if (dType === 'fire') {
@@ -2549,6 +2567,8 @@ class HeadlessBattleSim {
               dmg: st.dmg || 22,
               // S-144: an air-only cannon with no splash (Seeker Flak) hits one target, as in the game.
               splashRadius: (st.splash || (defCfg.airOnly ? 0 : 2.3)) * RANGE_UNIT_PX,
+              // S-235: a frost shell (the Cryo Cannon) also slows, as in the game.
+              chill: defCfg.damageType === 'frost' ? st.slow : undefined,
             });
           }
         }
@@ -3024,6 +3044,13 @@ class HeadlessBattleSim {
             if (!cr.alive) continue;
             if (within(cr.x - p.tx, cr.y - p.ty, p.splashRadius)) {
               this.damageCreature(cr, p.dmg, { damageType: 'fire' });
+              // S-235: the Cryo Cannon's slow (ground creatures only; CRYO_RULES).
+              if (p.chill && cr.alive && !this.isCreatureFlying(cr) && !cr.cfg.frostproof) {
+                const resist = cr.cfg.slowResist || 0;
+                const mult = 1 - p.chill * (1 - resist);
+                if (mult < cr.slowMult) cr.slowMult = mult;
+                cr.slowTimer = Math.max(cr.slowTimer, CRYO_RULES.slowSeconds * (1 - resist * 0.5));
+              }
             }
           }
         } else if (p.kind === 'acid') {

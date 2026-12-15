@@ -160,6 +160,8 @@ export interface LevelCombatTracking extends WeaponCounts {
 export function getDefenderTrackingKind(type: DefenderType): WeaponTrackingKind {
   const base = DEFENDERS[type]?.levels[0];
   if (!base) return 'kills';
+  // S-235: the Cryo Cannon slows, but it is a damage tower: it counts kills.
+  if (type === 'cryo') return 'kills';
   if ((base.hold ?? 0) > 0) return 'held';
   if ((base.slow ?? 0) > 0) return 'slowed';
   return 'kills';

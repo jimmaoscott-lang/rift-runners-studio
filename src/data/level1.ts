@@ -131,7 +131,8 @@ export type DefenderType =
   | 'laser'
   | 'mortar'
   | 'fog'
-  | 'net';
+  | 'net'
+  | 'cryo';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -197,7 +198,9 @@ export type CreatureType =
   | 'jellydrifter'
   | 'eelstrike'
   | 'piratewraith'
-  | 'leviathan';
+  | 'leviathan'
+  | 'magmaslug'
+  | 'ashimp';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -216,7 +219,10 @@ export interface CreatureDef {
   slowResist?: number;
   gravityResist?: number;
   armor?: number;
+  // S-236: 1 = fireproof. Fire does nothing at all (no damage, no burn); see fireCannotHurt.
   fireResist?: number;
+  // S-236: a frost hit stops this creature's healing for MAGMA_RULES.coolSeconds (the Magma Slug).
+  frostStopsRegen?: boolean;
   // S-198: 1 = zap does nothing (the Jelly Drifter), so a Tesla never aims or chains to it (zapCannotHurt).
   electricResist?: number;
   // S-204: the Eel Strike leaps a Stone Golem (never held) and a Spike Pit (no damage). It does not leap a Poison Fog or a Gravity Snare.
@@ -348,6 +354,9 @@ export interface LevelConfig {
   // S-205: deep water (points as fractions of the map, like noBuildPolys). Only a waterOnly tower (the Net Boat) can be built
   // here, and no other tower can. Do not list the same shape in noBuildPolys.
   waterPolys?: Array<{ points: [number, number][]; label?: string }>;
+  // S-237: bridges (points as fractions of the map, like noBuildPolys). No trail defender (Spike Pit, Stone Golem,
+  // Gravity Snare, Poison Fog) can be placed on the road inside one (Mr. Scott, Dec 12). Creatures walk across as usual.
+  bridgePolys?: Array<{ points: [number, number][]; label?: string }>;
   backdropImage: string;
   pathUv: [number, number][];
   riverUv: [number, number][];
@@ -1707,7 +1716,52 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-235: Cryo Cannon (World 5 Level 1). Ground only. Lobs a frost shell: every ground creature in the blast takes
+  // frost damage (a creature with slow resist takes less) and is slowed by `slow` for CRYO_RULES.slowSeconds. The
+  // planned numbers (Power Plan, locked Dec 9). Deep Freeze opens in World 6 (SPEC_OPENS_IN); its ice lock
+  // (freezeEvery, freezeTime) is built then. The Balance Lab fights it as an Ember Cannon (behavior 'ember') with
+  // frost damage and the same slow. Do not change without Claude.
+  cryo: {
+    id: 'cryo',
+    name: 'Cryo Cannon',
+    shortName: 'Cryo',
+    desc: 'Shoots frost that hurts and slows a ground beast. Frost stops a slug from healing.',
+    kind: 'tower',
+    cost: 150,
+    up: [100, 150],
+    groundOnly: true,
+    behavior: 'ember',
+    damageType: 'frost',
+    levels: [
+      { dmg: 40.6, range: 9.5, rate: 0.6, splash: 2.4, slow: 0.5 },
+      { dmg: 58.4, range: 9.5, rate: 0.6, splash: 2.4, slow: 0.5 },
+      { dmg: 81.2, range: 9.5, rate: 0.6, splash: 2.4, slow: 0.5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Deep Freeze',
+        desc: 'Locks a beast in ice for a moment.',
+        cost: 215,
+        stats: { dmg: 87.5, range: 10.0, rate: 0.6, splash: 3.0, slow: 0.5, freezeEvery: 5, freezeTime: 1.2 },
+      },
+      b: {
+        id: 'b',
+        name: 'Ice Lance',
+        desc: 'A big frost shot that hits one spot hard.',
+        cost: 215,
+        stats: { dmg: 148.3, range: 10.5, rate: 0.55, splash: 1.4, slow: 0.5 },
+      },
+    },
+  },
 };
+
+// S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
+// slow resist is slowed less and for a shorter time (the Frost Totem's rule); a frostproof creature is never slowed.
+// The game engine and the Balance Lab both read this. Do not change without Claude.
+export const CRYO_RULES = {
+  slowSeconds: 1.0,
+} as const;
 
 // S-198 (Claude, W4-L4 brief): zap does nothing to a creature with electricResist 1 (the Jelly Drifter). A Tesla
 // never aims at it and its chain never jumps to it; it picks other creatures. The game engine and the Balance Lab both
@@ -1715,6 +1769,20 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
 export function zapCannotHurt(c: { electricResist?: number } | undefined): boolean {
   return (c?.electricResist || 0) >= 1;
 }
+
+// S-236 (Claude, W5-L1 brief; Mr. Scott, Dec 15): fireproof. Fire does nothing to a creature with fireResist 1 (the
+// Magma Slug and the Ash Imp): no damage and no burn, so fire never stops its healing. Fire towers still shoot at it
+// (a student sees the shot do nothing and learns to pick another tower). The game engine and the Balance Lab both
+// follow this. Do not change without Claude.
+export function fireCannotHurt(c: { fireResist?: number } | undefined): boolean {
+  return (c?.fireResist || 0) >= 1;
+}
+
+// S-236 (Claude, W5-L1 brief): a frost hit (the Cryo Cannon, a Blizzard Totem) stops a Magma Slug's healing for
+// coolSeconds, the way acid stops every healer. The game engine and the Balance Lab both read this.
+export const MAGMA_RULES = {
+  coolSeconds: 2,
+} as const;
 
 // S-163 (Claude, W4-L1 brief, Mr. Scott Dec 10): the Harpoon Gun's pin. A Harpoon hit holds a flier (never a boss) in
 // place for pinSeconds; the same creature can be pinned again pinCooldown seconds after the pin starts. The game
@@ -1789,6 +1857,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   harpoon: 'World 5',
   laser: 'World 5',
   mortar: 'World 5',
+  cryo: 'World 6',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1816,6 +1885,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'mortar',
   'fog',
   'net',
+  'cryo',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2252,6 +2322,35 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     slowResist: 0.6,
     gravityResist: 0.95,
     noHold: true,
+  },
+  // S-236: World 5 Level 1 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  // Both are fireproof (fireResist 1: fire does nothing, fireCannotHurt). The Magma Slug heals 5% of its health a
+  // second; acid, the Poison Fog or a frost hit stop the healing (frost for MAGMA_RULES.coolSeconds).
+  // The Ash Imp flies and comes in flocks.
+  magmaslug: {
+    id: 'magmaslug',
+    name: 'Magma Slug',
+    hp: 380,
+    speed: 0.8,
+    anchor: 3,
+    shards: 9,
+    hit: 18,
+    size: 1.2,
+    fireResist: 1,
+    regen: 0.05,
+    frostStopsRegen: true,
+  },
+  ashimp: {
+    id: 'ashimp',
+    name: 'Ash Imp',
+    hp: 70,
+    speed: 2.7,
+    anchor: 1,
+    shards: 2,
+    hit: 10,
+    size: 1.0,
+    flying: true,
+    fireResist: 1,
   },
 };
 
@@ -8777,6 +8876,110 @@ export const W5_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-238: Cinder Gate's own battle (Claude, Dec 15; Lab runs on the traced map, tools/power-plan/step9w5l1 in the director's
+// repo). Seven waves. Both rifts from Wave 1. One Magma Slug comes alone at the end of Wave 1 (road A) and the first four
+// Ash Imps come alone at the end of Wave 2 (road B). Easy has the same waves with half the flocks (Ash Imps and Gull
+// Swarms). Health is set with smart plans; the robot is a floor alarm only. Labels are for the Balance Lab.
+// Do not change a number without Claude.
+const W5_L1_WAVES: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'tiderunner', count: 8, gap: 0.9, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'magmaslug', count: 1, gap: 1.3, delay: 8.2, path: 0 },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'magmaslug', count: 3, gap: 1.3, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 12.6, path: 1 },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'magmaslug', count: 4, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 5, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 4, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'magmaslug', count: 5, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 6, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 4, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'magmaslug', count: 6, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 7, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 5, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 6, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'magmaslug', count: 7, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 8, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 10, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 6, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 8, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'magmaslug', count: 8, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 10, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 12, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 6, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 8, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+];
+const W5_L1_WAVES_EASY: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'tiderunner', count: 8, gap: 0.9, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'magmaslug', count: 1, gap: 1.3, delay: 8.2, path: 0 },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'magmaslug', count: 3, gap: 1.3, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'gullswarm', count: 3, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'ashimp', count: 2, gap: 0.5, delay: 12.6, path: 1 },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'magmaslug', count: 4, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 3, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'magmaslug', count: 5, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 4, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 3, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'magmaslug', count: 6, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 5, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 3, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'magmaslug', count: 7, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 10, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 6, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 4, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'magmaslug', count: 8, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 5, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 12, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 6, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'gullswarm', count: 4, gap: 0.5, delay: 8.8, path: 'both' },
+  ] },
+];
+
 export const W5_LEVEL1: LevelConfig = {
   ...W4_LEVEL4,
   id: 'w5-l1',
@@ -8795,15 +8998,40 @@ export const W5_LEVEL1: LevelConfig = {
   realWords: W5_L1_REAL_WORDS,
   runes: W5_L1_RUNES,
   cutscenes: W5_L1_CUTSCENES,
-  // Stand-in battle (S-233): Barnacle Wreck's map (spread above), towers, waves, health and start crystals, until the
-  // World sitting gives Cinder Gate its own. Each stand-in is on its own line below.
-  startCrystals: W4_LEVEL4.startCrystals,
-  defenders: [...W4_LEVEL4.defenders],
-  lockedSpecs: W4_LEVEL4.lockedSpecs,
-  waves: W4_LEVEL4.waves,
-  wavesByDifficulty: W4_LEVEL4.wavesByDifficulty,
-  countScale: W4_LEVEL4.countScale,
-  balance: { ...W4_LEVEL4.balance },
+  // S-237: Cinder Gate's own map, traced by Claude from the painting (1600 x 900; docs/BRIEF-W5-L1.md section 1b in the
+  // director's repo). Two roads: road A from the west rift, road B from the east rift. They cross on the bridges over the
+  // two lava pools and meet at the Anchor. Lava: no tower (noBuildPolys). Bridges: no trail defender (bridgePolys).
+  // Do not move a point without Claude: health is set on these roads.
+  backdropImage: '/src/assets/images/map_w5_l1_cinder_gate_1797305116088.jpg',
+  pathUv: [[0.04, 0.3], [0.085, 0.24], [0.1802, 0.2135], [0.2199, 0.2118], [0.3891, 0.2442], [0.4262, 0.2662], [0.5638, 0.4118], [0.5998, 0.4177], [0.6612, 0.3773], [0.68, 0.4006], [0.68, 0.5454], [0.6613, 0.5683], [0.6017, 0.5277], [0.566, 0.5338], [0.429, 0.6852], [0.3982, 0.7187], [0.3798, 0.7383], [0.3765, 0.7755], [0.3905, 0.8055], [0.4207, 0.8344], [0.5, 0.86]],
+  extraPathsUv: [[[0.96, 0.3], [0.915, 0.24], [0.8198, 0.2135], [0.7801, 0.2123], [0.6159, 0.2477], [0.5784, 0.269], [0.4316, 0.411], [0.3952, 0.4156], [0.3388, 0.3784], [0.3203, 0.4016], [0.3217, 0.5464], [0.3405, 0.5684], [0.4015, 0.5236], [0.4368, 0.5292], [0.5662, 0.6768], [0.5983, 0.7134], [0.6187, 0.7366], [0.6235, 0.7762], [0.6095, 0.8058], [0.5793, 0.8344], [0.5, 0.86]]],
+  riftUv: [0.04, 0.3],
+  extraRiftsUv: [[0.96, 0.3]],
+  campUv: [0.5, 0.86],
+  wardenUv: [0.5, 0.72],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    { label: 'Upper lava pool', points: [[0.5, 0.2404], [0.53, 0.2737], [0.57, 0.335], [0.53, 0.4041], [0.5, 0.4348], [0.47, 0.4041], [0.43, 0.335], [0.47, 0.2737]] },
+    { label: 'Lower lava pool', points: [[0.5, 0.5064], [0.53, 0.5371], [0.57, 0.5972], [0.53, 0.6624], [0.5, 0.6931], [0.47, 0.6624], [0.43, 0.5972], [0.47, 0.5371]] },
+  ],
+  bridgePolys: [
+    { label: 'Upper crossing bridges', points: [[0.4464, 0.2711], [0.5536, 0.2711], [0.5536, 0.4118], [0.4464, 0.4118]] },
+    { label: 'Lower crossing bridges', points: [[0.4464, 0.5115], [0.5536, 0.5115], [0.5536, 0.6777], [0.4464, 0.6777]] },
+  ],
+  waterPolys: [],
+  separateRoads: false,
+  // S-238: the level's own battle. The Cryo Cannon joins the bar; Deep Freeze opens in World 6. The three upgrades the
+  // World 4 levels held back (Chain Harpoon, Twin Laser, Cluster Mortar) are open here.
+  minWaves: 7,
+  startCrystals: 640,
+  defenders: [...W4_LEVEL4.defenders, 'cryo'],
+  lockedSpecs: { cryo: 'a' },
+  waves: W5_L1_WAVES,
+  wavesByDifficulty: { easy: W5_L1_WAVES_EASY },
+  countScale: undefined,
+  balance: { easy: 0.08, normal: 0.17, hard: 0.26, expert: 0.29 }, // S-238: smart plans on the traced map (Dec 15)
+  enemiesSummary: 'Magma Slugs, Ash Imps, Tide Runners, Barnacle Brutes and Gull Swarms',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

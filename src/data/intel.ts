@@ -287,6 +287,22 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Una bestia marina grande como un barco. Su caparazón es grueso. Si la hieres, llama a las anguilas.',
     esBeats: 'Sube por el camino del este. Un Golem no puede sujetarla. Golpéala fuerte con fuego y con la Poison Fog.',
   },
+  // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
+  // New Spanish lines for the Spanish teacher review.
+  magmaslug: {
+    id: 'magmaslug',
+    does: 'A slug of hot rock. Flame can not harm it. It heals fast.',
+    beats: 'Frost or fog will stop the heal.',
+    esDoes: 'Una babosa de roca caliente. Las llamas no le hacen daño. Se cura rápido.',
+    esBeats: 'La escarcha o la niebla detienen la curación.',
+  },
+  ashimp: {
+    id: 'ashimp',
+    does: 'A small imp with wings of ash. It is quick and comes in a flock.',
+    beats: 'Flame can not harm it. Use Flak, a Harpoon or a Tesla.',
+    esDoes: 'Un diablillo pequeño con alas de ceniza. Es rápido y viene en bandada.',
+    esBeats: 'Las llamas no le hacen daño. Usa Flak, un Harpoon o una Tesla.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

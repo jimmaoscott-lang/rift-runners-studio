@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-238): S-238: Cinder Gate waves, Easy flocks, 640 start crystals, Cryo Cannon in the tower list, health 0.08 / 0.17 / 0.26 / 0.29 (studio-code/S-238).
+
+## 2026-12-15 (S-237): S-237: Cinder Gate map, traced roads, lava pools, bridge rule, tower ground (studio-code/S-237).
+
+## 2026-12-15 (S-236): S-236: Magma Slug, Ash Imp, fireproof rule, frost stops the slug healing (studio-code/S-236).
+
+## 2026-12-15 (S-235): S-235: Cryo Cannon (studio-code/S-235).
+
 ## 2026-12-15 (S-234): S-234: Cinder Gate battle orders (48, studio-code/S-234), 228 word clips, snd:ar, snd:or, rule.ar.v1, rule.or.v1.
 
 ## 2026-12-15 (S-233): S-233: Cinder Gate words (World 5 opens; 60 words, 20 runes, locks ar and or, ar and or speech check), from studio-code/S-233.

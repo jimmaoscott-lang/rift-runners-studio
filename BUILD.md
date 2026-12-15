@@ -178,6 +178,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - Dec 13, 2026, Rift Scan on shared devices: each student code gets its own first Rift Scan, even on a Chromebook where another code (a teacher's test code) already did one. End scan (teacher) also takes back a scan the teacher asked for.
 - Dec 13, 2026, teacher report: Teacher Mode has Pause sending and Resume sending (per device). While paused, records still queue on the device and nothing is posted; Resume sends what waits. Students see nothing different.
 - Cutscenes (Mr. Scott, Dec 13): every level has an opening (two scenes; W1-L1 three), a victory (two scenes) and a defeat (one scene), all spoken by the Rift Warden. The words live in src/data/cutsceneScripts.ts; the director's docs/CUTSCENE-SCRIPTS.md is the source. The four boss levels (W1-L5, W2-L5, W3-L6, W4-L5) have no victory scene: a short animated scene will play after a boss win later. Do not add a victory scene to a boss level. The pictures are stand-ins and stay AI Studio's job.
+- Cryo Cannon (S-235, Dec 15, Power Plan numbers): 150 crystals, ground only, frost shell with splash, slows 50% for 1 second (CRYO_RULES.slowSeconds; Claude's call, health was set with it). Its card counts kills. Specialties: Deep Freeze (opens in World 6; the ice lock is not built yet) and Ice Lance.
+- World 5 rules (S-236, Dec 15): a fireproof creature (fire resist 1: Magma Slug, Ash Imp) takes no fire damage and no burn; the game shows NO HARM. Any frost hit stops a Magma Slug's healing for 2 seconds (MAGMA_RULES.coolSeconds); Poison Fog and Acid stop it as before. The Balance Lab follows both rules.
+- Cinder Gate map (S-237, Dec 15): two roads from a west rift and an east rift cross on bridges over two lava pools and meet at one Rift Anchor. No tower on lava. No trail defender (Spike Pit, Stone Golem, Gravity Snare, Poison Fog) on a bridge; the game says 'Not on a bridge' (level.bridgePolys; the Balance Lab follows the same rule). Roads, lava, bridges and tower ground traced by Claude; do not edit by hand.
+- Cinder Gate (W5-L1) battle, Dec 15 (Claude, stage 2): 7 waves; one Magma Slug comes alone at the end of Wave 1 and the first four Ash Imps come alone at the end of Wave 2. Easy has half the flocks (Ash Imps and Gull Swarms). 640 start crystals. The Cryo Cannon is new here; Deep Freeze opens in World 6. Health: Easy 0.08, Normal 0.17, Hard 0.26, Expert 0.29, set with smart plans on the traced map (Expert judged with a 95% reader). Do not change a wave or a health number without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -238,7 +242,7 @@ Follow these rules in all game text, cutscene scripts, UI labels, docs, and chat
 9. **S-191**: ground retraced on W2-L3, W1-L4, W3-L1 and W3-L4 from Mr. Scott's placement check; W3-L1's Fortress wall and right Cliff drop outlines pulled back to the painted edges.
 10. **S-200**: W4-L4 Barnacle Wreck ground traced from its painting (the mast, crates, ship ribs, plank, seaweed, rocks and tide pools are not open ground).
 11. **W4-L5 The Leviathan Deep**: 69 words, 23 runes, rune share 0.30, locks ea ow oo. The ea lock counts both ea sounds (head words carry ea_short; lockKeyFor maps it to ea). Stand-in battle on Barnacle Wreck until the World prompts.
-12. **W5-L1 Cinder Gate (World 5: The Ashfall Caldera)**: 60 words, 20 runes, rune share 0.25, locks ar and or. Each word's vowelSound is its pattern (ar or or). Speech checks the ar or or sound as the word's vowel. Stand-in battle on Barnacle Wreck until the World prompts.
+12. **W5-L1 Cinder Gate (World 5: The Ashfall Caldera)**: 60 words, 20 runes, rune share 0.25, locks ar and or. Each word's vowelSound is its pattern (ar or or). Speech checks the ar or or sound as the word's vowel. Own map, tower, creatures and waves from S-235 to S-238.
 
 ## 4. Speech Verification and Calibration Rules (`src/lib/speech.ts`)
 

@@ -13,6 +13,7 @@ import {
   HeroPowerId,
   LevelConfig,
   specOpensLabel,
+  CRYO_RULES,
   FROSTFANG_RULES,
   LEVIATHAN_RULES,
   HARPOON_RULES,
@@ -20,6 +21,8 @@ import {
   isHealer,
   laserCannotHurt,
   zapCannotHurt,
+  fireCannotHurt,
+  MAGMA_RULES,
   WaveDef,
 } from '../data/level1';
 import { riftSealDue } from '../data/riftSeal';
@@ -240,10 +243,14 @@ interface CreatureRuntime {
   netBarbedTimer?: number;
   /** S-152B Frostfang Wyrm: torn wing, on the ground for good. */
   landed?: boolean;
+  /** S-236 Magma Slug: seconds left that it cannot heal after a frost hit (it is drawn dark blue-gray). */
+  cooledTimer?: number;
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo';
+  // S-235: a Cryo Cannon shell slows the ground creatures in its blast by this share.
+  chill?: number;
   sourceDef?: DefenderRuntime;
   sx: number;
   sy: number;
@@ -995,6 +1002,10 @@ export class BattleEngine {
       }
       if (nearest.s < TRAIL_MIN_PROGRESS) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Too close to Rift', kind: 'trail' };
+      }
+      // S-237: no trail defender on a bridge (level.bridgePolys, same rule as the Balance Lab).
+      if ((this.level.bridgePolys || []).some((bp) => this.isInsideNoBuildPoly(px, py, bp.points, 0))) {
+        return { x: px, y: py, s: nearest.s, valid: false, reason: 'Not on a bridge', kind: 'trail' };
       }
       if (u < 0.36 && v > 0.81) {
         return { x: px, y: py, s: nearest.s, valid: false, reason: 'Keep HUD clear', kind: 'trail' };
@@ -2332,6 +2343,31 @@ export class BattleEngine {
     const armorActive = effectiveArmor > 0;
     const dType = opts?.damageType || 'physical';
 
+    // S-236: fire does nothing to a fireproof creature: no damage, no burn (fireCannotHurt).
+    if (dType === 'fire' && fireCannotHurt(cfg)) {
+      // S-236 look: AI Studio may restyle (a small gray "no harm" puff and the words NO HARM, at most every 1.6 s)
+      if (cr.resistTextCd <= 0) {
+        cr.resistTextCd = 1.6;
+        this.spawnFloatingText(cr.x, cr.y - 56, 'NO HARM', '#e2e8f0', 0.85);
+        this.rings.push({
+          x: cr.x,
+          y: cr.y - 24,
+          r0: 6,
+          r1: 24,
+          color: '#94a3b8',
+          lineWidth: 3,
+          age: 0,
+          life: 0.34,
+          fillAlpha: 0.14,
+        });
+        if (!this.isCalmMotion()) {
+          this.spawnBurst(cr.x, cr.y - 26, '#94a3b8', 4);
+          this.spawnBurst(cr.x, cr.y - 30, '#cbd5e1', 3);
+        }
+      }
+      return;
+    }
+
     let typeResist = 0;
     let resistLabel = '';
     if (dType === 'fire') {
@@ -2431,6 +2467,11 @@ export class BattleEngine {
 
     if (opts?.corrode && opts.corrode > 0) {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, opts.corrode);
+    }
+
+    // S-236: a frost hit stops a Magma Slug's healing for MAGMA_RULES.coolSeconds.
+    if (dType === 'frost' && cfg.frostStopsRegen) {
+      cr.cooledTimer = Math.max(cr.cooledTimer || 0, MAGMA_RULES.coolSeconds);
     }
 
     if (dType === 'fire') {
@@ -2999,8 +3040,12 @@ export class BattleEngine {
       if (cr.burnTimer > 0) {
         cr.burnTimer = Math.max(0, cr.burnTimer - dt);
       }
+      // S-236: a cooled Magma Slug cannot heal.
+      if ((cr.cooledTimer || 0) > 0) {
+        cr.cooledTimer = Math.max(0, (cr.cooledTimer || 0) - dt);
+      }
       const crCfg = CREATURES[cr.type];
-      if (crCfg.regen && crCfg.regen > 0 && cr.corrodeTimer <= 0 && cr.burnTimer <= 0) {
+      if (crCfg.regen && crCfg.regen > 0 && cr.corrodeTimer <= 0 && cr.burnTimer <= 0 && !((cr.cooledTimer || 0) > 0)) {
         if (cr.hp < cr.maxHp) {
           cr.hp = Math.min(cr.maxHp, cr.hp + crCfg.regen * cr.maxHp * dt);
           if (!this.isCalmMotion() && Math.random() < dt * 5.5) {
@@ -3576,6 +3621,50 @@ export class BattleEngine {
             });
             this.spawnBurst(def.pad.x, def.pad.y - 62, '#cbd5e1', 6);
             sound.sfx('cannonFire', 70);
+          }
+        }
+      } else if (def.type === 'cryo') {
+        // S-235 Cryo Cannon: ground only. Lobs a frost shell; every ground creature within the splash where it lands
+        // takes frost damage and is slowed. The timing matches the Balance Lab (an Ember Cannon shot).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 9.5) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                !this.isFlying(cr) &&
+                this.canTarget(cr) &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.6);
+            def.recoil = 0.8;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'cryo',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              x: def.pad.x,
+              y: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
+              // S-235 look: AI Studio may restyle (the arc and the shell color)
+              arcHeight: 82,
+              dmg: st.dmg || 40.6,
+              splashRadius: (st.splash || 2.4) * this.RANGE_UNIT_PX,
+              chill: st.slow || 0,
+              color: def.spec === 'b' ? '#e0f2fe' : '#7dd3fc',
+            });
+            this.spawnBurst(def.pad.x, def.pad.y - 58, '#bae6fd', 6);
+            sound.sfx('cannonFire', 55);
           }
         }
       } else if (def.type === 'flak') {
@@ -4663,7 +4752,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' ? 14 : p.kind === 'flak' ? 34 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' || p.kind === 'cryo' ? 14 : p.kind === 'flak' ? 34 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -4783,6 +4872,50 @@ export class BattleEngine {
             }
           }
           sound.sfx('explosion', 60);
+        } else if (p.kind === 'cryo') {
+          // S-235: the frost shell lands. Ground creatures within the splash take frost damage and are slowed
+          // (CRYO_RULES); fliers take nothing.
+          const r = p.splashRadius || 0;
+          // S-235 look: AI Studio may restyle (a pale blue frost ring and ice specks)
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 10,
+            r1: r * 1.05,
+            color: '#7dd3fc',
+            lineWidth: 5.5,
+            age: 0,
+            life: 0.45,
+            fillAlpha: 0.22,
+          });
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 6,
+            r1: r * 0.68,
+            color: '#f0f9ff',
+            lineWidth: 2.5,
+            age: 0,
+            life: 0.34,
+            fillAlpha: 0.14,
+          });
+          if (!this.isCalmMotion()) {
+            this.spawnBurst(p.tx, p.ty, '#e0f2fe', 8);
+            this.spawnBurst(p.tx, p.ty, '#7dd3fc', 6);
+          }
+          for (const cr of this.creatures) {
+            if (!cr.alive || this.isFlying(cr)) continue;
+            if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
+              this.damageCreature(cr, p.dmg, { damageType: 'frost', source: 'cryo', sourceDef: p.sourceDef });
+              if (p.chill && cr.alive && !CREATURES[cr.type].frostproof) {
+                const resist = CREATURES[cr.type].slowResist || 0;
+                const mult = 1 - p.chill * (1 - resist);
+                if (mult < cr.slowMult) cr.slowMult = mult;
+                cr.slowTimer = Math.max(cr.slowTimer, CRYO_RULES.slowSeconds * (1 - resist * 0.5));
+              }
+            }
+          }
+          sound.sfx('explosion', 40);
         } else if (p.kind === 'flame') {
           // S-152: the fire lands. Ground creatures within the splash take fire damage; fliers take none.
           const r = p.splashRadius || 0;
@@ -5699,7 +5832,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo'
             ? 104
             : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
@@ -6145,7 +6278,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo'
         ? 104
         : def.type === 'frost' || def.type === 'net'
         ? 102
@@ -6468,8 +6601,10 @@ export class BattleEngine {
         ? 72
         : cr.type === 'bat'
         ? 66
-        : cr.type === 'cinderimp'
+        : cr.type === 'cinderimp' || cr.type === 'ashimp'
         ? 64
+        : cr.type === 'magmaslug'
+        ? 100
         : cr.type === 'frostwitch'
         ? 90
         : cr.type === 'icegargoyle'
@@ -6521,6 +6656,10 @@ export class BattleEngine {
         tintFilter = 'brightness(1.85) saturate(1.4)';
       } else if (isFrozen) {
         tintFilter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
+      } else if ((cr.cooledTimer || 0) > 0) {
+        // S-236 look: AI Studio may restyle (Mr. Scott, Dec 15: a frost-hit Magma Slug turns dark blue-gray for the
+        // 2 seconds it cannot heal)
+        tintFilter = 'grayscale(0.95) sepia(0.35) hue-rotate(178deg) saturate(1.45) brightness(0.56) contrast(1.12)';
       } else if (cr.corrodeTimer > 0) {
         tintFilter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
       } else if (isSlowed && !cfg.frostproof) {
@@ -6530,6 +6669,29 @@ export class BattleEngine {
       }
 
       ctx.drawImage(this.getTintedSprite(sprite.canvas, tintFilter), -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+
+      if ((cr.cooledTimer || 0) > 0) {
+        // S-236 look: steady frosty crust sheen across the cooled Magma Slug (no flashing)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -drawH * 0.34, drawW * 0.32, drawH * 0.16, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        const specks = [
+          [-drawW * 0.18, -drawH * 0.44, 2.2],
+          [drawW * 0.04, -drawH * 0.52, 2.6],
+          [drawW * 0.19, -drawH * 0.38, 2.0],
+          [-drawW * 0.06, -drawH * 0.32, 1.8],
+        ];
+        for (const [sx, sy, sr] of specks) {
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
 
       if (cr.foamTimer > 0) {
         this.drawCreatureCrystals(ctx, cr, sprite.canvas, drawW, drawH);
@@ -6909,6 +7071,58 @@ export class BattleEngine {
           }
           ctx.restore();
         }
+        continue;
+      }
+
+      if (p.kind === 'cryo') {
+        // S-235 look: AI Studio may restyle (a pale blue crystalline frost shell with icy vapor trail)
+        ctx.save();
+        if (!this.isCalmMotion()) {
+          for (let step = 1; step <= 4; step++) {
+            const tp = Math.max(0, p.progress - step * 0.055);
+            const tx = p.sx + (p.tx - p.sx) * tp;
+            const ty = p.sy + (p.ty - p.sy) * tp - Math.sin(tp * Math.PI) * (p.arcHeight || 82);
+            const alpha = (0.34 - step * 0.07);
+            const rad = 7 - step * 1.1;
+            ctx.fillStyle = step % 2 === 1 ? `rgba(224, 242, 254, ${alpha.toFixed(2)})` : `rgba(125, 211, 252, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(tx, ty, Math.max(2, rad), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.translate(p.x, p.y);
+        // Subtle icy halo (steady pale blue, no flashing)
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.34)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Faceted ice shell body
+        const grad = ctx.createRadialGradient(-2.5, -2.5, 1.5, 0, 0, 9);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, p.color || '#bae6fd');
+        grad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        const pts = 6;
+        for (let k = 0; k < pts; k++) {
+          const ang = (k / pts) * Math.PI * 2 + p.progress * 3.2;
+          const rad = k % 2 === 0 ? 9.5 : 7.6;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Crisp white frost core glint
+        ctx.fillStyle = '#f0f9ff';
+        ctx.beginPath();
+        ctx.arc(-2.5, -2.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
         continue;
       }
 

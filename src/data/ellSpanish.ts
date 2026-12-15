@@ -1333,6 +1333,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-235 (Claude, Dec 15). New lines for the Spanish teacher review.
+  cryo: {
+    nameEs: 'Cañón Criogénico',
+    descEs: 'Lanza escarcha que hiere y frena a una bestia de tierra. La escarcha no deja que una babosa se cure.',
+    spec: {
+      a: {
+        nameEs: 'Congelación Profunda',
+        descEs: 'Encierra a una bestia en hielo por un momento.',
+      },
+      b: {
+        nameEs: 'Lanza de Hielo',
+        descEs: 'Un gran disparo de escarcha que golpea fuerte en un solo punto.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

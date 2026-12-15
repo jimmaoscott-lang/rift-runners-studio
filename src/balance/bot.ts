@@ -422,6 +422,10 @@ function isLegalFreeSpot(
     const v = py / MAP_H;
     if (nearest.dist > 68) return { valid: false, x: wx, y: wy, pathS: nearest.s };
     if (nearest.s < TRAIL_MIN_PROGRESS) return { valid: false, x: px, y: py, pathS: nearest.s };
+    // S-237: no trail defender on a bridge (level.bridgePolys, same rule as the game).
+    if ((level.bridgePolys || []).some((bp) => isInsideNoBuildPoly(px, py, bp.points, 0))) {
+      return { valid: false, x: px, y: py, pathS: nearest.s };
+    }
     if (u < 0.36 && v > 0.81) return { valid: false, x: px, y: py, pathS: nearest.s };
     if (Math.hypot(px - riftPos.x, py - riftPos.y) < 70) return { valid: false, x: px, y: py, pathS: nearest.s };
     if (Math.hypot(px - campPos.x, py - campPos.y) < 76) return { valid: false, x: px, y: py, pathS: nearest.s };
