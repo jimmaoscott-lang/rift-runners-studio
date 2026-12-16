@@ -318,6 +318,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Pequeños bichos de ceniza caliente que llegan por docenas. Las llamas no les hacen daño.',
     esBeats: 'Golpea a todo el grupo a la vez.',
   },
+  // S-255 (Claude, W5-L3 brief). New Spanish lines for the Spanish teacher review.
+  obsidianknight: {
+    id: 'obsidianknight',
+    does: 'A knight in armor of black glass. Arrows do nothing to it, and its shield blocks half of most hits.',
+    beats: 'Zaps, blasts and beams of light get through.',
+    esDoes: 'Un caballero con armadura de vidrio negro. Las flechas no le hacen nada y su escudo bloquea la mitad de casi todos los golpes.',
+    esBeats: 'Los rayos, las explosiones y los haces de luz sí lo atraviesan.',
+  },
+  smokephantom: {
+    id: 'smokephantom',
+    does: 'A shape of living smoke. Towers can not aim at it unless a Sentinel Lens can see it.',
+    beats: 'Clouds of poison and blasts still hurt it.',
+    esDoes: 'Una figura de humo vivo. Las torres no pueden apuntarle si un Sentinel Lens no la ve.',
+    esBeats: 'Las nubes de veneno y las explosiones sí le hacen daño.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {

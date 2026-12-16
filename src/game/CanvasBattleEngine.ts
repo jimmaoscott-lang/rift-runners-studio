@@ -22,6 +22,7 @@ import {
   laserCannotHurt,
   zapCannotHurt,
   fireCannotHurt,
+  arrowCannotHurt,
   MAGMA_RULES,
   WaveDef,
 } from '../data/level1';
@@ -247,6 +248,8 @@ interface CreatureRuntime {
   cooledTimer?: number;
   /** S-245 look-only flag: true when current freezeTimer comes from Stasis Anchor (still violet shell vs Glacier ice block). */
   stasisLocked?: boolean;
+  /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
+  shieldShimmerTimer?: number;
 }
 
 interface ProjectileRuntime {
@@ -2408,7 +2411,9 @@ export class BattleEngine {
     const dType = opts?.damageType || 'physical';
 
     // S-236: fire does nothing to a fireproof creature: no damage, no burn (fireCannotHurt).
-    if (dType === 'fire' && fireCannotHurt(cfg)) {
+    // S-255: and arrows do nothing to a knight (a Harpoon is not an arrow).
+    const hitBy: string = opts?.sourceDef?.type ?? opts?.source ?? '';
+    if ((dType === 'fire' && fireCannotHurt(cfg)) || (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg))) {
       // S-236 look: AI Studio may restyle (a small gray "no harm" puff and the words NO HARM, at most every 1.6 s)
       if (cr.resistTextCd <= 0) {
         cr.resistTextCd = 1.6;
@@ -2441,7 +2446,7 @@ export class BattleEngine {
       typeResist = cfg.electricResist || 0;
       resistLabel = 'SHOCK RESIST';
     } else if (dType === 'arrow') {
-      typeResist = cfg.arrowResist || 0;
+      typeResist = arrowCannotHurt(cfg) ? 0 : cfg.arrowResist || 0;
       resistLabel = 'ARROW RESIST';
     } else if (dType === 'frost') {
       typeResist = cfg.slowResist || 0;
@@ -2461,9 +2466,17 @@ export class BattleEngine {
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
     const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
     const typeFactor = dType !== 'true' && dType !== 'acid' ? 1 - typeResist : 1;
-    const totalMult = Math.max(0.22, armorFactor * typeFactor);
+    // S-255: a knight's shield halves every hit except zaps, beams of light, blasts (a tower whose Level 3 bursts)
+    // and true damage. Damage over time is not a blast. The Balance Lab does the same.
+    const blast = !opts?.isDot && Boolean((DEFENDERS as Record<string, any>)[hitBy]?.levels?.[2]?.splash);
+    const shieldHit = Boolean(cfg.shielded) && dType !== 'electric' && dType !== 'laser' && dType !== 'true' && !blast;
+    if (shieldHit && !this.isCalmMotion()) {
+      // S-255 look: glassy shimmer on the Obsidian Knight when its shield halves a hit (off in calm motion)
+      cr.shieldShimmerTimer = 0.36;
+    }
+    const totalMult = Math.max(0.22, armorFactor * typeFactor) * (shieldHit ? 0.5 : 1);
     const mitigated = dmg * totalMult;
-    const heavilyResisted = typeResist >= 0.4 || (armorActive && !ignoresArmor);
+    const heavilyResisted = shieldHit || typeResist >= 0.4 || (armorActive && !ignoresArmor);
 
     if (opts?.isDot) {
       cr.hp -= mitigated;
@@ -3166,6 +3179,9 @@ export class BattleEngine {
       }
       if (cr.resistTextCd > 0) {
         cr.resistTextCd = Math.max(0, cr.resistTextCd - dt);
+      }
+      if ((cr.shieldShimmerTimer || 0) > 0) {
+        cr.shieldShimmerTimer = Math.max(0, (cr.shieldShimmerTimer || 0) - dt);
       }
 
       if (cr.freezeTimer > 0) {
@@ -4368,6 +4384,122 @@ export class BattleEngine {
               });
               sound.sfx('zap', 60);
             }
+          }
+        }
+      } else if (def.type === 'prism') {
+        // S-255 Prism Tower: light that splits (chain) or, as Solar Prism, one hot beam on one creature (beamRamp).
+        // Laser damage, ground and air, never aimed at a creature lasers cannot hurt. Same timing and hops as the
+        // Balance Lab (behavior 'tesla', laser damage). Change no number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 9.5) * this.RANGE_UNIT_PX;
+          const canHit = (cr: CreatureRuntime) => cr.alive && this.canTarget(cr) && !laserCannotHurt(CREATURES[cr.type]);
+          const inRange = (cr: CreatureRuntime) => canHit(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx;
+          let first: CreatureRuntime | null =
+            st.beamRamp && def.beamTargetId
+              ? this.creatures.find((cr) => cr.id === def.beamTargetId && inRange(cr)) || null
+              : null;
+          if (!first) first = this.sortTargetsByPriority(this.creatures.filter(inRange), def.targetMode)[0] || null;
+          if (!first) {
+            def.beamTargetId = null;
+            def.beamStacks = 0;
+          } else {
+            def.cd = 1 / (st.rate || 1.3);
+            def.recoil = 0.2;
+            def.facingLeft = first.x < def.pad.x;
+            // S-255 look: AI Studio may restyle (where the light leaves the tower, the beam colors and widths)
+            const lightX = def.pad.x;
+            const lightY = def.pad.y - 80;
+            const chest = (cr: CreatureRuntime) => cr.y - (this.isFlying(cr) ? 34 : 22);
+            const isUpgraded = def.level >= 3 || Boolean(def.spec);
+            const beam = (
+              x1: number,
+              y1: number,
+              x2: number,
+              y2: number,
+              color: string,
+              width: number,
+              extra?: { coreColor?: string; laserBright?: boolean; laserSpot?: boolean; laserHeat?: number }
+            ) =>
+              this.lightningArcs.push({
+                points: [
+                  { x: x1, y: y1 },
+                  { x: x2, y: y2 },
+                ],
+                color,
+                coreColor: extra?.coreColor || '#ffffff',
+                width,
+                age: 0,
+                life: 1 / (st.rate || 1.3) / 2,
+                style: 'laser',
+                laserBright: extra?.laserBright,
+                laserSpot: extra?.laserSpot,
+                laserHeat: extra?.laserHeat,
+              });
+            if (st.beamRamp) {
+              def.beamStacks = def.beamTargetId === first.id ? Math.min(7, (def.beamStacks || 0) + 1) : 0;
+              def.beamTargetId = first.id;
+              const stacks = def.beamStacks || 0;
+              const heat = Math.min(1, stacks / 7);
+              const solarW = 3.6 + stacks * 0.48;
+              beam(lightX - 6, lightY, first.x, chest(first), '#facc15', solarW, {
+                coreColor: '#fefce8',
+                laserBright: stacks >= 3,
+                laserSpot: true,
+                laserHeat: heat,
+              });
+              beam(lightX + 6, lightY, first.x, chest(first), '#f59e0b', Math.max(2.6, solarW - 0.8), {
+                coreColor: '#fef9c3',
+                laserBright: stacks >= 4,
+              });
+              this.damageCreature(first, Math.round((st.dmg || 38.2) * (1 + stacks * st.beamRamp)), {
+                damageType: 'laser',
+                source: def.type,
+                sourceDef: def,
+              });
+            } else {
+              const struck: CreatureRuntime[] = [first];
+              const reach = (st.chainRange || 4.2) * this.RANGE_UNIT_PX;
+              while (struck.length < Math.max(1, st.chain || 3)) {
+                const prev = struck[struck.length - 1];
+                let next: CreatureRuntime | null = null;
+                let best = reach;
+                for (const cand of this.creatures) {
+                  if (struck.includes(cand) || !canHit(cand)) continue;
+                  const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
+                  if (d <= best) {
+                    best = d;
+                    next = cand;
+                  }
+                }
+                if (!next) break;
+                struck.push(next);
+              }
+              const spectrum = ['#38bdf8', '#c084fc', '#facc15', '#4ade80', '#fb7185'];
+              let px = lightX;
+              let py = lightY;
+              struck.forEach((cr, hop) => {
+                const tx = cr.x;
+                const ty = chest(cr);
+                const w = Math.max(2.6, (isUpgraded ? 5.0 : 4.4) - hop * 0.45);
+                if (hop === 0) {
+                  // Primary refracted prism ray: cyan core with subtle magenta/gold rainbow edge bands
+                  beam(px - 2.5, py, tx, ty, '#f472b6', Math.max(2.2, w * 0.58), { coreColor: '#fdf2f8' });
+                  beam(px + 2.5, py, tx, ty, '#fde047', Math.max(2.2, w * 0.58), { coreColor: '#fefce8' });
+                  beam(px, py, tx, ty, spectrum[0], w, { laserBright: isUpgraded });
+                } else {
+                  beam(px, py, tx, ty, spectrum[hop % spectrum.length], w, { laserBright: isUpgraded });
+                }
+                px = tx;
+                py = ty;
+                this.damageCreature(cr, Math.round((st.dmg || 13.5) * Math.max(0.55, Math.pow(0.86, hop))), {
+                  damageType: 'laser',
+                  source: def.type,
+                  sourceDef: def,
+                });
+              });
+            }
+            sound.sfx('zap', 35);
           }
         }
       } else if (def.type === 'laser') {
@@ -7020,7 +7152,7 @@ export class BattleEngine {
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
             ? 104
-            : this.buildSel === 'tesla'
+            : this.buildSel === 'tesla' || this.buildSel === 'prism'
             ? 108
             : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket'
             ? 104
@@ -7892,7 +8024,7 @@ export class BattleEngine {
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
-        : def.type === 'tesla'
+        : def.type === 'tesla' || def.type === 'prism'
         ? 108
         : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket'
         ? 104
@@ -8427,6 +8559,10 @@ export class BattleEngine {
     ctx.fillStyle =
       cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? 'rgba(35, 18, 60, 0.28)'
+        : cr.type === 'smokephantom'
+        ? 'rgba(30, 41, 59, 0.30)'
+        : cr.type === 'obsidianknight'
+        ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'lavadrake'
         ? 'rgba(28, 16, 12, 0.34)'
         : cr.type === 'galewraith' || cr.type === 'rimehound'
@@ -8465,6 +8601,8 @@ export class BattleEngine {
         ? -22
         : cr.type === 'weaver' || cr.type === 'galewraith'
         ? -12
+        : cr.type === 'smokephantom'
+        ? -9
         : 0
       : cr.type === 'lavadrake'
       ? calmLocomotion
@@ -8474,6 +8612,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 1.65)) * 3.5
+      : cr.type === 'smokephantom'
+      ? calmLocomotion
+        ? -9
+        : -10 + Math.sin(cr.animPhase * 1.05) * 4.5
+      : cr.type === 'obsidianknight'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
       : cr.type === 'bat'
       ? -26 + Math.sin(cr.animPhase * 1.7) * 7
       : cr.type === 'shrieker'
@@ -8510,6 +8656,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 1.65) * 0.06
+      : cr.type === 'smokephantom'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.7) * 0.05
+      : cr.type === 'obsidianknight'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.6) * 0.03
       : cr.type === 'galewraith' && cr.dashTimer > 0
       ? (facingLeft ? -0.18 : 0.18)
       : cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
@@ -8557,6 +8711,10 @@ export class BattleEngine {
         ? 66
         : cr.type === 'cinderimp' || cr.type === 'ashimp'
         ? 64
+        : cr.type === 'obsidianknight'
+        ? 102
+        : cr.type === 'smokephantom'
+        ? 82
         : cr.type === 'cinderswarm'
         ? 48
         : cr.type === 'lavadrake'
@@ -8648,6 +8806,35 @@ export class BattleEngine {
           ctx.arc(sx, sy, sr, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+      }
+
+      if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion) {
+        // S-255 look: sleek volcanic-glass diagonal sheen gliding across the Obsidian Knight's tower shield (no flashing; off in calm motion)
+        const progress = 1 - Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.36));
+        const fade = Math.sin(progress * Math.PI);
+        const sx = drawW * 0.14;
+        const sy = -drawH * 0.43;
+        const sw = drawW * 0.19;
+        const sh = drawH * 0.28;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, sw, sh, 0, 0, Math.PI * 2);
+        ctx.clip();
+        const sweepY = sy - sh + progress * (sh * 2.1);
+        const sheen = ctx.createLinearGradient(sx - sw, sweepY - 12, sx + sw, sweepY + 12);
+        sheen.addColorStop(0, 'rgba(216, 180, 254, 0)');
+        sheen.addColorStop(0.5, `rgba(243, 232, 255, ${(0.72 * fade).toFixed(3)})`);
+        sheen.addColorStop(1, 'rgba(192, 132, 252, 0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(sx - sw - 2, sy - sh - 2, sw * 2 + 4, sh * 2 + 4);
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = `rgba(216, 180, 254, ${(0.58 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, sw, sh, 0, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
         ctx.restore();
       }
 

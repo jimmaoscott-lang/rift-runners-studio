@@ -25,6 +25,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   drake: 'lavadrake',
   mite: 'cinderswarm',
   brute: 'barnaclebrute',
+  // S-257: World 5 Level 3.
+  knight: 'obsidianknight',
+  shade: 'smokephantom',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -47,5 +50,26 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
     { id: 'w5s07', wave: 7, answer: 'drake', others: ['mite', 'brute'],
       text: 'The drake will burst out first! The mite herd, the brute, the slug, the float beast, the quick beast and the imp come next.',
       named: ['lavadrake', 'cinderswarm', 'barnaclebrute', 'magmaslug', 'jellydrifter', 'tiderunner', 'ashimp'] },
+  ],
+  // S-257 (Claude, Dec 16): Obsidian Hall. Text source: docs/W5-L3-ORDERS.md.
+  'w5-l3': [
+    { id: 'w5t02', wave: 2, answer: 'imp', others: ['drake', 'knight'],
+      text: 'First up is the imp flock. Then come the drake, the mite herd and the knight. A new beast is at the back.',
+      named: ['ashimp', 'lavadrake', 'cinderswarm', 'obsidianknight'] },
+    { id: 'w5t03', wave: 3, answer: 'shade', others: ['knight', 'mite'],
+      text: 'The scout saw the shade first. Then come the knight, the slug, the imp, the drake and the mite herd.',
+      named: ['smokephantom', 'obsidianknight', 'magmaslug', 'ashimp', 'lavadrake', 'cinderswarm'] },
+    { id: 'w5t04', wave: 4, answer: 'knight', others: ['slug', 'shade'],
+      text: 'First up is the knight. Then come the slug, the shade, the mite herd, the drake and the imp.',
+      named: ['obsidianknight', 'magmaslug', 'smokephantom', 'cinderswarm', 'lavadrake', 'ashimp'] },
+    { id: 'w5t05', wave: 5, answer: 'mite', others: ['knight', 'drake'],
+      text: 'The mite herd will rush out first! The knight, the shade, the drake, the slug and the imp come next.',
+      named: ['cinderswarm', 'obsidianknight', 'smokephantom', 'lavadrake', 'magmaslug', 'ashimp'] },
+    { id: 'w5t06', wave: 6, answer: 'drake', others: ['shade', 'slug'],
+      text: 'First up is the drake. Next are the shade, the knight, the imp flock, the slug and the mite herd.',
+      named: ['lavadrake', 'smokephantom', 'obsidianknight', 'ashimp', 'magmaslug', 'cinderswarm'] },
+    { id: 'w5t07', wave: 7, answer: 'knight', others: ['shade', 'mite'],
+      text: 'The knight will march out first. The shade, the drake, the mite herd, the slug and the imp come next.',
+      named: ['obsidianknight', 'smokephantom', 'lavadrake', 'cinderswarm', 'magmaslug', 'ashimp'] },
   ],
 };

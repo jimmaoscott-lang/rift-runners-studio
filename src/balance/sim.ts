@@ -21,6 +21,7 @@ import {
   laserCannotHurt,
   zapCannotHurt,
   fireCannotHurt,
+  arrowCannotHurt,
   MAGMA_RULES,
   HERO_POWER_ORDER,
   LEVIATHAN_RULES,
@@ -1949,7 +1950,12 @@ class HeadlessBattleSim {
     } else if (dType === 'electric') {
       typeResist = cfg.electricResist || 0;
     } else if (dType === 'arrow') {
-      typeResist = cfg.arrowResist || 0;
+      // S-255: arrows do nothing to a knight; a Harpoon is not an arrow (as in the game).
+      if (arrowCannotHurt(cfg)) {
+        if (ownerCfg?.id !== 'harpoon') return;
+      } else {
+        typeResist = cfg.arrowResist || 0;
+      }
     } else if (dType === 'frost') {
       typeResist = cfg.slowResist || 0;
     } else if (dType === 'gravity') {
@@ -1972,8 +1978,10 @@ class HeadlessBattleSim {
       this.powerPlanRules &&
       cfg.shielded &&
       dType !== 'electric' &&
+      // S-255: light passes a shield (as in the game).
+      dType !== 'laser' &&
       dType !== 'true' &&
-      !(ownerCfg?.levels?.[2]?.splash)
+      !(!opts?.isDot && ownerCfg?.levels?.[2]?.splash)
     ) {
       totalMult *= 0.5;
     }
@@ -2706,12 +2714,14 @@ class HeadlessBattleSim {
             }
           } else {
             // S-198: the chain never aims or jumps at a creature zap cannot hurt (the Jelly Drifter), as in the game.
+            // S-255: a chain of light (the Prism) skips what lasers cannot hurt instead.
+            const cannot = this.getDefenderDef(def.type)?.damageType === 'laser' ? laserCannotHurt : zapCannotHurt;
             const inRange = this.sortTargetsByPriority(
               this.creatures.filter(
                 (cr) =>
                   cr.alive &&
                   this.canTarget(cr) &&
-                  !zapCannotHurt(cr.cfg) &&
+                  !cannot(cr.cfg) &&
                   within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
               ),
               def.targetMode
@@ -2731,7 +2741,7 @@ class HeadlessBattleSim {
                 let nextTarget: CreatureRuntime | null = null;
                 let bestDist = chainRangePx;
                 for (const cand of this.creatures) {
-                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand) || zapCannotHurt(cand.cfg)) continue;
+                  if (!cand.alive || struckIds.has(cand.id) || !this.canTarget(cand) || cannot(cand.cfg)) continue;
                   const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
                   if (d <= bestDist) {
                     bestDist = d;

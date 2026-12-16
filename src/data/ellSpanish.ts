@@ -1497,6 +1497,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-255 (Claude, Dec 16). New lines for the Spanish teacher review.
+  prism: {
+    nameEs: 'Torre de Prisma',
+    descEs: 'Dispara un rayo de luz que se divide y golpea a tres criaturas. La luz atraviesa el escudo de un caballero.',
+    spec: {
+      a: {
+        nameEs: 'Prisma Arcoíris',
+        descEs: 'Se divide en cinco rayos.',
+      },
+      b: {
+        nameEs: 'Prisma Solar',
+        descEs: 'Dos rayos fuertes que se calientan más sobre el mismo objetivo.',
+      },
+    },
+  },
   // S-248 (Claude, Dec 15). New lines for the Spanish teacher review.
   rocket: {
     nameEs: 'Lanzacohetes',

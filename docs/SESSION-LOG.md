@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-257): S-257: Obsidian Hall battle orders and scout reports (studio-code/S-257).
+
+## 2026-12-16 (S-256): S-256: Obsidian Hall map, waves and health (studio-code/S-256).
+
+## 2026-12-16 (S-255): S-255: Prism Tower, Obsidian Knight, Smoke Shade (studio-code/S-255).
+
 ## 2026-12-16 (S-254): S-254: Obsidian Hall word clips, rule.ore.v1, rule.oar.v1, rule.w.v1.
 
 ## 2026-12-16 (S-253): S-253: W5-L3 Obsidian Hall words (studio-code/S-253).

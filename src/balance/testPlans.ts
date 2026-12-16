@@ -76,12 +76,13 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   net: 'a',
   cryo: 'b',
   rocket: 'b',
+  prism: 'b',
 };
 
 // S-163: the Harpoon Gun joins both lists.
-const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon'];
+const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon', 'prism'];
 // S-169: the Laser Turret joins the damage list. S-183: the Tide Mortar too.
-const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'mortar', 'cryo', 'rocket', 'archer'];
+const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'mortar', 'cryo', 'rocket', 'prism', 'archer'];
 
 const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   wisp: [],
@@ -122,6 +123,8 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   ashimp: ['flak', 'harpoon', 'tesla'],
   lavadrake: ['rocket', 'harpoon', 'laser'],
   cinderswarm: ['rocket', 'tesla', 'fog'],
+  obsidianknight: ['prism', 'tesla', 'laser'],
+  smokephantom: ['lens', 'fog', 'acid'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

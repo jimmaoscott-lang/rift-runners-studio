@@ -133,7 +133,8 @@ export type DefenderType =
   | 'fog'
   | 'net'
   | 'cryo'
-  | 'rocket';
+  | 'rocket'
+  | 'prism';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -203,7 +204,9 @@ export type CreatureType =
   | 'magmaslug'
   | 'ashimp'
   | 'lavadrake'
-  | 'cinderswarm';
+  | 'cinderswarm'
+  | 'obsidianknight'
+  | 'smokephantom';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -235,6 +238,8 @@ export interface CreatureDef {
   // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
   camoEasyVisible?: boolean;
   arrowResist?: number;
+  /** S-255: a shield halves every hit except zaps, beams of light, blasts and true damage. */
+  shielded?: boolean;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
   laserResist?: number;
   // S-183: a healer pulses like the Forge Weaver (HEALER_RULES). The Balance Lab already reads this field.
@@ -1850,6 +1855,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-255: Prism Tower (World 5 Level 3). A beam of light that splits: it hits one creature, then jumps to two more
+  // close by. Laser damage, ground and air, so it passes a knight's shield, and it never aims at a creature lasers
+  // cannot hurt. Solar Prism is one beam that grows hotter on the same creature (+40% a hit, up to 7 steps). The
+  // planned numbers (Power Plan, locked Dec 9). Rainbow Prism opens in World 6. Do not change without Claude.
+  prism: {
+    id: 'prism',
+    name: 'Prism Tower',
+    shortName: 'Prism',
+    desc: "Fires a beam of light that splits and hits three creatures. Light goes through a knight's shield.",
+    kind: 'tower',
+    cost: 165,
+    up: [110, 165],
+    behavior: 'tesla',
+    damageType: 'laser',
+    levels: [
+      { dmg: 13.5, range: 9.5, rate: 1.3, chain: 3, chainRange: 4.2 },
+      { dmg: 19.5, range: 9.5, rate: 1.3, chain: 3, chainRange: 4.2 },
+      { dmg: 27.0, range: 9.5, rate: 1.3, chain: 3, chainRange: 4.2 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Rainbow Prism',
+        desc: 'Splits into five beams.',
+        cost: 230,
+        stats: { dmg: 28.7, range: 10.0, rate: 1.35, chain: 5, chainRange: 4.8 },
+      },
+      b: {
+        id: 'b',
+        name: 'Solar Prism',
+        desc: 'Two strong beams that grow hotter on the same target.',
+        cost: 230,
+        stats: { dmg: 38.2, range: 10.5, rate: 1.4, chain: 2, beamRamp: 0.4 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -1870,6 +1911,13 @@ export function zapCannotHurt(c: { electricResist?: number } | undefined): boole
 // Magma Slug and the Ash Imp): no damage and no burn, so fire never stops its healing. Fire towers still shoot at it
 // (a student sees the shot do nothing and learns to pick another tower). The game engine and the Balance Lab both
 // follow this. Do not change without Claude.
+// S-255 (Claude, W5-L3 brief): arrows do nothing to a creature with arrow resist 1 (the Obsidian Knight). Archers and
+// Lenses still shoot it, so the student sees NO HARM and picks another tower. A Harpoon is not an arrow. The game
+// engine and the Balance Lab both follow this. Do not change without Claude.
+export function arrowCannotHurt(c: { arrowResist?: number } | undefined): boolean {
+  return (c?.arrowResist || 0) >= 1;
+}
+
 export function fireCannotHurt(c: { fireResist?: number } | undefined): boolean {
   return (c?.fireResist || 0) >= 1;
 }
@@ -1955,6 +2003,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   mortar: 'World 5',
   cryo: 'World 6',
   rocket: 'World 6',
+  prism: 'World 6',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1984,6 +2033,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'net',
   'cryo',
   'rocket',
+  'prism',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2476,6 +2526,36 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     fireResist: 1,
+  },
+  // S-255: World 5 Level 3 creatures, the planned numbers (Power Plan, locked Dec 9; the name Smoke Shade is Mr.
+  // Scott's, Dec 16; its id stays smokephantom). Do not change without Claude. The Obsidian Knight wears black glass:
+  // arrows do nothing and its shield halves most hits. The Smoke Shade is camo (only a Lens lets towers aim at it),
+  // plainly visible on Easy.
+  obsidianknight: {
+    id: 'obsidianknight',
+    name: 'Obsidian Knight',
+    hp: 420,
+    speed: 0.95,
+    anchor: 4,
+    shards: 10,
+    hit: 18,
+    size: 1.2,
+    armor: 0.3,
+    arrowResist: 1,
+    shielded: true,
+  },
+  smokephantom: {
+    id: 'smokephantom',
+    name: 'Smoke Shade',
+    hp: 170,
+    speed: 1.6,
+    anchor: 2,
+    shards: 5,
+    hit: 18,
+    size: 1.0,
+    fireResist: 0.5,
+    camo: true,
+    camoEasyVisible: true,
   },
 };
 
@@ -9638,7 +9718,120 @@ export const W5_LEVEL2: LevelConfig = {
   enemiesSummary: 'Lava Drakes, Spark Mites, Magma Slugs, Ash Imps, Tide Runners, Barnacle Brutes and Jelly Drifters',
 };
 
-// S-253: Obsidian Hall. Words only in this task; the map, towers, waves and health are Lava Steps' until the World sitting.
+// S-256: Obsidian Hall's own battle (Claude, Dec 16; Lab runs on the traced map, tools/power-plan/step9w5l3 in the
+// director's repo). Seven waves split between two rifts. Obsidian Knights from Wave 1, Smoke Shades from Wave 2. Easy has
+// the same waves with smaller flocks. Health is set with smart plans; the robot is a floor alarm only. Labels are for the
+// Balance Lab. Do not change a number without Claude.
+const W5_L3_WAVES: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 6, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'obsidianknight', count: 1, gap: 1.3, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'ashimp', count: 6, gap: 0.5, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 9, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'smokephantom', count: 2, gap: 0.9, delay: 12.6, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'smokephantom', count: 6, gap: 0.9, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'ashimp', count: 9, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 10, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'obsidianknight', count: 3, gap: 1.3, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 7, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 13, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 11, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'cinderswarm', count: 16, gap: 0.4, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 14, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'lavadrake', count: 3, gap: 1.3, path: 'both' },
+      { type: 'smokephantom', count: 10, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'ashimp', count: 16, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 18, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'obsidianknight', count: 5, gap: 1.3, path: 'both' },
+      { type: 'smokephantom', count: 12, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 22, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 4, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 19, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+];
+const W5_L3_WAVES_EASY: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'obsidianknight', count: 1, gap: 1.3, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'ashimp', count: 3, gap: 0.5, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 5, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'smokephantom', count: 2, gap: 0.9, delay: 12.6, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'smokephantom', count: 6, gap: 0.9, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 5, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'obsidianknight', count: 3, gap: 1.3, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 7, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 7, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'cinderswarm', count: 8, gap: 0.4, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 5, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'lavadrake', count: 3, gap: 1.3, path: 'both' },
+      { type: 'smokephantom', count: 10, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'ashimp', count: 5, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 9, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'obsidianknight', count: 5, gap: 1.3, path: 'both' },
+      { type: 'smokephantom', count: 12, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 11, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'magmaslug', count: 4, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 7, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+];
+
+// S-253: Obsidian Hall. S-256 gave it its own map, towers, waves and health.
 export const W5_LEVEL3: LevelConfig = {
   ...W5_LEVEL2,
   id: 'w5-l3',
@@ -9655,6 +9848,41 @@ export const W5_LEVEL3: LevelConfig = {
   realWords: W5_L3_REAL_WORDS,
   runes: W5_L3_RUNES,
   cutscenes: W5_L3_CUTSCENES,
+  // S-256: the hall, traced by Claude from the painting (docs/BRIEF-W5-L3.md in the director's repo). Two roads, from the
+  // west rift and the east rift, join in the nave and end at the throne. Eight pillars: no tower. Do not move a point
+  // without Claude: health is set on these roads.
+  backdropImage: '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg',
+  pathUv: [[0.0414, 0.2864], [0.0624, 0.2703], [0.0858, 0.2557], [0.1671, 0.2123], [0.1814, 0.1779], [0.1814, 0.1277], [0.1964, 0.101], [0.3257, 0.101], [0.3407, 0.1277], [0.3407, 0.3135], [0.3557, 0.3402], [0.4864, 0.3402], [0.5014, 0.3668], [0.5014, 0.4158], [0.4864, 0.4425], [0.3636, 0.4425], [0.3486, 0.4691], [0.3486, 0.614], [0.3636, 0.6407], [0.6364, 0.6407], [0.6514, 0.6673], [0.6514, 0.7598], [0.6364, 0.7867], [0.5086, 0.789]],
+  extraPathsUv: [[[0.9643, 0.2212], [0.9483, 0.223], [0.9264, 0.2238], [0.8379, 0.2238], [0.8229, 0.1971], [0.8229, 0.129], [0.8079, 0.1023], [0.6743, 0.1023], [0.6593, 0.129], [0.6593, 0.3135], [0.6443, 0.3402], [0.5164, 0.3402], [0.5014, 0.3668], [0.5014, 0.4158], [0.4864, 0.4425], [0.3636, 0.4425], [0.3486, 0.4691], [0.3486, 0.614], [0.3636, 0.6407], [0.6364, 0.6407], [0.6514, 0.6673], [0.6514, 0.7598], [0.6364, 0.7867], [0.5086, 0.789]]],
+  riftUv: [0.0414, 0.2864],
+  extraRiftsUv: [[0.9643, 0.2212]],
+  campUv: [0.505, 0.79],
+  wardenUv: [0.42, 0.84],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    { label: 'Obsidian pillar', points: [[0.52, 0.1944], [0.5173, 0.2123], [0.51, 0.2254], [0.5, 0.2302], [0.49, 0.2254], [0.4827, 0.2123], [0.48, 0.1944], [0.4827, 0.1765], [0.49, 0.1634], [0.5, 0.1586], [0.51, 0.1634], [0.5173, 0.1765]] },
+    { label: 'Obsidian pillar', points: [[0.2821, 0.3939], [0.2795, 0.4118], [0.2721, 0.4249], [0.2621, 0.4297], [0.2521, 0.4249], [0.2448, 0.4118], [0.2421, 0.3939], [0.2448, 0.376], [0.2521, 0.3629], [0.2621, 0.3581], [0.2721, 0.3629], [0.2795, 0.376]] },
+    { label: 'Obsidian pillar', points: [[0.7579, 0.3951], [0.7552, 0.413], [0.7479, 0.4261], [0.7379, 0.4309], [0.7279, 0.4261], [0.7205, 0.413], [0.7179, 0.3951], [0.7205, 0.3772], [0.7279, 0.3641], [0.7379, 0.3593], [0.7479, 0.3641], [0.7552, 0.3772]] },
+    { label: 'Obsidian pillar', points: [[0.4593, 0.5563], [0.4566, 0.5742], [0.4493, 0.5873], [0.4393, 0.5921], [0.4293, 0.5873], [0.422, 0.5742], [0.4193, 0.5563], [0.422, 0.5384], [0.4293, 0.5253], [0.4393, 0.5205], [0.4493, 0.5253], [0.4566, 0.5384]] },
+    { label: 'Obsidian pillar', points: [[0.5807, 0.5563], [0.578, 0.5742], [0.5707, 0.5873], [0.5607, 0.5921], [0.5507, 0.5873], [0.5434, 0.5742], [0.5407, 0.5563], [0.5434, 0.5384], [0.5507, 0.5253], [0.5607, 0.5205], [0.5707, 0.5253], [0.578, 0.5384]] },
+    { label: 'Obsidian pillar', points: [[0.7579, 0.5512], [0.7552, 0.5691], [0.7479, 0.5822], [0.7379, 0.587], [0.7279, 0.5822], [0.7205, 0.5691], [0.7179, 0.5512], [0.7205, 0.5332], [0.7279, 0.5201], [0.7379, 0.5153], [0.7479, 0.5201], [0.7552, 0.5332]] },
+    { label: 'Obsidian pillar', points: [[0.2821, 0.7008], [0.2795, 0.7187], [0.2721, 0.7318], [0.2621, 0.7366], [0.2521, 0.7318], [0.2448, 0.7187], [0.2421, 0.7008], [0.2448, 0.6829], [0.2521, 0.6698], [0.2621, 0.665], [0.2721, 0.6698], [0.2795, 0.6829]] },
+    { label: 'Obsidian pillar', points: [[0.4407, 0.7046], [0.438, 0.7225], [0.4307, 0.7356], [0.4207, 0.7404], [0.4107, 0.7356], [0.4034, 0.7225], [0.4007, 0.7046], [0.4034, 0.6867], [0.4107, 0.6736], [0.4207, 0.6688], [0.4307, 0.6736], [0.438, 0.6867]] },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  // S-256: the level's own battle. The Prism Tower joins the bar; Rainbow Prism opens in World 6.
+  minWaves: 7,
+  startCrystals: 640,
+  defenders: [...W5_LEVEL2.defenders, 'prism'],
+  lockedSpecs: { cryo: 'a', rocket: 'a', prism: 'a' },
+  waves: W5_L3_WAVES,
+  wavesByDifficulty: { easy: W5_L3_WAVES_EASY },
+  countScale: undefined,
+  balance: { easy: 0.12, normal: 0.22, hard: 0.25, expert: 0.27 }, // S-256: smart plans on the traced map (Dec 16)
+  enemiesSummary: 'Obsidian Knights, Smoke Shades, Lava Drakes, Spark Mites, Magma Slugs and Ash Imps',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

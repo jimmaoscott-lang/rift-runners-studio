@@ -1181,6 +1181,8 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
   const dType = getTowerDamageType(t);
   if (activePowerPlanCtx && cfg.phase && dType !== 'laser' && dType !== 'true') return 0;
   if (def?.damageType === 'laser' && (cfg.laserResist || 0) >= 1) return 0;
+  // S-255: arrows do nothing to a knight (a Harpoon is not an arrow).
+  if (dType === 'arrow' && t !== 'harpoon' && (cfg.arrowResist || 0) >= 1) return 0;
   const pierce =
     Boolean((def.levels[0] as any).armorPierce) || dType === 'acid' || dType === 'true';
   const armor = Math.min(0.65, cfg.armor || 0);
@@ -1191,7 +1193,7 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
       : dType === 'electric'
         ? cfg.electricResist
         : dType === 'arrow'
-          ? cfg.arrowResist
+          ? (cfg.arrowResist || 0) >= 1 ? 0 : cfg.arrowResist
           : dType === 'frost'
             ? cfg.slowResist
             : dType === 'gravity'
@@ -1210,6 +1212,7 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
     activePowerPlanCtx &&
     cfg.shielded &&
     dType !== 'electric' &&
+    dType !== 'laser' &&
     dType !== 'true' &&
     !(def?.levels?.[2] as any)?.splash
   ) {

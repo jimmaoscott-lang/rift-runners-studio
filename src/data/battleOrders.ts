@@ -479,6 +479,60 @@ export const W5_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w5b48', text: "The shrine is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
 ];
 
+/** Obsidian Hall (W5-L3) battle orders (S-257). Text source: docs/W5-L3-ORDERS.md in the director's repo. Every word uses
+ * patterns taught through W5-L3 (ore, oar and the w rule are new) or a heart word taught through World 5. Five cards a
+ * battle, taking turns with the scout reports (src/data/scoutReports.ts). */
+export const W5_L3_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w5c01', text: "Hold the throne. Do not let them pass.", key: 'throne', others: ['gate', 'wall'] },
+  { id: 'w5c02', text: "The knight has a thick shell. Aim the beam at it.", key: 'beam', others: ['burst', 'dart'] },
+  { id: 'w5c03', text: "A shade is in the smoke. You can not see it.", key: 'smoke', others: ['ash', 'dust'] },
+  { id: 'w5c04', text: "Keep an eye on the road. Then you will see the shade.", key: 'eye', others: ['hand', 'foot'] },
+  { id: 'w5c05', text: "The west road and the east road join. Hold the join.", key: 'join', others: ['bend', 'end'] },
+  { id: 'w5c06', text: "A dart will not harm the knight.", key: 'dart', others: ['zap', 'beam'] },
+  { id: 'w5c07', text: "The beam can jump from beast to beast.", key: 'jump', others: ['slip', 'hop'] },
+  { id: 'w5c08', text: "The first wave is here. Get set!", key: 'first', others: ['third', 'last'] },
+  { id: 'w5c09', text: "Watch the west road.", key: 'west', others: ['east', 'north'] },
+  { id: 'w5c10', text: "Watch the east road too.", key: 'east', others: ['west', 'north'] },
+  { id: 'w5c11', text: "The shade will swarm the throne.", key: 'swarm', others: ['skip', 'pass'] },
+  { id: 'w5c12', text: "Sound the horn. Warn the squad.", key: 'horn', others: ['bell', 'drum'] },
+  { id: 'w5c13', text: "More will come. Hold firm.", key: 'more', others: ['less', 'few'] },
+  { id: 'w5c14', text: "Score a hit on the knight.", key: 'score', others: ['miss', 'drop'] },
+  { id: 'w5c15', text: "The knight is slow, but it is hard to stop.", key: 'slow', others: ['quick', 'big'] },
+  { id: 'w5c16', text: "The shade is quick. Keep an eye out for it.", key: 'quick', others: ['slow', 'big'] },
+  { id: 'w5c17', text: "Keep a store of cash for the next wave.", key: 'store', others: ['bit', 'scrap'] },
+  { id: 'w5c18', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'card'] },
+  { id: 'w5c19', text: "A worm in the wall? No! It is a shade!", key: 'worm', others: ['bug', 'snake'] },
+  { id: 'w5c20', text: "Want more? Read more.", key: 'read', others: ['run', 'hide'] },
+  { id: 'w5c21', text: "The imp flock will soar up high.", key: 'soar', others: ['sink', 'crawl'] },
+  { id: 'w5c22', text: "The drake will roar and dive.", key: 'roar', others: ['hiss', 'growl'] },
+  { id: 'w5c23', text: "Hit the drake with a burst.", key: 'burst', others: ['dart', 'zap'] },
+  { id: 'w5c24', text: "The slug is back. Use frost.", key: 'frost', others: ['flame', 'zap'] },
+  { id: 'w5c25', text: "Flame will not hurt a mite.", key: 'mite', others: ['knight', 'drake'] },
+  { id: 'w5c26', text: "The floor is black glass.", key: 'glass', others: ['stone', 'sand'] },
+  { id: 'w5c27', text: "Swap the beam to the knight.", key: 'swap', others: ['save', 'lock'] },
+  { id: 'w5c28', text: "The worst wave is next.", key: 'worst', others: ['best', 'last'] },
+  { id: 'w5c29', text: "The knight wore black.", key: 'wore', others: ['lost', 'had'] },
+  { id: 'w5c30', text: "Stand by the wall and aim.", key: 'wall', others: ['pool', 'gate'] },
+  { id: 'w5c31', text: "The pool is hot. Stay back from the edge.", key: 'pool', others: ['wall', 'road'] },
+  { id: 'w5c32', text: "The mite herd is on the way.", key: 'herd', others: ['flock', 'pack'] },
+  { id: 'w5c33', text: "The beam will hit three in a row.", key: 'three', others: ['two', 'five'] },
+  { id: 'w5c34', text: "Keep the throne safe. It is worth it.", key: 'worth', others: ['lost', 'cheap'] },
+  { id: 'w5c35', text: "The shade can slip past. Look hard.", key: 'slip', others: ['jump', 'stop'] },
+  { id: 'w5c36', text: "Keep an eye on the join.", key: 'join', others: ['bend', 'end'] },
+  { id: 'w5c37', text: "The knight is big and slow. Wear it down.", key: 'wear', others: ['lift', 'help'] },
+  { id: 'w5c38', text: "The war horn will sound. Get set!", key: 'war', others: ['bell', 'drum'] },
+  { id: 'w5c39', text: "A good shot. The knight fell.", key: 'fell', others: ['fled', 'won'] },
+  { id: 'w5c40', text: "Think it out. A beam for the knight.", key: 'beam', others: ['burst', 'dart'] },
+  { id: 'w5c41', text: "Make the first move.", key: 'move', others: ['wait', 'nap'] },
+  { id: 'w5c42', text: "The smoke is thick. A shade is in it.", key: 'thick', others: ['thin', 'dim'] },
+  { id: 'w5c43', text: "Watch for the shade at the back of the pack.", key: 'back', others: ['top', 'end'] },
+  { id: 'w5c44', text: "Hit the knight first. Then the shade.", key: 'knight', others: ['mite', 'drake'] },
+  { id: 'w5c45', text: "Hold the throne. Do not let them win.", key: 'win', others: ['quit', 'flee'] },
+  { id: 'w5c46', text: "A wasp? No! It is an imp!", key: 'wasp', others: ['bat', 'hawk'] },
+  { id: 'w5c47', text: "The world is at war. Do your work.", key: 'work', others: ['sleep', 'game'] },
+  { id: 'w5c48', text: "The throne is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
+];
+
 /** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
 export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
 
@@ -495,6 +549,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w4-l5': W4_L5_BATTLE_ORDERS,
   'w5-l1': W5_L1_BATTLE_ORDERS,
   'w5-l2': W5_L2_BATTLE_ORDERS,
+  'w5-l3': W5_L3_BATTLE_ORDERS,
 };
 
 /**
