@@ -8,9 +8,11 @@
 //      reason the word passed: Azure heard the Spanish swap (ship said as chip, thin as tin).
 //   2. Any level: the word missed only because Azure heard short a for short o (or o for a),
 //      or short i for short e (or e for i). Never before m or n (pin and pen sound alike).
+//   3. S-246: er, ir and ur words: Azure heard a clear vowel (the way Spanish says e, i or u before a tapped r).
+//      The student taps the word or its ar or or choice. It is never a plain miss.
 // Outside these cases the fit works as before.
 
-export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e';
+export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e' | 'r_vowel';
 
 export interface TapCheck {
   target: string;
@@ -29,6 +31,8 @@ export interface TapCheckInput {
   target: string;
   isRune?: boolean;
   pattern?: string;
+  // S-246: the word's ar or or choice (er, ir and ur words only).
+  partner?: string;
   taughtPatterns?: string[];
   spanishL1: boolean;
   // Score with the Spanish voice fit on (what the game uses today).
@@ -139,6 +143,22 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
     return null;
   }
 
+  // Case 3 (S-246): an er, ir or ur word read with a clear vowel.
+  const patternKey = String(input.pattern || '').toLowerCase();
+  if (['er', 'ir', 'ur'].includes(patternKey)) {
+    if (
+      fit?.outcome === 'miss' &&
+      fitDiag &&
+      fitDiag.kind === 'vowel_swap' &&
+      fitDiag.heard === 'clear vowel' &&
+      input.partner &&
+      input.partner !== target
+    ) {
+      return { target: input.target, partner: input.partner, reason: 'r_vowel', expected: patternKey, heard: 'clear vowel' };
+    }
+    return null;
+  }
+
   // Case 2: a short a and o, or short i and e, vowel miss.
   if (fit?.outcome === 'miss' && fitDiag && fitDiag.kind === 'vowel_swap' && fitDiag.expected && fitDiag.heard) {
     const expected = fitDiag.expected;
@@ -174,6 +194,15 @@ export const TAP_CHECK_PARTNERS: readonly string[] = [
   'ship', 'shop', 'shot', 'shup', 'sin', 'sip', 'sit', 'sog', 'spat', 'spid', 'spill', 'spush',
   'stell', 'stesh', 'stetch', 'stitch', 'tab', 'tap', 'ten', 'thag', 'thonk', 'tib', 'tin', 'tip',
   'vit', 'whep', 'whip', 'wib', 'will', 'yet', 'zat', 'zep', 'zip',
+  // S-246: the ar or or choice of every W5-L2 word and rune (Claude, Dec 15).
+  'arge', 'bard', 'barn', 'barnt', 'barst', 'barth', 'blar', 'blarp', 'blart', 'borch', 'carb',
+  'carl', 'cart', 'carve', 'charch', 'charn', 'charp', 'clark', 'crarch', 'dart', 'drart', 'far',
+  'farn', 'flarb', 'flarth', 'form', 'forst', 'frarf', 'garl', 'grarn', 'grarp', 'grarth', 'har',
+  'hard', 'harl', 'hart', 'jarm', 'jarn', 'lark', 'marge', 'narve', 'norse', 'par', 'park',
+  'parm', 'parse', 'parth', 'plark', 'porch', 'rard', 'rarth', 'sar', 'sarf', 'sarge', 'sarve',
+  'sharb', 'sharl', 'short', 'skort', 'smarb', 'smark', 'spar', 'squarm', 'star', 'stard',
+  'starn', 'swarl', 'swarve', 'tarch', 'tarf', 'tarm', 'thard', 'thorst', 'torn', 'trart',
+  'twarl', 'varb', 'varf', 'varse', 'wharl',
 ];
 
 const PARTNER_SET = new Set(TAP_CHECK_PARTNERS);

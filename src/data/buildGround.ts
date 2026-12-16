@@ -2128,6 +2128,9 @@ BUILD_GROUND['w5-l1'] = [
     [13, 132],
   ];
 
+// S-246: Lava Steps (W5-L2) stands in on Cinder Gate's map until the World sitting, so it shares Cinder Gate's ground.
+BUILD_GROUND['w5-l2'] = BUILD_GROUND['w5-l1'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

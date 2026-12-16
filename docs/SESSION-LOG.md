@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-15 (S-247A): S-247A: Lava Steps battle orders (48) and scout reports (6), code only (studio-code/S-247).
+
+## 2026-12-15 (S-246): S-246: Lava Steps words (58 words, 22 runes, rune share 0.28, locks er, ir and ur, er/ir/ur speech check and Spanish voice fit, three rule cards), from studio-code/S-246.
+
 ## 2026-12-15: Art bank: added sprite_spark_mite_1797365397994.jpg (512x512, not wired in).
 
 ## 2026-12-15: Art bank: added sprite_lava_drake_1797364416877.jpg (512x512, not wired in).

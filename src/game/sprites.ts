@@ -98,6 +98,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w4-l4': '/src/assets/images/map_w4_l4_stormy_1797355871745.jpg',
   'w4-l5': '/src/assets/images/map_w4_l5_stormy_1797355872297.jpg',
   'w5-l1': '/src/assets/images/map_w5_l1_cinder_gate_1797305116088.jpg', // S-237: Cinder Gate's own painting
+  'w5-l2': '/src/assets/images/map_w5_l1_cinder_gate_1797305116088.jpg', // S-246: stand-in until the World sitting
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

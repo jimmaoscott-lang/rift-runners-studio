@@ -425,12 +425,66 @@ export const W5_L1_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w5a48', text: "The gate is safe. Good job!", key: 'job', others: ['run', 'shot'] },
 ];
 
+/** Lava Steps (W5-L2) battle orders (S-247). Text source: docs/W5-L2-ORDERS.md in the director's repo. Every word uses
+ * patterns taught through W5-L2 (er, ir and ur are new) or a heart word taught through World 5. Five cards a battle,
+ * taking turns with the scout reports (src/data/scoutReports.ts). */
+export const W5_L2_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w5b01', text: "Hold the shrine. Do not let them pass.", key: 'shrine', others: ['gate', 'ledge'] },
+  { id: 'w5b02', text: "A drake is up. Aim a burst at it.", key: 'burst', others: ['shot', 'dart'] },
+  { id: 'w5b03', text: "The drake has thick skin. Hit it hard.", key: 'skin', others: ['shell', 'hide'] },
+  { id: 'w5b04', text: "Flame will not hurt a mite.", key: 'hurt', others: ['stop', 'slow'] },
+  { id: 'w5b05', text: "A mite is quick. Zap the mite herd on the road.", key: 'herd', others: ['flock', 'pack'] },
+  { id: 'w5b06', text: "Do not set a trap on the bridge.", key: 'bridge', others: ['road', 'step'] },
+  { id: 'w5b07', text: "The road will bend at the cliff. Hold the bend.", key: 'cliff', others: ['pool', 'gate'] },
+  { id: 'w5b08', text: "The step is hot. Stay back from the edge.", key: 'edge', others: ['pool', 'path'] },
+  { id: 'w5b09', text: "The first wave is here. Get set!", key: 'first', others: ['third', 'last'] },
+  { id: 'w5b10', text: "The third step is steep. Look out.", key: 'third', others: ['first', 'last'] },
+  { id: 'w5b11', text: "Burst the drake. Bring it down.", key: 'drake', others: ['slug', 'brute'] },
+  { id: 'w5b12', text: "The mite herd will swirl down the step.", key: 'swirl', others: ['creep', 'dash'] },
+  { id: 'w5b13', text: "The mite herd is on the way.", key: 'herd', others: ['flock', 'pack'] },
+  { id: 'w5b14', text: "The drake will curve in from the west.", key: 'curve', others: ['dive', 'glide'] },
+  { id: 'w5b15', text: "Stand firm. Do not run.", key: 'firm', others: ['still', 'fast'] },
+  { id: 'w5b16', text: "The hot pool will burn. Do not set up by it.", key: 'burn', others: ['melt', 'glow'] },
+  { id: 'w5b17', text: "Hit the drake first. Then the mite herd.", key: 'first', others: ['last', 'next'] },
+  { id: 'w5b18', text: "The slug is back. Use frost.", key: 'frost', others: ['flame', 'zap'] },
+  { id: 'w5b19', text: "Fog on the road will keep the slug weak.", key: 'fog', others: ['frost', 'flame'] },
+  { id: 'w5b20', text: "A bird? No! It is a drake!", key: 'bird', others: ['bat', 'hawk'] },
+  { id: 'w5b21', text: "Turn and face them.", key: 'turn', others: ['run', 'hide'] },
+  { id: 'w5b22', text: "The dirt is black with ash.", key: 'dirt', others: ['rock', 'road'] },
+  { id: 'w5b23', text: "The imp is fast. Shoot it down.", key: 'imp', others: ['mite', 'drake'] },
+  { id: 'w5b24', text: "A float beast is up. Zap will not harm it.", key: 'harm', others: ['slow', 'stop'] },
+  { id: 'w5b25', text: "Do not spend it all at the start.", key: 'start', others: ['end', 'top'] },
+  { id: 'w5b26', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'card'] },
+  { id: 'w5b27', text: "The step is slick with ash.", key: 'slick', others: ['hot', 'safe'] },
+  { id: 'w5b28', text: "A big drake is at the back of the pack.", key: 'back', others: ['top', 'end'] },
+  { id: 'w5b29', text: "Burst them at the turn.", key: 'turn', others: ['bridge', 'gate'] },
+  { id: 'w5b30', text: "They lurk at the top step.", key: 'lurk', others: ['hide', 'wait'] },
+  { id: 'w5b31', text: "The mite herd will churn up the dirt.", key: 'churn', others: ['stir', 'dig'] },
+  { id: 'w5b32', text: "The brute has a thick shell. Flame will melt it.", key: 'shell', others: ['skin', 'hide'] },
+  { id: 'w5b33', text: "Hold the bend by the pool.", key: 'pool', others: ['cliff', 'gate'] },
+  { id: 'w5b34', text: "The surge is close! Get set!", key: 'surge', others: ['storm', 'herd'] },
+  { id: 'w5b35', text: "Hurl a burst at the drake.", key: 'hurl', others: ['aim', 'lob'] },
+  { id: 'w5b36', text: "The third wave will be big.", key: 'third', others: ['first', 'last'] },
+  { id: 'w5b37', text: "A drake is up high. Look up!", key: 'high', others: ['low', 'close'] },
+  { id: 'w5b38', text: "Keep the burst on the drake.", key: 'burst', others: ['frost', 'flame'] },
+  { id: 'w5b39', text: "The ash is thick. A storm is close.", key: 'storm', others: ['surge', 'wind'] },
+  { id: 'w5b40', text: "A good shot. The drake fell.", key: 'fell', others: ['fled', 'sank'] },
+  { id: 'w5b41', text: "The mite herd will hurt the shrine. Stop it!", key: 'shrine', others: ['gate', 'bridge'] },
+  { id: 'w5b42', text: "Think it out. A burst for the drake.", key: 'burst', others: ['frost', 'zap'] },
+  { id: 'w5b43', text: "The quick beast is on the road. Slow it down.", key: 'slow', others: ['shoot', 'stop'] },
+  { id: 'w5b44', text: "Stand on the step and aim.", key: 'step', others: ['bridge', 'cliff'] },
+  { id: 'w5b45', text: "Turn the burst on the first drake.", key: 'first', others: ['last', 'big'] },
+  { id: 'w5b46', text: "Each step down is a step close to the shrine.", key: 'close', others: ['far', 'next'] },
+  { id: 'w5b47', text: "The hot rock will burn. Cross on the bridge.", key: 'cross', others: ['stand', 'wait'] },
+  { id: 'w5b48', text: "The shrine is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
+];
+
 /** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
 export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
 
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
  * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188, The Leviathan Deep since S-202,
- * Cinder Gate since S-234. */
+ * Cinder Gate since S-234, Lava Steps since S-247. */
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -440,6 +494,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w4-l4': W4_L4_BATTLE_ORDERS,
   'w4-l5': W4_L5_BATTLE_ORDERS,
   'w5-l1': W5_L1_BATTLE_ORDERS,
+  'w5-l2': W5_L2_BATTLE_ORDERS,
 };
 
 /**

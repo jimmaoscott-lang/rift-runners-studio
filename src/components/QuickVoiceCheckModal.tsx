@@ -513,6 +513,34 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Round your lips, then pull your tongue back for the r: or, like in corn.',
     swapHint: 'Keep your lips round, so form does not turn into farm.',
   },
+  // S-246: er, ir and ur.
+  er: {
+    label: 'Vowel with r (er)',
+    soundTile: 'er',
+    anchor: 'fern',
+    contrast: 'farm',
+    contrastPattern: 'ar',
+    tip: 'Keep your mouth almost closed and pull your tongue back: er, like in her.',
+    swapHint: 'Keep your mouth small, so fern does not turn into farm.',
+  },
+  ir: {
+    label: 'Vowel with r (ir)',
+    soundTile: 'ir',
+    anchor: 'firm',
+    contrast: 'farm',
+    contrastPattern: 'ar',
+    tip: 'Keep your mouth almost closed and pull your tongue back: ir, like in bird.',
+    swapHint: 'Keep your mouth small, so firm does not turn into farm.',
+  },
+  ur: {
+    label: 'Vowel with r (ur)',
+    soundTile: 'ur',
+    anchor: 'burn',
+    contrast: 'barn',
+    contrastPattern: 'ar',
+    tip: 'Keep your mouth almost closed and pull your tongue back: ur, like in turn.',
+    swapHint: 'Keep your mouth small, so burn does not turn into barn.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

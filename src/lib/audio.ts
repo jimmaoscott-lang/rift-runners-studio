@@ -156,7 +156,9 @@ export function tileSoundKey(
 
   // S-233: ar and or. The ar or or tile plays its own sound (snd:ar, snd:or). A final se says s (horse), a final ve
   // says v (carve). A final ce (force) and ge (large, charge, forge) play their own clips, which say s and j.
-  if (pat === 'ar' || pat === 'or') {
+  // S-246: er, ir and ur tiles all play the one er sound (snd:er). A final se says s (nurse), a final ve says v
+  // (curve). A final ge (merge, urge) plays its own clip, which says j.
+  if (pat === 'ar' || pat === 'or' || pat === 'er' || pat === 'ir' || pat === 'ur') {
     if (targetIdx !== undefined && idx === targetIdx) return vowelSound || pat;
     if (rawTile === 'se' && idx === tiles.length - 1) return 's';
     if (rawTile === 've' && idx === tiles.length - 1) return 'v';
