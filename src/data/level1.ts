@@ -132,7 +132,8 @@ export type DefenderType =
   | 'mortar'
   | 'fog'
   | 'net'
-  | 'cryo';
+  | 'cryo'
+  | 'rocket';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -200,7 +201,9 @@ export type CreatureType =
   | 'piratewraith'
   | 'leviathan'
   | 'magmaslug'
-  | 'ashimp';
+  | 'ashimp'
+  | 'lavadrake'
+  | 'cinderswarm';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -1782,6 +1785,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-248: Rocket Launcher (World 5 Level 2). Fires a rocket that follows its target, ground or air, and bursts: every
+  // creature within the splash takes physical damage (armor counts). Bunker Buster also takes armor off for
+  // armorShred seconds. The planned numbers (Power Plan, locked Dec 9). Swarm Rockets opens in World 6 (SPEC_OPENS_IN);
+  // its three rockets (multi) are built then. The Balance Lab fights it as an Ember Cannon (behavior 'ember') with
+  // physical damage. Do not change without Claude.
+  rocket: {
+    id: 'rocket',
+    name: 'Rocket Launcher',
+    shortName: 'Rocket',
+    desc: 'Fires a rocket that chases its target, on the ground or in the air, and bursts.',
+    kind: 'tower',
+    cost: 155,
+    up: [105, 155],
+    behavior: 'ember',
+    damageType: 'physical',
+    levels: [
+      { dmg: 31.2, range: 11.0, rate: 0.6, splash: 2.2 },
+      { dmg: 45.0, range: 11.0, rate: 0.6, splash: 2.2 },
+      { dmg: 62.5, range: 11.0, rate: 0.6, splash: 2.2 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Swarm Rockets',
+        desc: 'Fires three rockets at once.',
+        cost: 220,
+        stats: { dmg: 36.8, range: 11.5, rate: 0.6, splash: 2.2, multi: 3 },
+      },
+      b: {
+        id: 'b',
+        name: 'Bunker Buster',
+        desc: 'A heavy rocket that cracks armor for a moment.',
+        cost: 220,
+        stats: { dmg: 119.5, range: 11.5, rate: 0.5, splash: 1.6, armorShred: 3 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -1886,6 +1926,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   laser: 'World 5',
   mortar: 'World 5',
   cryo: 'World 6',
+  rocket: 'World 6',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -1914,6 +1955,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'fog',
   'net',
   'cryo',
+  'rocket',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2378,6 +2420,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     flying: true,
+    fireResist: 1,
+  },
+  // S-248: World 5 Level 2 creatures, the planned numbers (Power Plan, locked Dec 9; the Spark Mite's name is Mr.
+  // Scott's, Dec 15; its id stays cinderswarm). Do not change without Claude. The Lava Drake flies, has thick plates
+  // (armor) and resists fire (fire does 40%). The Spark Mite is small, quick, fireproof and comes by the dozen.
+  lavadrake: {
+    id: 'lavadrake',
+    name: 'Lava Drake',
+    hp: 320,
+    speed: 1.3,
+    anchor: 3,
+    shards: 9,
+    hit: 18,
+    size: 1.2,
+    flying: true,
+    armor: 0.45,
+    fireResist: 0.6,
+  },
+  cinderswarm: {
+    id: 'cinderswarm',
+    name: 'Spark Mite',
+    hp: 60,
+    speed: 2.2,
+    anchor: 1,
+    shards: 1,
+    hit: 10,
+    size: 1.0,
     fireResist: 1,
   },
 };
@@ -9215,6 +9284,129 @@ export const W5_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-251: Lava Steps' own battle (Claude, Dec 15; Lab runs on the traced map, tools/power-plan/step9w5l2 in the director's
+// repo). Seven waves on one road. Lava Drakes fly from Wave 1; Spark Mites come in packs from Wave 2. Easy has the same
+// waves with smaller flocks. Health is set with smart plans; the robot is a floor alarm only. Labels are for the Balance
+// Lab. Do not change a number without Claude.
+const W5_L2_WAVES: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'tiderunner', count: 8, gap: 0.9, path: 'both' },
+      { type: 'jellydrifter', count: 4, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'ashimp', count: 6, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 4, gap: 0.4, delay: 14.8, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'cinderswarm', count: 10, gap: 0.4, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 3, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 6, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'lavadrake', count: 2, gap: 1.3, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 13, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'jellydrifter', count: 4, gap: 0.9, delay: 6.6, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'ashimp', count: 7, gap: 0.5, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 15, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 5, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 8, gap: 0.5, delay: 11.0, path: 'both' },
+      { type: 'tiderunner', count: 7, gap: 0.9, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'ashimp', count: 10, gap: 0.5, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 17, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'jellydrifter', count: 6, gap: 0.9, delay: 6.6, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'lavadrake', count: 4, gap: 1.3, path: 'both' },
+      { type: 'cinderswarm', count: 19, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'barnaclebrute', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 7, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'tiderunner', count: 9, gap: 0.9, delay: 11.0, path: 'both' },
+      { type: 'ashimp', count: 12, gap: 0.5, delay: 13.2, path: 'both' },
+  ] },
+];
+const W5_L2_WAVES_EASY: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'tiderunner', count: 8, gap: 0.9, path: 'both' },
+      { type: 'jellydrifter', count: 4, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 4, gap: 0.4, delay: 14.8, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'cinderswarm', count: 5, gap: 0.4, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'tiderunner', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 3, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 3, gap: 0.5, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'lavadrake', count: 2, gap: 1.3, path: 'both' },
+      { type: 'magmaslug', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 7, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'jellydrifter', count: 4, gap: 0.9, delay: 6.6, path: 'both' },
+      { type: 'tiderunner', count: 6, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'barnaclebrute', count: 2, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'magmaslug', count: 2, gap: 1.3, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 8, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 5, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'ashimp', count: 4, gap: 0.5, delay: 11.0, path: 'both' },
+      { type: 'tiderunner', count: 7, gap: 0.9, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'ashimp', count: 5, gap: 0.5, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'cinderswarm', count: 9, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'jellydrifter', count: 6, gap: 0.9, delay: 6.6, path: 'both' },
+      { type: 'tiderunner', count: 8, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'barnaclebrute', count: 3, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 13.2, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'lavadrake', count: 4, gap: 1.3, path: 'both' },
+      { type: 'cinderswarm', count: 10, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'barnaclebrute', count: 4, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'magmaslug', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'jellydrifter', count: 7, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'tiderunner', count: 9, gap: 0.9, delay: 11.0, path: 'both' },
+      { type: 'ashimp', count: 6, gap: 0.5, delay: 13.2, path: 'both' },
+  ] },
+];
+
 export const W5_LEVEL2: LevelConfig = {
   ...W5_LEVEL1,
   id: 'w5-l2',
@@ -9231,8 +9423,37 @@ export const W5_LEVEL2: LevelConfig = {
   realWords: W5_L2_REAL_WORDS,
   runes: W5_L2_RUNES,
   cutscenes: W5_L2_CUTSCENES,
-  // Stand-in battle (S-246): Cinder Gate's map (spread above), towers, waves, health and start crystals, until the
-  // World sitting gives Lava Steps its own.
+  // S-249: Lava Steps' own map, traced by Claude from the painting (1600 x 900; docs/BRIEF-W5-L2.md in the director's
+  // repo). One road from the west rift down the steps to the Anchor. Lava: no tower (noBuildPolys). Bridge: no trail
+  // defender (bridgePolys). Do not move a point without Claude: health is set on this road.
+  backdropImage: '/src/assets/images/map_w5_l2_lava_steps_1797363845398.jpg',
+  pathUv: [[0.0443, 0.3043], [0.0633, 0.2811], [0.0849, 0.2593], [0.1687, 0.1857], [0.1965, 0.1724], [0.2156, 0.1703], [0.2383, 0.191], [0.2503, 0.2233], [0.2736, 0.2455], [0.4114, 0.2455], [0.434, 0.2686], [0.446, 0.3056], [0.4686, 0.3286], [0.6121, 0.3286], [0.634, 0.3524], [0.646, 0.3944], [0.6679, 0.4182], [0.8271, 0.4182], [0.8421, 0.4448], [0.8421, 0.5577], [0.8271, 0.5844], [0.7779, 0.5844], [0.7601, 0.6101], [0.7564, 0.6444], [0.7386, 0.6701], [0.6829, 0.6701], [0.6651, 0.6931], [0.6614, 0.7238], [0.6436, 0.7468], [0.6007, 0.7468], [0.5842, 0.7733], [0.5815, 0.8226], [0.565, 0.8496], [0.5036, 0.8517]],
+  extraPathsUv: [],
+  riftUv: [0.0443, 0.3043],
+  extraRiftsUv: [],
+  campUv: [0.5, 0.86],
+  wardenUv: [0.42, 0.8],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    { label: 'Lava fall', points: [[0.5171, 0.0], [0.5471, 0.0], [0.5514, 0.1535], [0.5643, 0.2621], [0.575, 0.3261], [0.5964, 0.3836], [0.6229, 0.4412], [0.6429, 0.4834], [0.6229, 0.509], [0.6014, 0.4757], [0.5757, 0.422], [0.5586, 0.3708], [0.5457, 0.3133], [0.5357, 0.2366], [0.5229, 0.1279]] },
+    { label: 'Lava pool and its crust', points: [[0.6071, 0.5051], [0.6214, 0.4629], [0.6571, 0.4501], [0.7143, 0.4604], [0.7393, 0.4923], [0.7393, 0.5499], [0.7214, 0.5946], [0.6857, 0.6138], [0.6464, 0.6036], [0.6179, 0.5754], [0.6057, 0.5371]] },
+  ],
+  bridgePolys: [
+    { label: 'Bridge over the lava fall', points: [[0.5371, 0.2839], [0.6129, 0.2839], [0.6129, 0.3734], [0.5371, 0.3734]] },
+  ],
+  waterPolys: [],
+  separateRoads: false,
+  // S-251: the level's own battle. The Rocket Launcher joins the bar; Swarm Rockets opens in World 6.
+  minWaves: 7,
+  startCrystals: 640,
+  defenders: [...W5_LEVEL1.defenders, 'rocket'],
+  lockedSpecs: { cryo: 'a', rocket: 'a' },
+  waves: W5_L2_WAVES,
+  wavesByDifficulty: { easy: W5_L2_WAVES_EASY },
+  countScale: undefined,
+  balance: { easy: 0.16, normal: 0.22, hard: 0.34, expert: 0.34 }, // S-251: smart plans on the traced map (Dec 15)
+  enemiesSummary: 'Lava Drakes, Spark Mites, Magma Slugs, Ash Imps, Tide Runners, Barnacle Brutes and Jelly Drifters',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

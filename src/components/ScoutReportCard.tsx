@@ -1,0 +1,472 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Compass, Gem, Volume2 } from 'lucide-react';
+import {
+  battleOrderAllowsSecondTry,
+  BattleOrderResult,
+} from '../data/battleOrders';
+import { CREATURES, CreatureType, DifficultyId, LevelConfig } from '../data/level1';
+import { SCOUT_QUESTION, ScoutReport } from '../data/scoutReports';
+import { GameSpriteBank, loadGameSprites, SPRITE_URLS, SpriteKey } from '../game/sprites';
+import { assetUrl } from '../lib/assetUrl';
+import { sound } from '../lib/audio';
+import { GameSettings } from '../lib/metrics';
+import {
+  scoutChoices,
+  scoutQuestionPay,
+  scoutReadPay,
+  scoutTokens,
+} from '../lib/scoutReport';
+
+interface ScoutReportCardProps {
+  level: LevelConfig;
+  report: ScoutReport;
+  difficulty: DifficultyId;
+  speakMode: boolean;
+  spanishCaptions: boolean;
+  textSize: GameSettings['textSize'];
+  onPay: (amount: number) => void;
+  onClose: () => void;
+}
+
+interface ScoutOutcome {
+  kind: BattleOrderResult;
+  readAmount: number;
+  questionAmount: number;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
+  level,
+  report,
+  difficulty,
+  speakMode,
+  spanishCaptions,
+  textSize,
+  onPay,
+  onClose,
+}) => {
+  const [step, setStep] = useState<'read' | 'question' | 'done'>('read');
+  const [activeTokenIdx, setActiveTokenIdx] = useState<number | null>(null);
+  const [playingAll, setPlayingAll] = useState(false);
+  const [missedChoices, setMissedChoices] = useState<string[]>([]);
+  const [tryAgainMsg, setTryAgainMsg] = useState(false);
+  const [outcome, setOutcome] = useState<ScoutOutcome | null>(null);
+  const [spriteBank, setSpriteBank] = useState<GameSpriteBank | null>(null);
+
+  const seqRef = useRef(0);
+  const readPaidRef = useRef(false);
+  const readAmountRef = useRef(0);
+  const questionPaidRef = useRef(false);
+  const closedRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const tokens = useMemo(() => scoutTokens(report.text), [report.text]);
+  const choices = useMemo(() => scoutChoices(report), [report]);
+
+  useEffect(() => {
+    let mounted = true;
+    loadGameSprites()
+      .then((bank) => {
+        if (mounted) setSpriteBank(bank);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const stopAudio = useCallback(() => {
+    seqRef.current += 1;
+    setPlayingAll(false);
+    setActiveTokenIdx(null);
+    sound.stopSpeaking();
+  }, []);
+
+  const finishClose = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    stopAudio();
+    onClose();
+  }, [onClose, stopAudio]);
+
+  useEffect(() => {
+    return () => {
+      seqRef.current += 1;
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      sound.stopSpeaking();
+    };
+  }, []);
+
+  const handleTapWord = useCallback((word: string, idx: number | null) => {
+    const mySeq = ++seqRef.current;
+    setPlayingAll(false);
+    setActiveTokenIdx(idx);
+    void sound.speakWord(word).finally(() => {
+      if (seqRef.current === mySeq) {
+        setActiveTokenIdx(null);
+      }
+    });
+  }, []);
+
+  const handleHearAll = useCallback(async () => {
+    if (playingAll) {
+      stopAudio();
+      return;
+    }
+    const mySeq = ++seqRef.current;
+    setPlayingAll(true);
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok.word) continue;
+      if (seqRef.current !== mySeq) return;
+      setActiveTokenIdx(i);
+      await sound.speakWord(tok.word);
+      if (seqRef.current !== mySeq) return;
+      await sleep(75);
+    }
+    if (seqRef.current === mySeq) {
+      setPlayingAll(false);
+      setActiveTokenIdx(null);
+    }
+  }, [playingAll, stopAudio, tokens]);
+
+  const handleReady = useCallback(() => {
+    if (step !== 'read') return;
+    stopAudio();
+    sound.sfx('tap');
+    if (!readPaidRef.current) {
+      readPaidRef.current = true;
+      const amt = scoutReadPay(level, speakMode);
+      readAmountRef.current = amt;
+      onPay(amt);
+    }
+    setStep('question');
+  }, [level, onPay, speakMode, step, stopAudio]);
+
+  const handlePickChoice = useCallback(
+    (choice: string) => {
+      if (step !== 'question' || missedChoices.includes(choice)) return;
+      stopAudio();
+
+      if (choice === report.answer) {
+        const kind: BattleOrderResult = missedChoices.length > 0 ? 'second' : 'first';
+        const qAmount = scoutQuestionPay(level, speakMode, kind);
+        if (!questionPaidRef.current) {
+          questionPaidRef.current = true;
+          onPay(qAmount);
+        }
+        sound.sfx('select');
+        setTryAgainMsg(false);
+        setOutcome({
+          kind,
+          readAmount: readAmountRef.current,
+          questionAmount: qAmount,
+        });
+        setStep('done');
+        closeTimerRef.current = window.setTimeout(() => {
+          finishClose();
+        }, 3000);
+        return;
+      }
+
+      if (battleOrderAllowsSecondTry(difficulty) && missedChoices.length === 0) {
+        sound.sfx('soft');
+        setMissedChoices([choice]);
+        setTryAgainMsg(true);
+        return;
+      }
+
+      const qAmount = scoutQuestionPay(level, speakMode, 'miss');
+      if (!questionPaidRef.current) {
+        questionPaidRef.current = true;
+        onPay(qAmount);
+      }
+      sound.sfx('soft');
+      setMissedChoices((prev) => [...prev, choice]);
+      setTryAgainMsg(false);
+      setOutcome({
+        kind: 'miss',
+        readAmount: readAmountRef.current,
+        questionAmount: qAmount,
+      });
+      setStep('done');
+    },
+    [difficulty, finishClose, level, missedChoices, onPay, report.answer, speakMode, step, stopAudio]
+  );
+
+  const reportTextSize =
+    textSize === 'xlarge'
+      ? 'text-2xl leading-relaxed'
+      : textSize === 'large'
+      ? 'text-[22px] leading-relaxed'
+      : 'text-xl leading-relaxed';
+
+  const choiceTextSize =
+    textSize === 'xlarge'
+      ? 'text-xl'
+      : textSize === 'large'
+      ? 'text-lg'
+      : 'text-lg';
+
+  const totalEarned = outcome ? outcome.readAmount + outcome.questionAmount : 0;
+
+  return (
+    <section
+      data-testid="scout-report-card"
+      aria-label="Scout Report"
+      className="absolute inset-0 z-30 flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border-l-2 border-teal-400/85 bg-[#0e1a2b] p-3 text-slate-100 shadow-[inset_0_0_24px_rgba(45,212,191,0.16)] select-none"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2 shrink-0 border-b border-teal-400/35 pb-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-teal-300/75 bg-teal-500/20 text-teal-200">
+            <Compass className="h-4 w-4" />
+          </div>
+          <h2 className="font-display text-sm font-extrabold tracking-wider text-teal-200 uppercase truncate">
+            Scout Report
+          </h2>
+        </div>
+
+        {(step === 'read' || step === 'question') && (
+          <button
+            type="button"
+            data-testid="scout-report-hear-all"
+            onClick={() => void handleHearAll()}
+            aria-label={playingAll ? 'Stop reading report' : 'Hear report'}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+              playingAll
+                ? 'border-cyan-300 bg-cyan-500/25 text-cyan-100'
+                : 'border-teal-400/65 bg-[#15283d] text-teal-200 hover:border-cyan-300 hover:text-white'
+            }`}
+          >
+            <Volume2 className="h-3.5 w-3.5 shrink-0" />
+            <span>{playingAll ? 'Stop' : 'Hear'}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Report Text Card */}
+      <div className="mt-3 rounded-2xl border-2 border-teal-400/60 bg-[#132438] px-3.5 py-3.5 shadow-inner shrink-0">
+        <p className={`font-reading font-bold text-white break-words ${reportTextSize}`}>
+          {tokens.map((tok, idx) => {
+            if (tok.word === null) {
+              return <span key={idx}>{tok.text}</span>;
+            }
+            const isActive = activeTokenIdx === idx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleTapWord(tok.word!, idx)}
+                className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
+                  isActive
+                    ? 'bg-teal-400/35 text-cyan-100 ring-1 ring-teal-300'
+                    : 'hover:bg-teal-400/20 hover:text-cyan-100'
+                }`}
+              >
+                {tok.text}
+              </button>
+            );
+          })}
+        </p>
+
+        {step === 'read' && (
+          <div className="mt-2.5 border-t border-teal-400/25 pt-2 text-[11px] font-medium text-teal-200/85">
+            <div>Tap any word to hear it.</div>
+            {spanishCaptions && (
+              <div className="mt-0.5 text-cyan-200/90">
+                Toca cualquier palabra para oírla.
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Step 1: Read */}
+      {step === 'read' && (
+        <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
+          <div className="rounded-xl border border-teal-400/35 bg-[#122234] px-3 py-2.5 text-sm font-semibold text-teal-100 leading-snug">
+            <div className="font-reading">Read the report. Then tap Ready.</div>
+            {spanishCaptions && (
+              <div className="mt-1 font-reading text-xs font-medium text-cyan-200/90">
+                Lee el informe. Luego toca Listo.
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="scout-report-ready"
+            onClick={handleReady}
+            className="min-h-[48px] w-full rounded-xl border-2 border-teal-300 bg-gradient-to-b from-teal-400 to-cyan-500 px-4 py-2.5 font-display text-base font-extrabold tracking-wide text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.99] cursor-pointer"
+          >
+            Ready
+          </button>
+        </div>
+      )}
+
+      {/* Step 2: Question */}
+      {step === 'question' && (
+        <div className="mt-3 flex flex-1 flex-col gap-2.5">
+          <div className="rounded-xl border border-teal-400/40 bg-[#122234] px-3 py-2 text-sm font-semibold text-teal-100 leading-snug shrink-0">
+            <div className="font-reading">{SCOUT_QUESTION}</div>
+            {spanishCaptions && (
+              <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">
+                ¿Qué va a venir primero?
+              </div>
+            )}
+          </div>
+
+          {tryAgainMsg && (
+            <div
+              role="status"
+              data-testid="scout-report-try-again"
+              className="rounded-xl border-2 border-amber-400/80 bg-amber-500/20 px-3 py-2 text-sm font-bold text-amber-100 shrink-0"
+            >
+              <div className="font-reading">Try again</div>
+              {spanishCaptions && (
+                <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">
+                  Intenta otra vez.
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2">
+            {choices.map((word) => {
+              const isMissed = missedChoices.includes(word);
+              return (
+                <div key={word} className="flex items-stretch gap-2">
+                  <button
+                    type="button"
+                    data-testid={`scout-report-choice-${word}`}
+                    disabled={isMissed}
+                    onClick={() => handlePickChoice(word)}
+                    className={`flex-1 min-h-[46px] rounded-xl border-2 px-3.5 py-2 text-left font-reading font-bold transition-all ${choiceTextSize} ${
+                      isMissed
+                        ? 'border-slate-500/50 bg-slate-800/55 text-slate-400 line-through cursor-not-allowed'
+                        : 'border-teal-400/75 bg-[#173049] text-white hover:border-cyan-300 hover:bg-[#1e3d5c] active:scale-[0.99] cursor-pointer'
+                    }`}
+                  >
+                    {word}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Hear ${word}`}
+                    onClick={() => handleTapWord(word, null)}
+                    className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-[#14293f] text-cyan-200 hover:border-cyan-300 hover:bg-[#1c3854] hover:text-white cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Done (payout + creature pictures in wave order) */}
+      {step === 'done' && outcome && (
+        <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
+          <div className="flex flex-col gap-2.5">
+            <div
+              role="status"
+              data-testid="scout-report-pay"
+              className={`flex items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 ${
+                outcome.kind === 'miss'
+                  ? 'border-amber-400/75 bg-amber-500/18 text-amber-100'
+                  : 'border-emerald-400/80 bg-emerald-500/20 text-emerald-100'
+              }`}
+            >
+              {outcome.kind === 'miss' ? (
+                <Gem className="h-5 w-5 shrink-0 text-amber-300" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" />
+              )}
+              <div className="min-w-0">
+                <div className="font-reading text-base font-extrabold leading-tight">
+                  +{totalEarned} Scout report
+                </div>
+                {outcome.kind === 'miss' && (
+                  <div className="mt-0.5 font-reading text-xs font-semibold text-amber-100/90">
+                    First up: <span className="underline">{report.answer}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Creature pictures in report.named order, left to right */}
+            <div
+              data-testid="scout-report-creatures"
+              className="rounded-xl border border-teal-400/40 bg-[#122234] p-2.5"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-teal-200/90">
+                <span>Wave order</span>
+                {spanishCaptions && (
+                  <span className="normal-case font-medium text-cyan-200/90">
+                    Orden de la ola
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {report.named.map((creatureId, idx) => {
+                  const key = creatureId as SpriteKey;
+                  const spriteUrl =
+                    spriteBank?.sprites[key]?.dataUrl ||
+                    (SPRITE_URLS[key] ? assetUrl(SPRITE_URLS[key]) : '');
+                  const name = CREATURES[creatureId as CreatureType]?.name || creatureId;
+                  return (
+                    <div
+                      key={`${creatureId}-${idx}`}
+                      data-creature-id={creatureId}
+                      title={name}
+                      className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border p-1 ${
+                        idx === 0
+                          ? 'border-teal-300 bg-[#17364f]'
+                          : 'border-teal-500/35 bg-[#0c1826]'
+                      }`}
+                    >
+                      <span className="absolute left-1 top-0.5 text-[9px] font-extrabold leading-none text-teal-200/90">
+                        {idx + 1}
+                      </span>
+                      {spriteUrl ? (
+                        <img
+                          src={spriteUrl}
+                          alt={name}
+                          className="h-9 w-9 object-contain"
+                        />
+                      ) : (
+                        <span className="text-[10px] font-bold text-slate-300 truncate">
+                          {name}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="scout-report-got-it"
+            onClick={finishClose}
+            className="min-h-[46px] w-full rounded-xl border-2 border-teal-300 bg-gradient-to-b from-teal-400 to-cyan-500 px-4 py-2.5 font-display text-base font-extrabold tracking-wide text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.99] cursor-pointer shrink-0"
+          >
+            Got it
+          </button>
+        </div>
+      )}
+    </section>
+  );
+};

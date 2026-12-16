@@ -1423,6 +1423,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-248 (Claude, Dec 15). New lines for the Spanish teacher review.
+  rocket: {
+    nameEs: 'Lanzacohetes',
+    descEs: 'Dispara un cohete que persigue a su objetivo, en la tierra o en el aire, y explota.',
+    spec: {
+      a: {
+        nameEs: 'Enjambre de Cohetes',
+        descEs: 'Dispara tres cohetes a la vez.',
+      },
+      b: {
+        nameEs: 'Rompebúnkeres',
+        descEs: 'Un cohete pesado que rompe la armadura por un momento.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

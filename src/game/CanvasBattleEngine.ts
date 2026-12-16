@@ -250,7 +250,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo' | 'rocket';
   // S-235: a Cryo Cannon shell slows the ground creatures in its blast by this share.
   chill?: number;
   sourceDef?: DefenderRuntime;
@@ -3869,6 +3869,51 @@ export class BattleEngine {
             sound.sfx('cannonFire', 55);
           }
         }
+      } else if (def.type === 'rocket') {
+        // S-248 Rocket Launcher: ground and air. The rocket follows its target and bursts where it arrives. The timing
+        // matches the Balance Lab (an Ember Cannon shot).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 11) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive &&
+                this.canTarget(cr) &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.6);
+            def.recoil = 0.8;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'rocket',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 62,
+              x: def.pad.x,
+              y: def.pad.y - 62,
+              tx: target.x,
+              ty: target.y - 22,
+              target,
+              progress: 0,
+              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
+              // S-248 look: AI Studio may restyle (the arc and the rocket color)
+              arcHeight: def.spec === 'b' ? 38 : 48,
+              dmg: st.dmg || 31.2,
+              splashRadius: (st.splash || 2.2) * this.RANGE_UNIT_PX,
+              armorShred: st.armorShred,
+              color: def.spec === 'b' ? '#ea580c' : '#94a3b8',
+            });
+            if (!this.isCalmMotion()) {
+              this.spawnBurst(def.pad.x, def.pad.y - 62, def.spec === 'b' ? '#f97316' : '#fdba74', def.spec === 'b' ? 8 : 6);
+            }
+            sound.sfx('cannonFire', 55);
+          }
+        }
       } else if (def.type === 'flak') {
         // S-144 Flak Cannon: aims at flying creatures only. Splash (base and Storm Flak) hurts fliers only.
         // Seeker Flak has no splash: one heavy shell at one flier.
@@ -5771,6 +5816,69 @@ export class BattleEngine {
             }
           }
           sound.sfx('explosion', 60);
+        } else if (p.kind === 'rocket') {
+          // S-248: the rocket bursts. Every creature within the splash, ground or air, takes physical damage.
+          const r = p.splashRadius || 0;
+          const cx = p.tx;
+          const cy = p.ty + 22;
+          // S-248 look: AI Studio may restyle (the burst: no flashing; no sparks in calm motion)
+          const calm = this.isCalmMotion();
+          const isBunker = Boolean(p.armorShred) || p.sourceDef?.spec === 'b';
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: calm ? r : 10,
+            r1: r,
+            color: isBunker ? '#f97316' : '#fdba74',
+            lineWidth: isBunker ? 6.5 : 4.5,
+            age: 0,
+            life: isBunker ? 0.44 : 0.36,
+            fillAlpha: isBunker ? 0.24 : 0.18,
+            still: calm,
+          });
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: calm ? r * (isBunker ? 0.64 : 0.56) : 6,
+            r1: r * (isBunker ? 0.64 : 0.56),
+            color: isBunker ? '#fb923c' : '#fbbf24',
+            lineWidth: isBunker ? 4 : 3,
+            age: 0,
+            life: 0.28,
+            fillAlpha: isBunker ? 0.28 : 0.2,
+            still: calm,
+          });
+          if (isBunker) {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r * 0.88 : 14,
+              r1: r * 0.88,
+              color: '#44403c',
+              lineWidth: 3.2,
+              age: 0,
+              life: 0.46,
+              still: calm,
+            });
+          }
+          if (!calm) {
+            this.spawnBurst(p.tx, p.ty, isBunker ? '#f97316' : '#fdba74', isBunker ? 10 : 7);
+            if (isBunker) {
+              this.spawnBurst(p.tx, p.ty, '#78716c', 4);
+            }
+          }
+          for (const cr of this.creatures) {
+            if (!cr.alive) continue;
+            if (Math.hypot(cr.x - cx, cr.y - cy) <= r) {
+              this.damageCreature(cr, p.dmg, {
+                damageType: 'physical',
+                armorShred: p.armorShred,
+                source: 'rocket',
+                sourceDef: p.sourceDef,
+              });
+            }
+          }
+          sound.sfx('explosion', 55);
         } else if (p.kind === 'cryo') {
           // S-235: the frost shell lands. Ground creatures within the splash take frost damage and are slowed
           // (CRYO_RULES); fliers take nothing.
@@ -6914,7 +7022,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket'
             ? 104
             : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
@@ -7786,7 +7894,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla'
         ? 108
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket'
         ? 104
         : def.type === 'frost' || def.type === 'net'
         ? 102
@@ -8319,11 +8427,13 @@ export class BattleEngine {
     ctx.fillStyle =
       cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? 'rgba(35, 18, 60, 0.28)'
+        : cr.type === 'lavadrake'
+        ? 'rgba(28, 16, 12, 0.34)'
         : cr.type === 'galewraith' || cr.type === 'rimehound'
         ? 'rgba(14, 116, 144, 0.35)'
         : cr.type === 'wisp'
         ? 'rgba(107, 33, 168, 0.4)'
-        : cr.type === 'cinderimp' || cr.type === 'ironwarden'
+        : cr.type === 'cinderimp' || cr.type === 'ironwarden' || cr.type === 'cinderswarm'
         ? 'rgba(124, 45, 18, 0.48)'
         : 'rgba(12, 22, 16, 0.48)';
     ctx.beginPath();
@@ -8349,12 +8459,21 @@ export class BattleEngine {
     }
 
     // Animated locomotion by archetype
+    const calmLocomotion = this.isCalmMotion();
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake'
         ? -22
         : cr.type === 'weaver' || cr.type === 'galewraith'
         ? -12
         : 0
+      : cr.type === 'lavadrake'
+      ? calmLocomotion
+        ? -24
+        : -26 + Math.sin(cr.animPhase * 1.15) * 6.5
+      : cr.type === 'cinderswarm'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 1.65)) * 3.5
       : cr.type === 'bat'
       ? -26 + Math.sin(cr.animPhase * 1.7) * 7
       : cr.type === 'shrieker'
@@ -8383,6 +8502,14 @@ export class BattleEngine {
 
     const tilt = isFrozen
       ? 0
+      : cr.type === 'lavadrake'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.85) * 0.06
+      : cr.type === 'cinderswarm'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 1.65) * 0.06
       : cr.type === 'galewraith' && cr.dashTimer > 0
       ? (facingLeft ? -0.18 : 0.18)
       : cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
@@ -8430,6 +8557,10 @@ export class BattleEngine {
         ? 66
         : cr.type === 'cinderimp' || cr.type === 'ashimp'
         ? 64
+        : cr.type === 'cinderswarm'
+        ? 48
+        : cr.type === 'lavadrake'
+        ? 108
         : cr.type === 'magmaslug'
         ? 100
         : cr.type === 'frostwitch'
@@ -9033,6 +9164,172 @@ export class BattleEngine {
           }
           ctx.restore();
         }
+        continue;
+      }
+
+      if (p.kind === 'rocket') {
+        // S-248 look: iron rocket with brass bands and red-orange warhead (Bunker Buster heavier);
+        // no trails or flame tail in calm motion, no flashing.
+        const calm = this.isCalmMotion();
+        const isBunker = Boolean(p.armorShred) || p.sourceDef?.spec === 'b';
+        const arc = p.arcHeight || 48;
+        ctx.save();
+        if (!calm) {
+          const steps = isBunker ? 5 : 4;
+          for (let step = 1; step <= steps; step++) {
+            const tp = Math.max(0, p.progress - step * 0.042);
+            const tx = p.sx + (p.tx - p.sx) * tp;
+            const ty = p.sy + (p.ty - p.sy) * tp - Math.sin(tp * Math.PI) * arc;
+            const alpha = (isBunker ? 0.42 : 0.34) - step * 0.065;
+            if (alpha <= 0.02) continue;
+            const rad = (isBunker ? 6.2 : 4.6) + step * (isBunker ? 0.65 : 0.45);
+            ctx.fillStyle =
+              step === 1
+                ? `rgba(251, 146, 60, ${alpha.toFixed(2)})`
+                : `rgba(120, 113, 108, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        const vx = p.tx - p.sx;
+        const vy = p.ty - p.sy - Math.cos(p.progress * Math.PI) * Math.PI * arc;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(vy, vx));
+
+        if (isBunker) {
+          // Heavier Bunker Buster warhead: thicker dark-iron shell, twin brass bands, wide fins, crimson-orange nose
+          if (!calm) {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(-13, -5.2);
+            ctx.lineTo(-27, 0);
+            ctx.lineTo(-13, 5.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(-13, -2.8);
+            ctx.lineTo(-21, 0);
+            ctx.lineTo(-13, 2.8);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Heavy iron fins
+          ctx.fillStyle = '#1c1917';
+          ctx.strokeStyle = '#0c0a09';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-6, -6.5);
+          ctx.lineTo(-14, -10.5);
+          ctx.lineTo(-13, -5.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-6, 6.5);
+          ctx.lineTo(-14, 10.5);
+          ctx.lineTo(-13, 5.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Thick iron body + blunted armor-piercing warhead
+          ctx.fillStyle = '#292524';
+          ctx.strokeStyle = '#0c0a09';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(18, 0);
+          ctx.lineTo(10, -7);
+          ctx.lineTo(-13, -7);
+          ctx.lineTo(-13, 7);
+          ctx.lineTo(10, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Red-orange armor-breaker nosecone
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(17, 0);
+          ctx.lineTo(9, -6.2);
+          ctx.lineTo(9, 6.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(15, 0);
+          ctx.lineTo(10, -3.6);
+          ctx.lineTo(10, 3.6);
+          ctx.closePath();
+          ctx.fill();
+          // Twin brass reinforcement bands
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(4, -6.4, 3.2, 12.8);
+          ctx.fillRect(-5, -6.4, 3.2, 12.8);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(4.4, -5.6, 2.4, 3.2);
+          ctx.fillRect(-4.6, -5.6, 2.4, 3.2);
+        } else {
+          // Standard Rocket Launcher rocket: soot-iron casing, brass collar, red-orange tip
+          if (!calm) {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(-10, -3.6);
+            ctx.lineTo(-21, 0);
+            ctx.lineTo(-10, 3.6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(-10, -1.9);
+            ctx.lineTo(-16, 0);
+            ctx.lineTo(-10, 1.9);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Compact tail fins
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-4, -4.5);
+          ctx.lineTo(-11, -7.8);
+          ctx.lineTo(-10, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-4, 4.5);
+          ctx.lineTo(-11, 7.8);
+          ctx.lineTo(-10, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Dark iron body
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(14, 0);
+          ctx.lineTo(6, -4.8);
+          ctx.lineTo(-10, -4.8);
+          ctx.lineTo(-10, 4.8);
+          ctx.lineTo(6, 4.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Red-orange tip
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath();
+          ctx.moveTo(13, 0);
+          ctx.lineTo(5.8, -4.1);
+          ctx.lineTo(5.8, 4.1);
+          ctx.closePath();
+          ctx.fill();
+          // Brass cap ring
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(2.6, -4.3, 2.8, 8.6);
+        }
+        ctx.restore();
         continue;
       }
 

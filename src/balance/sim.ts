@@ -2569,6 +2569,8 @@ class HeadlessBattleSim {
               splashRadius: (st.splash || (defCfg.airOnly ? 0 : 2.3)) * RANGE_UNIT_PX,
               // S-235: a frost shell (the Cryo Cannon) also slows, as in the game.
               chill: defCfg.damageType === 'frost' ? st.slow : undefined,
+              // S-248: a Bunker Buster rocket takes armor off, as in the game.
+              armorShred: st.armorShred,
             });
           }
         }
@@ -3043,7 +3045,7 @@ class HeadlessBattleSim {
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
             if (within(cr.x - p.tx, cr.y - p.ty, p.splashRadius)) {
-              this.damageCreature(cr, p.dmg, { damageType: 'fire' });
+              this.damageCreature(cr, p.dmg, { damageType: 'fire', armorShred: p.armorShred });
               // S-235: the Cryo Cannon's slow (ground creatures only; CRYO_RULES).
               if (p.chill && cr.alive && !this.isCreatureFlying(cr) && !cr.cfg.frostproof) {
                 const resist = cr.cfg.slowResist || 0;

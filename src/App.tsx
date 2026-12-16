@@ -54,12 +54,14 @@ import { speech } from './lib/speech';
 import { TUTORIAL_STEPS } from './data/tutorial';
 import { BattleHUD, WaveBannerInfo } from './components/BattleHUD';
 import { BattleOrderCard } from './components/BattleOrderCard';
+import { ScoutReportCard } from './components/ScoutReportCard';
+import { newScoutRun, nextGapCard, ScoutRun } from './lib/scoutReport';
+import { ScoutReport } from './data/scoutReports';
 import { RiftSealScreen } from './components/RiftSealScreen';
 import {
   BattleOrder,
   BattleOrderRun,
   newBattleOrderRun,
-  nextBattleOrder,
   readingPayScale,
 } from './data/battleOrders';
 import { getRiftSeal } from './data/riftSeal';
@@ -469,6 +471,9 @@ export default function App() {
     beforeWave: number;
   } | null>(null);
   const battleOrderRunRef = useRef<BattleOrderRun>(newBattleOrderRun());
+  // S-250: the scout report card (some gaps between waves, World 5 on).
+  const [activeScout, setActiveScout] = useState<{ report: ScoutReport; beforeWave: number } | null>(null);
+  const scoutRunRef = useRef<ScoutRun>(newScoutRun());
   const [sealOpen, setSealOpen] = useState(false);
   const sealPaidRef = useRef<boolean>(false);
   const sealWasPausedRef = useRef<boolean>(false);
@@ -943,6 +948,8 @@ export default function App() {
     forgeStatsRef.current = { ...EMPTY_FORGE_STATS, practice: [] };
     battleOrderRunRef.current = newBattleOrderRun();
     setActiveOrder(null);
+    scoutRunRef.current = newScoutRun();
+    setActiveScout(null);
     sealPaidRef.current = false;
     setSealOpen(false);
     setSnap(makeInitialSnapshot(lv, battleDiff, difficultyDialsRef.current));
@@ -1291,13 +1298,16 @@ export default function App() {
   useEffect(() => {
     if (state.scene !== 'battle' || snap.phase === 'done' || snap.phase === 'victory') {
       if (activeOrder) setActiveOrder(null);
+      if (activeScout) setActiveScout(null);
       if (sealOpen) setSealOpen(false);
       return;
     }
-    if (activeOrder) return;
-    const next = nextBattleOrder(activeLevel, snap, battleOrderRunRef.current);
-    if (next) {
-      setActiveOrder(next);
+    if (activeOrder || activeScout) return;
+    const next = nextGapCard(activeLevel, snap, battleOrderRunRef.current, scoutRunRef.current);
+    if (next?.kind === 'order') {
+      setActiveOrder({ order: next.order, beforeWave: next.beforeWave });
+    } else if (next?.kind === 'scout') {
+      setActiveScout({ report: next.report, beforeWave: next.beforeWave });
     }
   }, [
     state.scene,
@@ -1307,6 +1317,7 @@ export default function App() {
     snap.difficulty,
     snap.bonusActive,
     activeOrder,
+    activeScout,
     sealOpen,
   ]);
 
@@ -2009,6 +2020,7 @@ export default function App() {
                     snap.phase === 'milestone' ||
                     snap.phase === 'victory' ||
                     activeOrder !== null ||
+                    activeScout !== null ||
                     sealOpen ||
                     Boolean(snap.sealDue && activeSeal) ||
                     forgeCrystal === 'full'
@@ -2065,7 +2077,25 @@ export default function App() {
                   onClose={() => setActiveOrder(null)}
                 />
               )}
-              {snap.sealDue && activeSeal && !activeOrder && !sealOpen && (
+              {activeScout && (
+                <ScoutReportCard
+                  key={`${state.battleKey}-scout-${activeScout.beforeWave}-${activeScout.report.id}`}
+                  level={activeLevel}
+                  report={activeScout.report}
+                  difficulty={snap.difficulty}
+                  speakMode={
+                    !settings.tapOnlyMode &&
+                    !speech.isTapOnly() &&
+                    azureStatus !== 'off' &&
+                    speech.engine() !== 'off'
+                  }
+                  spanishCaptions={settings.spanishCaptions}
+                  textSize={settings.textSize}
+                  onPay={handlePayCrystals}
+                  onClose={() => setActiveScout(null)}
+                />
+              )}
+              {snap.sealDue && activeSeal && !activeOrder && !activeScout && !sealOpen && (
                 <section
                   data-testid="rift-seal-offer-card"
                   aria-label="Rift Seal"

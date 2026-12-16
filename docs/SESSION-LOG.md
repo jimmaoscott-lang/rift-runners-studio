@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-251): S-251: Lava Steps waves and health (studio-code/S-251).
+
+## 2026-12-16 (S-250): S-250: scout report card (studio-code/S-250 plus ScoutReportCard.tsx).
+
+## 2026-12-16 (S-249): S-249: Lava Steps map (studio-code/S-249).
+
+## 2026-12-16 (S-248): S-248: Rocket Launcher, Lava Drake, Spark Mite (studio-code/S-248).
+
 ## 2026-12-15 (S-247A): S-247A: Lava Steps battle orders (48) and scout reports (6), code only (studio-code/S-247).
 
 ## 2026-12-15 (S-246): S-246: Lava Steps words (58 words, 22 runes, rune share 0.28, locks er, ir and ur, er/ir/ur speech check and Spanish voice fit, three rule cards), from studio-code/S-246.

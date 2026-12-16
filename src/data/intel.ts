@@ -303,6 +303,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un diablillo pequeño con alas de ceniza. Es rápido y viene en bandada.',
     esBeats: 'Las llamas no le hacen daño. Usa Flak, un Harpoon o una Tesla.',
   },
+  // S-248 (Claude, W5-L2 brief). New Spanish lines for the Spanish teacher review.
+  lavadrake: {
+    id: 'lavadrake',
+    does: 'A drake with plates of cooled lava. It flies, and its thick plates turn aside weak shots.',
+    beats: 'Flame does less harm to it. Use a Rocket or a Harpoon.',
+    esDoes: 'Un dragón con placas de lava fría. Vuela, y sus placas gruesas desvían los disparos débiles.',
+    esBeats: 'Las llamas le hacen menos daño. Usa un Rocket o un Harpoon.',
+  },
+  cinderswarm: {
+    id: 'cinderswarm',
+    does: 'Small bugs of hot cinder that rush in by the dozen. Flame can not harm them.',
+    beats: 'Hit the whole pack at once.',
+    esDoes: 'Pequeños bichos de ceniza caliente que llegan por docenas. Las llamas no les hacen daño.',
+    esBeats: 'Golpea a todo el grupo a la vez.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {
