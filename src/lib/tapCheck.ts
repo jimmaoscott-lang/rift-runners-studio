@@ -145,7 +145,8 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
 
   // Case 3 (S-246): an er, ir or ur word read with a clear vowel.
   const patternKey = String(input.pattern || '').toLowerCase();
-  if (['er', 'ir', 'ur'].includes(patternKey)) {
+  // S-253: w-rule words too (want read with a clear a).
+  if (['er', 'ir', 'ur', 'w_rule'].includes(patternKey)) {
     if (
       fit?.outcome === 'miss' &&
       fitDiag &&
@@ -203,6 +204,9 @@ export const TAP_CHECK_PARTNERS: readonly string[] = [
   'sharb', 'sharl', 'short', 'skort', 'smarb', 'smark', 'spar', 'squarm', 'star', 'stard',
   'starn', 'swarl', 'swarve', 'tarch', 'tarf', 'tarm', 'thard', 'thorst', 'torn', 'trart',
   'twarl', 'varb', 'varf', 'varse', 'wharl',
+  // S-253: the plain-vowel choice of every W5-L3 w-rule word (Claude, Dec 16).
+  'band', 'card', 'carp', 'cord', 'cork', 'farm', 'gasp', 'horse', 'jar', 'match', 'north',
+  'pal', 'pant', 'scad', 'scan', 'scat', 'slab', 'slap', 'stamp', 'starm', 'stash', 'torld',
 ];
 
 const PARTNER_SET = new Set(TAP_CHECK_PARTNERS);

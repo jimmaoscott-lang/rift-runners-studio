@@ -52,7 +52,10 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'or' ||
     pattern === 'er' ||
     pattern === 'ir' ||
-    pattern === 'ur';
+    pattern === 'ur' ||
+    pattern === 'ore' ||
+    pattern === 'oar' ||
+    pattern === 'w_rule';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
@@ -78,6 +81,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       ? vowelSound === 'u_e'
         ? { letter: String(pattern), show: '/yoo/', sound: 'u_e', word: pattern === 'ew' ? 'few' : 'cue' }
         : { letter: String(pattern), show: '/oo/', sound: 'u_e_oo', word: pattern === 'ew' ? 'new' : 'true' }
+      : pattern === 'w_rule'
+      ? vowelSound === 'or'
+        ? { letter: 'ar', show: '/or/', sound: 'or', word: 'war' }
+        : vowelSound === 'er'
+        ? { letter: 'or', show: '/er/', sound: 'er', word: 'word' }
+        : vowelSound === 'aw'
+        ? { letter: 'a', show: '/aw/', sound: 'aw', word: 'wall' }
+        : { letter: 'a', show: '/o/', sound: 'o', word: 'want' }
       : null;
   const patternDisplay = longClosedRow ? longClosedRow.letter : rule.shortLabel || pattern;
   const rowShow = longClosedRow ? longClosedRow.show : rule.show;

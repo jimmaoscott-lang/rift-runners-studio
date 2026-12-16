@@ -158,7 +158,8 @@ export function tileSoundKey(
   // says v (carve). A final ce (force) and ge (large, charge, forge) play their own clips, which say s and j.
   // S-246: er, ir and ur tiles all play the one er sound (snd:er). A final se says s (nurse), a final ve says v
   // (curve). A final ge (merge, urge) plays its own clip, which says j.
-  if (pat === 'ar' || pat === 'or' || pat === 'er' || pat === 'ir' || pat === 'ur') {
+  // S-253: ore, oar and w-rule tiles play the word's vowelSound (or, o, er, aw), all clips already recorded.
+  if (['ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(pat)) {
     if (targetIdx !== undefined && idx === targetIdx) return vowelSound || pat;
     if (rawTile === 'se' && idx === tiles.length - 1) return 's';
     if (rawTile === 've' && idx === tiles.length - 1) return 'v';
@@ -856,7 +857,8 @@ class SoundManager {
       // S-186: the oo, ew and ue Voice Check buttons play the moon sound.
       const key =
         rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z'
-        : rawKey === 'oo' || rawKey === 'ew' || rawKey === 'ue' ? 'u_e_oo' : rawKey;
+        : rawKey === 'oo' || rawKey === 'ew' || rawKey === 'ue' ? 'u_e_oo'
+        : rawKey === 'ore' || rawKey === 'oar' ? 'or' : rawKey;
       const rel = this.wordManifest.en[`snd:${key}`];
       if (rel) {
         await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);

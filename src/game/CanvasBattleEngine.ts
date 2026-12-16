@@ -7689,7 +7689,7 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // S-244 look: Frost Totem ground rings (L2 subtle, L3 brighter frost ring, Glacier crisp ice rim, Blizzard swirling snow & wind)
+    // S-244 look: Frost Totem ground rings (L2 subtle, L3 frost ring, Glacier ice rim, Blizzard swirling snow & wind; kept faint so they never overpower the map)
     if (def.type === 'frost' && (def.level >= 2 || def.spec)) {
       const frostR = (this.getDefenderStats(def).range || 3.8) * this.RANGE_UNIT_PX;
       const calm = this.isCalmMotion();
@@ -7697,15 +7697,15 @@ export class BattleEngine {
       if (def.spec === 'b') {
         // Blizzard Totem: misty frost ring with snowflakes and wind streaks drifting inside all the time
         const mistGrad = ctx.createRadialGradient(0, 0, frostR * 0.15, 0, 0, frostR);
-        mistGrad.addColorStop(0, 'rgba(224, 242, 254, 0.16)');
-        mistGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.11)');
+        mistGrad.addColorStop(0, 'rgba(224, 242, 254, 0.08)');
+        mistGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.055)');
         mistGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
         ctx.fillStyle = mistGrad;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.44)';
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.22)';
         ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
@@ -7718,7 +7718,7 @@ export class BattleEngine {
             const orbitR = frostR * (0.36 + (w % 3) * 0.24);
             const speed = 0.72 + (w % 2) * 0.34;
             const ang = this.clock * speed + w * 1.05 + def.pulsePhase * 0.4;
-            ctx.strokeStyle = w % 2 === 0 ? 'rgba(240, 249, 255, 0.42)' : 'rgba(186, 230, 253, 0.34)';
+            ctx.strokeStyle = w % 2 === 0 ? 'rgba(240, 249, 255, 0.21)' : 'rgba(186, 230, 253, 0.17)';
             ctx.lineWidth = w % 2 === 0 ? 2.2 : 1.6;
             ctx.beginPath();
             ctx.arc(0, 0, orbitR, ang, ang + 0.68);
@@ -7727,7 +7727,7 @@ export class BattleEngine {
         }
 
         // Drifting snowflakes inside the ring (held still in calm motion)
-        ctx.strokeStyle = 'rgba(240, 249, 255, 0.82)';
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.41)';
         ctx.lineWidth = 1.4;
         for (let s = 0; s < 14; s++) {
           const fracR = 0.22 + ((s * 0.37) % 0.7);
@@ -7751,21 +7751,21 @@ export class BattleEngine {
         // Glacier Totem: crisp glacial frost ring with faceted ice rim
         const gGrad = ctx.createRadialGradient(0, 0, frostR * 0.55, 0, 0, frostR);
         gGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        gGrad.addColorStop(0.84, 'rgba(125, 211, 252, 0.12)');
-        gGrad.addColorStop(1, 'rgba(224, 242, 254, 0.28)');
+        gGrad.addColorStop(0.84, 'rgba(125, 211, 252, 0.06)');
+        gGrad.addColorStop(1, 'rgba(224, 242, 254, 0.14)');
         ctx.fillStyle = gGrad;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.27)';
         ctx.lineWidth = 3.4;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
         ctx.stroke();
 
         // Crisp steady ice notches around the perimeter
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.7)';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
         for (let n = 0; n < 8; n++) {
           const ang = (n / 8) * Math.PI * 2 + 0.2;
           const nx = Math.cos(ang) * frostR;
@@ -7781,28 +7781,28 @@ export class BattleEngine {
       } else if (def.level >= 3) {
         // Level 3: brighter steady frost ring on the ground
         const l3Grad = ctx.createRadialGradient(0, 0, frostR * 0.5, 0, 0, frostR);
-        l3Grad.addColorStop(0, 'rgba(125, 211, 252, 0.04)');
-        l3Grad.addColorStop(0.78, 'rgba(186, 230, 253, 0.14)');
-        l3Grad.addColorStop(1, 'rgba(224, 242, 254, 0.3)');
+        l3Grad.addColorStop(0, 'rgba(125, 211, 252, 0.02)');
+        l3Grad.addColorStop(0.78, 'rgba(186, 230, 253, 0.07)');
+        l3Grad.addColorStop(1, 'rgba(224, 242, 254, 0.15)');
         ctx.fillStyle = l3Grad;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.58)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.29)';
         ctx.lineWidth = 4.2;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(240, 249, 255, 0.72)';
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.36)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(0, 0, frostR - 3, 0, Math.PI * 2);
         ctx.stroke();
       } else {
         // Level 2: subtle steady frost ring on the ground
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.34)';
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.17)';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(0, 0, frostR, 0, Math.PI * 2);

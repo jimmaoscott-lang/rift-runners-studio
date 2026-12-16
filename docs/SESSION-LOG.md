@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-254): S-254: Obsidian Hall word clips, rule.ore.v1, rule.oar.v1, rule.w.v1.
+
+## 2026-12-16 (S-253): S-253: W5-L3 Obsidian Hall words (studio-code/S-253).
+
 ## 2026-12-16: Art bank: added sprite_smoke_shade_1797436651442.jpg (512x512, 39 KB, not wired in).
 
 ## 2026-12-16: Art bank: added sprite_obsidian_knight_1797436005229.jpg (512x512, 32 KB, not wired in).

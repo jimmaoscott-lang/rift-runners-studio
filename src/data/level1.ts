@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -944,6 +944,34 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'turn',
     ruleAudioId: 'rule.ur.v1',
     ruleLine: 'When r comes after u, the two letters make one sound: ur, like in turn. er, ir and ur all say the same sound.',
+  },
+  // S-253 (Claude, Dec 16): ore and oar say or. The w rule is one lock with three sounds (want, war, word).
+  ore: {
+    label: 'ore',
+    shortLabel: 'ore',
+    sound: 'or',
+    show: '/or/',
+    word: 'more',
+    ruleAudioId: 'rule.ore.v1',
+    ruleLine: 'When o, r and e come together, they make one sound: ore, like in more. The e is silent. or, ore and oar all say the same sound.',
+  },
+  oar: {
+    label: 'oar',
+    shortLabel: 'oar',
+    sound: 'or',
+    show: '/or/',
+    word: 'roar',
+    ruleAudioId: 'rule.oar.v1',
+    ruleLine: 'When o, a and r come together, they make one sound: oar, like in roar. or, ore and oar all say the same sound.',
+  },
+  w_rule: {
+    label: 'The w rule',
+    shortLabel: 'w',
+    sound: 'w',
+    show: '/w/',
+    word: 'war',
+    ruleAudioId: 'rule.w.v1',
+    ruleLine: 'A w can change the vowel after it. a after w says short o, as in want. ar after w says or, as in war. or after w says er, as in word.',
   },
   br: {
     label: 'br blend',
@@ -9284,6 +9312,160 @@ export const W5_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// World 5 · Level 3: Obsidian Hall (locks ore, oar and the w rule)
+// Word list by Claude (S-253). Do not change a word, rune or choice without Claude.
+// No choice may sound like its word (more is never offered against mor, war never against wore).
+// vowelSound names the sound tile: or (ore, oar, war), o (want), er (word), aw (wall).
+// Until the World sitting it borrows Lava Steps' map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+// Written by tools/studio-tests/w5l3_list.py --ts. Copy exactly; do not retype, reorder or fix any row.
+export const W5_L3_REAL_WORDS: WordEntry[] = [
+  { w: 'more', kind: 'real', pattern: 'ore', tiles: ['m', 'ore'], targetTileIdx: 1, options: ['mar', 'mow'], es: 'más', vowelSound: 'or' },
+  { w: 'store', kind: 'real', pattern: 'ore', tiles: ['st', 'ore'], targetTileIdx: 1, options: ['star', 'stone'], es: 'tienda o guardar', vowelSound: 'or' },
+  { w: 'score', kind: 'real', pattern: 'ore', tiles: ['sc', 'ore'], targetTileIdx: 1, options: ['scar', 'scone'], es: 'puntos o anotar', vowelSound: 'or' },
+  { w: 'core', kind: 'real', pattern: 'ore', tiles: ['c', 'ore'], targetTileIdx: 1, options: ['car', 'cone'], es: 'núcleo o centro', sayAlso: ['corps'], vowelSound: 'or' },
+  { w: 'shore', kind: 'real', pattern: 'ore', tiles: ['sh', 'ore'], targetTileIdx: 1, options: ['chore', 'shire'], es: 'orilla', vowelSound: 'or' },
+  { w: 'wore', kind: 'real', pattern: 'ore', tiles: ['w', 'ore'], targetTileIdx: 1, options: ['wire', 'woke'], es: 'usó (ropa)', sayAlso: ['war'], vowelSound: 'or' },
+  { w: 'ore', kind: 'real', pattern: 'ore', tiles: ['ore'], targetTileIdx: 0, options: ['are', 'oat'], es: 'mineral', sayAlso: ['or', 'oar'], vowelSound: 'or' },
+  { w: 'tore', kind: 'real', pattern: 'ore', tiles: ['t', 'ore'], targetTileIdx: 1, options: ['tar', 'tone'], es: 'rompió', vowelSound: 'or' },
+  { w: 'lore', kind: 'real', pattern: 'ore', tiles: ['l', 'ore'], targetTileIdx: 1, options: ['lar', 'low'], es: 'leyendas o saber', vowelSound: 'or' },
+  { w: 'chore', kind: 'real', pattern: 'ore', tiles: ['ch', 'ore'], targetTileIdx: 1, options: ['shore', 'chire'], es: 'quehacer', vowelSound: 'or' },
+  { w: 'swore', kind: 'real', pattern: 'ore', tiles: ['sw', 'ore'], targetTileIdx: 1, options: ['swire', 'sweep'], es: 'juró', vowelSound: 'or' },
+  { w: 'spore', kind: 'real', pattern: 'ore', tiles: ['sp', 'ore'], targetTileIdx: 1, options: ['spar', 'spoke'], es: 'espora', vowelSound: 'or' },
+  { w: 'snore', kind: 'real', pattern: 'ore', tiles: ['sn', 'ore'], targetTileIdx: 1, options: ['snar', 'snow'], es: 'roncar', vowelSound: 'or' },
+  { w: 'bore', kind: 'real', pattern: 'ore', tiles: ['b', 'ore'], targetTileIdx: 1, options: ['vore', 'bire'], es: 'aburrir o taladrar', sayAlso: ['boar'], vowelSound: 'or' },
+  { w: 'sore', kind: 'real', pattern: 'ore', tiles: ['s', 'ore'], targetTileIdx: 1, options: ['sar', 'soap'], es: 'adolorido', sayAlso: ['soar'], vowelSound: 'or' },
+  { w: 'board', kind: 'real', pattern: 'oar', tiles: ['b', 'oar', 'd'], targetTileIdx: 1, options: ['voard', 'burd'], es: 'tabla', sayAlso: ['bored'], vowelSound: 'or' },
+  { w: 'roar', kind: 'real', pattern: 'oar', tiles: ['r', 'oar'], targetTileIdx: 1, options: ['rar', 'row'], es: 'rugido o rugir', vowelSound: 'or' },
+  { w: 'soar', kind: 'real', pattern: 'oar', tiles: ['s', 'oar'], targetTileIdx: 1, options: ['sar', 'soak'], es: 'elevarse', sayAlso: ['sore'], vowelSound: 'or' },
+  { w: 'boar', kind: 'real', pattern: 'oar', tiles: ['b', 'oar'], targetTileIdx: 1, options: ['voar', 'bur'], es: 'jabalí', sayAlso: ['bore'], vowelSound: 'or' },
+  { w: 'hoard', kind: 'real', pattern: 'oar', tiles: ['h', 'oar', 'd'], targetTileIdx: 1, options: ['hard', 'hood'], es: 'tesoro guardado o acumular', sayAlso: ['horde'], vowelSound: 'or' },
+  { w: 'coarse', kind: 'real', pattern: 'oar', tiles: ['c', 'oar', 'se'], targetTileIdx: 1, options: ['carse', 'close'], es: 'áspero o grueso', sayAlso: ['course'], vowelSound: 'or' },
+  { w: 'oar', kind: 'real', pattern: 'oar', tiles: ['oar'], targetTileIdx: 0, options: ['are', 'oak'], es: 'remo', sayAlso: ['or', 'ore'], vowelSound: 'or' },
+  { w: 'want', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'nt'], targetTileIdx: 1, options: ['pant', 'went'], es: 'querer', vowelSound: 'o' },
+  { w: 'work', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'k'], targetTileIdx: 1, options: ['cork', 'week'], es: 'trabajo o trabajar', vowelSound: 'er' },
+  { w: 'world', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'ld'], targetTileIdx: 1, options: ['torld', 'wild'], es: 'mundo', vowelSound: 'er' },
+  { w: 'war', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar'], targetTileIdx: 1, options: ['jar', 'wire'], es: 'guerra', sayAlso: ['wore'], vowelSound: 'or' },
+  { w: 'watch', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'tch'], targetTileIdx: 1, options: ['match', 'wash'], es: 'mirar o reloj', vowelSound: 'o' },
+  { w: 'word', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'd'], targetTileIdx: 1, options: ['cord', 'weed'], es: 'palabra', sayAlso: ['whirred'], vowelSound: 'er' },
+  { w: 'worth', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'th'], targetTileIdx: 1, options: ['north', 'with'], es: 'valor', vowelSound: 'er' },
+  { w: 'wash', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'sh'], targetTileIdx: 1, options: ['cash', 'wish'], es: 'lavar', vowelSound: 'o' },
+  { w: 'worst', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'st'], targetTileIdx: 1, options: ['forst', 'west'], es: 'peor', vowelSound: 'er' },
+  { w: 'worse', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'se'], targetTileIdx: 1, options: ['horse', 'wise'], es: 'peor', vowelSound: 'er' },
+  { w: 'squad', kind: 'real', pattern: 'w_rule', tiles: ['squ', 'a', 'd'], targetTileIdx: 1, options: ['scad', 'squid'], es: 'escuadrón', vowelSound: 'o' },
+  { w: 'warm', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 'm'], targetTileIdx: 1, options: ['farm', 'wim'], es: 'tibio', vowelSound: 'or' },
+  { w: 'ward', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 'd'], targetTileIdx: 1, options: ['card', 'weed'], es: 'sala o proteger', vowelSound: 'or' },
+  { w: 'warn', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 'n'], targetTileIdx: 1, options: ['barn', 'win'], es: 'advertir', sayAlso: ['worn'], vowelSound: 'or' },
+  { w: 'swap', kind: 'real', pattern: 'w_rule', tiles: ['sw', 'a', 'p'], targetTileIdx: 1, options: ['slap', 'sweep'], es: 'intercambiar', vowelSound: 'o' },
+  { w: 'swamp', kind: 'real', pattern: 'w_rule', tiles: ['sw', 'a', 'mp'], targetTileIdx: 1, options: ['stamp', 'swim'], es: 'pantano', vowelSound: 'o' },
+  { w: 'swan', kind: 'real', pattern: 'w_rule', tiles: ['sw', 'a', 'n'], targetTileIdx: 1, options: ['scan', 'swim'], es: 'cisne', vowelSound: 'o' },
+  { w: 'wand', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'nd'], targetTileIdx: 1, options: ['band', 'wind'], es: 'varita', vowelSound: 'o' },
+  { w: 'swarm', kind: 'real', pattern: 'w_rule', tiles: ['sw', 'ar', 'm'], targetTileIdx: 1, options: ['starm', 'swim'], es: 'enjambre', vowelSound: 'or' },
+  { w: 'wasp', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'sp'], targetTileIdx: 1, options: ['gasp', 'wisp'], es: 'avispa', vowelSound: 'o' },
+  { w: 'worm', kind: 'real', pattern: 'w_rule', tiles: ['w', 'or', 'm'], targetTileIdx: 1, options: ['form', 'warm'], es: 'gusano', vowelSound: 'er' },
+  { w: 'squash', kind: 'real', pattern: 'w_rule', tiles: ['squ', 'a', 'sh'], targetTileIdx: 1, options: ['stash', 'squish'], es: 'aplastar o calabaza', vowelSound: 'o' },
+  { w: 'warp', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 'p'], targetTileIdx: 1, options: ['carp', 'wipe'], es: 'deformar', vowelSound: 'or' },
+  { w: 'squat', kind: 'real', pattern: 'w_rule', tiles: ['squ', 'a', 't'], targetTileIdx: 1, options: ['scat', 'squid'], es: 'ponerse en cuclillas', vowelSound: 'o' },
+  { w: 'wall', kind: 'real', pattern: 'w_rule', tiles: ['w', 'a', 'll'], targetTileIdx: 1, options: ['pal', 'well'], es: 'pared o muro', vowelSound: 'aw' },
+  { w: 'wart', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 't'], targetTileIdx: 1, options: ['cart', 'wit'], es: 'verruga', vowelSound: 'or' },
+  { w: 'swab', kind: 'real', pattern: 'w_rule', tiles: ['sw', 'a', 'b'], targetTileIdx: 1, options: ['slab', 'swim'], es: 'hisopo', vowelSound: 'o' },
+  { w: 'harsh', kind: 'real', pattern: 'ar', tiles: ['h', 'ar', 'sh'], targetTileIdx: 1, options: ['harch', 'heersh'], es: 'duro o severo', vowelSound: 'ar' },
+  { w: 'marsh', kind: 'real', pattern: 'ar', tiles: ['m', 'ar', 'sh'], targetTileIdx: 1, options: ['march', 'mash'], es: 'ciénaga', vowelSound: 'ar' },
+  { w: 'starch', kind: 'real', pattern: 'ar', tiles: ['st', 'ar', 'ch'], targetTileIdx: 1, options: ['storch', 'stash'], es: 'almidón', vowelSound: 'ar' },
+  { w: 'scorch', kind: 'real', pattern: 'or', tiles: ['sc', 'or', 'ch'], targetTileIdx: 1, options: ['scarch', 'scotch'], es: 'chamuscar', vowelSound: 'or' },
+  { w: 'stark', kind: 'real', pattern: 'ar', tiles: ['st', 'ar', 'k'], targetTileIdx: 1, options: ['stork', 'stack'], es: 'desolado o marcado', vowelSound: 'ar' },
+  { w: 'dorm', kind: 'real', pattern: 'or', tiles: ['d', 'or', 'm'], targetTileIdx: 1, options: ['darm', 'dome'], es: 'dormitorio', vowelSound: 'or' },
+  { w: 'gorge', kind: 'real', pattern: 'or', tiles: ['g', 'or', 'ge'], targetTileIdx: 1, options: ['garge', 'gage'], es: 'desfiladero', vowelSound: 'or' },
+  { w: 'tarp', kind: 'real', pattern: 'ar', tiles: ['t', 'ar', 'p'], targetTileIdx: 1, options: ['torp', 'tap'], es: 'lona', vowelSound: 'ar' },
+];
+
+export const W5_L3_RUNES: WordEntry[] = [
+  { w: 'plore', kind: 'rune', pattern: 'ore', tiles: ['pl', 'ore'], targetTileIdx: 1, options: ['plar', 'plee'], azureRef: 'plore', vowelSound: 'or' },
+  { w: 'floard', kind: 'rune', pattern: 'oar', tiles: ['fl', 'oar', 'd'], targetTileIdx: 1, options: ['flard', 'fleed'], azureRef: 'floard', vowelSound: 'or' },
+  { w: 'jore', kind: 'rune', pattern: 'ore', tiles: ['j', 'ore'], targetTileIdx: 1, options: ['jar', 'jee'], azureRef: 'jore', vowelSound: 'or' },
+  { w: 'stoard', kind: 'rune', pattern: 'oar', tiles: ['st', 'oar', 'd'], targetTileIdx: 1, options: ['stard', 'steed'], azureRef: 'stoard', vowelSound: 'or' },
+  { w: 'grore', kind: 'rune', pattern: 'ore', tiles: ['gr', 'ore'], targetTileIdx: 1, options: ['grar', 'gree'], azureRef: 'grore', vowelSound: 'or' },
+  { w: 'gloarl', kind: 'rune', pattern: 'oar', tiles: ['gl', 'oar', 'l'], targetTileIdx: 1, options: ['glarl', 'gleel'], azureRef: 'gloarl', vowelSound: 'or' },
+  { w: 'brore', kind: 'rune', pattern: 'ore', tiles: ['br', 'ore'], targetTileIdx: 1, options: ['brar', 'bree'], azureRef: 'brore', vowelSound: 'or' },
+  { w: 'froarl', kind: 'rune', pattern: 'oar', tiles: ['fr', 'oar', 'l'], targetTileIdx: 1, options: ['frarl', 'freel'], azureRef: 'froarl', vowelSound: 'or' },
+  { w: 'zore', kind: 'rune', pattern: 'ore', tiles: ['z', 'ore'], targetTileIdx: 1, options: ['zar', 'zee'], azureRef: 'zore', vowelSound: 'or' },
+  { w: 'hoart', kind: 'rune', pattern: 'oar', tiles: ['h', 'oar', 't'], targetTileIdx: 1, options: ['hart', 'heet'], azureRef: 'hoart', vowelSound: 'or' },
+  { w: 'trore', kind: 'rune', pattern: 'ore', tiles: ['tr', 'ore'], targetTileIdx: 1, options: ['trar', 'tree'], azureRef: 'trore', vowelSound: 'or' },
+  { w: 'doard', kind: 'rune', pattern: 'oar', tiles: ['d', 'oar', 'd'], targetTileIdx: 1, options: ['dard', 'deed'], azureRef: 'doard', vowelSound: 'or' },
+  { w: 'slore', kind: 'rune', pattern: 'ore', tiles: ['sl', 'ore'], targetTileIdx: 1, options: ['slar', 'slee'], azureRef: 'slore', vowelSound: 'or' },
+  { w: 'shoarl', kind: 'rune', pattern: 'oar', tiles: ['sh', 'oar', 'l'], targetTileIdx: 1, options: ['sharl', 'sheel'], azureRef: 'shoarl', vowelSound: 'or' },
+  { w: 'drore', kind: 'rune', pattern: 'ore', tiles: ['dr', 'ore'], targetTileIdx: 1, options: ['drar', 'dree'], azureRef: 'drore', vowelSound: 'or' },
+  { w: 'troart', kind: 'rune', pattern: 'oar', tiles: ['tr', 'oar', 't'], targetTileIdx: 1, options: ['trart', 'treet'], azureRef: 'troart', vowelSound: 'or' },
+  { w: 'prore', kind: 'rune', pattern: 'ore', tiles: ['pr', 'ore'], targetTileIdx: 1, options: ['prar', 'pree'], azureRef: 'prore', vowelSound: 'or' },
+  { w: 'joarf', kind: 'rune', pattern: 'oar', tiles: ['j', 'oar', 'f'], targetTileIdx: 1, options: ['jarf', 'jeef'], azureRef: 'joarf', vowelSound: 'or' },
+  { w: 'smore', kind: 'rune', pattern: 'ore', tiles: ['sm', 'ore'], targetTileIdx: 1, options: ['smar', 'smee'], azureRef: 'smore', vowelSound: 'or' },
+  { w: 'thoarth', kind: 'rune', pattern: 'oar', tiles: ['th', 'oar', 'th'], targetTileIdx: 1, options: ['tharth', 'theeth'], azureRef: 'thoarth', vowelSound: 'or' },
+  { w: 'shoard', kind: 'rune', pattern: 'oar', tiles: ['sh', 'oar', 'd'], targetTileIdx: 1, options: ['shard', 'sheed'], azureRef: 'shoard', vowelSound: 'or' },
+  { w: 'troarsh', kind: 'rune', pattern: 'oar', tiles: ['tr', 'oar', 'sh'], targetTileIdx: 1, options: ['trarsh', 'treesh'], azureRef: 'troarsh', vowelSound: 'or' },
+  { w: 'ploarch', kind: 'rune', pattern: 'oar', tiles: ['pl', 'oar', 'ch'], targetTileIdx: 1, options: ['plarch', 'pleech'], azureRef: 'ploarch', vowelSound: 'or' },
+];
+
+export const W5_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Obsidian Hall',
+    subtitle: 'World 5 · Level 3 Opening',
+    beats: [
+      {
+        id: 'w5-l03-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Obsidian Hall. Read every ore, oar and w word to hold the throne.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Obsidian Hall Held',
+    subtitle: 'World 5 · Level 3 Victory',
+    beats: [
+      {
+        id: 'w5-l03-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Obsidian Hall is held. The throne stands.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Hall Fell',
+    subtitle: 'World 5 · Level 3 Defeat',
+    beats: [
+      {
+        id: 'w5-l03-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the hall. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
 // S-251: Lava Steps' own battle (Claude, Dec 15; Lab runs on the traced map, tools/power-plan/step9w5l2 in the director's
 // repo). Seven waves on one road. Lava Drakes fly from Wave 1; Spark Mites come in packs from Wave 2. Easy has the same
 // waves with smaller flocks. Health is set with smart plans; the robot is a floor alarm only. Labels are for the Balance
@@ -9417,7 +9599,7 @@ export const W5_LEVEL2: LevelConfig = {
     'Stone steps beside a falling river of lava, with one bridge across the pool. Hold the camp while you read words with er, ir and ur.',
   wordsSummary: 'er, ir and ur, three spellings of one sound, with the blends and digraphs you know, plus runes',
   rewardSummary: 'The Lava Steps held',
-  nextLevelId: undefined,
+  nextLevelId: 'w5-l3',
   vowels: ['er', 'ir', 'ur'],
   runeRate: 0.28,
   realWords: W5_L2_REAL_WORDS,
@@ -9454,6 +9636,25 @@ export const W5_LEVEL2: LevelConfig = {
   countScale: undefined,
   balance: { easy: 0.16, normal: 0.22, hard: 0.34, expert: 0.34 }, // S-251: smart plans on the traced map (Dec 15)
   enemiesSummary: 'Lava Drakes, Spark Mites, Magma Slugs, Ash Imps, Tide Runners, Barnacle Brutes and Jelly Drifters',
+};
+
+// S-253: Obsidian Hall. Words only in this task; the map, towers, waves and health are Lava Steps' until the World sitting.
+export const W5_LEVEL3: LevelConfig = {
+  ...W5_LEVEL2,
+  id: 'w5-l3',
+  num: 3,
+  name: 'Obsidian Hall',
+  headline: 'Hold Obsidian Hall',
+  description:
+    'A roofless hall of black glass inside the volcano. Hold the throne while you read words with ore, oar and the w rule.',
+  wordsSummary: 'ore and oar, and the w rule (want, war, word), with the blends and digraphs you know, plus runes',
+  rewardSummary: 'Obsidian Hall held',
+  nextLevelId: undefined,
+  vowels: ['ore', 'oar', 'w_rule'],
+  runeRate: 0.3,
+  realWords: W5_L3_REAL_WORDS,
+  runes: W5_L3_RUNES,
+  cutscenes: W5_L3_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -9513,6 +9714,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w4-l5': W4_LEVEL5,
   'w5-l1': W5_LEVEL1,
   'w5-l2': W5_LEVEL2,
+  'w5-l3': W5_LEVEL3,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -9539,6 +9741,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w4-l5',
   'w5-l1',
   'w5-l2',
+  'w5-l3',
 ];
 
 export interface WorldDef {
@@ -9583,7 +9786,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 5,
     name: 'World 5: The Ashfall Caldera',
     subtitle: 'Vowels with r (ar, or and more) · Lava Bridges',
-    levelIds: ['w5-l1', 'w5-l2'],
+    levelIds: ['w5-l1', 'w5-l2', 'w5-l3'],
   },
 };
 

@@ -541,6 +541,34 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'Keep your mouth almost closed and pull your tongue back: ur, like in turn.',
     swapHint: 'Keep your mouth small, so burn does not turn into barn.',
   },
+  // S-253: ore, oar and the w rule.
+  ore: {
+    label: 'ore',
+    soundTile: 'ore',
+    anchor: 'store',
+    contrast: 'star',
+    contrastPattern: 'ar',
+    tip: 'Round your lips and pull your tongue back: ore, like in more.',
+    swapHint: 'Keep your lips round, so store does not turn into star.',
+  },
+  oar: {
+    label: 'oar',
+    soundTile: 'oar',
+    anchor: 'board',
+    contrast: 'bard',
+    contrastPattern: 'ar',
+    tip: 'Round your lips and pull your tongue back: oar, like in roar.',
+    swapHint: 'Keep your lips round, so board does not turn into bard.',
+  },
+  w_rule: {
+    label: 'The w rule',
+    soundTile: 'w',
+    anchor: 'wash',
+    contrast: 'cash',
+    contrastPattern: 'a',
+    tip: 'After w, the a in wash sounds like the o in hot.',
+    swapHint: 'Open your mouth wide for wash. In cash, smile.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

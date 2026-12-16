@@ -508,6 +508,10 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   er: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
   ir: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
   ur: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
+  // S-253: ore and oar want the or sound. The w rule's sound comes from the word, so only never-right vowels are listed.
+  ore: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
+  oar: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
+  w_rule: { base: 52, min: 28, forbiddenSwaps: ['æ', 'eɪ', 'aɪ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -671,7 +675,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.endsWith('ue')) keys.add('ue');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
-  if (['oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur'].includes(explicit)) {
+  if (['oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(explicit)) {
     // no single-vowel key (S-233: car is not short a)
   } else if (vceMatch && vceMatch[1]) {
     keys.add(`${vceMatch[1]}_e`);
@@ -761,6 +765,14 @@ function ooWant(vowelSound?: string): string {
 // Unlike short o and aw, the ar vowel and the or vowel are never taken for each other: far read as for is a miss.
 const R_VOWEL_AS: Record<string, string> = { 'ɑɹ': 'ɑ', 'ɔɹ': 'ɔ' };
 const R_CONTROLLED_OK: Record<string, string[]> = { ar: ['ɑ', 'a'], or: ['ɔ', 'oʊ', 'o'], er: ['ɝ'], ir: ['ɝ'], ur: ['ɝ'] };
+// S-253: the sound a w-rule word wants: its vowelSound (o want, or war, er word, aw wall), else worked out from the word.
+export function wRuleSound(word: string, vowelSound?: string): string {
+  if (vowelSound === 'o' || vowelSound === 'or' || vowelSound === 'er' || vowelSound === 'aw') return vowelSound;
+  const w = String(word || '').toLowerCase();
+  if (/(w|qu)ar/.test(w)) return 'or';
+  if (/wor/.test(w)) return 'er';
+  return /all$/.test(w) ? 'aw' : 'o';
+}
 // S-246: er, ir and ur say one sound. Azure may write it several ways; all of them are read as ɝ.
 const ER_KEYS = ['er', 'ir', 'ur'];
 const ER_VOWEL_AS: Record<string, string> = { 'ɚ': 'ɝ', 'ɜ': 'ɝ', 'ɜɹ': 'ɝ', 'ɝɹ': 'ɝ', 'əɹ': 'ɝ', 'ɚɹ': 'ɝ' };
@@ -863,8 +875,16 @@ export function scoreAzureWord(
   const w = res.word;
   // Azure sends long u after a y sound (cube, use) as one combined 'ju' sound. Score it as the vowel u.
   // S-233: only for ar and or words, an r-coloured vowel (ar, or) is read as its vowel.
-  const erKey = ER_KEYS.includes(normalizePatternKey(opts?.pattern));
-  const rControlled = erKey || ['ar', 'or'].includes(normalizePatternKey(opts?.pattern));
+  // S-253: a w-rule word is scored by the sound it wants; ore and oar are scored as or.
+  const wSound = normalizePatternKey(opts?.pattern) === 'w_rule' ? wRuleSound(target, opts?.vowelSound) : '';
+  const rKey =
+    wSound === 'or' || wSound === 'er'
+      ? wSound
+      : ['ore', 'oar'].includes(normalizePatternKey(opts?.pattern))
+      ? 'or'
+      : normalizePatternKey(opts?.pattern);
+  const erKey = ER_KEYS.includes(rKey);
+  const rControlled = erKey || ['ar', 'or'].includes(rKey);
   const juToU = (q: string) =>
     q === 'ju' ? 'u' : erKey && ER_VOWEL_AS[q] ? ER_VOWEL_AS[q] : rControlled && R_VOWEL_AS[q] ? R_VOWEL_AS[q] : q;
   const ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = (w.phonemes || []).map(
@@ -893,7 +913,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -943,13 +963,15 @@ export function scoreAzureWord(
       : explicitKey === 'oo'
       ? ooWant(opts?.vowelSound)
       : rControlled
-      ? R_CONTROLLED_OK[explicitKey][0]
+      ? R_CONTROLLED_OK[rKey][0]
+      : wSound
+      ? wSound === 'aw' ? 'ɔ' : 'ɑ'
       : VOWEL_TEAM_WANT[explicitKey] || shortVowel(target) || v.p;
   const offGuess = want !== v.p;
 
   let ok = (SAME[want] || [want]).slice();
   if (explicitKey === 'oo') ok = ['u', 'ʊ'];
-  if (rControlled) ok = R_CONTROLLED_OK[explicitKey].slice();
+  if (rControlled) ok = R_CONTROLLED_OK[rKey].slice();
   if (nasal && (want === 'ɪ' || want === 'ɛ')) {
     ok = ok.concat(['ɪ', 'ɛ', 'i']);
   }
@@ -1878,7 +1900,9 @@ export function scoreAzureWord(
       expected: rControlled ? explicitKey : ipaToPlainSound(want),
       // S-246: with the Spanish voice fit on, a clear vowel on an er, ir or ur word is named for the tap check.
       heard:
-        erKey && spanishL1 && top && CLEAR_VOWELS.includes(top)
+        (erKey && spanishL1 && top && CLEAR_VOWELS.includes(top)) ||
+        // S-253: a clear Spanish a on a wa word (want) goes to the tap check too.
+        (wSound === 'o' && spanishL1 && (top === 'a' || top === 'æ'))
           ? 'clear vowel'
           : rControlled
           ? (top && R_CONTROLLED_NAME[top]) || ipaToPlainSound(top)
@@ -2638,7 +2662,8 @@ class SpeechVerifier {
                   isRune: word.kind === 'rune',
                   pattern: word.pattern,
                   // S-246: the word's own ar or or choice, for er, ir and ur words.
-                  partner: word.options?.find((o) => /ar|or/.test(o)),
+                  // S-253: a w-rule word's partner is its first choice (the plain vowel: want, pant).
+                  partner: word.pattern === 'w_rule' ? word.options?.[0] : word.options?.find((o) => /ar|or/.test(o)),
                   taughtPatterns: options?.taughtPatterns,
                   spanishL1: true,
                   fitScore: scored,
