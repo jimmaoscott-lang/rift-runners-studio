@@ -2,6 +2,15 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-260): S-260: six weapon cards fit on the bottom bar.
+
+## 2026-12-16 (S-259): S-259: re-recorded grirn and war from Mr. Scott's listening list.
+
+- Appended fresh Leda takes for `grirn` (`[2736.6624, 0.9013]`, peak -3.36 dB, start silence 0.0180s, quiet tail 0.1450s, last 50ms -120.0 dB rel) and `war` (`[2737.9283, 0.9087]`, peak -3.47 dB, start silence 0.0180s, quiet tail 0.1450s, last 50ms -120.0 dB rel) to the end of `public/assets/audio/words/sprite.mp3` with zero PCM changes to all untouched clips (`prefixDiffs=0`), and updated only `en.grirn` and `en.war` in `public/assets/audio/words/manifest.json`.
+- `npm run check:audio`: Checked 2817 "en" clips in sprite.mp3 (2739.17s, 20.90 MB); Stats: min word peak -7.1 dB | min snd peak -7.8 dB | max start silence 0.059s | worst tail -3.5 dB rel; 203 pre-existing problem clips, 0 issues on `grirn` or `war`, 0 overlaps.
+
+## 2026-12-16 (S-252): S-252: scout card Got it button stays on screen.
+
 ## 2026-12-16 (S-258): S-258: Twin Laser second beam does damage (studio-code/S-258).
 
 ## 2026-12-16 (S-257): S-257: Obsidian Hall battle orders and scout reports (studio-code/S-257).

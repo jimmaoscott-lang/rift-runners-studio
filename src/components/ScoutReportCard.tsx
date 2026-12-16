@@ -457,14 +457,16 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="scout-report-got-it"
-            onClick={finishClose}
-            className="min-h-[46px] w-full rounded-xl border-2 border-teal-300 bg-gradient-to-b from-teal-400 to-cyan-500 px-4 py-2.5 font-display text-base font-extrabold tracking-wide text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.99] cursor-pointer shrink-0"
-          >
-            Got it
-          </button>
+          <div className="sticky bottom-0 z-10 -mx-3 -mb-3 shrink-0 border-t border-teal-400/25 bg-[#0e1a2b] px-3 pt-2.5 pb-3">
+            <button
+              type="button"
+              data-testid="scout-report-got-it"
+              onClick={finishClose}
+              className="min-h-[46px] w-full rounded-xl border-2 border-teal-300 bg-gradient-to-b from-teal-400 to-cyan-500 px-4 py-2.5 font-display text-base font-extrabold tracking-wide text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.99] cursor-pointer"
+            >
+              Got it
+            </button>
+          </div>
         </div>
       )}
     </section>

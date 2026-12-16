@@ -2161,8 +2161,8 @@ export default function App() {
             }`}
           >
             <div className="flex items-center justify-between gap-2 xl:gap-3">
-              <div className="flex min-w-0 items-stretch gap-1.5 xl:gap-2">
-                <div data-tut="defender-bar" className="flex min-w-0 items-stretch gap-1 xl:gap-1.5 2xl:gap-2 overflow-x-auto">
+              <div className="flex flex-1 min-w-0 items-stretch gap-1.5 xl:gap-2">
+                <div data-tut="defender-bar" className="flex flex-1 min-w-0 items-stretch gap-1 xl:gap-1.5 2xl:gap-2 overflow-x-auto">
                   {visibleDefenders.map((id) => {
                     const def = DEFENDERS[id];
                     const active = snap.buildSel === id;
@@ -2181,7 +2181,7 @@ export default function App() {
                             ? `${def.name}: ${def.desc} | ${SPANISH_DEFENDERS[id].nameEs}: ${SPANISH_DEFENDERS[id].descEs}`
                             : `${def.name}: ${def.desc}`
                         }
-                        className={`group flex shrink-0 items-center gap-1 2xl:gap-2 rounded-xl border-2 px-1.5 2xl:px-2.5 py-1 transition-all cursor-pointer ${
+                        className={`group flex min-w-0 flex-1 basis-0 max-w-[230px] items-center gap-1 2xl:gap-2 rounded-xl border-2 px-1.5 2xl:px-2.5 py-1 transition-all cursor-pointer ${
                           active
                             ? 'border-cyan-300 bg-[#2a2060] shadow-[0_0_14px_rgba(56,224,255,0.45)]'
                             : canAfford
@@ -2200,21 +2200,20 @@ export default function App() {
                             <div className="h-6 w-6 xl:h-8 xl:w-8 rounded-lg bg-purple-900/60" />
                           )}
                         </div>
-                        <div className="flex flex-col items-start text-left leading-[1.15]">
-                          <span className="text-[11px] xl:text-xs font-bold text-white max-w-[126px] xl:max-w-none xl:whitespace-nowrap">
+                        <div className="flex min-w-0 flex-col items-start text-left leading-[1.15]">
+                          <span className="text-[11px] xl:text-xs font-bold text-white">
                             {def.name}
                           </span>
                           {settings.spanishCaptions && (
-                            <span className="text-[9px] xl:text-[10px] font-medium text-cyan-200/85 max-w-[126px] xl:max-w-none xl:whitespace-nowrap">
+                            <span className="text-[9px] xl:text-[10px] font-medium text-cyan-200/85">
                               {SPANISH_DEFENDERS[id].nameEs}
                             </span>
                           )}
-                          <div className="mt-0.5 flex items-center gap-1.5 font-tabular text-[11px] leading-none">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-tabular text-[11px] leading-none">
                             <span className="inline-flex items-center gap-0.5 font-extrabold text-cyan-300">
                               <Gem className="h-3 w-3 text-cyan-300 fill-cyan-300/30" />
                               {def.cost}
                             </span>
-                            <span className="text-purple-400/60">·</span>
                             <span className="font-bold text-amber-200/95 whitespace-nowrap">
                               Total {allTimeTotal}
                             </span>
@@ -2255,7 +2254,7 @@ export default function App() {
               </div>
 
               {/* Clean placement guidance on the right side of the bottom bar */}
-              <div className="hidden 2xl:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
+              <div className="hidden min-[1800px]:flex flex-col items-end text-right text-xs text-purple-200/80 pr-1 shrink-0">
                 <span className={`font-bold ${isLastWordBeforeWave && !snap.buildSel ? 'text-amber-300' : 'text-white'}`}>
                   {snap.buildSel
                     ? `Placing ${DEFENDERS[snap.buildSel].name}`
