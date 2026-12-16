@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-247B): S-247B: Lava Steps word clips, snd:er, snd:squ, snd:nt, rule.er.v1, rule.ir.v1, rule.ur.v1.
+
+## 2026-12-16 (S-231B): S-231B: last 7 cutscene clips recorded; l02-vic-v1-1 re-recorded. All 98 cutscene beats have a clip.
+
 ## 2026-12-16 (S-251): S-251: Lava Steps waves and health (studio-code/S-251).
 
 ## 2026-12-16 (S-250): S-250: scout report card (studio-code/S-250 plus ScoutReportCard.tsx).
