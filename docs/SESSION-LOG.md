@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16: Art bank: added sprite_smoke_shade_1797436651442.jpg (512x512, 39 KB, not wired in).
+
+## 2026-12-16: Art bank: added sprite_obsidian_knight_1797436005229.jpg (512x512, 32 KB, not wired in).
+
+## 2026-12-16: Art bank: added sprite_prism_tower_1797435515243.jpg (512x512, 22 KB, not wired in).
+
+## 2026-12-16: Art bank: added map_w5_l3_obsidian_hall_1797435344191.jpg (1400x782, 158 KB, not wired in).
+
 ## 2026-12-16 (S-247B): S-247B: Lava Steps word clips, snd:er, snd:squ, snd:nt, rule.er.v1, rule.ir.v1, rule.ur.v1.
 
 ## 2026-12-16 (S-231B): S-231B: last 7 cutscene clips recorded; l02-vic-v1-1 re-recorded. All 98 cutscene beats have a clip.
