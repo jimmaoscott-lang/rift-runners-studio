@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-258): S-258: Twin Laser second beam does damage (studio-code/S-258).
+
 ## 2026-12-16 (S-257): S-257: Obsidian Hall battle orders and scout reports (studio-code/S-257).
 
 ## 2026-12-16 (S-256): S-256: Obsidian Hall map, waves and health (studio-code/S-256).

@@ -4539,13 +4539,17 @@ export class BattleEngine {
             const ty = target.y - (this.isFlying(target) ? 34 : 22);
             const beamLife = 1 / (st.rate || 1.5) + 0.04;
 
+            // S-258: Twin Laser's second beam. It takes the next creature in range and does real damage (below).
+            const second =
+              def.spec === 'a'
+                ? this.sortTargetsByPriority(
+                    this.creatures.filter((cr) => cr.id !== target!.id && canHit(cr)),
+                    def.targetMode
+                  )[0] || null
+                : null;
+
             if (def.spec === 'a') {
-              // S-244 look: Twin Laser — two beams in two colors (red and orange) from the same lens (purely visual second beam)
-              const second =
-                this.sortTargetsByPriority(
-                  this.creatures.filter((cr) => cr.id !== target!.id && canHit(cr)),
-                  def.targetMode
-                )[0] || null;
+              // S-244 look: Twin Laser — two beams in two colors (red and orange) from the same lens
               const yOff1 = second ? 0 : -6;
               this.lightningArcs.push({
                 points: [
@@ -4659,6 +4663,14 @@ export class BattleEngine {
               source: def.type,
               sourceDef: def,
             });
+            // S-258: the second beam hits for 86% (the same step a chain takes). The Balance Lab does the same.
+            if (second) {
+              this.damageCreature(second, Math.round(hitDmg * 0.86), {
+                damageType: 'laser',
+                source: def.type,
+                sourceDef: def,
+              });
+            }
             sound.sfx('zap', 35);
           } else {
             def.beamTargetId = null;

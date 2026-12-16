@@ -2704,10 +2704,26 @@ class HeadlessBattleSim {
               const hitDmg = Math.round((st.dmg || 38) * mult);
               def.cd = 1 / (st.rate || 1.5);
               def.facingLeft = target.x < def.pad.x;
+              // S-258: Twin Laser's second beam (as in the game): the next creature in range takes 86%.
+              const twinSecond =
+                isLaser && def.spec === 'a'
+                  ? this.sortTargetsByPriority(
+                      this.creatures.filter(
+                        (cr) =>
+                          cr.alive &&
+                          cr.id !== target!.id &&
+                          this.canTarget(cr) &&
+                          !laserCannotHurt(cr.cfg) &&
+                          within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)
+                      ),
+                      def.targetMode
+                    )[0] || null
+                  : null;
               this.damageCreature(target, hitDmg, {
                 damageType: 'electric',
                 armorPierce: this.powerPlanRules && def.type === 'tesla',
               });
+              if (twinSecond) this.damageCreature(twinSecond, Math.round(hitDmg * 0.86), { damageType: 'electric' });
             } else {
               def.beamTargetId = null;
               def.beamStacks = 0;
