@@ -12101,12 +12101,13 @@ export class BattleEngine {
     const riftLabelY = this.riftPos.y - 62 < 130 ? this.riftPos.y + 74 : this.riftPos.y - 62;
     this.drawWorldPill(ctx, this.riftPos.x + 28, riftLabelY, riftLabel, '#d946ef', '#fdf4ff');
 
-    // 2. "Rift Anchor 20/20" badge neatly below the Anchor Crystal
+    // 2. "Rift Anchor 20/20" badge neatly below the Anchor Crystal. On Charger Ridge the Anchor sits at the very bottom
+    // of the painting, so there the badge goes above it and the Rift Locks bar cannot cover it. (S-272)
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
       this.campPos.x,
-      this.campPos.y + 44,
+      this.level.id === 'w5-l4' ? this.campPos.y - 66 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'
