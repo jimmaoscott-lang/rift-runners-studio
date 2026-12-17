@@ -26,6 +26,7 @@ import {
   MAGMA_RULES,
   HERO_POWER_ORDER,
   LEVIATHAN_RULES,
+  ERUPTION_RULES,
   HERO_POWERS,
   HeroPowerId,
   LevelConfig,
@@ -2398,6 +2399,23 @@ class HeadlessBattleSim {
         if (k < LEVIATHAN_RULES.callAt.length && frac < LEVIATHAN_RULES.callAt[k]) {
           cr.summonsUsed += LEVIATHAN_RULES.callCount;
           for (let j = 0; j < LEVIATHAN_RULES.callCount; j++) this.spawnCreature('eelstrike', LEVIATHAN_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 1) * 18);
+        }
+      } else if (cr.type === 'ashtitan') {
+        // S-279 Eruption (as in the game): under each share in ERUPTION_RULES.callAt it calls Fire Elementals beside it
+        // and every tower (not traps) close by freezes.
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        const k = cr.summonsUsed / Math.max(1, ERUPTION_RULES.callCount);
+        if (k < ERUPTION_RULES.callAt.length && frac < ERUPTION_RULES.callAt[k]) {
+          cr.summonsUsed += ERUPTION_RULES.callCount;
+          for (let j = 0; j < ERUPTION_RULES.callCount; j++) {
+            this.spawnCreature('fireelemental', ERUPTION_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 0.5) * 22);
+          }
+          for (const d of this.defenders) {
+            if (['spike', 'fog', 'shocktrap'].includes(d.type)) continue;
+            if (Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y) <= ERUPTION_RULES.freezeRange * RANGE_UNIT_PX) {
+              d.frozenUntil = Math.max(d.frozenUntil || 0, this.simClock + ERUPTION_RULES.freezeSeconds);
+            }
+          }
         }
       } else if (cr.type === 'ironwarden') {
         // Iron Warden boss: Iron Aegis shield slam + Cinder Imp summons (lines 2238-2278)

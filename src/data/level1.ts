@@ -137,7 +137,8 @@ export type DefenderType =
   | 'cryo'
   | 'rocket'
   | 'prism'
-  | 'shocktrap';
+  | 'shocktrap'
+  | 'plasma';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -211,7 +212,9 @@ export type CreatureType =
   | 'obsidianknight'
   | 'smokephantom'
   | 'rockcharger'
-  | 'emberhound';
+  | 'emberhound'
+  | 'ashtitan'
+  | 'fireelemental';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -243,6 +246,8 @@ export interface CreatureDef {
   // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
   camoEasyVisible?: boolean;
   arrowResist?: number;
+  /** S-279: frost damage is multiplied by this (the Fire Elemental takes double). */
+  frostWeak?: number;
   /** S-255: a shield halves every hit except zaps, beams of light, blasts and true damage. */
   shielded?: boolean;
   /** S-268: the first shot that hurts it starts a charge (CHARGE_RULES): double speed for a few seconds (the Rock Charger). */
@@ -1974,6 +1979,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-279: Plasma Cannon (World 5 Level 5). A slow, heavy shot that bursts over a wide patch of road, ground and air.
+  // The blast is physical, not fire (W5-L5 brief): fireproof creatures take all of it, and it halves no shield. It fires
+  // like the Ember Cannon. The planned numbers (Power Plan, locked Dec 9). Plasma Storm opens in World 6. Do not change
+  // without Claude.
+  plasma: {
+    id: 'plasma',
+    name: 'Plasma Cannon',
+    shortName: 'Plasma',
+    desc: 'It will shoot a hot blast that can scorch a big part of the road.',
+    kind: 'tower',
+    cost: 190,
+    up: [130, 190],
+    behavior: 'ember',
+    damageType: 'physical',
+    levels: [
+      { dmg: 54.8, range: 10.0, rate: 0.45, splash: 3.0 },
+      { dmg: 78.8, range: 10.0, rate: 0.45, splash: 3.0 },
+      { dmg: 109.5, range: 10.0, rate: 0.45, splash: 3.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Plasma Storm',
+        desc: 'A wide blast.',
+        cost: 260,
+        stats: { dmg: 114.0, range: 10.5, rate: 0.48, splash: 3.9 },
+      },
+      b: {
+        id: 'b',
+        name: 'Sun Core',
+        desc: 'One huge blast. It can hurt the forge lord a lot.',
+        cost: 260,
+        stats: { dmg: 209.7, range: 11.0, rate: 0.4, splash: 2.2 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2083,6 +2124,17 @@ export const LEVIATHAN_RULES = {
   callHp: 1,
 } as const;
 
+// S-279 (Claude, W5-L5 brief; Mr. Scott, Dec 17): the Ashfall Titan's Eruption. Under each of these shares of its health
+// it slams the ground: callCount Fire Elementals climb out beside it, and every tower (not traps) within freezeRange of
+// the Titan freezes for freezeSeconds. The game engine and the Balance Lab both read this. Do not change without Claude.
+export const ERUPTION_RULES = {
+  callAt: [0.66, 0.33],
+  callCount: 2,
+  callHp: 1,
+  freezeRange: 3,
+  freezeSeconds: 2,
+} as const;
+
 // S-144 reward rule (Mr. Scott, Dec 9): each new tower's first specialty opens at Level 1 of the next world.
 // Where it is still locked, the specialty shows this label in place of its price and cannot be bought.
 export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
@@ -2094,6 +2146,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   cryo: 'World 6',
   rocket: 'World 6',
   prism: 'World 6',
+  plasma: 'World 6',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2125,6 +2178,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'rocket',
   'prism',
   'shocktrap',
+  'plasma',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2674,6 +2728,37 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     fireResist: 0.6,
+  },
+  // S-279: World 5 Level 5 creatures, the planned numbers (Power Plan, locked Dec 9). The Fire Elemental is fireproof
+  // and takes double from frost. The Ashfall Titan is the World 5 boss: a Golem cannot hold it, and it has the
+  // Eruption (ERUPTION_RULES). Do not change without Claude.
+  fireelemental: {
+    id: 'fireelemental',
+    name: 'Fire Elemental',
+    hp: 260,
+    speed: 1.3,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    fireResist: 1,
+    frostWeak: 2.0,
+  },
+  ashtitan: {
+    id: 'ashtitan',
+    name: 'The Ashfall Titan',
+    hp: 4600,
+    speed: 0.45,
+    anchor: 16,
+    shards: 110,
+    hit: 18,
+    size: 1.6,
+    isBoss: true,
+    slowResist: 0.6,
+    gravityResist: 0.95,
+    armor: 0.55,
+    fireResist: 0.5,
+    noHold: true,
   },
 };
 
@@ -10321,8 +10406,7 @@ export const W5_LEVEL4: LevelConfig = {
 // S-276 (Claude, Dec 17): World 5 · Level 5, Titan Forge, the World 5 boss level. The boss review: every r sound.
 // Four locks by sound (lockGroups): ar; or (or, ore, oar); er (er, ir, ur); air (air, are). Every word and rune comes
 // from W5-L1 to W5-L4 with the same tiles, tap choices, speech rule and clip, so they are picked from those banks by
-// name. Do not add, drop or change a word without Claude. Until the World sitting it borrows Charger Ridge's map,
-// towers, waves and health (stand-in, like S-266).
+// name. Do not add, drop or change a word without Claude. S-280 gave it its own map, waves and health.
 // ---------------------------------------------------------------------------
 function pickWords(pool: WordEntry[], names: string[]): WordEntry[] {
   return names.map((n) => {
@@ -10411,6 +10495,78 @@ export const W5_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-280: Titan Forge waves (one road, one list for every difficulty). The Titan comes only on the Final Wave.
+export const W5_L5_WAVES: WaveDef[] = [
+  {
+    hp: 1.0,
+    groups: [
+      { type: 'obsidianknight', count: 5, gap: 1.3 },
+      { type: 'cinderswarm', count: 14, gap: 0.4, delay: 2.2 },
+      { type: 'fireelemental', count: 1, gap: 1.2, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'magmaslug', count: 5, gap: 1.4 },
+      { type: 'smokephantom', count: 3, gap: 0.9, delay: 2.2 },
+      { type: 'emberhound', count: 7, gap: 0.45, delay: 4.4 },
+      { type: 'fireelemental', count: 2, gap: 1.2, delay: 6.6 },
+      { type: 'ashimp', count: 9, gap: 0.5, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'rockcharger', count: 3, gap: 1.4 },
+      { type: 'fireelemental', count: 6, gap: 1.2, delay: 2.2 },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 4.4 },
+      { type: 'emberhound', count: 9, gap: 0.45, delay: 6.6 },
+      { type: 'obsidianknight', count: 3, gap: 1.3, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'smokephantom', count: 5, gap: 0.9 },
+      { type: 'fireelemental', count: 9, gap: 1.2, delay: 2.2 },
+      { type: 'magmaslug', count: 5, gap: 1.4, delay: 4.4 },
+      { type: 'cinderswarm', count: 16, gap: 0.4, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'obsidianknight', count: 5, gap: 1.3 },
+      { type: 'fireelemental', count: 9, gap: 1.2, delay: 2.2 },
+      { type: 'rockcharger', count: 5, gap: 1.4, delay: 4.4 },
+      { type: 'emberhound', count: 14, gap: 0.45, delay: 6.6 },
+      { type: 'ashimp', count: 12, gap: 0.5, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'lavadrake', count: 5, gap: 1.3 },
+      { type: 'fireelemental', count: 12, gap: 1.2, delay: 2.2 },
+      { type: 'smokephantom', count: 6, gap: 0.9, delay: 4.4 },
+      { type: 'magmaslug', count: 5, gap: 1.4, delay: 6.6 },
+      { type: 'cinderswarm', count: 19, gap: 0.4, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'ashtitan', count: 1, gap: 1, finalOnly: true },
+      { type: 'fireelemental', count: 7, gap: 1.2, delay: 2.2 },
+      { type: 'obsidianknight', count: 5, gap: 1.3, delay: 4.4 },
+      { type: 'rockcharger', count: 5, gap: 1.4, delay: 6.6 },
+      { type: 'emberhound', count: 12, gap: 0.45, delay: 8.8 },
+      { type: 'lavadrake', count: 5, gap: 1.3, delay: 11.0 },
+    ],
+  },
+];
+
 export const W5_LEVEL5: LevelConfig = {
   ...W5_LEVEL4,
   id: 'w5-l5',
@@ -10422,6 +10578,66 @@ export const W5_LEVEL5: LevelConfig = {
   wordsSummary: 'every r sound: ar; or, ore, oar; er, ir, ur; air, are, plus review words and runes',
   rewardSummary: 'The forge went dark. World 5 complete',
   nextLevelId: undefined,
+  // S-280: the Titan Forge map, traced from the painting. One road out of the rift in the middle. Do not change a
+  // point without Claude.
+  backdropImage: '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg',
+  pathUv: [
+    [0.5129, 0.5077], [0.5594, 0.5104], [0.5793, 0.5514], [0.5793, 0.6046], [0.5449, 0.6445], [0.4751, 0.6445],
+    [0.4407, 0.5834], [0.4407, 0.446], [0.4751, 0.3849], [0.6249, 0.3849], [0.6593, 0.446], [0.6593, 0.7215],
+    [0.6249, 0.7826], [0.3944, 0.7826], [0.36, 0.7215], [0.36, 0.2772], [0.3256, 0.2161], [0.1415, 0.2161],
+    [0.1018, 0.2364], [0.0893, 0.2839],
+  ],
+  extraPathsUv: [],
+  riftUv: [0.5129, 0.5077],
+  extraRiftsUv: [],
+  campUv: [0.0893, 0.2839],
+  wardenUv: [0.14, 0.4],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: 'Forge: anvil, dais and molten metal',
+      points: [
+        [0.4557, 0.4066], [0.5607, 0.4066], [0.5714, 0.4246], [0.6393, 0.422], [0.6443, 0.4668],
+        [0.6286, 0.5013], [0.5643, 0.5013], [0.5557, 0.5627], [0.4571, 0.5691],
+      ],
+    },
+    {
+      label: 'Lava pool (north-east)',
+      points: [
+        [0.9036, 0.2302], [0.8973, 0.2668], [0.8799, 0.2962], [0.8547, 0.3125], [0.8267, 0.3125],
+        [0.8015, 0.2962], [0.7841, 0.2668], [0.7779, 0.2302], [0.7841, 0.1936], [0.8015, 0.1642],
+        [0.8267, 0.1479], [0.8547, 0.1479], [0.8799, 0.1642], [0.8973, 0.1936],
+      ],
+    },
+    {
+      label: 'Lava pool (west)',
+      points: [
+        [0.18, 0.6586], [0.1736, 0.6952], [0.1558, 0.7246], [0.13, 0.7409], [0.1014, 0.7409], [0.0756, 0.7246],
+        [0.0578, 0.6952], [0.0514, 0.6586], [0.0578, 0.6219], [0.0756, 0.5926], [0.1014, 0.5763],
+        [0.13, 0.5763], [0.1558, 0.5926], [0.1736, 0.6219],
+      ],
+    },
+    {
+      label: 'Lava pool (south-east)',
+      points: [
+        [0.9157, 0.7161], [0.9089, 0.7527], [0.8899, 0.7821], [0.8624, 0.7984], [0.8319, 0.7984],
+        [0.8044, 0.7821], [0.7854, 0.7527], [0.7786, 0.7161], [0.7854, 0.6795], [0.8044, 0.6501],
+        [0.8319, 0.6338], [0.8624, 0.6338], [0.8899, 0.6501], [0.9089, 0.6795],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 760,
+  defenders: [...W5_LEVEL4.defenders, 'plasma'],
+  lockedSpecs: { ...W5_LEVEL4.lockedSpecs, plasma: 'a' },
+  waves: W5_L5_WAVES,
+  wavesByDifficulty: undefined,
+  balance: { easy: 0.11, normal: 0.23, hard: 0.19, expert: 0.19 },
+  enemiesSummary: 'Fire Elementals with every World 5 creature, then the Ashfall Titan',
   vowels: ['ar', 'or', 'er', 'air'],
   lockGroups: { ore: 'or', oar: 'or', ir: 'er', ur: 'er', are: 'air' },
   runeRate: 0.3,

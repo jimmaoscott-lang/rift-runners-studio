@@ -22,10 +22,14 @@ export function scoutReportFor(
   level: LevelConfig,
   difficulty: DifficultyId,
   nextWave: number,
-  bonusActive = false
+  bonusActive = false,
+  locksReady = false
 ): ScoutReport | null {
   if (bonusActive) return null;
-  const report = (SCOUT_REPORTS[level.id] || []).find((r) => r.wave === nextWave);
+  // S-280: a boss wave has two reports. With the Rift Locks full the next wave past the floor is the Final Wave, so the
+  // report that names the boss shows; without them, the other one.
+  const forWave = (SCOUT_REPORTS[level.id] || []).filter((r) => r.wave === nextWave);
+  const report = forWave.find((r) => Boolean(r.final) === locksReady) || forWave.find((r) => !r.final);
   const rule = getReadingExtrasRule(level);
   if (!report || !rule) return null;
   const waveCount = Math.max(getLevelWaves(level, difficulty).length, level.minWaves);
@@ -93,7 +97,7 @@ export type GapCard =
  */
 export function nextGapCard(
   level: LevelConfig,
-  snap: { phase: string; wave: number; difficulty: DifficultyId; bonusActive: boolean },
+  snap: { phase: string; wave: number; difficulty: DifficultyId; bonusActive: boolean; locksReady?: boolean },
   orderRun: BattleOrderRun,
   scoutRun: ScoutRun,
   rand: () => number = Math.random
@@ -101,7 +105,7 @@ export function nextGapCard(
   if (snap.phase !== 'build' && snap.phase !== 'between') return null;
   if (snap.bonusActive) return null;
   const nextWave = snap.wave + 1;
-  const report = scoutReportFor(level, snap.difficulty, nextWave);
+  const report = scoutReportFor(level, snap.difficulty, nextWave, false, Boolean(snap.locksReady));
   // An order owed from an earlier gap comes first. (A scout gap is never an order gap.)
   const owed = nextBattleOrder(level, snap, orderRun, rand);
   if (owed) return { kind: 'order', order: owed.order, beforeWave: owed.beforeWave };

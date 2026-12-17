@@ -16,6 +16,7 @@ import {
   CRYO_RULES,
   FROSTFANG_RULES,
   LEVIATHAN_RULES,
+  ERUPTION_RULES,
   HARPOON_RULES,
   HEALER_RULES,
   isHealer,
@@ -257,10 +258,13 @@ interface CreatureRuntime {
   /** S-268 Rock Charger: seconds of sprint left (CHARGE_RULES), and seconds of rest before a hit can start another. */
   chargeT?: number;
   chargeRest?: number;
+  /** S-281 look-only timers: Ashfall Titan Eruption slam crouch and Fire Elemental ground climb-out. */
+  slamT?: number;
+  emergeT?: number;
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo' | 'rocket';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo' | 'rocket' | 'plasma';
   // S-235: a Cryo Cannon shell slows the ground creatures in its blast by this share.
   chill?: number;
   sourceDef?: DefenderRuntime;
@@ -374,6 +378,8 @@ interface RingEffect {
   crystalSpikes?: number;
   iceWave?: boolean;
   dustShock?: boolean;
+  /** S-281 look-only flag: radiating molten ground cracks for Ashfall Titan's Eruption. */
+  eruptionCracks?: boolean;
 }
 
 interface NetCastFX {
@@ -2482,7 +2488,9 @@ export class BattleEngine {
       // S-255 look: glassy shimmer on the Obsidian Knight when its shield halves a hit (off in calm motion)
       cr.shieldShimmerTimer = 0.36;
     }
-    const totalMult = Math.max(0.22, armorFactor * typeFactor) * (shieldHit ? 0.5 : 1);
+    // S-279: a Fire Elemental takes double from frost. The Balance Lab does the same.
+    const frostWeak = dType === 'frost' && cfg.frostWeak ? cfg.frostWeak : 1;
+    const totalMult = Math.max(0.22, armorFactor * typeFactor) * frostWeak * (shieldHit ? 0.5 : 1);
     const mitigated = dmg * totalMult;
     const heavilyResisted = shieldHit || typeResist >= 0.4 || (armorActive && !ignoresArmor);
 
@@ -2654,6 +2662,8 @@ export class BattleEngine {
             ? 'THE WYRM FALLS!'
             : cr.type === 'leviathan'
             ? 'THE LEVIATHAN FALLS!'
+            : cr.type === 'ashtitan'
+            ? 'THE TITAN FALLS!'
             : 'THORNKING FALLS!';
         this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
         this.rings.push({
@@ -3230,6 +3240,59 @@ export class BattleEngine {
         cr.chargeRest = Math.max(0, (cr.chargeRest || 0) - dt);
       }
 
+      // S-281 look-only timers and ambient embers/smoke (off in calm motion)
+      if ((cr.slamT || 0) > 0) cr.slamT = Math.max(0, (cr.slamT || 0) - dt);
+      if ((cr.emergeT || 0) > 0) cr.emergeT = Math.max(0, (cr.emergeT || 0) - dt);
+      if (!this.isCalmMotion()) {
+        if (cr.type === 'ashtitan') {
+          // Slow dark ash smoke drifting up from the Titan's shoulders
+          if (Math.random() < dt * 5.5) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            this.pushParticle({
+              x: cr.x + side * (24 + Math.random() * 14),
+              y: cr.y - 98 - Math.random() * 14,
+              vx: side * (5 + Math.random() * 8) + (Math.random() - 0.5) * 6,
+              vy: -14 - Math.random() * 10,
+              r: 6.5 + Math.random() * 4.5,
+              color: Math.random() < 0.6 ? 'rgba(41, 37, 36, 0.5)' : 'rgba(68, 64, 60, 0.42)',
+              age: 0,
+              life: 1.05 + Math.random() * 0.45,
+              kind: 'smoke',
+              drag: 0.6,
+            });
+          }
+          if (Math.random() < dt * 2.4) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            this.pushParticle({
+              x: cr.x + side * (18 + Math.random() * 16),
+              y: cr.y - 94 - Math.random() * 12,
+              vx: (Math.random() - 0.5) * 14,
+              vy: -20 - Math.random() * 16,
+              r: 2.0 + Math.random() * 1.4,
+              color: Math.random() < 0.5 ? '#fb923c' : '#fde047',
+              age: 0,
+              life: 0.55 + Math.random() * 0.3,
+              kind: 'dot',
+              glow: true,
+            });
+          }
+        } else if (cr.type === 'fireelemental' && cr.freezeTimer <= 0 && Math.random() < dt * 6.5) {
+          // A few rising embers as the Fire Elemental moves
+          this.pushParticle({
+            x: cr.x + (Math.random() - 0.5) * 26,
+            y: cr.y - 18 - Math.random() * 44,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -20 - Math.random() * 20,
+            r: 1.9 + Math.random() * 1.4,
+            color: Math.random() < 0.45 ? '#fde047' : '#fb923c',
+            age: 0,
+            life: 0.4 + Math.random() * 0.28,
+            kind: 'dot',
+            glow: true,
+          });
+        }
+      }
+
       if (cr.freezeTimer > 0) {
         cr.freezeTimer = Math.max(0, cr.freezeTimer - dt);
         if (cr.freezeTimer <= 0) cr.shockStunned = false;
@@ -3384,6 +3447,86 @@ export class BattleEngine {
           // S-204 look: AI Studio may restyle
           this.spawnBurst(cr.x, cr.y - 10, '#38bdf8', 14);
           this.spawnFloatingText(cr.x, cr.y - 124, 'DEEP CALL!', '#7dd3fc', 1.1);
+        }
+      } else if (cr.type === 'ashtitan') {
+        // S-279 The Ashfall Titan. Eruption: under each share of its health in ERUPTION_RULES.callAt it slams the ground.
+        // Fire Elementals climb out beside it, and every tower (not traps) close by freezes.
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        const k = cr.summonsUsed / Math.max(1, ERUPTION_RULES.callCount);
+        if (k < ERUPTION_RULES.callAt.length && frac < ERUPTION_RULES.callAt[k]) {
+          const calm = this.isCalmMotion();
+          cr.summonsUsed += ERUPTION_RULES.callCount;
+          for (let j = 0; j < ERUPTION_RULES.callCount; j++) {
+            this.spawnCreature('fireelemental', ERUPTION_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 0.5) * 22, false, cr.pathIdx);
+            // S-281 look: newly summoned Fire Elementals climb out of molten fissures
+            const fe = this.creatures[this.creatures.length - 1];
+            if (fe && fe.type === 'fireelemental') {
+              fe.emergeT = 0.55;
+              this.rings.push({
+                x: fe.x,
+                y: fe.y,
+                r0: 6,
+                r1: 26,
+                color: '#fb923c',
+                lineWidth: 3,
+                age: 0,
+                life: 0.55,
+                fillAlpha: 0.22,
+                still: calm,
+              });
+            }
+          }
+          for (const d of this.defenders) {
+            if (d.type === 'spike' || d.type === 'fog' || d.type === 'shocktrap') continue;
+            if (Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y) <= ERUPTION_RULES.freezeRange * this.RANGE_UNIT_PX) {
+              d.frozenTimer = Math.max(d.frozenTimer || 0, ERUPTION_RULES.freezeSeconds);
+              this.spawnFloatingText(d.pad.x, d.pad.y - 84, 'FROZEN', '#bae6fd', 1.0);
+            }
+          }
+          // S-281 look (was S-279 look): Titan slams the ground, cracks and embers fly out to the edge of the ring
+          const slamR = ERUPTION_RULES.freezeRange * this.RANGE_UNIT_PX;
+          cr.slamT = 0.48;
+          if (!calm) {
+            this.shakeTimer = Math.max(this.shakeTimer, 0.3);
+            this.shakeStrength = Math.max(this.shakeStrength, 7);
+            const burstCount = 14;
+            for (let m = 0; m < burstCount; m++) {
+              const ang = (m / burstCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.26;
+              const spd = (slamR * (0.95 + Math.random() * 0.35)) / 0.52;
+              const isShard = m % 3 === 0;
+              this.pushParticle({
+                x: cr.x + Math.cos(ang) * 14,
+                y: cr.y + Math.sin(ang) * 9,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd * 0.68 - (isShard ? 46 : 26),
+                r: isShard ? 3.8 + Math.random() * 2.0 : 2.6 + Math.random() * 1.8,
+                color: isShard ? '#44403c' : m % 2 === 0 ? '#fde047' : '#fb923c',
+                age: 0,
+                life: 0.48 + Math.random() * 0.22,
+                kind: isShard ? 'shard' : 'streak',
+                glow: !isShard,
+                gravity: isShard ? 140 : 48,
+                drag: 1.35,
+                rot: Math.random() * Math.PI * 2,
+                vrot: (Math.random() - 0.5) * 9,
+              });
+            }
+          }
+          this.rings.push({
+            x: cr.x,
+            y: cr.y,
+            r0: 20,
+            r1: slamR,
+            color: '#fb923c',
+            lineWidth: 6.5,
+            age: 0,
+            life: 0.72,
+            fillAlpha: 0.16,
+            still: calm,
+            eruptionCracks: true,
+          });
+          this.spawnFloatingText(cr.x, cr.y - 124, 'ERUPTION!', '#fdba74', 1.1);
+          sound.sfx('explosion', 55);
         }
       } else if (cr.type === 'ironwarden') {
         // The Iron Warden boss: periodic Iron Aegis warhammer slam shields nearby escorts & spawns Cinder Imps
@@ -3825,6 +3968,45 @@ export class BattleEngine {
               );
               this.spawnBurst(def.pad.x, def.pad.y - 56, '#fbbf24', emberLook === 'ember_b' ? 4 : 8);
             }
+            sound.sfx('cannonFire', 60);
+          }
+        }
+      } else if (def.type === 'plasma') {
+        // S-279 Plasma Cannon: ground and air. A slow heavy shot that bursts over the splash where it lands. The blast
+        // is physical (armor counts, fire resist does not). Target and timing match the Balance Lab (an Ember Cannon shot).
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 10) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) =>
+                cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.45);
+            def.recoil = 0.72;
+            def.facingLeft = target.x < def.pad.x;
+            this.projectiles.push({
+              kind: 'plasma',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 58,
+              x: def.pad.x,
+              y: def.pad.y - 58,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
+              arcHeight: 42, // S-281 look (was S-279 look)
+              dmg: st.dmg || 54.8,
+              splashRadius: (st.splash || 3) * this.RANGE_UNIT_PX,
+              color: '#bae6fd', // S-281 look (was S-279 look)
+              trailPts: [{ x: def.pad.x, y: def.pad.y - 58 }],
+            });
             sound.sfx('cannonFire', 60);
           }
         }
@@ -5710,7 +5892,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' || p.kind === 'cryo' ? 14 : p.kind === 'flak' ? 34 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' || p.kind === 'cryo' || p.kind === 'plasma' ? 14 : p.kind === 'flak' ? 34 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -5825,6 +6007,62 @@ export class BattleEngine {
                 source: 'ember',
                 sourceDef: p.sourceDef,
               });
+            }
+          }
+          sound.sfx('explosion', 55);
+        } else if (p.kind === 'plasma') {
+          // S-279: the plasma shot bursts. Every creature within the splash, ground or air, takes physical damage.
+          const r = p.splashRadius || 0;
+          const calm = this.isCalmMotion();
+          // S-281 look (was S-279 look): heavy blue-white plasma burst; outer ring matches exact blast radius r
+          this.spawnExplosion(p.tx, p.ty, Math.max(58, r), 'plasma', { shake: calm ? 0 : 4, light: calm });
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 12,
+            r1: r,
+            color: '#38bdf8',
+            lineWidth: 6.5,
+            age: 0,
+            life: 0.46,
+            fillAlpha: 0.16,
+            still: calm,
+          });
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: 8,
+            r1: r * 0.62,
+            color: '#e0f2fe',
+            lineWidth: 4,
+            age: 0,
+            life: 0.3,
+            fillAlpha: 0.18,
+            still: calm,
+          });
+          if (!calm) {
+            for (let m = 0; m < 8; m++) {
+              const ang = (m / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+              const spd = Math.max(95, r * 1.45) * (0.8 + Math.random() * 0.35);
+              this.pushParticle({
+                x: p.tx + Math.cos(ang) * 8,
+                y: p.ty + Math.sin(ang) * 6,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd * 0.72 - 14,
+                r: 2.6 + Math.random() * 1.5,
+                color: m % 2 === 0 ? '#ffffff' : '#7dd3fc',
+                age: 0,
+                life: 0.32 + Math.random() * 0.14,
+                kind: 'streak',
+                glow: true,
+                drag: 2.2,
+              });
+            }
+          }
+          for (const cr of this.creatures) {
+            if (!cr.alive) continue;
+            if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
+              this.damageCreature(cr, p.dmg, { damageType: 'physical', source: 'plasma', sourceDef: p.sourceDef });
             }
           }
           sound.sfx('explosion', 55);
@@ -6566,13 +6804,29 @@ export class BattleEngine {
         }
         p.x = px;
         p.y = py;
-        // S-243 look: record curved smoke trail points for Seeker Flak (skipped in calm motion)
-        if (p.look === 'flak_b' && p.trailPts && !this.isCalmMotion()) {
+        // S-243 / S-281 look: record curved trail points for Seeker Flak and short glowing trail for Plasma Cannon (skipped in calm motion)
+        if ((p.look === 'flak_b' || p.kind === 'plasma') && p.trailPts && !this.isCalmMotion()) {
           const last = p.trailPts[p.trailPts.length - 1];
-          if (!last || Math.hypot(px - last.x, py - last.y) >= 8) {
+          const minStep = p.kind === 'plasma' ? 6 : 8;
+          const maxPts = p.kind === 'plasma' ? 7 : 10;
+          if (!last || Math.hypot(px - last.x, py - last.y) >= minStep) {
             p.trailPts.push({ x: px, y: py });
-            if (p.trailPts.length > 10) p.trailPts.shift();
+            if (p.trailPts.length > maxPts) p.trailPts.shift();
           }
+        }
+        if (p.kind === 'plasma' && !this.isCalmMotion() && Math.random() < dt * 16) {
+          this.pushParticle({
+            x: p.x + (Math.random() - 0.5) * 6,
+            y: p.y + (Math.random() - 0.5) * 6,
+            vx: (Math.random() - 0.5) * 18,
+            vy: (Math.random() - 0.5) * 18 - 6,
+            r: 2.0 + Math.random() * 1.4,
+            color: Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8',
+            age: 0,
+            life: 0.2 + Math.random() * 0.12,
+            kind: 'dot',
+            glow: true,
+          });
         }
         // Live fire & smoke trail behind airborne Ember Cannon shells (skipped in calm motion; Cinder Repeater uses its own thin bright trail)
         if (p.kind === 'ember' && p.look !== 'ember_b' && !this.isCalmMotion() && Math.random() < dt * (p.look === 'ember_a' ? 42 : 34)) {
@@ -7268,7 +7522,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'plasma'
             ? 104
             : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
@@ -8140,7 +8394,7 @@ export class BattleEngine {
         ? 104
         : def.type === 'tesla' || def.type === 'prism'
         ? 108
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'plasma'
         ? 104
         : def.type === 'frost' || def.type === 'net'
         ? 102
@@ -8613,7 +8867,9 @@ export class BattleEngine {
     const isSlowed = cr.slowTimer > 0;
 
     const shadowR =
-      cr.type === 'thornking' || cr.type === 'ironwarden'
+      cr.type === 'ashtitan'
+        ? 52
+        : cr.type === 'thornking' || cr.type === 'ironwarden'
         ? 46
         : cr.type === 'rockcharger'
         ? 38
@@ -8623,7 +8879,7 @@ export class BattleEngine {
         ? 35
         : cr.type === 'shieldbearer'
         ? 34
-        : cr.type === 'weaver' || cr.type === 'wyvern'
+        : cr.type === 'weaver' || cr.type === 'wyvern' || cr.type === 'fireelemental'
         ? 28
         : cr.type === 'galewraith' || cr.type === 'rimehound' || cr.type === 'emberhound'
         ? 26
@@ -8640,8 +8896,30 @@ export class BattleEngine {
         : 20;
 
     // Boss arcane/molten aura ring beneath feet
-    if (cfg.isBoss) {
-      const pulse = 0.65 + 0.35 * Math.sin(this.clock * 4);
+    const calmLocomotion = this.isCalmMotion();
+    if (cr.type === 'ashtitan') {
+      // S-281 look: heavy molten glow under the Ashfall Titan's feet (steady in calm motion, no flashing)
+      const heat = calmLocomotion ? 0.78 : 0.72 + 0.16 * Math.sin(this.clock * 2.2);
+      ctx.save();
+      ctx.scale(1, 0.38);
+      const glowR = shadowR + 22;
+      const g = ctx.createRadialGradient(0, 8, shadowR * 0.15, 0, 8, glowR);
+      g.addColorStop(0, `rgba(254, 240, 138, ${(0.52 * heat).toFixed(2)})`);
+      g.addColorStop(0.45, `rgba(249, 115, 22, ${(0.58 * heat).toFixed(2)})`);
+      g.addColorStop(0.78, `rgba(185, 28, 28, ${(0.32 * heat).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(124, 45, 18, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 8, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = `rgba(251, 146, 60, ${(0.72 * heat).toFixed(2)})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, shadowR + 9, 19, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (cfg.isBoss) {
+      const pulse = calmLocomotion ? 0.75 : 0.65 + 0.35 * Math.sin(this.clock * 4);
       ctx.strokeStyle =
         cr.type === 'ironwarden'
           ? `rgba(251, 146, 60, ${pulse.toFixed(2)})`
@@ -8677,6 +8955,10 @@ export class BattleEngine {
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
+        : cr.type === 'ashtitan'
+        ? 'rgba(28, 12, 8, 0.62)'
+        : cr.type === 'fireelemental'
+        ? 'rgba(154, 52, 18, 0.42)'
         : cr.type === 'obsidianknight' || cr.type === 'rockcharger'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
@@ -8693,6 +8975,22 @@ export class BattleEngine {
     ctx.beginPath();
     ctx.ellipse(0, 3, shadowR, cfg.isBoss ? 15 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // S-281 look: soft warm ember glow under Fire Elemental's feet
+    if (cr.type === 'fireelemental') {
+      const fHeat = calmLocomotion ? 0.55 : 0.5 + 0.14 * Math.sin(this.clock * 5.2 + cr.animPhase);
+      ctx.save();
+      ctx.scale(1, 0.42);
+      const fg = ctx.createRadialGradient(0, 6, 4, 0, 6, shadowR + 12);
+      fg.addColorStop(0, `rgba(254, 240, 138, ${(0.5 * fHeat).toFixed(2)})`);
+      fg.addColorStop(0.55, `rgba(249, 115, 22, ${(0.42 * fHeat).toFixed(2)})`);
+      fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(0, 6, shadowR + 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Soft violet (or red-hot ember) glow on the ground under a crystal-weighed creature
     if (cr.foamTimer > 0) {
@@ -8713,7 +9011,6 @@ export class BattleEngine {
     }
 
     // Animated locomotion by archetype
-    const calmLocomotion = this.isCalmMotion();
     const bobY = isFrozen
       ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake'
         ? -22
@@ -8722,6 +9019,16 @@ export class BattleEngine {
         : cr.type === 'smokephantom'
         ? -9
         : 0
+      : cr.type === 'ashtitan'
+      ? calmLocomotion
+        ? 0
+        : (cr.slamT || 0) > 0
+        ? Math.sin(((0.48 - (cr.slamT || 0)) / 0.48) * Math.PI) * 9
+        : -Math.abs(Math.sin(cr.animPhase * 0.55)) * 4.2
+      : cr.type === 'fireelemental'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 1.15)) * 5.2
       : cr.type === 'lavadrake'
       ? calmLocomotion
         ? -24
@@ -8776,6 +9083,14 @@ export class BattleEngine {
 
     const tilt = isFrozen
       ? 0
+      : cr.type === 'ashtitan'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.55) * 0.03
+      : cr.type === 'fireelemental'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 1.15) * 0.055
       : cr.type === 'lavadrake'
       ? calmLocomotion
         ? 0
@@ -8821,6 +9136,10 @@ export class BattleEngine {
     const drawH =
       cr.type === 'frostwyrm' || cr.type === 'leviathan'
         ? 144
+        : cr.type === 'ashtitan'
+        ? 150
+        : cr.type === 'fireelemental'
+        ? 92
         : cr.type === 'ironwarden'
         ? 136
         : cr.type === 'thornking'
@@ -8902,9 +9221,51 @@ export class BattleEngine {
       : 40;
 
     if (sprite) {
+      const emergeFrac = (cr.emergeT || 0) > 0 ? Math.min(1, (cr.emergeT || 0) / 0.55) : 0;
+      if (emergeFrac > 0) {
+        // S-281 look: molten ground fissure as Fire Elemental climbs out during Eruption
+        ctx.save();
+        ctx.fillStyle = `rgba(28, 12, 8, ${(0.72 * emergeFrac).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(251, 146, 60, ${(0.88 * emergeFrac).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, shadowR * 1.1, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
+      if (emergeFrac > 0) {
+        if (calmLocomotion) {
+          ctx.globalAlpha *= 1 - emergeFrac * 0.65;
+        } else {
+          // Clip at ground line so the elemental visibly climbs up out of the fissure
+          ctx.beginPath();
+          ctx.rect(-drawW, -drawH * 1.4, drawW * 2, drawH * 1.4 + 6);
+          ctx.clip();
+          ctx.translate(0, emergeFrac * drawH * 0.72);
+        }
+      }
       ctx.translate(0, bobY);
       ctx.rotate(tilt);
+
+      // S-281 look: soft flickering flame aura behind Fire Elemental (gentle warmth, steady in calm motion, no flashing)
+      if (cr.type === 'fireelemental') {
+        const flick = calmLocomotion
+          ? 0.24
+          : 0.2 + 0.07 * Math.sin(this.clock * 6.5 + cr.animPhase) + 0.04 * Math.sin(this.clock * 11.2 + cr.animPhase * 1.7);
+        const auraR = drawH * 0.56;
+        const fg = ctx.createRadialGradient(0, -drawH * 0.44, auraR * 0.14, 0, -drawH * 0.44, auraR);
+        fg.addColorStop(0, `rgba(254, 240, 138, ${(flick * 1.25).toFixed(3)})`);
+        fg.addColorStop(0.5, `rgba(251, 146, 60, ${(flick * 0.95).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(0, -drawH * 0.44, auraR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Cinder Imp source art faces left; mirror when moving right so it sprints head-first
       const flipX = cr.type === 'cinderimp' ? !facingLeft : facingLeft;
       if (flipX) ctx.scale(-1, 1);
@@ -9251,6 +9612,69 @@ export class BattleEngine {
 
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
+      if (p.kind === 'plasma') {
+        // S-281 look (was S-279 look): heavy blue-white ball of plasma with a short tapered trail
+        const calm = this.isCalmMotion();
+        ctx.save();
+        if (!calm && p.trailPts && p.trailPts.length >= 2) {
+          const pts = p.trailPts;
+          ctx.lineCap = 'round';
+          for (let i = 1; i < pts.length; i++) {
+            const frac = i / pts.length;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(frac * 0.42).toFixed(3)})`;
+            ctx.lineWidth = 4 + frac * 11;
+            ctx.beginPath();
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(224, 242, 254, ${(frac * 0.65).toFixed(3)})`;
+            ctx.lineWidth = 1.8 + frac * 5.2;
+            ctx.beginPath();
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+          }
+          const last = pts[pts.length - 1];
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+        ctx.translate(p.x, p.y);
+        // Outer luminous blue halo
+        const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, 23);
+        halo.addColorStop(0, '#ffffff');
+        halo.addColorStop(0.34, '#e0f2fe');
+        halo.addColorStop(0.62, 'rgba(56, 189, 248, 0.78)');
+        halo.addColorStop(1, 'rgba(2, 132, 199, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, 23, 0, Math.PI * 2);
+        ctx.fill();
+        // Dense white-hot plasma core with crisp cyan rim
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Two smooth orbiting energy arcs around the heavy ball (static in calm motion)
+        const spin = calm ? 0.5 : this.clock * 5.2;
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, spin, spin + Math.PI * 0.65);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, spin + Math.PI, spin + Math.PI * 1.65);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       if (p.kind === 'ember') {
         const calm = this.isCalmMotion();
         ctx.save();
@@ -11748,6 +12172,45 @@ export class BattleEngine {
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+      // S-281 look: Ashfall Titan Eruption jagged molten basalt cracks reaching out to the edge of the ring
+      if (r.eruptionCracks) {
+        const crackAlpha = Math.max(0, 1 - t);
+        const crackReach = r.still ? r.r1 : rad;
+        const crackCount = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let k = 0; k < crackCount; k++) {
+          const ang = (k / crackCount) * Math.PI * 2 + 0.22;
+          const perp = ang + Math.PI * 0.5;
+          const p0x = rx + Math.cos(ang) * Math.min(20, crackReach * 0.16);
+          const p0y = ry + Math.sin(ang) * Math.min(14, crackReach * 0.11);
+          const jag1 = (k % 2 === 0 ? 1 : -1) * Math.min(12, crackReach * 0.08);
+          const p1x = rx + Math.cos(ang) * crackReach * 0.48 + Math.cos(perp) * jag1;
+          const p1y = ry + Math.sin(ang) * crackReach * 0.48 * 0.68 + Math.sin(perp) * jag1 * 0.68;
+          const jag2 = -jag1 * 0.7;
+          const p2x = rx + Math.cos(ang) * crackReach * 0.76 + Math.cos(perp) * jag2;
+          const p2y = ry + Math.sin(ang) * crackReach * 0.76 * 0.68 + Math.sin(perp) * jag2 * 0.68;
+          const p3x = rx + Math.cos(ang) * crackReach * 0.98;
+          const p3y = ry + Math.sin(ang) * crackReach * 0.98 * 0.68;
+
+          // Dark basalt seam outline
+          ctx.globalAlpha = crackAlpha * 0.85;
+          ctx.strokeStyle = '#431407';
+          ctx.lineWidth = 4.6;
+          ctx.beginPath();
+          ctx.moveTo(p0x, p0y);
+          ctx.lineTo(p1x, p1y);
+          ctx.lineTo(p2x, p2y);
+          ctx.lineTo(p3x, p3y);
+          ctx.stroke();
+
+          // Glowing orange-gold magma inside the fissure
+          ctx.globalAlpha = crackAlpha * 0.92;
+          ctx.strokeStyle = k % 2 === 0 ? '#fb923c' : '#fde047';
+          ctx.lineWidth = 2.0;
           ctx.stroke();
         }
       }

@@ -24,6 +24,9 @@ export type SpriteKey =
   | 'rocket'
   | 'prism'
   | 'shocktrap'
+  | 'plasma'
+  | 'ashtitan'
+  | 'fireelemental'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -110,7 +113,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l2': '/src/assets/images/map_w5_l2_lava_steps_1797363845398.jpg', // S-249: Lava Steps' own painting
   'w5-l3': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-256: Obsidian Hall's own painting
   'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
-  'w5-l5': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-276: stand-in until the World sitting
+  'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -135,6 +138,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   cryo: '/src/assets/images/sprite_cryo_cannon_1797305271622.jpg',
   rocket: '/src/assets/images/sprite_rocket_launcher_1797364207663.jpg',
   prism: '/src/assets/images/sprite_prism_tower_1797435515243.jpg',
+  plasma: '/src/assets/images/sprite_plasma_cannon_1797526724037.jpg', // S-279
+  ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
+  fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-281): S-281: Titan Forge looks.
+
+## 2026-12-17 (S-280): S-280: Titan Forge map, waves, health and scout reports (studio-code/S-280).
+
+## 2026-12-17 (S-279): S-279: Plasma Cannon, Fire Elemental and the Ashfall Titan (studio-code/S-279).
+
 ## 2026-12-17 (S-278): S-278: word clip heart.
 
 ## 2026-12-17 (S-277): S-277: Titan Forge battle orders and the Rift Seal (studio-code/S-277).

@@ -1605,6 +1605,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-279 (Claude). New lines for the Spanish teacher review.
+  plasma: {
+    nameEs: 'Cañón de Plasma',
+    descEs: 'Dispara una explosión muy caliente que puede quemar una gran parte del camino.',
+    spec: {
+      a: {
+        nameEs: 'Tormenta de Plasma',
+        descEs: 'Una explosión ancha.',
+      },
+      b: {
+        nameEs: 'Núcleo Solar',
+        descEs: 'Una explosión enorme. Puede herir mucho al señor de la forja.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

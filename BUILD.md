@@ -187,6 +187,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - W5-L4 Charger Ridge teaches air and are (one sound, /ɛr/) and ear and eer (one sound, /ɪr/). The ear lock uses real words only. bear, pear, wear, earth, learn, heard, early and search stay heart words.
 - The Rock Charger charges: the first shot that hurts it starts a 2 second sprint at double speed, then it walks for 3 seconds and no hit starts a new sprint. A stun or a Stone Golem hold ends the sprint. Damage over time never starts a sprint.
 - Charger Ridge (W5-L4) Expert health is 0.17, from Mr. Scott's dial play at 130% (Dec 17).
+- Titan Forge W5-L5 (Mr. Scott, Dec 17): the rift opens in the middle of the map, at the Titan's forge, and one road spirals out to the beacon. The Ashfall Titan's slam at two thirds and one third health calls 2 Fire Elementals and freezes the towers within 3 range for 2 seconds (traps keep working).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

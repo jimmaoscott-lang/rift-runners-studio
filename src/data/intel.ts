@@ -287,6 +287,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Una bestia marina grande como un barco. Su caparazón es grueso. Si la hieres, llama a las anguilas.',
     esBeats: 'Sube por el camino del este. Un Golem no puede sujetarla. Golpéala fuerte con fuego y con la Poison Fog.',
   },
+  // S-279 (Claude, W5-L5 brief). New Spanish lines for the Spanish teacher review.
+  fireelemental: {
+    id: 'fireelemental',
+    does: 'A blaze in the shape of a beast. Burn will not harm it at all.',
+    beats: 'Frost will hurt it a lot more.',
+    esDoes: 'Una llama con forma de bestia. El fuego no le hace ningún daño.',
+    esBeats: 'La escarcha le hace mucho más daño.',
+  },
+  ashtitan: {
+    id: 'ashtitan',
+    does: 'A huge lord of stone and ash. Hurt it, and it will slam the ground. The blaze will burst out, and the slam will freeze what is near.',
+    beats: 'The hide is hard, and burn will not harm it much. No one can hold it in place.',
+    esDoes: 'Un señor enorme de piedra y ceniza. Si lo hieres, golpea el suelo. Salen las llamas y el golpe congela lo que está cerca.',
+    esBeats: 'Su piel es dura y el fuego no le hace mucho daño. Nadie puede sujetarlo.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

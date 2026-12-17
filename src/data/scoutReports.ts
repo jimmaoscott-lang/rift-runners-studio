@@ -6,6 +6,8 @@ export interface ScoutReport {
   id: string;
   /** The wave this report is about: the card shows in the gap before it. */
   wave: number;
+  /** S-280: a second report for the same wave, shown when the Rift Locks are full, so the boss is coming. */
+  final?: boolean;
   /** The report exactly as the student reads it. */
   text: string;
   /** The right answer to SCOUT_QUESTION: the word for the kind that comes first. */
@@ -31,6 +33,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-271: World 5 Level 4.
   beast: 'rockcharger',
   hound: 'emberhound',
+  // S-280: World 5 Level 5.
+  blaze: 'fireelemental',
+  lord: 'ashtitan',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -95,5 +100,29 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
     { id: 'w5u07', wave: 7, answer: 'beast', others: ['hound', 'mite'],
       text: 'The rock beast will charge out first. The hound pack, the shade, the knight, the drake and the mite herd come next.',
       named: ['rockcharger', 'emberhound', 'smokephantom', 'obsidianknight', 'lavadrake', 'cinderswarm'] },
+  ],
+  // S-280 (Claude, Dec 17): Titan Forge. Text source: docs/W5-L5-ORDERS-AND-SEAL.md.
+  'w5-l5': [
+    { id: 'w5v02', wave: 2, answer: 'slug', others: ['shade', 'imp'],
+      text: 'First up is the slug. Then come the shade, the hound pack and the blaze. The imp is at the back.',
+      named: ['magmaslug', 'smokephantom', 'emberhound', 'fireelemental', 'ashimp'] },
+    { id: 'w5v03', wave: 3, answer: 'beast', others: ['blaze', 'knight'],
+      text: 'The scout saw the rock beast first. Then come the blaze, the drake, the hound pack and the knight.',
+      named: ['rockcharger', 'fireelemental', 'lavadrake', 'emberhound', 'obsidianknight'] },
+    { id: 'w5v04', wave: 4, answer: 'shade', others: ['slug', 'mite'],
+      text: 'The shade will slip out first! The blaze, the slug and the mite herd come next.',
+      named: ['smokephantom', 'fireelemental', 'magmaslug', 'cinderswarm'] },
+    { id: 'w5v05', wave: 5, answer: 'knight', others: ['blaze', 'imp'],
+      text: 'First up is the knight. Next are the blaze, the rock beast, the hound pack and the imp.',
+      named: ['obsidianknight', 'fireelemental', 'rockcharger', 'emberhound', 'ashimp'] },
+    { id: 'w5v06', wave: 6, answer: 'drake', others: ['shade', 'mite'],
+      text: 'The drake will soar out first. The blaze, the shade, the slug and the mite herd come next.',
+      named: ['lavadrake', 'fireelemental', 'smokephantom', 'magmaslug', 'cinderswarm'] },
+    { id: 'w5v07', wave: 7, answer: 'blaze', others: ['knight', 'drake'],
+      text: 'First up is the blaze. The knight, the rock beast, the hound pack and the drake come next.',
+      named: ['fireelemental', 'obsidianknight', 'rockcharger', 'emberhound', 'lavadrake'] },
+    { id: 'w5v07b', wave: 7, final: true, answer: 'lord', others: ['blaze', 'drake'],
+      text: 'The forge lord will rise first! The blaze, the knight, the rock beast, the hound pack and the drake come next.',
+      named: ['ashtitan', 'fireelemental', 'obsidianknight', 'rockcharger', 'emberhound', 'lavadrake'] },
   ],
 };
