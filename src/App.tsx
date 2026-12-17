@@ -518,7 +518,7 @@ export default function App() {
       !runnerCodeCardOpen &&
       !state.settingsOpen
     ) {
-      const due = scanDue(progress.levelDifficultyStars);
+      const due = scanDue(progress.levelDifficultyStars, progress.wins + (progress.losses || 0));
       setActiveScanReason(due);
     } else if (state.scene !== 'title') {
       setActiveScanReason(null);
@@ -529,6 +529,8 @@ export default function App() {
     runnerCodeCardOpen,
     state.settingsOpen,
     progress.levelDifficultyStars,
+    progress.wins,
+    progress.losses,
   ]);
 
   const handleSealRift = useCallback(() => {
@@ -1867,6 +1869,7 @@ export default function App() {
           <RiftScanScreen
             reason={activeScanReason}
             levelDifficultyStars={progress.levelDifficultyStars}
+            battlesPlayed={progress.wins + (progress.losses || 0)}
             spanishCaptions={settings.spanishCaptions}
             teacherMode={teacherMode}
             onComplete={() => setActiveScanReason(null)}
@@ -2421,6 +2424,12 @@ export default function App() {
             activeLevel.nextLevelId && !LEVELS[activeLevel.nextLevelId]?.comingSoon
               ? () => {
                   setShowHalfSpeedTip(false);
+                  // S-261: a Rift Scan part is due: go to the title screen (it runs there), with the next level picked.
+                  const p = progressRef.current;
+                  if (scanDue(p.levelDifficultyStars, p.wins + (p.losses || 0))) {
+                    dispatch({ type: 'RETURN_TITLE', levelId: activeLevel.nextLevelId! });
+                    return;
+                  }
                   dispatch({
                     type: 'START_LEVEL_WITH_OPENING',
                     levelId: activeLevel.nextLevelId!,

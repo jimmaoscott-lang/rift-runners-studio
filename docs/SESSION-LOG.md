@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-263): S-263: Rift Scan part clips scan.part1, scan.part2, scan.part3, scan.partDone, scan.cogs.
+
+## 2026-12-16 (S-262): S-262: Rift Scan in three parts, screen (studio-code/S-262).
+
+## 2026-12-16 (S-261): S-261: Rift Scan in three parts, logic (studio-code/S-261).
+
 ## 2026-12-16 (S-260): S-260: six weapon cards fit on the bottom bar.
 
 ## 2026-12-16 (S-259): S-259: re-recorded grirn and war from Mr. Scott's listening list.

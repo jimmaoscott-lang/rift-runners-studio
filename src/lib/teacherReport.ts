@@ -319,6 +319,24 @@ export interface ScanPassageResult {
   questions: Array<{ type: 'detail' | 'inference'; right: boolean }>;
 }
 
+/** S-261: one part of a baseline read in three parts (after W1-L1, W1-L2 and W1-L3). */
+export interface ScanPiece {
+  part: number;
+  /** The level whose win opened this part. */
+  after: string;
+  /** Battles played (wins and losses) before this part, or null if the game did not say. */
+  battles: number | null;
+  /** Levels won before this part. */
+  levelsWon: number;
+  /** The day the part was read (device date, YYYY-MM-DD). */
+  day: string;
+  minutes: number;
+  /** Words answered in this part. */
+  words: number;
+  /** The story read in this part, or ''. */
+  passage: string;
+}
+
 export interface ScanRecord extends RecordBase {
   kind: 'scan';
   /** 1 for this device's first scan. The Sheet decides the true baseline by date across devices. */
@@ -334,6 +352,8 @@ export interface ScanRecord extends RecordBase {
   /** The middle words-correct-per-minute of the passages read aloud (null when none were read aloud). */
   wcpmMiddle: number | null;
   checker: Record<CheckerId, number>;
+  /** S-261: present when the baseline was read in parts. */
+  pieces?: ScanPiece[];
 }
 
 export type ReportRecord = LevelRecord | ScanRecord;
@@ -540,6 +560,7 @@ export function finishScan(
     missed: MissedWord[];
     passages: ScanPassageResult[];
     checker: Record<CheckerId, number>;
+    pieces?: ScanPiece[];
   },
   now: Date = new Date()
 ): ScanRecord | null {
@@ -559,6 +580,7 @@ export function finishScan(
     passages: scan.passages,
     wcpmMiddle: middleScore(aloud),
     checker: scan.checker,
+    ...(scan.pieces && scan.pieces.length ? { pieces: scan.pieces } : {}),
   };
   queueRecord(rec, store);
   return rec;

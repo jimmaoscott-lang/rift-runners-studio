@@ -8,7 +8,8 @@ import {
   answerQuestion,
   answerWord,
   cancelTeacherScan,
-  createScan,
+  createScanFor,
+  scanPartInfo,
   currentPassage,
   currentQuestion,
   currentWord,
@@ -34,6 +35,8 @@ import type { CheckerId } from '../lib/teacherReport';
 interface RiftScanScreenProps {
   reason: string;
   levelDifficultyStars: StoredProgress['levelDifficultyStars'];
+  /** S-261: battles played (progress.wins + progress.losses), saved with each baseline part. */
+  battlesPlayed: number;
   spanishCaptions: boolean;
   teacherMode: boolean;
   onComplete: () => void;
@@ -97,13 +100,14 @@ function speakPhraseByWords(text: string): void {
 export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   reason,
   levelDifficultyStars,
+  battlesPlayed,
   spanishCaptions,
   teacherMode,
   onComplete,
   onTeacherEnd,
 }) => {
   const [started, setStarted] = useState(false);
-  const [scan, setScan] = useState<ScanState>(() => createScan(reason));
+  const [scan, setScan] = useState<ScanState>(() => createScanFor(reason));
 
   // Word check state
   const [forceTapForWord, setForceTapForWord] = useState(false);
@@ -170,9 +174,9 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   useEffect(() => {
     if (started && scan.phase === 'done' && !finishedRef.current) {
       finishedRef.current = true;
-      finishRiftScan(scan, levelDifficultyStars);
+      finishRiftScan(scan, levelDifficultyStars, new Date(), battlesPlayed);
     }
-  }, [started, scan, levelDifficultyStars]);
+  }, [started, scan, levelDifficultyStars, battlesPlayed]);
 
   // Reset per-word UI state when advancing to a new word.
   useEffect(() => {
@@ -256,7 +260,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   const handleStartScan = () => {
     sound.stopSpeaking();
     sound.sfx('select');
-    setScan(createScan(reason));
+    setScan(createScanFor(reason));
     setStarted(true);
   };
 
@@ -502,9 +506,16 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
     });
   };
 
-  const introEn = reason === 'start' ? SCAN_TEXT.intro : SCAN_TEXT.introAgain;
-  const introEs = reason === 'start' ? SCAN_TEXT.introEs : SCAN_TEXT.introAgainEs;
-  const introAudioId = reason === 'start' ? 'scan.intro' : 'scan.introAgain';
+  // S-261: a baseline part has its own intro and done lines.
+  const part = scanPartInfo(scan);
+  const introEn = part ? SCAN_TEXT.partIntro[part.part - 1] : reason === 'start' ? SCAN_TEXT.intro : SCAN_TEXT.introAgain;
+  const introEs = part ? SCAN_TEXT.partIntroEs[part.part - 1] : reason === 'start' ? SCAN_TEXT.introEs : SCAN_TEXT.introAgainEs;
+  const introAudioId = part ? `scan.part${part.part}` : reason === 'start' ? 'scan.intro' : 'scan.introAgain';
+  const partMidway = Boolean(part && !part.last);
+  const doneTitle = part && !part.last ? SCAN_TEXT.partDoneTitle[part.part - 1] : SCAN_TEXT.doneTitle;
+  const doneLine = partMidway ? SCAN_TEXT.partDoneLine : SCAN_TEXT.doneLine;
+  const doneLineEs = partMidway ? SCAN_TEXT.partDoneLineEs : SCAN_TEXT.doneLineEs;
+  const doneAudioId = partMidway ? 'scan.partDone' : 'scan.doneLine';
 
   return (
     <div
@@ -1082,25 +1093,33 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
                 id="rift-scan-title"
                 className="text-2xl sm:text-3xl font-extrabold text-white"
               >
-                {SCAN_TEXT.doneTitle}
+                {doneTitle}
               </h2>
             </div>
 
             <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-400/45 bg-emerald-950/25 p-4 sm:p-5">
               <div className="min-w-0 space-y-1.5">
                 <p className="text-lg sm:text-xl font-bold leading-snug text-white">
-                  {SCAN_TEXT.doneLine}
+                  {doneLine}
                 </p>
                 {spanishCaptions && (
                   <p className="text-base sm:text-lg font-medium leading-snug text-cyan-200">
-                    {SCAN_TEXT.doneLineEs}
+                    {doneLineEs}
+                  </p>
+                )}
+                {part && (
+                  <p data-testid="scan-cogs-line" className="text-base sm:text-lg font-bold leading-snug text-amber-200">
+                    {SCAN_TEXT.cogsLine}
+                    {spanishCaptions && <span className="block font-medium text-cyan-200">{SCAN_TEXT.cogsLineEs}</span>}
                   </p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() =>
-                  void sound.speakUI('scan.doneLine', SCAN_TEXT.doneLine)
+                  void sound
+                    .speakUI(doneAudioId, doneLine)
+                    .then(() => (part ? sound.speakUI('scan.cogs', SCAN_TEXT.cogsLine) : undefined))
                 }
                 aria-label="Read aloud"
                 className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-emerald-400/60 bg-[#18223d] text-emerald-200 transition-colors hover:border-emerald-300 hover:text-white cursor-pointer"

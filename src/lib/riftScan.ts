@@ -10,13 +10,21 @@
 //      aloud has fewer than 10 words right, passages 2 and 3 are skipped.
 // No timer on screen. No score shown to the student. A device with no student code never runs a scan on its own.
 //
+// S-261 (Claude, Dec 17, 2026; Mr. Scott's decision): the first scan (the baseline) comes in three short parts, one
+// after each of World 1 Levels 1, 2 and 3. Each part is four word groups and one story with its two questions. The
+// stop rules carry across parts. A part that is closed before it ends starts over next time; finished parts are kept.
+// One scan record is sent when the last part ends. Each finished part pays SCAN_PART_COGS cogs, never more for
+// being right. A teacher scan and the re-scans after boss wins still run whole, in one sitting.
+//
 // Do not change words, passages, questions or rules without Claude.
 import { LEVELS, LevelId, WordEntry } from '../data/level1';
+import { loadShop, saveShop } from './shop';
 import {
   CheckerId,
   MissedWord,
   ScanGroupResult,
   ScanPassageResult,
+  ScanPiece,
   ScanRecord,
   finishScan,
   getStudentCode,
@@ -53,6 +61,24 @@ export const SCAN_TEXT = {
   again: 'I did not catch that. Say the word again.',
   /** The Rift Seal reader failed during a story: that story goes to the read-to-yourself path. */
   micFailed: 'The mic stopped working. Read the story to yourself, then press Done.',
+  /** S-261: the intro of each baseline part (index 0 to 2), in place of intro. */
+  partIntro: [
+    'Gear check, part 1 of 3. A few words and one short story. There is no timer.',
+    'Gear check, part 2 of 3. A few words and one short story. There is no timer.',
+    'Gear check, part 3 of 3. A few words and one short story. There is no timer.',
+  ],
+  partIntroEs: [
+    'Prueba del equipo, parte 1 de 3. Unas palabras y un cuento corto. No hay reloj.',
+    'Prueba del equipo, parte 2 de 3. Unas palabras y un cuento corto. No hay reloj.',
+    'Prueba del equipo, parte 3 de 3. Unas palabras y un cuento corto. No hay reloj.',
+  ],
+  /** S-261: the done title of parts 1 and 2. The last part shows doneTitle and doneLine. */
+  partDoneTitle: ['Part 1 of 3 done', 'Part 2 of 3 done'],
+  partDoneLine: 'Nice work, runner. The next part comes after your next level.',
+  partDoneLineEs: 'Buen trabajo. La próxima parte viene después de tu próximo nivel.',
+  /** S-261: under the done line of every baseline part, the last one too. */
+  cogsLine: 'You earned 10 cogs for finishing.',
+  cogsLineEs: 'Ganaste 10 engranajes por terminar.',
 } as const;
 
 // ---------- part 1: the word check ----------
@@ -228,6 +254,16 @@ export interface ScanState {
   questionIndex: number;
   passages: ScanPassageResult[];
   checker: Record<CheckerId, number>;
+  /** S-261: which baseline part this sitting is (0, 1 or 2), or null for a whole scan in one sitting. */
+  piece: number | null;
+  /** S-261: this sitting ends its words before this index into SCAN_WORDS, and its stories before passageEnd. */
+  wordEnd: number;
+  passageEnd: number;
+  /** S-261: story 1 read aloud had fewer than PASSAGE_STOP_BELOW words right, so no more stories are read. */
+  passagesStopped: boolean;
+  /** S-261: where this sitting started, for the progress bar. */
+  startWord: number;
+  startPassage: number;
 }
 
 export function createScan(reason: string, now: number = Date.now()): ScanState {
@@ -246,7 +282,18 @@ export function createScan(reason: string, now: number = Date.now()): ScanState 
     questionIndex: 0,
     passages: [],
     checker: { azure: 0, chrome: 0, tap: 0 },
+    piece: null,
+    wordEnd: SCAN_WORDS.length,
+    passageEnd: SCAN_PASSAGES.length,
+    passagesStopped: false,
+    startWord: 0,
+    startPassage: 0,
   };
+}
+
+/** S-261: after the words of this sitting, read this sitting's story, or end the sitting. */
+function phaseAfterWords(s: ScanState): ScanPhase {
+  return !s.passagesStopped && s.passageIndex < s.passageEnd ? 'read' : 'done';
 }
 
 export function currentWord(s: ScanState): ScanWord | null {
@@ -316,9 +363,9 @@ export function answerWord(
     next.weakRun = weak ? s.weakRun + 1 : 0;
     if (next.weakRun >= 2) {
       next.stoppedAfter = w.group;
-      next.phase = 'read';
-    } else if (next.wordIndex >= SCAN_WORDS.length) {
-      next.phase = 'read';
+      next.phase = phaseAfterWords(next);
+    } else if (next.wordIndex >= s.wordEnd) {
+      next.phase = phaseAfterWords(next);
     }
   }
   return next;
@@ -366,12 +413,13 @@ export function answerQuestion(s: ScanState, picked: string): ScanState {
     return next;
   }
   const lowFirstRead = s.passageIndex === 0 && cur.mode === 'aloud' && cur.right < PASSAGE_STOP_BELOW;
-  if (lowFirstRead || s.passageIndex + 1 >= SCAN_PASSAGES.length) {
+  next.passageIndex = s.passageIndex + 1;
+  next.questionIndex = 0;
+  if (lowFirstRead) next.passagesStopped = true;
+  if (next.passagesStopped || next.passageIndex >= s.passageEnd) {
     next.phase = 'done';
     return next;
   }
-  next.passageIndex = s.passageIndex + 1;
-  next.questionIndex = 0;
   next.phase = 'read';
   return next;
 }
@@ -379,6 +427,17 @@ export function answerQuestion(s: ScanState, picked: string): ScanState {
 /** How far along the scan is, 0 to 1, for a quiet progress bar (no numbers shown). */
 export function scanProgress(s: ScanState): number {
   if (s.phase === 'done') return 1;
+  if (s.piece !== null) {
+    // S-261: one part. Each word is one step; each story is three (the read and two questions).
+    const words = Math.max(0, s.wordEnd - s.startWord);
+    const stories = Math.max(0, s.passageEnd - s.startPassage);
+    const total = words + stories * 3;
+    if (total === 0) return 1;
+    const wordsDone = s.phase === 'words' ? s.wordIndex - s.startWord : words;
+    const storyDone =
+      s.phase === 'words' ? 0 : (s.passageIndex - s.startPassage) * 3 + (s.phase === 'questions' ? 1 + s.questionIndex : 0);
+    return Math.min(1, Math.max(0, (wordsDone + storyDone) / total));
+  }
   const wordsShare = 0.6;
   if (s.phase === 'words') return (wordsShare * s.wordIndex) / SCAN_WORDS.length;
   const steps = SCAN_PASSAGES.length * 3; // read plus two questions each
@@ -391,8 +450,36 @@ export function scanProgress(s: ScanState): number {
 /**
  * Boss levels. The first win of each (any difficulty) brings a re-scan the next time the title screen opens.
  * Add each new world's boss level here when it is built.
+ * S-261: no re-scan after W1-L5. The baseline ends after W1-L3, only two levels before it; the first re-scan is
+ * after the World 2 boss.
  */
-export const SCAN_AFTER_BOSSES: LevelId[] = ['w1-l5', 'w2-l5', 'w3-l6', 'w4-l5'];
+export const SCAN_AFTER_BOSSES: LevelId[] = ['w2-l5', 'w3-l6', 'w4-l5'];
+
+// ---------- S-261: the baseline in three parts ----------
+
+/** Part 1 comes after a win on W1-L1, part 2 after W1-L2, part 3 after W1-L3. */
+export const BASELINE_PART_AFTER: LevelId[] = ['w1-l1', 'w1-l2', 'w1-l3'];
+export const GROUPS_PER_PART = 4;
+/** Cogs for finishing a baseline part (the same for any answers). */
+export const SCAN_PART_COGS = 10;
+
+/** Finished baseline parts for one student code, kept until the last part sends the record. */
+interface SavedBaseline {
+  /** When part 1 started (ms). */
+  firstStart: number;
+  /** Minutes spent in the finished parts, added up (time between parts does not count). */
+  activeMs: number;
+  wordIndex: number;
+  weakRun: number;
+  stoppedAfter: string;
+  groups: ScanGroupResult[];
+  missed: MissedWord[];
+  passageIndex: number;
+  passagesStopped: boolean;
+  passages: ScanPassageResult[];
+  checker: Record<CheckerId, number>;
+  pieces: ScanPiece[];
+}
 
 const SCAN_STORE_KEY = 'rift_runners_scan_v1';
 
@@ -405,6 +492,8 @@ interface ScanStore {
   doneCodes: string[];
   /** Student codes whose first scan a teacher skipped on this device. */
   skippedCodes: string[];
+  /** S-261: finished baseline parts, by student code. */
+  parts: Record<string, SavedBaseline>;
 }
 
 /**
@@ -434,13 +523,56 @@ function loadScanStore(): ScanStore {
       skippedCodes: Array.isArray(p?.skippedCodes)
         ? p.skippedCodes.filter((x: unknown) => typeof x === 'string')
         : carryOverSkipped(p),
+      parts: readParts(p?.parts),
     };
     // S-222: change an old store to the new form once, for the code saved on the device at that moment.
     if (p && !Array.isArray(p.doneCodes)) saveScanStore(st);
     return st;
   } catch {
-    return { bossesDone: [], teacherAsked: false, doneCodes: [], skippedCodes: [] };
+    return { bossesDone: [], teacherAsked: false, doneCodes: [], skippedCodes: [], parts: {} };
   }
+}
+
+/** S-261: read saved parts; a damaged entry is dropped (that student starts the baseline again at part 1). */
+function readParts(raw: unknown): Record<string, SavedBaseline> {
+  const out: Record<string, SavedBaseline> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [code, v] of Object.entries(raw as Record<string, any>)) {
+    if (
+      v &&
+      typeof v === 'object' &&
+      Array.isArray(v.pieces) &&
+      v.pieces.length >= 1 &&
+      v.pieces.length < BASELINE_PART_AFTER.length &&
+      Array.isArray(v.groups) &&
+      Array.isArray(v.missed) &&
+      Array.isArray(v.passages) &&
+      typeof v.wordIndex === 'number' &&
+      typeof v.passageIndex === 'number' &&
+      v.checker &&
+      typeof v.checker === 'object'
+    ) {
+      out[code] = {
+        firstStart: Number(v.firstStart) || 0,
+        activeMs: Math.max(0, Number(v.activeMs) || 0),
+        wordIndex: Math.max(0, Math.min(SCAN_WORDS.length, Math.floor(v.wordIndex))),
+        weakRun: Math.max(0, Math.floor(Number(v.weakRun) || 0)),
+        stoppedAfter: typeof v.stoppedAfter === 'string' ? v.stoppedAfter : '',
+        groups: v.groups,
+        missed: v.missed,
+        passageIndex: Math.max(0, Math.min(SCAN_PASSAGES.length, Math.floor(v.passageIndex))),
+        passagesStopped: v.passagesStopped === true,
+        passages: v.passages,
+        checker: {
+          azure: Number(v.checker.azure) || 0,
+          chrome: Number(v.checker.chrome) || 0,
+          tap: Number(v.checker.tap) || 0,
+        },
+        pieces: v.pieces,
+      };
+    }
+  }
+  return out;
 }
 
 function saveScanStore(s: ScanStore): void {
@@ -453,24 +585,59 @@ function saveScanStore(s: ScanStore): void {
 
 type Wins = Record<string, Partial<Record<string, number>>> | undefined;
 
+function wonLevel(wins: Wins, id: string): boolean {
+  const w = wins?.[id];
+  return Boolean(w && Object.values(w).some((n) => typeof n === 'number' && n > 0));
+}
+
 function bossesWon(wins: Wins): string[] {
-  return SCAN_AFTER_BOSSES.filter((id) => {
-    const w = wins?.[id];
-    return Boolean(w && Object.values(w).some((n) => typeof n === 'number' && n > 0));
-  });
+  return SCAN_AFTER_BOSSES.filter((id) => wonLevel(wins, id));
+}
+
+function levelsWonCount(wins: Wins): number {
+  return Object.keys(wins || {}).filter((id) => wonLevel(wins, id)).length;
+}
+
+/** S-261: does the next part have anything left to read (words or a story)? */
+function hasMore(wordIndex: number, stoppedAfter: string, passageIndex: number, passagesStopped: boolean): boolean {
+  const wordsLeft = !stoppedAfter && wordIndex < SCAN_WORDS.length;
+  const storiesLeft = !passagesStopped && passageIndex < SCAN_PASSAGES.length;
+  return wordsLeft || storiesLeft;
+}
+
+/**
+ * S-261: the baseline part due for this code now (0, 1 or 2), or null.
+ * Part k is due once BASELINE_PART_AFTER[k] has been won. Parts 2 and 3 also need one more battle played since the
+ * part before (battles = progress wins + losses), so a student who has already won W1-L1 to W1-L3 still gets one
+ * part per return to the title screen after a battle, never two in a row.
+ */
+function partDue(st: ScanStore, code: string, wins: Wins, battles?: number): number | null {
+  const saved = st.parts[code];
+  const k = saved ? saved.pieces.length : 0;
+  if (k >= BASELINE_PART_AFTER.length) return null;
+  if (!wonLevel(wins, BASELINE_PART_AFTER[k])) return null;
+  if (saved && typeof battles === 'number') {
+    const before = saved.pieces[saved.pieces.length - 1]?.battles;
+    if (typeof before === 'number' && battles <= before) return null;
+  }
+  return k;
 }
 
 /**
  * Is a scan due on this device? Returns the reason ('start', 'after:<boss level>', 'teacher') or null.
- * Pass the saved progress's levelDifficultyStars. Never due without a student code.
+ * Pass the saved progress's levelDifficultyStars, and (S-261) the battles played: progress.wins + progress.losses.
+ * Never due without a student code. 'start' means the baseline part shown by baselinePartsDone() + 1.
  */
-export function scanDue(wins: Wins): string | null {
+export function scanDue(wins: Wins, battles?: number): string | null {
   const code = getStudentCode();
   if (!code) return null;
   const st = loadScanStore();
   if (st.teacherAsked) return 'teacher';
   // Each code gets its own first scan, even on a device where another code (a teacher's test code) already did one.
-  if (!st.doneCodes.includes(code) && !st.skippedCodes.includes(code)) return 'start';
+  // S-261: the first scan comes in three parts, after wins on W1-L1, W1-L2 and W1-L3. Nothing before the first win.
+  if (!st.doneCodes.includes(code) && !st.skippedCodes.includes(code)) {
+    return partDue(st, code, wins, battles) === null ? null : 'start';
+  }
   const open = bossesWon(wins).filter((id) => !st.bossesDone.includes(id));
   return open.length ? `after:${open[open.length - 1]}` : null;
 }
@@ -489,12 +656,16 @@ export function cancelTeacherScan(): void {
   saveScanStore(st);
 }
 
-/** Teacher setting: skip the scan that is due now on this device (no record is made). */
+/**
+ * Teacher setting: skip the scan that is due now on this device (no record is made).
+ * S-261: skipping a baseline part skips the rest of the baseline for this code (finished parts are dropped).
+ */
 export function skipDueScan(wins: Wins): void {
   const st = loadScanStore();
   const code = getStudentCode();
   st.teacherAsked = false;
   if (code && !st.doneCodes.includes(code) && !st.skippedCodes.includes(code)) st.skippedCodes.push(code);
+  if (code) delete st.parts[code];
   st.bossesDone = Array.from(new Set([...st.bossesDone, ...bossesWon(wins)]));
   saveScanStore(st);
 }
@@ -503,7 +674,8 @@ export function skipDueScan(wins: Wins): void {
  * The scan is finished. Makes and queues the scan record (null with no student code) and marks every boss level
  * already won as done, so a student never gets two scans in a row.
  */
-export function finishRiftScan(s: ScanState, wins: Wins, now: Date = new Date()): ScanRecord | null {
+export function finishRiftScan(s: ScanState, wins: Wins, now: Date = new Date(), battles?: number): ScanRecord | null {
+  if (s.piece !== null) return finishBaselinePart(s, wins, now, battles);
   const rec = finishScan(
     {
       reason: s.reason,
@@ -519,8 +691,161 @@ export function finishRiftScan(s: ScanState, wins: Wins, now: Date = new Date())
   const st = loadScanStore();
   st.teacherAsked = false;
   if (rec && !st.doneCodes.includes(rec.code)) st.doneCodes.push(rec.code);
+  if (rec) delete st.parts[rec.code];
   st.bossesDone = Array.from(new Set([...st.bossesDone, ...bossesWon(wins)]));
   saveScanStore(st);
+  return rec;
+}
+
+// ---------- S-261: baseline parts ----------
+
+/**
+ * The screen's state for a scan that is due. Use this in place of createScan(reason).
+ * For 'start' it builds the next baseline part from the parts already finished; any other reason is a whole scan.
+ */
+export function createScanFor(reason: string, now: number = Date.now()): ScanState {
+  const whole = createScan(reason, now);
+  if (reason !== 'start') return whole;
+  const code = getStudentCode();
+  if (!code) return whole;
+  const saved = loadScanStore().parts[code];
+  const k = saved ? saved.pieces.length : 0;
+  if (k >= BASELINE_PART_AFTER.length) return whole;
+  const stoppedAfter = saved?.stoppedAfter ?? '';
+  const startWord = stoppedAfter ? SCAN_WORDS.length : k * GROUPS_PER_PART * WORDS_PER_GROUP;
+  const wordEnd = stoppedAfter ? startWord : Math.min(SCAN_WORDS.length, (k + 1) * GROUPS_PER_PART * WORDS_PER_GROUP);
+  const passagesStopped = saved?.passagesStopped ?? false;
+  const s: ScanState = {
+    ...whole,
+    piece: k,
+    wordIndex: startWord,
+    // Earlier words are not kept here; the slots only keep group counting in line with SCAN_WORDS.
+    wordRight: new Array(startWord).fill(false),
+    groups: saved ? saved.groups.slice() : [],
+    weakRun: saved?.weakRun ?? 0,
+    stoppedAfter,
+    missed: saved ? saved.missed.slice() : [],
+    passageIndex: k,
+    passages: saved ? saved.passages.slice() : [],
+    checker: saved ? { ...saved.checker } : whole.checker,
+    wordEnd,
+    passageEnd: k + 1,
+    passagesStopped,
+    startWord,
+    startPassage: k,
+  };
+  s.phase = startWord < wordEnd ? 'words' : phaseAfterWords(s);
+  return s;
+}
+
+/**
+ * For the screen: which baseline part this is and whether it is the last one.
+ * last is true for part 3, or when the stop rules left nothing to read in a later part.
+ * Returns null for a whole scan.
+ */
+export function scanPartInfo(s: ScanState): { part: number; of: number; last: boolean } | null {
+  if (s.piece === null) return null;
+  const of = BASELINE_PART_AFTER.length;
+  const passageNext = Math.max(s.passageIndex, s.passageEnd);
+  const last =
+    s.piece + 1 >= of ||
+    !hasMore(Math.max(s.wordIndex, s.wordEnd), s.stoppedAfter, passageNext, s.passagesStopped);
+  return { part: s.piece + 1, of, last };
+}
+
+/** For Teacher settings: baseline parts finished for the code on this device (3 once the first scan is done). */
+export function baselinePartsDone(): number {
+  const code = getStudentCode();
+  if (!code) return 0;
+  const st = loadScanStore();
+  if (st.doneCodes.includes(code)) return BASELINE_PART_AFTER.length;
+  return st.parts[code]?.pieces.length ?? 0;
+}
+
+/** For Teacher settings: the scan due, in teacher words, or 'No'. */
+export function scanDueLabel(wins: Wins, battles?: number): string {
+  const due = scanDue(wins, battles);
+  if (!due) return 'No';
+  if (due === 'teacher') return 'Teacher scan';
+  if (due === 'start') return `Baseline part ${baselinePartsDone() + 1} of ${BASELINE_PART_AFTER.length}`;
+  return `Re-scan after ${due.slice('after:'.length).toUpperCase()}`;
+}
+
+function dayOf(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Pays the finishing cogs for one baseline part (the same for any answers). */
+function payPartCogs(): void {
+  try {
+    const shop = loadShop();
+    saveShop({ ...shop, cogs: shop.cogs + SCAN_PART_COGS });
+  } catch {
+    // shop storage blocked: no cogs, the scan still counts
+  }
+}
+
+function finishBaselinePart(s: ScanState, wins: Wins, now: Date, battles?: number): ScanRecord | null {
+  const code = getStudentCode();
+  if (!code || s.piece === null || s.phase !== 'done') return null;
+  const st = loadScanStore();
+  if (st.doneCodes.includes(code) || st.skippedCodes.includes(code)) return null;
+  const prev = st.parts[code];
+  const k = prev ? prev.pieces.length : 0;
+  if (k !== s.piece) return null; // this part was already saved (a second call does nothing)
+  const ms = Math.max(0, now.getTime() - s.startedAt);
+  const piece: ScanPiece = {
+    part: k + 1,
+    after: BASELINE_PART_AFTER[k],
+    battles: typeof battles === 'number' ? battles : null,
+    levelsWon: levelsWonCount(wins),
+    day: dayOf(now),
+    minutes: Math.round((ms / 60000) * 10) / 10,
+    words: Math.max(0, s.wordIndex - s.startWord),
+    passage: s.passages.length > (prev?.passages.length ?? 0) ? s.passages[s.passages.length - 1].passage : '',
+  };
+  const saved: SavedBaseline = {
+    firstStart: prev?.firstStart ?? s.startedAt,
+    activeMs: (prev?.activeMs ?? 0) + ms,
+    wordIndex: Math.max(s.wordIndex, s.wordEnd),
+    weakRun: s.weakRun,
+    stoppedAfter: s.stoppedAfter,
+    groups: s.groups,
+    missed: s.missed,
+    passageIndex: Math.max(s.passageIndex, s.passageEnd),
+    passagesStopped: s.passagesStopped,
+    passages: s.passages,
+    checker: s.checker,
+    pieces: [...(prev?.pieces ?? []), piece],
+  };
+  payPartCogs();
+  const info = scanPartInfo(s);
+  if (!info || !info.last) {
+    st.parts[code] = saved;
+    saveScanStore(st);
+    return null;
+  }
+  // The last part: one record for the whole baseline. Its minutes are the parts' minutes added up.
+  const rec = finishScan(
+    {
+      reason: 'start',
+      startedAt: now.getTime() - saved.activeMs,
+      groups: saved.groups,
+      stoppedAfter: saved.stoppedAfter,
+      missed: saved.missed,
+      passages: saved.passages,
+      checker: saved.checker,
+      pieces: saved.pieces,
+    },
+    now
+  );
+  const after = loadScanStore();
+  delete after.parts[code];
+  after.teacherAsked = false;
+  if (rec && !after.doneCodes.includes(rec.code)) after.doneCodes.push(rec.code);
+  after.bossesDone = Array.from(new Set([...after.bossesDone, ...bossesWon(wins)]));
+  saveScanStore(after);
   return rec;
 }
 

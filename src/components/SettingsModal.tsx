@@ -59,6 +59,8 @@ import {
 import {
   requestTeacherScan,
   scanDue,
+  scanDueLabel,
+  baselinePartsDone,
   skipDueScan,
 } from '../lib/riftScan';
 import {
@@ -176,8 +178,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [testAddrInput, setTestAddrInput] = useState('');
   const [testAddrMsg, setTestAddrMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // S-220: Teacher report Rift Scan status & controls
+  const battlesPlayed = progress.wins + (progress.losses || 0);
   const [scanDueReason, setScanDueReason] = useState<string | null>(() =>
-    scanDue(progress.levelDifficultyStars)
+    scanDue(progress.levelDifficultyStars, battlesPlayed)
   );
   const [scansOnDevice, setScansOnDevice] = useState<number>(() => loadReportStore().scans);
   const [confirmSkipScan, setConfirmSkipScan] = useState(false);
@@ -186,7 +189,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const refreshReport = () => {
     setStudentCodeState(getStudentCode());
     setRepStatus(reportStatus());
-    setScanDueReason(scanDue(progress.levelDifficultyStars));
+    setScanDueReason(scanDue(progress.levelDifficultyStars, battlesPlayed));
     setScansOnDevice(loadReportStore().scans);
   };
 
@@ -1645,7 +1648,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="space-y-1 font-tabular text-slate-200">
                     <div>
                       Rift Scan due:{' '}
-                      <strong className="text-white">{scanDueReason || 'No'}</strong>
+                      <strong className="text-white">
+                        {scanDueReason ? scanDueLabel(progress.levelDifficultyStars, battlesPlayed) : 'No'}
+                      </strong>
+                    </div>
+                    <div>
+                      Baseline parts done:{' '}
+                      <strong className="text-white">{baselinePartsDone()} of 3</strong>
                     </div>
                     <div>
                       Scans on this device:{' '}
