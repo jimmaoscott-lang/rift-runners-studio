@@ -185,6 +185,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Scan placement (Mr. Scott, Dec 17): no scan before World 1 Level 1. The first scan comes in three short parts, after wins on W1-L1, W1-L2 and W1-L3 (four word groups and one story each; the stop rules carry across parts; 10 cogs for finishing each part, never more for being right). One scan record is sent after the last part. Only two scans (Mr. Scott, Dec 17): the baseline in three parts in World 1, and one end scan, the same test in one sitting. No re-scans after boss levels. The end scan comes after the final world's boss once it is built; until then a teacher gives it with Start a Rift Scan. Fluency between the two scans comes from the Rift Seals. Built from studio-code/S-261 and S-262.
 - Rift Seal record (Mr. Scott, Dec 17; built from studio-code/S-265): a level record's Seal part keeps the battle's first read (the cold read), plus the number of reads, the best words a minute of any re-read, the words missed in the first read, and whether it was the student's first read of that passage.
 - W5-L4 Charger Ridge teaches air and are (one sound, /ɛr/) and ear and eer (one sound, /ɪr/). The ear lock uses real words only. bear, pear, wear, earth, learn, heard, early and search stay heart words.
+- The Rock Charger charges: the first shot that hurts it starts a 2 second sprint at double speed, then it walks for 3 seconds and no hit starts a new sprint. A stun or a Stone Golem hold ends the sprint. Damage over time never starts a sprint.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

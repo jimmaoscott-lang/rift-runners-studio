@@ -1560,6 +1560,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-269 (Claude, Dec 17). New lines for the Spanish teacher review.
+  shocktrap: {
+    nameEs: 'Trampa de Descarga',
+    descEs: 'Ponla en el camino. Da una descarga a la bestia que pase y la detiene un rato. Máximo 2.',
+    spec: {
+      a: {
+        nameEs: 'Trampa de Tormenta',
+        descEs: 'Una trampa más ancha.',
+      },
+      b: {
+        nameEs: 'Trampa de Sobrecarga',
+        descEs: 'Descarga más fuerte, pero detiene menos.',
+      },
+    },
+  },
   // S-255 (Claude, Dec 16). New lines for the Spanish teacher review.
   prism: {
     nameEs: 'Torre de Prisma',

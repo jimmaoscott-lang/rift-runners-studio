@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-271): S-271: Charger Ridge battle orders and scout reports (studio-code/S-271).
+
+## 2026-12-17 (S-270): S-270: Charger Ridge map, waves and health (studio-code/S-270).
+
+## 2026-12-17 (S-268): S-268: Rock Charger, Ember Hound, the charge and the Shock Trap (studio-code/S-268).
+
 ## 2026-12-17 (S-267): S-267: Charger Ridge word clips, snd:air, snd:ear, rule.air.v1, rule.are.v1, rule.ear.v1, rule.eer.v1.
 
 ## 2026-12-17 (S-266): S-266: W5-L4 Charger Ridge words (studio-code/S-266).

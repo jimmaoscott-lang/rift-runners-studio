@@ -23,6 +23,7 @@ export type SpriteKey =
   | 'cryo'
   | 'rocket'
   | 'prism'
+  | 'shocktrap'
   | 'thornback'
   | 'wisp'
   | 'bramble'
@@ -63,6 +64,8 @@ export type SpriteKey =
   | 'cinderswarm'
   | 'obsidianknight'
   | 'smokephantom'
+  | 'rockcharger'
+  | 'emberhound'
   | 'warden';
 
 export interface SpriteAsset {
@@ -106,7 +109,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l1': '/src/assets/images/map_w5_l1_cinder_gate_1797305116088.jpg', // S-237: Cinder Gate's own painting
   'w5-l2': '/src/assets/images/map_w5_l2_lava_steps_1797363845398.jpg', // S-249: Lava Steps' own painting
   'w5-l3': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-256: Obsidian Hall's own painting
-  'w5-l4': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-266: stand-in until the World sitting
+  'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -131,6 +134,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   cryo: '/src/assets/images/sprite_cryo_cannon_1797305271622.jpg',
   rocket: '/src/assets/images/sprite_rocket_launcher_1797364207663.jpg',
   prism: '/src/assets/images/sprite_prism_tower_1797435515243.jpg',
+  shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
   thornback: '/src/assets/images/sprite_thornback_1795459978268.jpg',
   wisp: '/src/assets/images/sprite_rift_wisp_1795459979373.jpg',
   bramble: '/src/assets/images/sprite_bramble_stalker_1795467449198.jpg',
@@ -171,6 +175,8 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   cinderswarm: '/src/assets/images/sprite_spark_mite_1797365397994.jpg',
   obsidianknight: '/src/assets/images/sprite_obsidian_knight_1797436005229.jpg',
   smokephantom: '/src/assets/images/sprite_smoke_shade_1797436651442.jpg',
+  rockcharger: '/src/assets/images/sprite_rock_charger_1797476193174.jpg',
+  emberhound: '/src/assets/images/sprite_ember_hound_1797513833295.jpg',
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 

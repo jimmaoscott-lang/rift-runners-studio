@@ -23,6 +23,7 @@ import {
   zapCannotHurt,
   fireCannotHurt,
   arrowCannotHurt,
+  CHARGE_RULES,
   MAGMA_RULES,
   WaveDef,
 } from '../data/level1';
@@ -176,6 +177,7 @@ interface DefenderRuntime {
   beamTargetId?: string | null;
   beamStacks?: number;
   pullCd?: number;
+  zapCd?: number;
   kills: number;
   supportCount: number;
   /** S-152B Frost Breath: seconds this tower stays frozen (it does nothing while frozen). */
@@ -250,6 +252,9 @@ interface CreatureRuntime {
   stasisLocked?: boolean;
   /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
   shieldShimmerTimer?: number;
+  /** S-268 Rock Charger: seconds of sprint left (CHARGE_RULES), and seconds of rest before a hit can start another. */
+  chargeT?: number;
+  chargeRest?: number;
 }
 
 interface ProjectileRuntime {
@@ -2478,6 +2483,13 @@ export class BattleEngine {
     const mitigated = dmg * totalMult;
     const heavilyResisted = shieldHit || typeResist >= 0.4 || (armorActive && !ignoresArmor);
 
+    // S-268: a shot that hurts a Rock Charger starts its charge. Damage over time never does; a stunned or held one
+    // cannot start one; no new sprint starts during the rest.
+    if (cfg.charges && !opts?.isDot && !(cr.chargeT && cr.chargeT > 0) && !(cr.chargeRest && cr.chargeRest > 0) && !(cr.freezeTimer > 0) && !cr.heldBy) {
+      cr.chargeT = CHARGE_RULES.sprintSeconds;
+      this.spawnFloatingText(cr.x, cr.y - 66, 'CHARGE!', '#fb923c', 0.9);
+    }
+
     if (opts?.isDot) {
       cr.hp -= mitigated;
       cr.dotAccum += mitigated;
@@ -3184,6 +3196,37 @@ export class BattleEngine {
         cr.shieldShimmerTimer = Math.max(0, (cr.shieldShimmerTimer || 0) - dt);
       }
 
+      // S-268: the charge. A stun or a Golem hold ends the sprint at once and starts the rest; a sprint that runs out
+      // starts the rest too. During the sprint the Rock Charger kicks up dust (S-268 look: AI Studio may restyle).
+      if ((cr.chargeT || 0) > 0) {
+        if (cr.freezeTimer > 0 || cr.heldBy) {
+          cr.chargeT = 0;
+          cr.chargeRest = CHARGE_RULES.restSeconds;
+        } else {
+          cr.chargeT = Math.max(0, (cr.chargeT || 0) - dt);
+          if (cr.chargeT === 0) cr.chargeRest = CHARGE_RULES.restSeconds;
+          if (!this.isCalmMotion() && Math.random() < dt * 18) {
+            const spd = Math.hypot(cr.vx, cr.vy);
+            const bx = spd > 1 ? -cr.vx / spd : -1;
+            const by = spd > 1 ? -cr.vy / spd : 0;
+            const dustTone = Math.random() < 0.72 ? '#a8a29e' : '#78716c';
+            this.pushParticle({
+              x: cr.x + bx * (14 + Math.random() * 10) + (Math.random() - 0.5) * 12,
+              y: cr.y + 4 + by * (8 + Math.random() * 6) + (Math.random() - 0.5) * 6,
+              vx: bx * (22 + Math.random() * 16) + (Math.random() - 0.5) * 10,
+              vy: by * (14 + Math.random() * 10) - 8 - Math.random() * 10,
+              r: 3.2 + Math.random() * 2.6,
+              color: dustTone,
+              age: 0,
+              life: 0.36 + Math.random() * 0.24,
+              kind: 'dot',
+            });
+          }
+        }
+      } else if ((cr.chargeRest || 0) > 0) {
+        cr.chargeRest = Math.max(0, (cr.chargeRest || 0) - dt);
+      }
+
       if (cr.freezeTimer > 0) {
         cr.freezeTimer = Math.max(0, cr.freezeTimer - dt);
         continue;
@@ -3276,7 +3319,7 @@ export class BattleEngine {
           let best: DefenderRuntime | null = null;
           let bestD = Infinity;
           for (const d of this.defenders) {
-            if (d.type === 'spike' || d.type === 'fog' || (d.frozenTimer || 0) > 0) continue;
+            if (d.type === 'spike' || d.type === 'fog' || d.type === 'shocktrap' || (d.frozenTimer || 0) > 0) continue;
             const dd = Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y);
             if (dd <= reach && dd < bestD) {
               bestD = dd;
@@ -3446,7 +3489,7 @@ export class BattleEngine {
 
       const prevX = cr.x;
       const prevY = cr.y;
-      const dashMult = cr.dashTimer > 0 ? 1.85 : 1;
+      const dashMult = (cr.dashTimer > 0 ? 1.85 : 1) * ((cr.chargeT || 0) > 0 ? CHARGE_RULES.speedMult : 1);
       // S-163: a pinned flier holds still.
       if (!((cr.pinTimer || 0) > 0)) cr.s += cr.speed * cr.slowMult * dashMult * pathUnitFactor * dt;
 
@@ -5058,6 +5101,38 @@ export class BattleEngine {
             }
             sound.sfx('spike', 155);
           }
+        }
+      } else if (def.type === 'shocktrap') {
+        // S-269 Shock Trap: every ground creature in the field takes electric damage over time, and every zapEvery
+        // seconds the field stuns each of them for zapStun seconds. Slow resist does not cut the stun; a boss gets 45%.
+        // The Balance Lab fights the same way (behavior 'shocktrap'). Fliers pass over it.
+        const rangePx = (st.radius || 2.8) * this.RANGE_UNIT_PX;
+        const inField: CreatureRuntime[] = [];
+        for (const cr of this.creatures) {
+          if (!cr.alive || this.isFlying(cr)) continue;
+          if (CREATURES[cr.type].leapsTraps) continue;
+          if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
+            inField.push(cr);
+            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, {
+              damageType: 'electric',
+              isDot: true,
+              source: def.type,
+              sourceDef: def,
+            });
+          }
+        }
+        // A trap with nobody in it stays ready, so the first creature in is zapped at once; then it waits zapEvery seconds.
+        def.zapCd = Math.max(0, (def.zapCd ?? 0) - dt * rateBoost);
+        if (def.zapCd <= 0 && inField.length > 0) {
+          def.zapCd = st.zapEvery || 4;
+          for (const cr of inField) {
+            const dur = (st.zapStun || 0.8) * (CREATURES[cr.type].isBoss ? 0.45 : 1);
+            if (dur > cr.freezeTimer) cr.freezeTimer = dur;
+            this.recordSupportEffect(cr, def.type, def);
+            if (!this.isCalmMotion()) this.spawnBurst(cr.x, cr.y - 14, '#facc15', 5);
+            this.spawnFloatingText(cr.x, cr.y - 46, 'ZAP!', '#fde047', 0.6);
+          }
+          sound.sfx('spike', 155);
         }
       } else if (def.type === 'fog') {
         // S-198 Poison Fog: every ground creature in the cloud takes acid damage (armor and resist do not count),
@@ -7158,7 +7233,7 @@ export class BattleEngine {
       const ghostSprite =
         this.towerSkinSprites[this.buildSel] || this.sprites?.sprites[this.buildSel as SpriteKey];
       if (ghostSprite) {
-        const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog';
+        const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog' || this.buildSel === 'shocktrap';
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens'
             ? 106
@@ -7384,7 +7459,7 @@ export class BattleEngine {
   private drawDepthSortedEntities(ctx: CanvasRenderingContext2D) {
     // 1. Flat trail traps (Spike Pit, Gravity Snare, Poison Fog) lie recessed in the trail under walking creatures
     for (const def of this.defenders) {
-      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog') {
+      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog' || def.type === 'shocktrap') {
         this.drawDefenderSprite(ctx, def);
       }
     }
@@ -7394,7 +7469,7 @@ export class BattleEngine {
     const items: DrawItem[] = [];
 
     for (const def of this.defenders) {
-      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog') continue;
+      if (def.type === 'spike' || def.type === 'gravity' || def.type === 'fog' || def.type === 'shocktrap') continue;
       items.push({ y: def.pad.y, draw: () => this.drawDefenderSprite(ctx, def) });
     }
 
@@ -7595,7 +7670,7 @@ export class BattleEngine {
       this.towerSkinSprites[def.type] || this.sprites?.sprites[def.type as SpriteKey];
     const { x, y } = def.pad;
     const isSelected = def === this.selectedDef;
-    const isFlatTrap = def.type === 'spike' || def.type === 'gravity' || def.type === 'fog';
+    const isFlatTrap = def.type === 'spike' || def.type === 'gravity' || def.type === 'fog' || def.type === 'shocktrap';
 
     ctx.save();
     ctx.translate(x, y);
@@ -8513,6 +8588,8 @@ export class BattleEngine {
     const shadowR =
       cr.type === 'thornking' || cr.type === 'ironwarden'
         ? 46
+        : cr.type === 'rockcharger'
+        ? 38
         : cr.type === 'brute' || cr.type === 'shellback'
         ? 36
         : cr.type === 'cragtroll'
@@ -8521,7 +8598,7 @@ export class BattleEngine {
         ? 34
         : cr.type === 'weaver' || cr.type === 'wyvern'
         ? 28
-        : cr.type === 'galewraith' || cr.type === 'rimehound'
+        : cr.type === 'galewraith' || cr.type === 'rimehound' || cr.type === 'emberhound'
         ? 26
         : cr.type === 'shrieker'
         ? 26
@@ -8573,8 +8650,10 @@ export class BattleEngine {
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
-        : cr.type === 'obsidianknight'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger'
         ? 'rgba(15, 10, 24, 0.56)'
+        : cr.type === 'emberhound'
+        ? 'rgba(28, 14, 10, 0.42)'
         : cr.type === 'lavadrake'
         ? 'rgba(28, 16, 12, 0.34)'
         : cr.type === 'galewraith' || cr.type === 'rimehound'
@@ -8632,6 +8711,16 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
+      : cr.type === 'rockcharger'
+      ? calmLocomotion
+        ? 0
+        : (cr.chargeT || 0) > 0
+        ? -Math.abs(Math.sin(cr.animPhase * 1.45)) * 4.5
+        : -Math.abs(Math.sin(cr.animPhase * 0.65)) * 3.0
+      : cr.type === 'emberhound'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 1.35)) * 6.5
       : cr.type === 'bat'
       ? -26 + Math.sin(cr.animPhase * 1.7) * 7
       : cr.type === 'shrieker'
@@ -8676,6 +8765,16 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
+      : cr.type === 'rockcharger'
+      ? calmLocomotion
+        ? 0
+        : (cr.chargeT || 0) > 0
+        ? (facingLeft ? -0.09 : 0.09) + Math.sin(cr.animPhase * 1.45) * 0.04
+        : Math.sin(cr.animPhase * 0.65) * 0.035
+      : cr.type === 'emberhound'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 1.35) * 0.075
       : cr.type === 'galewraith' && cr.dashTimer > 0
       ? (facingLeft ? -0.18 : 0.18)
       : cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
@@ -8725,6 +8824,10 @@ export class BattleEngine {
         ? 64
         : cr.type === 'obsidianknight'
         ? 102
+        : cr.type === 'rockcharger'
+        ? 96
+        : cr.type === 'emberhound'
+        ? 70
         : cr.type === 'smokephantom'
         ? 82
         : cr.type === 'cinderswarm'

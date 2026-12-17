@@ -28,6 +28,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-257: World 5 Level 3.
   knight: 'obsidianknight',
   shade: 'smokephantom',
+  // S-271: World 5 Level 4.
+  beast: 'rockcharger',
+  hound: 'emberhound',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -71,5 +74,26 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
     { id: 'w5t07', wave: 7, answer: 'knight', others: ['shade', 'mite'],
       text: 'The knight will march out first. The shade, the drake, the mite herd, the slug and the imp come next.',
       named: ['obsidianknight', 'smokephantom', 'lavadrake', 'cinderswarm', 'magmaslug', 'ashimp'] },
+  ],
+  // S-271 (Claude, Dec 17): Charger Ridge. Text source: docs/W5-L4-ORDERS.md.
+  'w5-l4': [
+    { id: 'w5u02', wave: 2, answer: 'mite', others: ['knight', 'beast'],
+      text: 'First up is the mite herd. Then come the knight, the shade and the rock beast. A new beast is at the back.',
+      named: ['cinderswarm', 'obsidianknight', 'smokephantom', 'rockcharger'] },
+    { id: 'w5u03', wave: 3, answer: 'beast', others: ['hound', 'drake'],
+      text: 'The scout saw the rock beast first. Then come the hound pack, the drake, the mite herd, the knight and the shade.',
+      named: ['rockcharger', 'emberhound', 'lavadrake', 'cinderswarm', 'obsidianknight', 'smokephantom'] },
+    { id: 'w5u04', wave: 4, answer: 'hound', others: ['beast', 'shade'],
+      text: 'First up is the hound pack. Then come the rock beast, the shade, the drake, the mite herd and the knight.',
+      named: ['emberhound', 'rockcharger', 'smokephantom', 'lavadrake', 'cinderswarm', 'obsidianknight'] },
+    { id: 'w5u05', wave: 5, answer: 'shade', others: ['beast', 'knight'],
+      text: 'The shade will slip out first! The rock beast, the hound pack, the knight, the mite herd and the drake come next.',
+      named: ['smokephantom', 'rockcharger', 'emberhound', 'obsidianknight', 'cinderswarm', 'lavadrake'] },
+    { id: 'w5u06', wave: 6, answer: 'knight', others: ['hound', 'drake'],
+      text: 'First up is the knight. Next are the hound pack, the rock beast, the drake, the shade and the mite herd.',
+      named: ['obsidianknight', 'emberhound', 'rockcharger', 'lavadrake', 'smokephantom', 'cinderswarm'] },
+    { id: 'w5u07', wave: 7, answer: 'beast', others: ['hound', 'mite'],
+      text: 'The rock beast will charge out first. The hound pack, the shade, the knight, the drake and the mite herd come next.',
+      named: ['rockcharger', 'emberhound', 'smokephantom', 'obsidianknight', 'lavadrake', 'cinderswarm'] },
   ],
 };

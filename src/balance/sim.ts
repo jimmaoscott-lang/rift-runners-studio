@@ -22,6 +22,7 @@ import {
   zapCannotHurt,
   fireCannotHurt,
   arrowCannotHurt,
+  CHARGE_RULES,
   MAGMA_RULES,
   HERO_POWER_ORDER,
   LEVIATHAN_RULES,
@@ -106,6 +107,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   rail: 3,
   // S-198: Poison Fog, at most 2 (the game reads this list too).
   fog: 2,
+  // S-269: Shock Trap, at most 2 (the game reads this list too).
+  shocktrap: 2,
   // S-205: Net Boat, at most 2 (the game reads this list too).
   net: 2,
 };
@@ -312,6 +315,7 @@ interface DefenderRuntime {
   beamTargetId?: string | null;
   beamStacks?: number;
   pullCd?: number;
+  zapCd?: number;
 }
 
 interface CreatureRuntime {
@@ -1923,6 +1927,10 @@ class HeadlessBattleSim {
     if (ownerCfg?.damageType && dType !== 'true') dType = ownerCfg.damageType;
     // S-198: zap does nothing to a Jelly Drifter (zapCannotHurt), as in the game.
     if (dType === 'electric' && zapCannotHurt(cfg)) return;
+    // S-268: a shot that hurts a Rock Charger starts its charge (CHARGE_RULES); damage over time never does.
+    if (cfg.charges && !opts?.isDot && !((cr as any).chargeT > 0) && !((cr as any).chargeRest > 0) && !(cr.freezeTimer > 0) && !cr.heldBy) {
+      (cr as any).chargeT = CHARGE_RULES.sprintSeconds;
+    }
     if (
       this.powerPlanRules &&
       cfg.phase &&
@@ -2295,6 +2303,19 @@ class HeadlessBattleSim {
         cr.freezeImmuneTimer = Math.max(0, cr.freezeImmuneTimer - dt);
       }
 
+      // S-268: the charge. A stun or a Golem hold ends the sprint at once and starts the rest.
+      if ((cr as any).chargeT > 0) {
+        if (cr.freezeTimer > 0 || cr.heldBy) {
+          (cr as any).chargeT = 0;
+          (cr as any).chargeRest = CHARGE_RULES.restSeconds;
+        } else {
+          (cr as any).chargeT = Math.max(0, (cr as any).chargeT - dt);
+          if ((cr as any).chargeT === 0) (cr as any).chargeRest = CHARGE_RULES.restSeconds;
+        }
+      } else if ((cr as any).chargeRest > 0) {
+        (cr as any).chargeRest = Math.max(0, (cr as any).chargeRest - dt);
+      }
+
       if (cr.freezeTimer > 0) {
         cr.freezeTimer = Math.max(0, cr.freezeTimer - dt);
         continue;
@@ -2442,7 +2463,7 @@ class HeadlessBattleSim {
       // Path movement (lines 2342-2383)
       const prevX = cr.x;
       const prevY = cr.y;
-      const dashMult = cr.dashTimer > 0 ? 1.85 : 1;
+      const dashMult = (cr.dashTimer > 0 ? 1.85 : 1) * ((cr as any).chargeT > 0 ? CHARGE_RULES.speedMult : 1);
       // S-163: a pinned flier holds still.
       if (!((cr as any).pinnedUntil > this.simClock)) cr.s += cr.speed * cr.slowMult * dashMult * PATH_UNIT_FACTOR * dt;
 
@@ -2867,6 +2888,29 @@ class HeadlessBattleSim {
               cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
               this.recordSupport(def.type, cr);
             }
+          }
+        }
+      } else if (behavior === 'shocktrap') {
+        // S-269 Shock Trap: ground-only electric damage over time. Every zapEvery seconds every ground creature in the
+        // field is stunned for zapStun seconds (slow resist does not cut it; a boss gets 45%).
+        const rangePx = (st.radius || 2.8) * RANGE_UNIT_PX;
+        const inField: CreatureRuntime[] = [];
+        for (const cr of this.creatures) {
+          if (!cr.alive || this.isCreatureFlying(cr)) continue;
+          if ((cr.cfg as any).leapsTraps) continue;
+          if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
+            inField.push(cr);
+            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, { damageType: 'electric', isDot: true });
+          }
+        }
+        // A trap with nobody in it stays ready, so the first creature in is zapped at once; then it waits zapEvery seconds.
+        def.zapCd = Math.max(0, (def.zapCd ?? 0) - dt * rateBoost);
+        if (def.zapCd <= 0 && inField.length > 0) {
+          def.zapCd = st.zapEvery || 4;
+          for (const cr of inField) {
+            const dur = (st.zapStun || 0.8) * (cr.cfg.isBoss ? 0.45 : 1);
+            if (dur > cr.freezeTimer) cr.freezeTimer = dur;
+            this.recordSupport(def.type, cr);
           }
         }
       } else if (behavior === 'gravity') {

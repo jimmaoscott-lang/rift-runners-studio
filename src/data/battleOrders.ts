@@ -533,6 +533,60 @@ export const W5_L3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w5c48', text: "The throne is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
 ];
 
+/** Charger Ridge (W5-L4) battle orders (S-271). Text source: docs/W5-L4-ORDERS.md in the director's repo. Every word uses
+ * patterns taught through W5-L4 (air, are, ear and eer are new) or a heart word taught through World 5. Five cards a
+ * battle, taking turns with the scout reports (src/data/scoutReports.ts). Do not change an order, key or choice without Claude. */
+export const W5_L4_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w5d01', text: "Hold the flare. Do not let them near.", key: 'flare', others: ['gate', 'wall'] },
+  { id: 'w5d02', text: "The rock beast will charge if you hit it.", key: 'charge', others: ['crawl', 'sleep'] },
+  { id: 'w5d03', text: "A shock from the trap will stop the charge.", key: 'shock', others: ['blast', 'burn'] },
+  { id: 'w5d04', text: "Set the trap on the road. It will stun the beast.", key: 'stun', others: ['heal', 'feed'] },
+  { id: 'w5d05', text: "There is a west road and an east road. Take care of each.", key: 'care', others: ['cheer', 'dare'] },
+  { id: 'w5d06', text: "The hound pack is fast. Be on the watch.", key: 'fast', others: ['slow', 'late'] },
+  { id: 'w5d07', text: "A burn will not harm the hound much.", key: 'burn', others: ['zap', 'shock'] },
+  { id: 'w5d08', text: "The first wave is near. Get set!", key: 'near', others: ['far', 'lost'] },
+  { id: 'w5d09', text: "Watch the west ridge.", key: 'west', others: ['east', 'north'] },
+  { id: 'w5d10', text: "Watch the east ridge too.", key: 'east', others: ['west', 'north'] },
+  { id: 'w5d11', text: "Do not hit the beast on the long run. It will charge.", key: 'long', others: ['short', 'steep'] },
+  { id: 'w5d12', text: "Stop the beast at the bend. Then strike hard.", key: 'bend', others: ['end', 'top'] },
+  { id: 'w5d13', text: "Set one trap on each road. Pick the spot with care.", key: 'care', others: ['luck', 'speed'] },
+  { id: 'w5d14', text: "The beast has a hard hide. It can take a hit.", key: 'hide', others: ['horn', 'tail'] },
+  { id: 'w5d15', text: "Do not stand and stare. Act fast!", key: 'stare', others: ['sleep', 'sit'] },
+  { id: 'w5d16', text: "Keep a spare stash of cash for the next wave.", key: 'spare', others: ['last', 'big'] },
+  { id: 'w5d17', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'card'] },
+  { id: 'w5d18', text: "The air is thick with ash.", key: 'air', others: ['smoke', 'dust'] },
+  { id: 'w5d19', text: "A bear? No! It is a rock beast!", key: 'bear', others: ['deer', 'hare'] },
+  { id: 'w5d20', text: "The hound will dash at the flare.", key: 'dash', others: ['crawl', 'creep'] },
+  { id: 'w5d21', text: "Cheer! The beast fell.", key: 'cheer', others: ['groan', 'sneer'] },
+  { id: 'w5d22', text: "The drake will soar in the air.", key: 'soar', others: ['sink', 'crawl'] },
+  { id: 'w5d23', text: "The mite herd is near.", key: 'herd', others: ['flock', 'pack'] },
+  { id: 'w5d24', text: "Have no fear. Hold the ridge.", key: 'fear', others: ['hope', 'pain'] },
+  { id: 'w5d25', text: "The gorge is deep. No beast can cross it.", key: 'deep', others: ['flat', 'wide'] },
+  { id: 'w5d26', text: "Keep an eye on the road. A shade can hide in the smoke.", key: 'smoke', others: ['ash', 'dust'] },
+  { id: 'w5d27', text: "The knight is back. A dart will not harm it.", key: 'dart', others: ['zap', 'beam'] },
+  { id: 'w5d28', text: "The worst wave is next. Be clear on the plan.", key: 'clear', others: ['dim', 'lost'] },
+  { id: 'w5d29', text: "Share the work. Do not use just one kind.", key: 'share', others: ['hoard', 'skip'] },
+  { id: 'w5d30', text: "The beast will glare and paw the dirt.", key: 'glare', others: ['grin', 'nap'] },
+  { id: 'w5d31', text: "Do not let the hound slip past.", key: 'slip', others: ['jump', 'stop'] },
+  { id: 'w5d32', text: "The trap is a snare. It will stop the rush.", key: 'snare', others: ['net', 'pit'] },
+  { id: 'w5d33', text: "The hound has a sharp bite.", key: 'sharp', others: ['dull', 'soft'] },
+  { id: 'w5d34', text: "Clear the road. Then clear the next.", key: 'clear', others: ['fill', 'block'] },
+  { id: 'w5d35', text: "The beast will veer at the bend.", key: 'veer', others: ['stop', 'spin'] },
+  { id: 'w5d36', text: "Keep the flare safe. It is the last hope.", key: 'hope', others: ['wish', 'plan'] },
+  { id: 'w5d37', text: "One hound is near. The pack is near too.", key: 'pack', others: ['herd', 'flock'] },
+  { id: 'w5d38', text: "Hit the beast with a shock. It will freeze for a bit.", key: 'freeze', others: ['melt', 'run'] },
+  { id: 'w5d39', text: "The ridge is steep. The beast will charge down it.", key: 'steep', others: ['flat', 'low'] },
+  { id: 'w5d40', text: "Strike the beast at the bend, not on the run.", key: 'strike', others: ['miss', 'skip'] },
+  { id: 'w5d41', text: "Think it out. A trap for the beast.", key: 'trap', others: ['beam', 'dart'] },
+  { id: 'w5d42', text: "Make the first move.", key: 'move', others: ['wait', 'nap'] },
+  { id: 'w5d43', text: "The hound is quick. It will not wait.", key: 'quick', others: ['slow', 'big'] },
+  { id: 'w5d44', text: "Stop the beast first. Then the hound.", key: 'first', others: ['last', 'next'] },
+  { id: 'w5d45', text: "Hold the flare. Do not let them win.", key: 'win', others: ['quit', 'flee'] },
+  { id: 'w5d46', text: "A deer? No! It is a hound!", key: 'deer', others: ['bear', 'hare'] },
+  { id: 'w5d47', text: "The trap can not stop the drake. The drake is in the air.", key: 'air', others: ['road', 'ground'] },
+  { id: 'w5d48', text: "The flare is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
+];
+
 /** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
 export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
 
@@ -550,6 +604,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w5-l1': W5_L1_BATTLE_ORDERS,
   'w5-l2': W5_L2_BATTLE_ORDERS,
   'w5-l3': W5_L3_BATTLE_ORDERS,
+  'w5-l4': W5_L4_BATTLE_ORDERS,
 };
 
 /**

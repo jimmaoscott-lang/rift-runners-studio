@@ -77,6 +77,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   cryo: 'b',
   rocket: 'b',
   prism: 'b',
+  shocktrap: 'a',
 };
 
 // S-163: the Harpoon Gun joins both lists.
@@ -125,6 +126,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   cinderswarm: ['rocket', 'tesla', 'fog'],
   obsidianknight: ['prism', 'tesla', 'laser'],
   smokephantom: ['lens', 'fog', 'acid'],
+  // S-268: the card says a shock or a stun stops the charge; fast hounds fall to quick zaps and blasts.
+  rockcharger: ['gravity', 'golem', 'tesla'],
+  emberhound: ['tesla', 'mortar', 'rail'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

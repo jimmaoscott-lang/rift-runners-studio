@@ -87,6 +87,8 @@ export interface DefenderLevelStats {
   respawn?: number;
   freezeEvery?: number;
   freezeTime?: number;
+  zapStun?: number;
+  zapEvery?: number;
   cleave?: boolean;
   chain?: number;
   chainRange?: number;
@@ -134,7 +136,8 @@ export type DefenderType =
   | 'net'
   | 'cryo'
   | 'rocket'
-  | 'prism';
+  | 'prism'
+  | 'shocktrap';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -206,7 +209,9 @@ export type CreatureType =
   | 'lavadrake'
   | 'cinderswarm'
   | 'obsidianknight'
-  | 'smokephantom';
+  | 'smokephantom'
+  | 'rockcharger'
+  | 'emberhound';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -240,6 +245,8 @@ export interface CreatureDef {
   arrowResist?: number;
   /** S-255: a shield halves every hit except zaps, beams of light, blasts and true damage. */
   shielded?: boolean;
+  /** S-268: the first shot that hurts it starts a charge (CHARGE_RULES): double speed for a few seconds (the Rock Charger). */
+  charges?: boolean;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
   laserResist?: number;
   // S-183: a healer pulses like the Forge Weaver (HEALER_RULES). The Balance Lab already reads this field.
@@ -1928,6 +1935,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-269 (Claude, W5-L4 brief section 7): the Shock Trap (World 5 Level 4). A trail tower like the Spike Pit: ground only,
+  // at most 2. Every ground creature in the field takes electric damage over time, and every zapEvery seconds the field
+  // stuns each of them for zapStun seconds. Slow resist does not shorten the stun; a boss gets 45% of it. Fliers pass over
+  // it. Both specialties open with the tower. The Balance Lab fights it with behavior 'shocktrap'. Do not change without Claude.
+  shocktrap: {
+    id: 'shocktrap',
+    name: 'Shock Trap',
+    shortName: 'Shock',
+    desc: 'Set it on the road. It will zap a beast on it and stop it cold for a bit. Two at most.',
+    kind: 'trail',
+    cost: 120,
+    up: [80, 125],
+    groundOnly: true,
+    behavior: 'shocktrap',
+    damageType: 'electric',
+    levels: [
+      { dps: 44.5, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+      { dps: 64.0, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+      { dps: 88.9, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Storm Trap',
+        desc: 'A wide trap.',
+        cost: 185,
+        stats: { dps: 104.6, radius: 3.4, zapStun: 0.8, zapEvery: 4 },
+      },
+      b: {
+        id: 'b',
+        name: 'Overload Trap',
+        desc: 'It can zap hard, but it will stun less.',
+        cost: 185,
+        stats: { dps: 143.9, radius: 2.8, zapStun: 0.6, zapEvery: 6 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -1954,6 +1998,13 @@ export function zapCannotHurt(c: { electricResist?: number } | undefined): boole
 export function arrowCannotHurt(c: { arrowResist?: number } | undefined): boolean {
   return (c?.arrowResist || 0) >= 1;
 }
+
+// S-268 (Claude, W5-L4 brief section 8): the charge. The first SHOT that hurts a creature with charges set makes it lower
+// its horns and run at double speed for sprintSeconds. After the sprint it walks for restSeconds, and no hit starts a new
+// sprint in that time. A stun (a creature that cannot move: Gravity freeze, Shock Trap) or a Stone Golem's hold ends the
+// sprint at once and starts the rest. Damage over time (Shock Trap field, Poison Fog, Spike Pit, burn, Frost Totem) never
+// starts a sprint. The game engine and the Balance Lab both follow this. Do not change without Claude.
+export const CHARGE_RULES = { sprintSeconds: 2, speedMult: 2, restSeconds: 3 };
 
 export function fireCannotHurt(c: { fireResist?: number } | undefined): boolean {
   return (c?.fireResist || 0) >= 1;
@@ -2071,6 +2122,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'cryo',
   'rocket',
   'prism',
+  'shocktrap',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2593,6 +2645,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     fireResist: 0.5,
     camo: true,
     camoEasyVisible: true,
+  },
+  // S-268: World 5 Level 4 creatures, the planned numbers (Power Plan, locked Dec 9). Do not change without Claude. The Rock
+  // Charger is armored rock that sprints when shot (CHARGE_RULES); frost, cryo and net slows work at half strength. The
+  // Ember Hound comes in fast packs and takes little from fire.
+  rockcharger: {
+    id: 'rockcharger',
+    name: 'Rock Charger',
+    hp: 340,
+    speed: 2.0,
+    anchor: 3,
+    shards: 8,
+    hit: 18,
+    size: 1.2,
+    armor: 0.45,
+    slowResist: 0.5,
+    charges: true,
+  },
+  emberhound: {
+    id: 'emberhound',
+    name: 'Ember Hound',
+    hp: 110,
+    speed: 2.4,
+    anchor: 1,
+    shards: 3,
+    hit: 10,
+    size: 1.0,
+    fireResist: 0.6,
   },
 };
 
@@ -10078,7 +10157,121 @@ export const W5_LEVEL3: LevelConfig = {
   enemiesSummary: 'Obsidian Knights, Smoke Shades, Lava Drakes, Spark Mites, Magma Slugs and Ash Imps',
 };
 
-// S-266: Charger Ridge. Words only in this task; the map, towers, waves and health are Obsidian Hall's until the World sitting.
+const W5_L4_WAVES: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'lavadrake', count: 3, gap: 1.3, path: 'both' },
+      { type: 'cinderswarm', count: 19, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'rockcharger', count: 1, gap: 1.4, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'cinderswarm', count: 13, gap: 0.4, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 4, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 4, gap: 0.45, delay: 12.6, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'rockcharger', count: 3, gap: 1.4, path: 'both' },
+      { type: 'emberhound', count: 10, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 2, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 11, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'smokephantom', count: 4, gap: 0.9, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'emberhound', count: 13, gap: 0.45, path: 'both' },
+      { type: 'rockcharger', count: 4, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'cinderswarm', count: 15, gap: 0.4, delay: 8.8, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'smokephantom', count: 6, gap: 0.9, path: 'both' },
+      { type: 'rockcharger', count: 5, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 15, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'cinderswarm', count: 18, gap: 0.4, delay: 8.8, path: 'both' },
+      { type: 'lavadrake', count: 3, gap: 1.3, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'obsidianknight', count: 3, gap: 1.3, path: 'both' },
+      { type: 'emberhound', count: 18, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'rockcharger', count: 6, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 4, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'smokephantom', count: 7, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 21, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'rockcharger', count: 7, gap: 1.4, path: 'both' },
+      { type: 'emberhound', count: 11, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 10, gap: 0.45, delay: 8.8, path: 'both' },
+      { type: 'lavadrake', count: 5, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'cinderswarm', count: 24, gap: 0.4, delay: 13.2, path: 'both' },
+  ] },
+];
+
+const W5_L4_WAVES_EASY: WaveDef[] = [
+  { hp: 1.0, label: 'intro', groups: [
+      { type: 'lavadrake', count: 1, gap: 1.3, path: 'both' },
+      { type: 'cinderswarm', count: 6, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'rockcharger', count: 1, gap: 1.4, delay: 8.2, path: 'both' },
+  ] },
+  { hp: 1.18, label: 'intro', groups: [
+      { type: 'cinderswarm', count: 4, gap: 0.4, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 2, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 1, gap: 0.45, delay: 12.6, path: 'both' },
+  ] },
+  { hp: 1.4, label: 'normal', groups: [
+      { type: 'rockcharger', count: 2, gap: 1.4, path: 'both' },
+      { type: 'emberhound', count: 3, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 4.4, path: 'both' },
+      { type: 'cinderswarm', count: 4, gap: 0.4, delay: 6.6, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 8.8, path: 'both' },
+      { type: 'smokephantom', count: 4, gap: 0.9, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.65, label: 'normal', groups: [
+      { type: 'emberhound', count: 4, gap: 0.45, path: 'both' },
+      { type: 'rockcharger', count: 2, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 5, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'cinderswarm', count: 5, gap: 0.4, delay: 8.8, path: 'both' },
+      { type: 'obsidianknight', count: 2, gap: 1.3, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 1.95, label: 'test', groups: [
+      { type: 'smokephantom', count: 6, gap: 0.9, path: 'both' },
+      { type: 'rockcharger', count: 3, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 5, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 3, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'cinderswarm', count: 6, gap: 0.4, delay: 8.8, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.25, label: 'spike', groups: [
+      { type: 'obsidianknight', count: 3, gap: 1.3, path: 'both' },
+      { type: 'emberhound', count: 6, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'rockcharger', count: 3, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'smokephantom', count: 7, gap: 0.9, delay: 8.8, path: 'both' },
+      { type: 'cinderswarm', count: 7, gap: 0.4, delay: 11.0, path: 'both' },
+  ] },
+  { hp: 2.6, label: 'spike', groups: [
+      { type: 'rockcharger', count: 4, gap: 1.4, path: 'both' },
+      { type: 'emberhound', count: 4, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 9, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'obsidianknight', count: 4, gap: 1.3, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 3, gap: 0.45, delay: 8.8, path: 'both' },
+      { type: 'lavadrake', count: 1, gap: 1.3, delay: 11.0, path: 'both' },
+      { type: 'cinderswarm', count: 8, gap: 0.4, delay: 13.2, path: 'both' },
+  ] },
+];
+
+// S-270: Charger Ridge's own map, traced by Claude from the painting (docs/BRIEF-W5-L4.md in the director's repo). Two roads,
+// from the west rift and the east rift, run down two ridges and meet at the flare. The gorge between them: no tower. Do not
+// move a point without Claude: health is set on these roads.
 export const W5_LEVEL4: LevelConfig = {
   ...W5_LEVEL3,
   id: 'w5-l4',
@@ -10095,6 +10288,31 @@ export const W5_LEVEL4: LevelConfig = {
   realWords: W5_L4_REAL_WORDS,
   runes: W5_L4_RUNES,
   cutscenes: W5_L4_CUTSCENES,
+  backdropImage: '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg',
+  pathUv: [[0.2536, 0.0844], [0.2536, 0.2483], [0.2686, 0.2749], [0.375, 0.2749], [0.39, 0.3016], [0.39, 0.4887], [0.375, 0.5153], [0.285, 0.5153], [0.27, 0.542], [0.27, 0.669], [0.2831, 0.7088], [0.4312, 0.8577], [0.4587, 0.8784], [0.5, 0.9003]],
+  extraPathsUv: [[[0.7464, 0.0844], [0.7464, 0.2483], [0.7314, 0.2749], [0.625, 0.2749], [0.61, 0.3016], [0.61, 0.4887], [0.625, 0.5153], [0.715, 0.5153], [0.73, 0.542], [0.73, 0.669], [0.7169, 0.7088], [0.5688, 0.8577], [0.5413, 0.8784], [0.5, 0.9003]]],
+  riftUv: [0.2536, 0.0844],
+  extraRiftsUv: [[0.7464, 0.0844]],
+  campUv: [0.5, 0.9003],
+  wardenUv: [0.42, 0.86],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    { label: 'gorge', points: [[0.42, 0.0], [0.58, 0.0], [0.5714, 0.1279], [0.5657, 0.3197], [0.55, 0.5115], [0.53, 0.601], [0.5, 0.6752], [0.47, 0.601], [0.45, 0.5115], [0.4343, 0.3197], [0.4286, 0.1279]] },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: true,
+  // S-270: the level's own battle. The Shock Trap joins the bar; Storm Trap and Overload Trap open with the tower.
+  minWaves: 7,
+  startCrystals: 640,
+  defenders: [...W5_LEVEL3.defenders, 'shocktrap'],
+  lockedSpecs: { cryo: 'a', rocket: 'a', prism: 'a' },
+  waves: W5_L4_WAVES,
+  wavesByDifficulty: { easy: W5_L4_WAVES_EASY },
+  countScale: undefined,
+  balance: { easy: 0.06, normal: 0.09, hard: 0.12, expert: 0.13 }, // S-270: smart plans on the traced map (Dec 17)
+  enemiesSummary: 'Rock Chargers, Ember Hounds, Obsidian Knights, Smoke Shades, Lava Drakes and Cinder Swarms',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

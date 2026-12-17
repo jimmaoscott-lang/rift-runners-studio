@@ -333,6 +333,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Una figura de humo vivo. Las torres no pueden apuntarle si un Sentinel Lens no la ve.',
     esBeats: 'Las nubes de veneno y las explosiones sí le hacen daño.',
   },
+  // S-268 (Claude, W5-L4 brief). New Spanish lines for the Spanish teacher review.
+  rockcharger: {
+    id: 'rockcharger',
+    does: 'A beast of rock. It has a big horn. If you hit it, it will charge and run fast.',
+    beats: 'A shock or a stun will stop the charge.',
+    esDoes: 'Una bestia de roca con un cuerno grande. Si le pegas, embiste y corre rápido.',
+    esBeats: 'Una descarga o un aturdimiento detiene la embestida.',
+  },
+  emberhound: {
+    id: 'emberhound',
+    does: 'A hound of hot ash. The hound pack is fast.',
+    beats: 'A flame will not harm it much.',
+    esDoes: 'Un sabueso de ceniza caliente. La jauría es muy rápida.',
+    esBeats: 'Las llamas casi no le hacen daño.',
+  },
 };
 
 export function getCreatureIntel(type: CreatureType): CreatureIntelEntry | null {
