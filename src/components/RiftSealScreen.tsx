@@ -263,7 +263,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
 
         const result = sealReadResult(r.wordsRight, r.wordsTotal);
         const speed = recordSealRead(seal.id, length, r);
-        logSealRead({ passage: seal.id, length, mode: 'aloud', right: r.wordsRight, total: r.wordsTotal, wcpm: r.wcpm }); // S-217
+        logSealRead({ passage: seal.id, length, mode: 'aloud', right: r.wordsRight, total: r.wordsTotal, wcpm: r.wcpm, missed: r.missed, cold: speed.isFirst }); // S-217, S-265
         const amount = sealPay(level, true, result);
         const paidNow = onPayOnce(amount);
         if (r.missed.length > 0) {

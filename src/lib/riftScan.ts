@@ -14,7 +14,8 @@
 // after each of World 1 Levels 1, 2 and 3. Each part is four word groups and one story with its two questions. The
 // stop rules carry across parts. A part that is closed before it ends starts over next time; finished parts are kept.
 // One scan record is sent when the last part ends. Each finished part pays SCAN_PART_COGS cogs, never more for
-// being right. A teacher scan and the re-scans after boss wins still run whole, in one sitting.
+// being right. S-264: the only other scan is the end scan (a teacher scan, or after the final boss once it is listed
+// in SCAN_AFTER_BOSSES), the same test in one sitting. No re-scans after boss levels.
 //
 // Do not change words, passages, questions or rules without Claude.
 import { LEVELS, LevelId, WordEntry } from '../data/level1';
@@ -448,12 +449,13 @@ export function scanProgress(s: ScanState): number {
 // ---------- when a scan runs ----------
 
 /**
- * Boss levels. The first win of each (any difficulty) brings a re-scan the next time the title screen opens.
- * Add each new world's boss level here when it is built.
- * S-261: no re-scan after W1-L5. The baseline ends after W1-L3, only two levels before it; the first re-scan is
- * after the World 2 boss.
+ * The end scan. The first win of a level listed here brings the one end scan (the same test as the baseline, in one
+ * sitting) the next time the title screen opens.
+ * S-264 (Mr. Scott, Dec 17): only two scans, the baseline in World 1 and one at the end; fluency in between comes from
+ * the Rift Seals. No re-scan after boss levels. Put the final world's boss level here when it is built. Until then a
+ * teacher gives the end scan with "Start a Rift Scan" in Teacher settings.
  */
-export const SCAN_AFTER_BOSSES: LevelId[] = ['w2-l5', 'w3-l6', 'w4-l5'];
+export const SCAN_AFTER_BOSSES: LevelId[] = [];
 
 // ---------- S-261: the baseline in three parts ----------
 

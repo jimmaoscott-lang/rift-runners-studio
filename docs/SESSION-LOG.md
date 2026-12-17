@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16 (S-265): S-265: Rift Seal record keeps the cold read (studio-code/S-265).
+
+## 2026-12-16 (S-264): S-264: only two Rift Scans (studio-code/S-264).
+
 ## 2026-12-16 (S-263): S-263: Rift Scan part clips scan.part1, scan.part2, scan.part3, scan.partDone, scan.cogs.
 
 ## 2026-12-16 (S-262): S-262: Rift Scan in three parts, screen (studio-code/S-262).

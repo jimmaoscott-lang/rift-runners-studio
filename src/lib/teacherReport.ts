@@ -265,6 +265,16 @@ export interface SealPart {
   total: number;
   /** Words correct per minute; null on the tap path. */
   wcpm: number | null;
+  /**
+   * S-265: the numbers above are the battle's first read (its cold read; a first read aloud wins over a tap read).
+   * reads: Seal reads in this battle. bestWcpm: the best words a minute of any read aloud in this battle (re-reads are
+   * practice). missed: words missed in the first read aloud (first 30). cold: true when this was the student's first
+   * read of this passage on this device.
+   */
+  reads?: number;
+  bestWcpm?: number | null;
+  missed?: string[];
+  cold?: boolean;
 }
 
 export interface LevelRecord extends RecordBase {
@@ -458,16 +468,32 @@ export function logForgedWord(entry: {
   delete battle.pendingHeard[entry.w];
 }
 
-/** A Rift Seal was read in this battle (the newest read is kept). */
+/**
+ * A Rift Seal was read in this battle. S-265: the first read is kept (the cold read; re-reads are practice), except
+ * that a first read aloud replaces an earlier tap read. Every read adds to reads and may raise bestWcpm.
+ */
 export function logSealRead(part: SealPart): void {
   if (!battle) return;
+  const aloud = part.mode !== 'tap';
+  const wcpm = !aloud || part.wcpm === null ? null : Math.max(0, Math.round(part.wcpm));
+  const prev = battle.seal;
+  const reads = (prev?.reads ?? 0) + 1;
+  const bestWcpm = wcpm === null ? prev?.bestWcpm ?? null : Math.max(wcpm, prev?.bestWcpm ?? 0);
+  if (prev && !(prev.mode === 'tap' && aloud)) {
+    battle.seal = { ...prev, reads, bestWcpm };
+    return;
+  }
   battle.seal = {
     passage: String(part.passage),
     length: String(part.length),
-    mode: part.mode === 'tap' ? 'tap' : 'aloud',
+    mode: aloud ? 'aloud' : 'tap',
     right: Math.max(0, Math.round(part.right)),
     total: Math.max(0, Math.round(part.total)),
-    wcpm: part.mode === 'tap' || part.wcpm === null ? null : Math.max(0, Math.round(part.wcpm)),
+    wcpm,
+    reads,
+    bestWcpm,
+    missed: aloud && Array.isArray(part.missed) ? part.missed.map((w) => String(w).slice(0, 30)).slice(0, 30) : [],
+    cold: part.cold === true,
   };
 }
 
