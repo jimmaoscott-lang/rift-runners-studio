@@ -1200,7 +1200,7 @@ class HeadlessBattleSim {
       misses,
       this.level.vowels.length,
       this.difficulty,
-      (w) => getWordPattern(w, this.level.vowels[0]),
+      (w) => lockKeyFor(getWordPattern(w, this.level.vowels[0]), this.level.lockGroups),
       this.rng
     );
 
@@ -1306,7 +1306,7 @@ class HeadlessBattleSim {
       readingCrystals += pay;
 
       // Locks fill from clean reads only (sliding mastery window — metrics.ts lines 589-594, 673-678)
-      const pattern = lockKeyFor(getWordPattern(entry, this.level.vowels[0])); // S-201: head words count toward ea
+      const pattern = lockKeyFor(getWordPattern(entry, this.level.vowels[0]), this.level.lockGroups); // S-201, S-276
       if (this.patternReads.has(pattern) && !this.sealedLocks.has(pattern)) {
         const reads = this.patternReads.get(pattern)!;
         reads.push(isClean);

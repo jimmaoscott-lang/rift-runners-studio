@@ -132,10 +132,64 @@ const THE_DEEP_WENT_STILL: RiftSealPassage = {
   },
 };
 
+// S-277 (Claude, Dec 17): the World 5 Seal. Text source: docs/W5-L5-ORDERS-AND-SEAL.md section 4.
+const THE_FORGE_WENT_DARK: RiftSealPassage = {
+  id: 'w5-seal-forge-dark',
+  title: 'The Forge Went Dark',
+  sentences: {
+    short: [
+      'The forge lord rose from the heart of the forge.',
+      'We hit it with frost and the sun torch.',
+      'It fell with a roar, and the rift shut.',
+      'The forge went dark.',
+    ],
+    normal: [
+      'The last wave came down the road.',
+      'Then the forge lord rose from the heart of the forge.',
+      'It let out a roar, and a blaze burst out at us.',
+      'We held the flare by the cliff.',
+      'We hit the lord with frost and the sun torch, and it fell.',
+      'The rift shook, then shut with a crack.',
+      'The forge went dark, and the ash fell like snow.',
+    ],
+    long: [
+      'The last wave came down the road.',
+      'Then the forge lord rose from the heart of the forge, big like a hill.',
+      'It let out a roar, and the smoke went red.',
+      'A blaze burst out at us, then one more.',
+      'We kept the frost near the road, and the blaze fell back.',
+      'We held the flare by the cliff.',
+      'We hit the lord with frost and the sun torch, and it fell.',
+      'The rift shook, then shut with a crack.',
+      'The forge went dark, and the ash fell like snow.',
+      'We went home at dawn.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 0, key: 'heart', others: ['hill', 'flare'] },
+      { sentence: 2, key: 'roar', others: ['crack', 'storm'] },
+      { sentence: 3, key: 'dark', others: ['dawn', 'red'] },
+    ],
+    normal: [
+      { sentence: 1, key: 'heart', others: ['hill', 'road'] },
+      { sentence: 2, key: 'roar', others: ['crack', 'snow'] },
+      { sentence: 6, key: 'snow', others: ['rain', 'dawn'] },
+    ],
+    long: [
+      { sentence: 1, key: 'hill', others: ['road', 'cliff'] },
+      { sentence: 2, key: 'red', others: ['dark', 'gray'] },
+      { sentence: 5, key: 'cliff', others: ['road', 'hill'] },
+      { sentence: 8, key: 'snow', others: ['rain', 'smoke'] },
+    ],
+  },
+};
+
 /** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
 export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w3-l6': THE_RIFT_FROZE,
   'w4-l5': THE_DEEP_WENT_STILL,
+  'w5-l5': THE_FORGE_WENT_DARK,
 };
 
 export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {

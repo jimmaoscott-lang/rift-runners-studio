@@ -2411,6 +2411,9 @@ BUILD_GROUND['w5-l4'] = [
     [0, 59, 100, 136],
   ];
 
+// S-276: Titan Forge (W5-L5) stands in on Charger Ridge's map until the World sitting, so it shares that ground.
+BUILD_GROUND['w5-l5'] = BUILD_GROUND['w5-l4'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

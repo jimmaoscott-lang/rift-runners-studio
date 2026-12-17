@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-278): S-278: word clip heart.
+
+## 2026-12-17 (S-277): S-277: Titan Forge battle orders and the Rift Seal (studio-code/S-277).
+
+## 2026-12-17 (S-276): S-276: Titan Forge words and locks by sound (studio-code/S-276).
+
 ## 2026-12-17: Art bank: added sprite_fire_elemental_1797526916910.jpg (512x512, 68 KB, not wired in).
 
 ## 2026-12-17: Art bank: added sprite_ash_titan_1797526822645.jpg (512x512, 56 KB, not wired in).

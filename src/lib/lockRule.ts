@@ -13,7 +13,10 @@ import type { DifficultyId, LevelConfig, PatternKey, WordEntry } from '../data/l
  * their own rule card and speech rule, and count toward the ea lock, as both ow sounds count toward the ow lock and both
  * oo sounds toward the oo lock. Every other pattern counts toward itself.
  */
-export function lockKeyFor(pattern: PatternKey): PatternKey {
+export function lockKeyFor(pattern: PatternKey, groups?: LevelConfig['lockGroups']): PatternKey {
+  // S-276: a level may count several spellings of one sound toward one lock (Titan Forge).
+  const grouped = groups?.[pattern];
+  if (grouped) return grouped;
   return (pattern === 'ea_short' ? 'ea' : pattern) as PatternKey;
 }
 

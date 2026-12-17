@@ -110,6 +110,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l2': '/src/assets/images/map_w5_l2_lava_steps_1797363845398.jpg', // S-249: Lava Steps' own painting
   'w5-l3': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-256: Obsidian Hall's own painting
   'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
+  'w5-l5': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-276: stand-in until the World sitting
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

@@ -587,6 +587,50 @@ export const W5_L4_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w5d48', text: "The flare is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
 ];
 
+// S-277 (Claude, Dec 17): Titan Forge, the World 5 boss. Text source: docs/W5-L5-ORDERS-AND-SEAL.md.
+export const W5_L5_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w5e01', text: "Hold the flare. The forge lord is near.", key: 'flare', others: ['gate', 'wall'] },
+  { id: 'w5e02', text: "The forge lord is huge. The lord has a hide of hard stone.", key: 'stone', others: ['wood', 'ice'] },
+  { id: 'w5e03', text: "Burn will not harm the blaze. Use frost on it.", key: 'frost', others: ['smoke', 'ash'] },
+  { id: 'w5e04', text: "Frost will hurt the blaze a lot more.", key: 'hurt', others: ['heal', 'help'] },
+  { id: 'w5e05', text: "A flame or a torch will not hurt the blaze.", key: 'torch', others: ['trap', 'net'] },
+  { id: 'w5e06', text: "The sun torch can scorch a big part of the road.", key: 'scorch', others: ['skip', 'cool'] },
+  { id: 'w5e07', text: "Set the sun torch at a turn in the road.", key: 'turn', others: ['top', 'stop'] },
+  { id: 'w5e08', text: "The road is a big curl out of the forge. Watch each turn.", key: 'curl', others: ['wall', 'hole'] },
+  { id: 'w5e09', text: "The rift is in the heart of the forge.", key: 'heart', others: ['back', 'top'] },
+  { id: 'w5e10', text: "The forge lord will rise at the last wave.", key: 'rise', others: ['drop', 'sleep'] },
+  { id: 'w5e11', text: "Hurt the forge lord, and it will slam the ground. The slam can freeze what is next to it.", key: 'freeze', others: ['melt', 'heal'] },
+  { id: 'w5e12', text: "Keep frost by the road for the blaze.", key: 'road', others: ['gate', 'cliff'] },
+  { id: 'w5e13', text: "The lord is slow, but it can take a lot of harm.", key: 'slow', others: ['fast', 'quick'] },
+  { id: 'w5e14', text: "No one can hold the forge lord in place. It is too big.", key: 'big', others: ['thin', 'weak'] },
+  { id: 'w5e15', text: "Strike the lord hard and fast.", key: 'strike', others: ['skip', 'miss'] },
+  { id: 'w5e16', text: "The air is thick with ash and smoke.", key: 'smoke', others: ['rain', 'snow'] },
+  { id: 'w5e17', text: "Keep a spare stash for the last wave.", key: 'spare', others: ['lost', 'wet'] },
+  { id: 'w5e18', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'card'] },
+  { id: 'w5e19', text: "The forge is hot. Stand firm.", key: 'firm', others: ['back', 'still'] },
+  { id: 'w5e20', text: "Do not use just one kind. Share the work.", key: 'share', others: ['skip', 'hoard'] },
+  { id: 'w5e21', text: "The blaze will slip past if you are slow.", key: 'past', others: ['back', 'home'] },
+  { id: 'w5e22', text: "The drake will soar in the air. Look up!", key: 'soar', others: ['sink', 'swim'] },
+  { id: 'w5e23', text: "A shade can hide in the smoke. Keep an eye out.", key: 'hide', others: ['sing', 'heal'] },
+  { id: 'w5e24', text: "The knight has a hard shell. A dart will not harm it.", key: 'shell', others: ['wing', 'tail'] },
+  { id: 'w5e25', text: "The rock beast will charge if you hit it.", key: 'charge', others: ['sleep', 'crawl'] },
+  { id: 'w5e26', text: "The slug will heal. Stop the heal with frost.", key: 'heal', others: ['sing', 'swim'] },
+  { id: 'w5e27', text: "The mite herd is near. A swarm is on the way.", key: 'swarm', others: ['storm', 'cart'] },
+  { id: 'w5e28', text: "The hound pack is fast. Be on the watch.", key: 'watch', others: ['run', 'road'] },
+  { id: 'w5e29', text: "The worst wave is next. Be clear on the plan.", key: 'plan', others: ['map', 'job'] },
+  { id: 'w5e30', text: "The flare is the last hope. Keep it safe.", key: 'safe', others: ['lost', 'hot'] },
+  { id: 'w5e31', text: "The forge lord has a roar like a storm.", key: 'roar', others: ['hiss', 'song'] },
+  { id: 'w5e32', text: "Each turn of the road is a spot to strike.", key: 'spot', others: ['time', 'tool'] },
+  { id: 'w5e33', text: "The first wave is here. Get set!", key: 'first', others: ['last', 'next'] },
+  { id: 'w5e34', text: "A star fell from the dark. It is a spark from the forge.", key: 'spark', others: ['stone', 'bird'] },
+  { id: 'w5e35', text: "Stern work will win the fight.", key: 'win', others: ['flee', 'quit'] },
+  { id: 'w5e36', text: "The forge lord is hurt. Do not stop now!", key: 'hurt', others: ['lost', 'well'] },
+  { id: 'w5e37', text: "Turn the heat on the lord.", key: 'heat', others: ['frost', 'light'] },
+  { id: 'w5e38', text: "The blaze is near the flare. Stop it!", key: 'near', others: ['far', 'west'] },
+  { id: 'w5e39', text: "Cheer! The forge went still.", key: 'still', others: ['loud', 'red'] },
+  { id: 'w5e40', text: "The rift will shut if you hold out. Good work!", key: 'shut', others: ['grow', 'glow'] },
+];
+
 /** Levels whose bank starts with their own cards: the first order of a battle comes from these (the boss level). */
 export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5': W4_L5_OWN_ORDERS.length };
 
@@ -605,6 +649,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w5-l2': W5_L2_BATTLE_ORDERS,
   'w5-l3': W5_L3_BATTLE_ORDERS,
   'w5-l4': W5_L4_BATTLE_ORDERS,
+  'w5-l5': W5_L5_BATTLE_ORDERS,
 };
 
 /**

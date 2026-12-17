@@ -20,7 +20,7 @@ import {
 import { readingPayScale } from '../data/battleOrders';
 import { getWordGloss } from '../data/ellSpanish';
 import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
-import { ComebackQueue, focusCandidates, usesComeback } from '../lib/lockRule';
+import { ComebackQueue, focusCandidates, lockKeyFor, usesComeback } from '../lib/lockRule';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
@@ -272,7 +272,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         lockMissesRef.current,
         level.vowels.length,
         difficultyRef.current,
-        (w) => getWordPattern(w, level.vowels[0]),
+        (w) => lockKeyFor(getWordPattern(w, level.vowels[0]), level.lockGroups),
         Math.random
       );
 
@@ -700,7 +700,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     const res = await speech.listen(
       { ...cur, pattern: pat },
       {
-        taughtPatterns: level.vowels,
+        // S-276: with locks by sound, every spelling in a group is taught on this level.
+        taughtPatterns: [...level.vowels, ...Object.keys(level.lockGroups || {})],
         onReady: () => {
           setMicReady(true);
           setFeedback('Speak now... tap again when done.');

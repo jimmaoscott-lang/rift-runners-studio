@@ -871,16 +871,19 @@ export function recordPatternRead(
   patternRaw: PatternKey,
   firstTryClean: boolean,
   levelId?: LevelId,
-  mastery?: { window: number; need: number }
+  mastery?: { window: number; need: number },
+  lockGroups?: Partial<Record<PatternKey, PatternKey>>
 ): StoredProgress {
   const pattern = lockKeyFor(patternRaw); // S-201: head words count toward the ea lock
+  // S-276: on a level with locks by sound, its own lock counts under the group; the all-time record keeps the spelling.
+  const lockPattern = lockKeyFor(patternRaw, lockGroups);
   const prev = progress.patterns[pattern]?.reads || [];
   const nextReads = [...prev, firstTryClean].slice(-120);
 
   let nextLevelPatterns = progress.levelPatterns;
   if (levelId) {
     const prevLv = progress.levelPatterns?.[levelId] || {};
-    const prevEntry = prevLv[pattern];
+    const prevEntry = prevLv[lockPattern];
     const prevLvReads = prevEntry?.reads || [];
     const nextLvReads = [...prevLvReads, firstTryClean].slice(-120);
     const hitMastery = mastery
@@ -893,7 +896,7 @@ export function recordPatternRead(
       ...progress.levelPatterns,
       [levelId]: {
         ...prevLv,
-        [pattern]: { reads: nextLvReads, locked: isLocked },
+        [lockPattern]: { reads: nextLvReads, locked: isLocked },
       },
     };
   }

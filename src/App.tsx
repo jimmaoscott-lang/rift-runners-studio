@@ -1687,7 +1687,8 @@ export default function App() {
         pattern,
         firstTryClean,
         activeLevel.id,
-        readRule
+        readRule,
+        activeLevel.lockGroups
       );
       const nextLocks = getPatternLocks(
         next,
