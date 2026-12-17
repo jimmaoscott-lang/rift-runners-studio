@@ -10311,7 +10311,7 @@ export const W5_LEVEL4: LevelConfig = {
   waves: W5_L4_WAVES,
   wavesByDifficulty: { easy: W5_L4_WAVES_EASY },
   countScale: undefined,
-  balance: { easy: 0.06, normal: 0.09, hard: 0.12, expert: 0.13 }, // S-270: smart plans on the traced map (Dec 17)
+  balance: { easy: 0.06, normal: 0.09, hard: 0.12, expert: 0.17 }, // S-270: smart plans on the traced map (Dec 17). S-273: Expert 0.17 from Mr. Scott's dial play (health 130%, Dec 17)
   enemiesSummary: 'Rock Chargers, Ember Hounds, Obsidian Knights, Smoke Shades, Lava Drakes and Cinder Swarms',
 };
 

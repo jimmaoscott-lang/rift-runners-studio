@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-275): S-275: the Shock Trap stun is drawn as sparks, not ice.
+
+## 2026-12-17 (S-274): S-274: a charging Rock Charger is zapped at once by a Shock Trap (studio-code/S-274).
+
+## 2026-12-17 (S-273): S-273: Charger Ridge Expert health 0.17 (studio-code/S-273).
+
 ## 2026-12-17 (S-272): S-272: Anchor count above the Anchor on Charger Ridge (studio-code/S-272).
 
 ## 2026-12-17 (S-271): S-271: Charger Ridge battle orders and scout reports (studio-code/S-271).

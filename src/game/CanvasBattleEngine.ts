@@ -250,6 +250,8 @@ interface CreatureRuntime {
   cooledTimer?: number;
   /** S-245 look-only flag: true when current freezeTimer comes from Stasis Anchor (still violet shell vs Glacier ice block). */
   stasisLocked?: boolean;
+  /** S-275 look-only flag: true when current freezeTimer comes from a Shock Trap (electric sparks vs Glacier ice block). */
+  shockStunned?: boolean;
   /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
   shieldShimmerTimer?: number;
   /** S-268 Rock Charger: seconds of sprint left (CHARGE_RULES), and seconds of rest before a hit can start another. */
@@ -1923,6 +1925,7 @@ export class BattleEngine {
       for (const cr of this.creatures) {
         if (!cr.alive || CREATURES[cr.type].frostproof) continue;
         cr.freezeTimer = Math.max(cr.freezeTimer, this.freezeTimer);
+        cr.shockStunned = false;
         this.spawnBurst(cr.x, cr.y - 12, '#7dd3fc', 8);
       }
       this.spawnFloatingText(this.wardenPos.x, this.wardenPos.y - 72, 'TIME FREEZE!', '#7dd3fc', 1.3);
@@ -3229,6 +3232,7 @@ export class BattleEngine {
 
       if (cr.freezeTimer > 0) {
         cr.freezeTimer = Math.max(0, cr.freezeTimer - dt);
+        if (cr.freezeTimer <= 0) cr.shockStunned = false;
         continue;
       }
 
@@ -5127,12 +5131,33 @@ export class BattleEngine {
           def.zapCd = st.zapEvery || 4;
           for (const cr of inField) {
             const dur = (st.zapStun || 0.8) * (CREATURES[cr.type].isBoss ? 0.45 : 1);
-            if (dur > cr.freezeTimer) cr.freezeTimer = dur;
+            if (dur > cr.freezeTimer) {
+              cr.freezeTimer = dur;
+              cr.shockStunned = true;
+              cr.stasisLocked = false;
+            }
             this.recordSupportEffect(cr, def.type, def);
             if (!this.isCalmMotion()) this.spawnBurst(cr.x, cr.y - 14, '#facc15', 5);
             this.spawnFloatingText(cr.x, cr.y - 46, 'ZAP!', '#fde047', 0.6);
           }
           sound.sfx('spike', 155);
+        } else if (inField.length > 0) {
+          // S-274 (Mr. Scott, Dec 17: the trap did not stop the charge): a charging beast that runs onto the trap is
+          // zapped at once, even while the trap waits for its next zap. It ends the sprint (the charge rule). The wait
+          // is not reset. The Balance Lab fights the same way (sim.ts).
+          let zapped = false;
+          for (const cr of inField) {
+            if (!((cr.chargeT || 0) > 0) || cr.freezeTimer > 0) continue;
+            const dur = (st.zapStun || 0.8) * (CREATURES[cr.type].isBoss ? 0.45 : 1);
+            cr.freezeTimer = dur;
+            cr.shockStunned = true;
+            cr.stasisLocked = false;
+            this.recordSupportEffect(cr, def.type, def);
+            if (!this.isCalmMotion()) this.spawnBurst(cr.x, cr.y - 14, '#facc15', 5);
+            this.spawnFloatingText(cr.x, cr.y - 46, 'ZAP!', '#fde047', 0.6);
+            zapped = true;
+          }
+          if (zapped) sound.sfx('spike', 155);
         }
       } else if (def.type === 'fog') {
         // S-198 Poison Fog: every ground creature in the cloud takes acid damage (armor and resist do not count),
@@ -5306,6 +5331,7 @@ export class BattleEngine {
                 cr.freezeTimer = Math.max(cr.freezeTimer, dur);
                 cr.freezeImmuneTimer = dur + 3.5;
                 cr.stasisLocked = true;
+                cr.shockStunned = false;
                 this.recordSupportEffect(cr, def.type, def);
               }
             }
@@ -5651,6 +5677,7 @@ export class BattleEngine {
                   v.freezeTimer = Math.max(v.freezeTimer, dur);
                   v.freezeImmuneTimer = dur + 3.5;
                   v.stasisLocked = false;
+                  v.shockStunned = false;
                   this.recordSupportEffect(v, def.type, def);
                 }
               }
@@ -8885,7 +8912,7 @@ export class BattleEngine {
       let tintFilter = '';
       if (cr.hitFlash > 0) {
         tintFilter = 'brightness(1.85) saturate(1.4)';
-      } else if (isFrozen) {
+      } else if (isFrozen && !cr.shockStunned) {
         tintFilter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
       } else if ((cr.cooledTimer || 0) > 0) {
         // S-236 look: AI Studio may restyle (Mr. Scott, Dec 15: a frost-hit Magma Slug turns dark blue-gray for the
@@ -8984,8 +9011,8 @@ export class BattleEngine {
       }
     }
 
-    // Crisp frozen crystal diamond sheath
-    if (isFrozen) {
+    // Crisp frozen crystal diamond sheath (skipped for Shock Trap stuns, which draw electric sparks instead)
+    if (isFrozen && !cr.shockStunned) {
       const sheathW = cfg.isBoss ? 36 : 24;
       ctx.strokeStyle = '#bae6fd';
       ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
@@ -11871,6 +11898,50 @@ export class BattleEngine {
         ctx.moveTo(0, -sh * 0.94);
         ctx.lineTo(0, -4);
         ctx.stroke();
+        ctx.restore();
+      } else if (cr.freezeTimer > 0 && cr.shockStunned) {
+        // S-275: Shock Trap stun drawn as small yellow and pale blue lightning arcs with a faint yellow glow (no ice block)
+        const rad = 22 * scale;
+        const cy = cr.y - 19 * scale;
+        const step = calm ? 0 : Math.floor(this.clock * 14 + cr.animPhase * 3);
+        ctx.save();
+        ctx.translate(cr.x, cy);
+
+        // Faint yellow electric glow around the creature
+        const glowR = rad * 1.18;
+        const sGlow = ctx.createRadialGradient(0, 0, rad * 0.12, 0, 0, glowR);
+        sGlow.addColorStop(0, 'rgba(253, 224, 71, 0.30)');
+        sGlow.addColorStop(0.6, 'rgba(250, 204, 21, 0.14)');
+        sGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = sGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 small jagged yellow and pale blue lightning lines flickering around the creature
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let b = 0; b < 4; b++) {
+          const seed = step * 19 + b * 41 + Math.round(cr.animPhase * 11);
+          const a0 = (b * Math.PI) / 2 + (((seed * 37) % 100) / 100 - 0.5) * 0.65;
+          const span = 0.95 + (((seed * 23) % 100) / 100) * 0.45;
+          const isBlue = b % 2 === 1;
+          ctx.strokeStyle = isBlue ? '#bae6fd' : '#fde047';
+          ctx.lineWidth = isBlue ? 1.6 : 2.1;
+          ctx.beginPath();
+          const segs = 4;
+          for (let s = 0; s <= segs; s++) {
+            const t = s / segs;
+            const ang = a0 + t * span;
+            const jitter = s === 0 || s === segs ? 0 : ((((seed + s * 29) % 11) - 5) / 5) * 0.34;
+            const rr = rad * (0.68 + jitter);
+            const px = Math.cos(ang) * rr;
+            const py = Math.sin(ang) * rr * 0.88;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
         ctx.restore();
       } else if (cr.freezeTimer > 0) {
         // Glacier Totem (S-244): translucent faceted ice block encasing frozen creatures that visibly melts away

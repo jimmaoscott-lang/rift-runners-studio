@@ -2912,6 +2912,13 @@ class HeadlessBattleSim {
             if (dur > cr.freezeTimer) cr.freezeTimer = dur;
             this.recordSupport(def.type, cr);
           }
+        } else if (inField.length > 0) {
+          // S-274: a charging beast that runs onto the trap is zapped at once, even while the trap waits (as in the game).
+          for (const cr of inField) {
+            if (!(((cr as any).chargeT || 0) > 0) || cr.freezeTimer > 0) continue;
+            cr.freezeTimer = (st.zapStun || 0.8) * (cr.cfg.isBoss ? 0.45 : 1);
+            this.recordSupport(def.type, cr);
+          }
         }
       } else if (behavior === 'gravity') {
         // Gravity Snare / Singularity Well / Stasis Anchor (lines 2832-2958)

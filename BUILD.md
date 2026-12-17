@@ -186,6 +186,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Seal record (Mr. Scott, Dec 17; built from studio-code/S-265): a level record's Seal part keeps the battle's first read (the cold read), plus the number of reads, the best words a minute of any re-read, the words missed in the first read, and whether it was the student's first read of that passage.
 - W5-L4 Charger Ridge teaches air and are (one sound, /ɛr/) and ear and eer (one sound, /ɪr/). The ear lock uses real words only. bear, pear, wear, earth, learn, heard, early and search stay heart words.
 - The Rock Charger charges: the first shot that hurts it starts a 2 second sprint at double speed, then it walks for 3 seconds and no hit starts a new sprint. A stun or a Stone Golem hold ends the sprint. Damage over time never starts a sprint.
+- Charger Ridge (W5-L4) Expert health is 0.17, from Mr. Scott's dial play at 130% (Dec 17).
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
