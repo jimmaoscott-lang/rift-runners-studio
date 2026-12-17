@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17: Art bank: added sprite_fire_elemental_1797526916910.jpg (512x512, 68 KB, not wired in).
+
+## 2026-12-17: Art bank: added sprite_ash_titan_1797526822645.jpg (512x512, 56 KB, not wired in).
+
+## 2026-12-17: Art bank: added sprite_plasma_cannon_1797526724037.jpg (512x512, 36 KB, not wired in).
+
+## 2026-12-17: Art bank: added map_w5_l5_titan_forge_1797526636604.jpg (1400x782, 156 KB, not wired in).
+
 ## 2026-12-17 (S-275): S-275: the Shock Trap stun is drawn as sparks, not ice.
 
 ## 2026-12-17 (S-274): S-274: a charging Rock Charger is zapped at once by a Shock Trap (studio-code/S-274).
