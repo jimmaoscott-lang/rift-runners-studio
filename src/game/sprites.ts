@@ -202,7 +202,13 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  * using 4-edge BFS flood fill so interior white/cyan highlights remain 100% intact,
  * applies a soft 1px anti-aliased edge de-fringe, and trims transparent margins.
  */
-function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320): SpriteAsset {
+/** S-282: white gaps closed in by a creature's own arm or weapon, which the border flood fill cannot reach.
+ *  Each point is [across, down] as a share of the picture, inside the gap. */
+const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
+  ashtitan: [[0.4004, 0.543]],
+};
+
+function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {
   const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
   const w = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
   const h = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
@@ -253,6 +259,11 @@ function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320): SpriteAsset
   for (let y = 0; y < h; y++) {
     enqueue(y * w);
     enqueue(y * w + (w - 1));
+  }
+
+  // S-282: also seed the listed closed-in gaps
+  for (const [u, v] of holes) {
+    enqueue(Math.round(v * (h - 1)) * w + Math.round(u * (w - 1)));
   }
 
   while (qHead < qTail) {
@@ -388,7 +399,7 @@ export function loadGameSprites(): Promise<GameSpriteBank> {
 
     const sprites = {} as Record<SpriteKey, SpriteAsset>;
     spriteKeys.forEach((k, idx) => {
-      sprites[k] = cutoutWhiteBackground(spriteImgs[idx], 340);
+      sprites[k] = cutoutWhiteBackground(spriteImgs[idx], 340, SPRITE_HOLES[k]);
     });
 
     return {
