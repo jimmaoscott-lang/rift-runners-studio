@@ -1,6 +1,6 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
-import { decideTapCheck, TapCheck } from './tapCheck';
+import { decideTapCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
 import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
@@ -512,6 +512,11 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   ore: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
   oar: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
   w_rule: { base: 52, min: 28, forbiddenSwaps: ['æ', 'eɪ', 'aɪ'] },
+  // S-266: air and are want the air sound (as in chair), never the ear sound; ear and eer want the ear sound (near), never air.
+  air: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
+  are: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
+  ear: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'e', 'eɪ', 'æ', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
+  eer: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'e', 'eɪ', 'æ', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
 };
 
 export function calibratePatternFromSamples(
@@ -654,9 +659,11 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (endBlendMatch) keys.add(endBlendMatch[1]);
   if (t.endsWith('sk')) keys.add('sk_end');
   // S-159: vowel teams (only words with no other vowel team; ea is long e here, ay only at the end).
-  if (t.includes('ee')) keys.add('ee');
-  if (t.includes('ea') && explicit !== 'ea_short') keys.add('ea');
-  if (t.includes('ai')) keys.add('ai');
+  // S-266: air, are, ear and eer words are r-controlled, not vowel teams, so they get no ee, ea or ai key.
+  const airEarWord = ['air', 'are', 'ear', 'eer'].includes(explicit);
+  if (t.includes('ee') && !airEarWord) keys.add('ee');
+  if (t.includes('ea') && explicit !== 'ea_short' && !airEarWord) keys.add('ea');
+  if (t.includes('ai') && !airEarWord) keys.add('ai');
   if (t.endsWith('ay')) keys.add('ay');
   // S-166: igh, oa, ow and ou.
   if (t.includes('igh')) keys.add('igh');
@@ -675,7 +682,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   if (t.endsWith('ue')) keys.add('ue');
   if (/[aeiou]st$/.test(t)) keys.add('st_end');
   const vceMatch = /^[bcdfghjklmnpqrstvwxyz]*([aeiou])[bcdfghjklmnpqstvxz]e$/.exec(t);
-  if (['oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(explicit)) {
+  if (['oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(explicit)) {
     // no single-vowel key (S-233: car is not short a)
   } else if (vceMatch && vceMatch[1]) {
     keys.add(`${vceMatch[1]}_e`);
@@ -763,8 +770,10 @@ function ooWant(vowelSound?: string): string {
 // S-233: ar and or (r-controlled vowels). Azure scores the vowel and its r as one sound (ar as in car, or as in
 // corn). For an ar or or word that sound is read as its vowel alone, so the checks below treat it like any vowel.
 // Unlike short o and aw, the ar vowel and the or vowel are never taken for each other: far read as for is a miss.
-const R_VOWEL_AS: Record<string, string> = { 'ɑɹ': 'ɑ', 'ɔɹ': 'ɔ' };
-const R_CONTROLLED_OK: Record<string, string[]> = { ar: ['ɑ', 'a'], or: ['ɔ', 'oʊ', 'o'], er: ['ɝ'], ir: ['ɝ'], ur: ['ɝ'] };
+// S-266: air is ɛɹ and ear is ɪɹ; they are read as their vowel alone too.
+const R_VOWEL_AS: Record<string, string> = { 'ɑɹ': 'ɑ', 'ɔɹ': 'ɔ', 'ɛɹ': 'ɛ', 'ɪɹ': 'ɪ', 'eɪɹ': 'ɛ', 'iɹ': 'ɪ', 'ɪɚ': 'ɪ', 'ɛɚ': 'ɛ' };
+// S-266: air wants ɛ (e and a long a before r pass; so does a short a, a common r-colored a), ear wants ɪ (i passes).
+const R_CONTROLLED_OK: Record<string, string[]> = { ar: ['ɑ', 'a'], or: ['ɔ', 'oʊ', 'o'], er: ['ɝ'], ir: ['ɝ'], ur: ['ɝ'], air: ['ɛ', 'e', 'eɪ', 'æ'], ear: ['ɪ', 'i'] };
 // S-253: the sound a w-rule word wants: its vowelSound (o want, or war, er word, aw wall), else worked out from the word.
 export function wRuleSound(word: string, vowelSound?: string): string {
   if (vowelSound === 'o' || vowelSound === 'or' || vowelSound === 'er' || vowelSound === 'aw') return vowelSound;
@@ -778,7 +787,7 @@ const ER_KEYS = ['er', 'ir', 'ur'];
 const ER_VOWEL_AS: Record<string, string> = { 'ɚ': 'ɝ', 'ɜ': 'ɝ', 'ɜɹ': 'ɝ', 'ɝɹ': 'ɝ', 'əɹ': 'ɝ', 'ɚɹ': 'ɝ' };
 // S-246: the clear vowels a Spanish speaker may say before a tapped r (bird said close to "beerd").
 const CLEAR_VOWELS = ['ɛ', 'e', 'eɪ', 'i', 'ɪ', 'u', 'ʊ'];
-const R_CONTROLLED_NAME: Record<string, string> = { 'ɑ': 'ar', 'a': 'ar', 'ɔ': 'or', 'oʊ': 'or', 'o': 'or', 'ɝ': 'er', 'ɚ': 'er' };
+const R_CONTROLLED_NAME: Record<string, string> = { 'ɑ': 'ar', 'a': 'ar', 'ɔ': 'or', 'oʊ': 'or', 'o': 'or', 'ɝ': 'er', 'ɚ': 'er', 'ɛ': 'air', 'e': 'air', 'eɪ': 'air', 'æ': 'air', 'ɪ': 'ear', 'i': 'ear' };
 // S-175: a kn or wr word wants the vowel its vowel tile says (vowelSound), else the vowel of the word without kn or wr.
 const VOWEL_SOUND_WANT: Record<string, string> = { a_e: 'eɪ', e_e: 'i', i_e: 'aɪ', o_e: 'oʊ', u_e: 'u', ow_cow: 'aʊ' };
 function knWrWant(target: string, vowelSound?: string): string | null {
@@ -877,14 +886,20 @@ export function scoreAzureWord(
   // S-233: only for ar and or words, an r-coloured vowel (ar, or) is read as its vowel.
   // S-253: a w-rule word is scored by the sound it wants; ore and oar are scored as or.
   const wSound = normalizePatternKey(opts?.pattern) === 'w_rule' ? wRuleSound(target, opts?.vowelSound) : '';
+  // S-266: air and are are scored as air (ɛ); ear and eer as ear (ɪ).
   const rKey =
     wSound === 'or' || wSound === 'er'
       ? wSound
       : ['ore', 'oar'].includes(normalizePatternKey(opts?.pattern))
       ? 'or'
+      : ['air', 'are'].includes(normalizePatternKey(opts?.pattern))
+      ? 'air'
+      : ['ear', 'eer'].includes(normalizePatternKey(opts?.pattern))
+      ? 'ear'
       : normalizePatternKey(opts?.pattern);
   const erKey = ER_KEYS.includes(rKey);
-  const rControlled = erKey || ['ar', 'or'].includes(rKey);
+  const airEarKey = rKey === 'air' || rKey === 'ear';
+  const rControlled = erKey || airEarKey || ['ar', 'or'].includes(rKey);
   const juToU = (q: string) =>
     q === 'ju' ? 'u' : erKey && ER_VOWEL_AS[q] ? ER_VOWEL_AS[q] : rControlled && R_VOWEL_AS[q] ? R_VOWEL_AS[q] : q;
   const ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = (w.phonemes || []).map(
@@ -913,7 +928,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -1012,12 +1027,15 @@ export function scoreAzureWord(
     isRune &&
     offGuess &&
     Boolean(second && ok.includes(second.p) && (second.score || 0) >= (graceActive ? 34 : 42)) &&
-    top !== oppositeTargetVowel;
+    top !== oppositeTargetVowel &&
+    // S-266: an air rune is never rescued by a clear ear sound on top, nor an ear rune by a clear air sound.
+    !(airEarKey && top && !ok.includes(top) && (rKey === 'air' ? ['ɪ', 'i'] : ['ɛ', 'e', 'eɪ', 'æ']).includes(top));
 
   // Natural Southern / relaxed short i can dip slightly toward ɛ or ə while keeping ɪ right behind as #2.
   // Never allow clear wrong vowels (æ, ɑ, ɔ, ʌ, aɪ, eɪ, oʊ, u).
   const relaxedShortIOK =
     want === 'ɪ' &&
+    !airEarKey &&
     Boolean(top && ['ɛ', 'ə', 'ɨ'].includes(top)) &&
     Boolean(second && ok.includes(second.p) && (second.score || 0) >= (graceActive ? 28 : 35)) &&
     (v.score || 0) >= (graceActive ? 20 : 25);
@@ -1900,7 +1918,7 @@ export function scoreAzureWord(
       expected: rControlled ? explicitKey : ipaToPlainSound(want),
       // S-246: with the Spanish voice fit on, a clear vowel on an er, ir or ur word is named for the tap check.
       heard:
-        (erKey && spanishL1 && top && CLEAR_VOWELS.includes(top)) ||
+        ((erKey || airEarKey) && spanishL1 && top && CLEAR_VOWELS.includes(top)) ||
         // S-253: a clear Spanish a on a wa word (want) goes to the tap check too.
         (wSound === 'o' && spanishL1 && (top === 'a' || top === 'æ'))
           ? 'clear vowel'
@@ -2663,7 +2681,8 @@ class SpeechVerifier {
                   pattern: word.pattern,
                   // S-246: the word's own ar or or choice, for er, ir and ur words.
                   // S-253: a w-rule word's partner is its first choice (the plain vowel: want, pant).
-                  partner: word.pattern === 'w_rule' ? word.options?.[0] : word.options?.find((o) => /ar|or/.test(o)),
+                  // S-266: an air, are, ear or eer word's partner is the word that shows the other sound (AIR_EAR_PARTNERS).
+                  partner: AIR_EAR_PARTNERS[word.w] || (word.pattern === 'w_rule' ? word.options?.[0] : word.options?.find((o) => /ar|or/.test(o))),
                   taughtPatterns: options?.taughtPatterns,
                   spanishL1: true,
                   fitScore: scored,

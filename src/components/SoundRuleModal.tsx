@@ -55,7 +55,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'ur' ||
     pattern === 'ore' ||
     pattern === 'oar' ||
-    pattern === 'w_rule';
+    pattern === 'w_rule' ||
+    pattern === 'air' ||
+    pattern === 'are' ||
+    pattern === 'ear' ||
+    pattern === 'eer';
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');

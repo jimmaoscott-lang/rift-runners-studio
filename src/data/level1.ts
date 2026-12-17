@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -977,6 +977,43 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'war',
     ruleAudioId: 'rule.w.v1',
     ruleLine: 'A w can change the vowel after it. a after w says short o, as in want. ar after w says or, as in war. or after w says er, as in word.',
+  },
+  // S-266 (Claude, Dec 17): air and are say one sound (chair, care); ear and eer say one sound (near, deer).
+  air: {
+    label: 'air',
+    shortLabel: 'air',
+    sound: 'air',
+    show: '/air/',
+    word: 'chair',
+    ruleAudioId: 'rule.air.v1',
+    ruleLine: 'When a, i and r come together, they make one sound: air, like in chair. air and are say the same sound.',
+  },
+  are: {
+    label: 'are',
+    shortLabel: 'are',
+    sound: 'air',
+    show: '/air/',
+    word: 'care',
+    ruleAudioId: 'rule.are.v1',
+    ruleLine: 'When a, r and e come together, they make one sound: are, like in care. The e is silent. air and are say the same sound.',
+  },
+  ear: {
+    label: 'ear',
+    shortLabel: 'ear',
+    sound: 'ear',
+    show: '/ear/',
+    word: 'near',
+    ruleAudioId: 'rule.ear.v1',
+    ruleLine: 'When e, a and r come together, they often say ear, like in near. ear and eer say the same sound.',
+  },
+  eer: {
+    label: 'eer',
+    shortLabel: 'eer',
+    sound: 'ear',
+    show: '/ear/',
+    word: 'deer',
+    ruleAudioId: 'rule.eer.v1',
+    ruleLine: 'When e, e and r come together, they make one sound: eer, like in deer. ear and eer say the same sound.',
   },
   br: {
     label: 'br blend',
@@ -9831,6 +9868,162 @@ const W5_L3_WAVES_EASY: WaveDef[] = [
   ] },
 ];
 
+// ---------------------------------------------------------------------------
+// World 5 · Level 4: Charger Ridge (locks air, are, ear and eer)
+// Word list by Claude (S-266). Do not change a word, rune or choice without Claude.
+// No choice may sound like its word (chair is never offered against chare, deer never against dear).
+// vowelSound names the sound tile: air (air, are words), ear (ear, eer words); review words keep their own.
+// Until the World sitting it borrows Obsidian Hall's map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+// Written by tools/studio-tests/w5l4_list.py --ts. Copy exactly; do not retype, reorder or fix any row.
+export const W5_L4_REAL_WORDS: WordEntry[] = [
+  { w: 'air', kind: 'real', pattern: 'air', tiles: ['air'], targetTileIdx: 0, options: ['ear', 'or'], es: 'aire', cognate: true, sayAlso: ['heir'], vowelSound: 'air' },
+  { w: 'hair', kind: 'real', pattern: 'air', tiles: ['h', 'air'], targetTileIdx: 1, options: ['hear', 'her'], es: 'pelo o cabello', sayAlso: ['hare'], vowelSound: 'air' },
+  { w: 'fair', kind: 'real', pattern: 'air', tiles: ['f', 'air'], targetTileIdx: 1, options: ['fear', 'fur'], es: 'justo o feria', sayAlso: ['fare'], vowelSound: 'air' },
+  { w: 'pair', kind: 'real', pattern: 'air', tiles: ['p', 'air'], targetTileIdx: 1, options: ['peer', 'par'], es: 'par', cognate: true, sayAlso: ['pare', 'pear'], vowelSound: 'air' },
+  { w: 'chair', kind: 'real', pattern: 'air', tiles: ['ch', 'air'], targetTileIdx: 1, options: ['shair', 'chur'], es: 'silla', vowelSound: 'air' },
+  { w: 'stair', kind: 'real', pattern: 'air', tiles: ['st', 'air'], targetTileIdx: 1, options: ['steer', 'star'], es: 'escalón', sayAlso: ['stare'], vowelSound: 'air' },
+  { w: 'flair', kind: 'real', pattern: 'air', tiles: ['fl', 'air'], targetTileIdx: 1, options: ['fleer', 'flur'], es: 'talento o estilo', sayAlso: ['flare'], vowelSound: 'air' },
+  { w: 'lair', kind: 'real', pattern: 'air', tiles: ['l', 'air'], targetTileIdx: 1, options: ['lear', 'lur'], es: 'guarida', vowelSound: 'air' },
+  { w: 'care', kind: 'real', pattern: 'are', tiles: ['c', 'are'], targetTileIdx: 1, options: ['keer', 'car'], es: 'cuidado o cuidar', vowelSound: 'air' },
+  { w: 'share', kind: 'real', pattern: 'are', tiles: ['sh', 'are'], targetTileIdx: 1, options: ['chare', 'shore'], es: 'compartir', vowelSound: 'air' },
+  { w: 'rare', kind: 'real', pattern: 'are', tiles: ['r', 'are'], targetTileIdx: 1, options: ['reer', 'rar'], es: 'raro o poco común', cognate: true, vowelSound: 'air' },
+  { w: 'square', kind: 'real', pattern: 'are', tiles: ['squ', 'are'], targetTileIdx: 1, options: ['squeer', 'squar'], es: 'cuadrado', vowelSound: 'air' },
+  { w: 'dare', kind: 'real', pattern: 'are', tiles: ['d', 'are'], targetTileIdx: 1, options: ['dear', 'dar'], es: 'atreverse', vowelSound: 'air' },
+  { w: 'spare', kind: 'real', pattern: 'are', tiles: ['sp', 'are'], targetTileIdx: 1, options: ['spear', 'spar'], es: 'de repuesto o perdonar', vowelSound: 'air' },
+  { w: 'bare', kind: 'real', pattern: 'are', tiles: ['b', 'are'], targetTileIdx: 1, options: ['vare', 'bore'], es: 'desnudo o vacío', sayAlso: ['bear'], vowelSound: 'air' },
+  { w: 'scare', kind: 'real', pattern: 'are', tiles: ['sc', 'are'], targetTileIdx: 1, options: ['sceer', 'scar'], es: 'asustar', vowelSound: 'air' },
+  { w: 'stare', kind: 'real', pattern: 'are', tiles: ['st', 'are'], targetTileIdx: 1, options: ['steer', 'star'], es: 'mirar fijamente', sayAlso: ['stair'], vowelSound: 'air' },
+  { w: 'flare', kind: 'real', pattern: 'are', tiles: ['fl', 'are'], targetTileIdx: 1, options: ['fleer', 'flur'], es: 'llamarada', sayAlso: ['flair'], vowelSound: 'air' },
+  { w: 'glare', kind: 'real', pattern: 'are', tiles: ['gl', 'are'], targetTileIdx: 1, options: ['gleer', 'glar'], es: 'mirada de enojo o brillo fuerte', vowelSound: 'air' },
+  { w: 'snare', kind: 'real', pattern: 'are', tiles: ['sn', 'are'], targetTileIdx: 1, options: ['sneer', 'snar'], es: 'trampa', vowelSound: 'air' },
+  { w: 'hare', kind: 'real', pattern: 'are', tiles: ['h', 'are'], targetTileIdx: 1, options: ['hear', 'her'], es: 'liebre', sayAlso: ['hair'], vowelSound: 'air' },
+  { w: 'mare', kind: 'real', pattern: 'are', tiles: ['m', 'are'], targetTileIdx: 1, options: ['meer', 'mar'], es: 'yegua', vowelSound: 'air' },
+  { w: 'fare', kind: 'real', pattern: 'are', tiles: ['f', 'are'], targetTileIdx: 1, options: ['fear', 'far'], es: 'tarifa', sayAlso: ['fair'], vowelSound: 'air' },
+  { w: 'year', kind: 'real', pattern: 'ear', tiles: ['y', 'ear'], targetTileIdx: 1, options: ['yair', 'yur'], es: 'año', vowelSound: 'ear' },
+  { w: 'near', kind: 'real', pattern: 'ear', tiles: ['n', 'ear'], targetTileIdx: 1, options: ['nare', 'nur'], es: 'cerca', vowelSound: 'ear' },
+  { w: 'clear', kind: 'real', pattern: 'ear', tiles: ['cl', 'ear'], targetTileIdx: 1, options: ['clair', 'clar'], es: 'claro', vowelSound: 'ear' },
+  { w: 'fear', kind: 'real', pattern: 'ear', tiles: ['f', 'ear'], targetTileIdx: 1, options: ['fair', 'far'], es: 'miedo', vowelSound: 'ear' },
+  { w: 'dear', kind: 'real', pattern: 'ear', tiles: ['d', 'ear'], targetTileIdx: 1, options: ['dare', 'dar'], es: 'querido', sayAlso: ['deer'], vowelSound: 'ear' },
+  { w: 'ear', kind: 'real', pattern: 'ear', tiles: ['ear'], targetTileIdx: 0, options: ['air', 'or'], es: 'oreja u oído', vowelSound: 'ear' },
+  { w: 'gear', kind: 'real', pattern: 'ear', tiles: ['g', 'ear'], targetTileIdx: 1, options: ['gare', 'gar'], es: 'equipo', vowelSound: 'ear' },
+  { w: 'spear', kind: 'real', pattern: 'ear', tiles: ['sp', 'ear'], targetTileIdx: 1, options: ['spare', 'spar'], es: 'lanza', vowelSound: 'ear' },
+  { w: 'smear', kind: 'real', pattern: 'ear', tiles: ['sm', 'ear'], targetTileIdx: 1, options: ['smair', 'smar'], es: 'manchar o untar', vowelSound: 'ear' },
+  { w: 'beard', kind: 'real', pattern: 'ear', tiles: ['b', 'ear', 'd'], targetTileIdx: 1, options: ['veard', 'bard'], es: 'barba', vowelSound: 'ear' },
+  { w: 'shear', kind: 'real', pattern: 'ear', tiles: ['sh', 'ear'], targetTileIdx: 1, options: ['chear', 'shor'], es: 'esquilar', sayAlso: ['sheer'], vowelSound: 'ear' },
+  { w: 'peer', kind: 'real', pattern: 'eer', tiles: ['p', 'eer'], targetTileIdx: 1, options: ['pair', 'per'], es: 'compañero o mirar de cerca', sayAlso: ['pier'], vowelSound: 'ear' },
+  { w: 'deer', kind: 'real', pattern: 'eer', tiles: ['d', 'eer'], targetTileIdx: 1, options: ['dare', 'dar'], es: 'venado o ciervo', sayAlso: ['dear'], vowelSound: 'ear' },
+  { w: 'cheer', kind: 'real', pattern: 'eer', tiles: ['ch', 'eer'], targetTileIdx: 1, options: ['sheer', 'char'], es: 'vitorear o ánimo', vowelSound: 'ear' },
+  { w: 'steer', kind: 'real', pattern: 'eer', tiles: ['st', 'eer'], targetTileIdx: 1, options: ['stair', 'star'], es: 'dirigir o guiar', vowelSound: 'ear' },
+  { w: 'sheer', kind: 'real', pattern: 'eer', tiles: ['sh', 'eer'], targetTileIdx: 1, options: ['cheer', 'shor'], es: 'total o muy fino', sayAlso: ['shear'], vowelSound: 'ear' },
+  { w: 'veer', kind: 'real', pattern: 'eer', tiles: ['v', 'eer'], targetTileIdx: 1, options: ['vair', 'var'], es: 'desviarse', vowelSound: 'ear' },
+  { w: 'sneer', kind: 'real', pattern: 'eer', tiles: ['sn', 'eer'], targetTileIdx: 1, options: ['snare', 'snar'], es: 'burlarse', vowelSound: 'ear' },
+  { w: 'farm', kind: 'real', pattern: 'ar', tiles: ['f', 'ar', 'm'], targetTileIdx: 1, options: ['form', 'furm'], es: 'granja', vowelSound: 'ar' },
+  { w: 'storm', kind: 'real', pattern: 'or', tiles: ['st', 'or', 'm'], targetTileIdx: 1, options: ['starm', 'sturm'], es: 'tormenta', vowelSound: 'or' },
+  { w: 'bird', kind: 'real', pattern: 'ir', tiles: ['b', 'ir', 'd'], targetTileIdx: 1, options: ['vird', 'bard'], es: 'pájaro o ave', vowelSound: 'er' },
+  { w: 'burn', kind: 'real', pattern: 'ur', tiles: ['b', 'ur', 'n'], targetTileIdx: 1, options: ['vurn', 'barn'], es: 'quemar', sayAlso: ['bern'], vowelSound: 'er' },
+  { w: 'more', kind: 'real', pattern: 'ore', tiles: ['m', 'ore'], targetTileIdx: 1, options: ['mar', 'mow'], es: 'más', vowelSound: 'or' },
+  { w: 'board', kind: 'real', pattern: 'oar', tiles: ['b', 'oar', 'd'], targetTileIdx: 1, options: ['voard', 'burd'], es: 'tabla', sayAlso: ['bored'], vowelSound: 'or' },
+  { w: 'star', kind: 'real', pattern: 'ar', tiles: ['st', 'ar'], targetTileIdx: 1, options: ['stor', 'stur'], es: 'estrella', vowelSound: 'ar' },
+  { w: 'shirt', kind: 'real', pattern: 'ir', tiles: ['sh', 'ir', 't'], targetTileIdx: 1, options: ['chirt', 'short'], es: 'camisa', vowelSound: 'er' },
+  { w: 'church', kind: 'real', pattern: 'ur', tiles: ['ch', 'ur', 'ch'], targetTileIdx: 1, options: ['shursh', 'charch'], es: 'iglesia', vowelSound: 'er' },
+  { w: 'shore', kind: 'real', pattern: 'ore', tiles: ['sh', 'ore'], targetTileIdx: 1, options: ['chore', 'shire'], es: 'orilla', vowelSound: 'or' },
+  { w: 'warm', kind: 'real', pattern: 'w_rule', tiles: ['w', 'ar', 'm'], targetTileIdx: 1, options: ['farm', 'wim'], es: 'tibio', vowelSound: 'or' },
+  { w: 'north', kind: 'real', pattern: 'or', tiles: ['n', 'or', 'th'], targetTileIdx: 1, options: ['narth', 'nurth'], es: 'norte', cognate: true, vowelSound: 'or' },
+  { w: 'turn', kind: 'real', pattern: 'ur', tiles: ['t', 'ur', 'n'], targetTileIdx: 1, options: ['torn', 'tan'], es: 'girar o turno', sayAlso: ['tern'], vowelSound: 'er' },
+  { w: 'first', kind: 'real', pattern: 'ir', tiles: ['f', 'ir', 'st'], targetTileIdx: 1, options: ['forst', 'fist'], es: 'primero', vowelSound: 'er' },
+  { w: 'dark', kind: 'real', pattern: 'ar', tiles: ['d', 'ar', 'k'], targetTileIdx: 1, options: ['durk', 'dack'], es: 'oscuro', vowelSound: 'ar' },
+  { w: 'roar', kind: 'real', pattern: 'oar', tiles: ['r', 'oar'], targetTileIdx: 1, options: ['rar', 'row'], es: 'rugido o rugir', vowelSound: 'or' },
+  { w: 'score', kind: 'real', pattern: 'ore', tiles: ['sc', 'ore'], targetTileIdx: 1, options: ['scar', 'scone'], es: 'puntos o anotar', vowelSound: 'or' },
+];
+
+export const W5_L4_RUNES: WordEntry[] = [
+  { w: 'pairf', kind: 'rune', pattern: 'air', tiles: ['p', 'air', 'f'], targetTileIdx: 1, options: ['peerf', 'parf'], azureRef: 'pairf', vowelSound: 'air' },
+  { w: 'slare', kind: 'rune', pattern: 'are', tiles: ['sl', 'are'], targetTileIdx: 1, options: ['sleer', 'slar'], azureRef: 'slare', vowelSound: 'air' },
+  { w: 'cheerf', kind: 'rune', pattern: 'eer', tiles: ['ch', 'eer', 'f'], targetTileIdx: 1, options: ['chairf', 'charf'], azureRef: 'cheerf', vowelSound: 'ear' },
+  { w: 'glairl', kind: 'rune', pattern: 'air', tiles: ['gl', 'air', 'l'], targetTileIdx: 1, options: ['gleerl', 'glarl'], azureRef: 'glairl', vowelSound: 'air' },
+  { w: 'crare', kind: 'rune', pattern: 'are', tiles: ['cr', 'are'], targetTileIdx: 1, options: ['creer', 'crar'], azureRef: 'crare', vowelSound: 'air' },
+  { w: 'steern', kind: 'rune', pattern: 'eer', tiles: ['st', 'eer', 'n'], targetTileIdx: 1, options: ['stairn', 'starn'], azureRef: 'steern', vowelSound: 'ear' },
+  { w: 'pairp', kind: 'rune', pattern: 'air', tiles: ['p', 'air', 'p'], targetTileIdx: 1, options: ['peerp', 'parp'], azureRef: 'pairp', vowelSound: 'air' },
+  { w: 'plare', kind: 'rune', pattern: 'are', tiles: ['pl', 'are'], targetTileIdx: 1, options: ['pleer', 'plar'], azureRef: 'plare', vowelSound: 'air' },
+  { w: 'smeerk', kind: 'rune', pattern: 'eer', tiles: ['sm', 'eer', 'k'], targetTileIdx: 1, options: ['smairk', 'smark'], azureRef: 'smeerk', vowelSound: 'ear' },
+  { w: 'thairt', kind: 'rune', pattern: 'air', tiles: ['th', 'air', 't'], targetTileIdx: 1, options: ['theert', 'thart'], azureRef: 'thairt', vowelSound: 'air' },
+  { w: 'smare', kind: 'rune', pattern: 'are', tiles: ['sm', 'are'], targetTileIdx: 1, options: ['smeer', 'smar'], azureRef: 'smare', vowelSound: 'air' },
+  { w: 'pleerb', kind: 'rune', pattern: 'eer', tiles: ['pl', 'eer', 'b'], targetTileIdx: 1, options: ['plairb', 'plarb'], azureRef: 'pleerb', vowelSound: 'ear' },
+  { w: 'snairp', kind: 'rune', pattern: 'air', tiles: ['sn', 'air', 'p'], targetTileIdx: 1, options: ['sneerp', 'snarp'], azureRef: 'snairp', vowelSound: 'air' },
+  { w: 'trare', kind: 'rune', pattern: 'are', tiles: ['tr', 'are'], targetTileIdx: 1, options: ['treer', 'trar'], azureRef: 'trare', vowelSound: 'air' },
+  { w: 'reerm', kind: 'rune', pattern: 'eer', tiles: ['r', 'eer', 'm'], targetTileIdx: 1, options: ['rairm', 'rarm'], azureRef: 'reerm', vowelSound: 'ear' },
+  { w: 'shairt', kind: 'rune', pattern: 'air', tiles: ['sh', 'air', 't'], targetTileIdx: 1, options: ['sheert', 'shart'], azureRef: 'shairt', vowelSound: 'air' },
+  { w: 'frare', kind: 'rune', pattern: 'are', tiles: ['fr', 'are'], targetTileIdx: 1, options: ['freer', 'frar'], azureRef: 'frare', vowelSound: 'air' },
+  { w: 'veersh', kind: 'rune', pattern: 'eer', tiles: ['v', 'eer', 'sh'], targetTileIdx: 1, options: ['vairsh', 'varsh'], azureRef: 'veersh', vowelSound: 'ear' },
+  { w: 'crairch', kind: 'rune', pattern: 'air', tiles: ['cr', 'air', 'ch'], targetTileIdx: 1, options: ['creerch', 'crarch'], azureRef: 'crairch', vowelSound: 'air' },
+  { w: 'grare', kind: 'rune', pattern: 'are', tiles: ['gr', 'are'], targetTileIdx: 1, options: ['greer', 'grar'], azureRef: 'grare', vowelSound: 'air' },
+  { w: 'keern', kind: 'rune', pattern: 'eer', tiles: ['k', 'eer', 'n'], targetTileIdx: 1, options: ['kairn', 'karn'], azureRef: 'keern', vowelSound: 'ear' },
+  { w: 'fairm', kind: 'rune', pattern: 'air', tiles: ['f', 'air', 'm'], targetTileIdx: 1, options: ['feerm', 'furm'], azureRef: 'fairm', vowelSound: 'air' },
+  { w: 'thare', kind: 'rune', pattern: 'are', tiles: ['th', 'are'], targetTileIdx: 1, options: ['theer', 'thar'], azureRef: 'thare', vowelSound: 'air' },
+  { w: 'sheerd', kind: 'rune', pattern: 'eer', tiles: ['sh', 'eer', 'd'], targetTileIdx: 1, options: ['shaird', 'shard'], azureRef: 'sheerd', vowelSound: 'ear' },
+];
+
+export const W5_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Charger Ridge',
+    subtitle: 'World 5 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w5-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Charger Ridge. Two roads run down two ridges to the flare. Hold both. Read every air, are, ear and eer word.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Charger Ridge Held',
+    subtitle: 'World 5 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w5-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Charger Ridge is held. The flare still burns.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Ridge Fell',
+    subtitle: 'World 5 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w5-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the ridge. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
 // S-253: Obsidian Hall. S-256 gave it its own map, towers, waves and health.
 export const W5_LEVEL3: LevelConfig = {
   ...W5_LEVEL2,
@@ -9842,7 +10035,7 @@ export const W5_LEVEL3: LevelConfig = {
     'A roofless hall of black glass inside the volcano. Hold the throne while you read words with ore, oar and the w rule.',
   wordsSummary: 'ore and oar, and the w rule (want, war, word), with the blends and digraphs you know, plus runes',
   rewardSummary: 'Obsidian Hall held',
-  nextLevelId: undefined,
+  nextLevelId: 'w5-l4',
   vowels: ['ore', 'oar', 'w_rule'],
   runeRate: 0.3,
   realWords: W5_L3_REAL_WORDS,
@@ -9883,6 +10076,25 @@ export const W5_LEVEL3: LevelConfig = {
   countScale: undefined,
   balance: { easy: 0.12, normal: 0.22, hard: 0.25, expert: 0.27 }, // S-256: smart plans on the traced map (Dec 16)
   enemiesSummary: 'Obsidian Knights, Smoke Shades, Lava Drakes, Spark Mites, Magma Slugs and Ash Imps',
+};
+
+// S-266: Charger Ridge. Words only in this task; the map, towers, waves and health are Obsidian Hall's until the World sitting.
+export const W5_LEVEL4: LevelConfig = {
+  ...W5_LEVEL3,
+  id: 'w5-l4',
+  num: 4,
+  name: 'Charger Ridge',
+  headline: 'Hold Charger Ridge',
+  description:
+    'Two ridges split by a gorge, with a road down each one. Hold the flare while you read words with air, are, ear and eer.',
+  wordsSummary: 'air and are (one sound), ear and eer (one sound), with the blends and digraphs you know, plus runes',
+  rewardSummary: 'Charger Ridge held',
+  nextLevelId: undefined,
+  vowels: ['air', 'are', 'ear', 'eer'],
+  runeRate: 0.32,
+  realWords: W5_L4_REAL_WORDS,
+  runes: W5_L4_RUNES,
+  cutscenes: W5_L4_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -9943,6 +10155,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w5-l1': W5_LEVEL1,
   'w5-l2': W5_LEVEL2,
   'w5-l3': W5_LEVEL3,
+  'w5-l4': W5_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -9970,6 +10183,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w5-l1',
   'w5-l2',
   'w5-l3',
+  'w5-l4',
 ];
 
 export interface WorldDef {
@@ -10014,7 +10228,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 5,
     name: 'World 5: The Ashfall Caldera',
     subtitle: 'Vowels with r (ar, or and more) · Lava Bridges',
-    levelIds: ['w5-l1', 'w5-l2', 'w5-l3'],
+    levelIds: ['w5-l1', 'w5-l2', 'w5-l3', 'w5-l4'],
   },
 };
 

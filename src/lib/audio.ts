@@ -159,7 +159,8 @@ export function tileSoundKey(
   // S-246: er, ir and ur tiles all play the one er sound (snd:er). A final se says s (nurse), a final ve says v
   // (curve). A final ge (merge, urge) plays its own clip, which says j.
   // S-253: ore, oar and w-rule tiles play the word's vowelSound (or, o, er, aw), all clips already recorded.
-  if (['ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule'].includes(pat)) {
+  // S-266: air, are, ear and eer tiles play the word's vowelSound too: air (air, are) or ear (ear, eer), two new clips.
+  if (['ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(pat)) {
     if (targetIdx !== undefined && idx === targetIdx) return vowelSound || pat;
     if (rawTile === 'se' && idx === tiles.length - 1) return 's';
     if (rawTile === 've' && idx === tiles.length - 1) return 'v';
@@ -858,7 +859,8 @@ class SoundManager {
       const key =
         rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z'
         : rawKey === 'oo' || rawKey === 'ew' || rawKey === 'ue' ? 'u_e_oo'
-        : rawKey === 'ore' || rawKey === 'oar' ? 'or' : rawKey;
+        : rawKey === 'ore' || rawKey === 'oar' ? 'or'
+        : rawKey === 'are' ? 'air' : rawKey === 'eer' ? 'ear' : rawKey;
       const rel = this.wordManifest.en[`snd:${key}`];
       if (rel) {
         await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);

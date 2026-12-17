@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-267): S-267: Charger Ridge word clips, snd:air, snd:ear, rule.air.v1, rule.are.v1, rule.ear.v1, rule.eer.v1.
+
+## 2026-12-17 (S-266): S-266: W5-L4 Charger Ridge words (studio-code/S-266).
+
+## 2026-12-17: Art bank: added sprite_ember_hound_1797513833295.jpg (512x512, 29 KB, not wired in).
+
 ## 2026-12-16: Art bank: added sprite_rock_charger_1797476193174.jpg (512x512, 34 KB, not wired in).
 
 ## 2026-12-16: Art bank: added sprite_shock_trap_1797476106988.jpg (512x512, 42 KB, not wired in).

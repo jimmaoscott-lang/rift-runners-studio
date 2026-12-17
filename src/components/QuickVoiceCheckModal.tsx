@@ -569,6 +569,43 @@ const VOICE_CHECK_PROFILES: Record<string, VoiceCheckProfile> = {
     tip: 'After w, the a in wash sounds like the o in hot.',
     swapHint: 'Open your mouth wide for wash. In cash, smile.',
   },
+  // S-266: air, are, ear and eer. The two sounds are one mouth shape apart: air opens a little, ear smiles.
+  air: {
+    label: 'air',
+    soundTile: 'air',
+    anchor: 'chair',
+    contrast: 'cheer',
+    contrastPattern: 'eer',
+    tip: 'Open your mouth a little: air, like in chair. Do not smile.',
+    swapHint: 'Keep your mouth open a little, so chair does not turn into cheer.',
+  },
+  are: {
+    label: 'are',
+    soundTile: 'are',
+    anchor: 'share',
+    contrast: 'sheer',
+    contrastPattern: 'eer',
+    tip: 'Open your mouth a little: are, like in care. The e is silent.',
+    swapHint: 'Keep your mouth open a little, so share does not turn into sheer.',
+  },
+  ear: {
+    label: 'ear',
+    soundTile: 'ear',
+    anchor: 'dear',
+    contrast: 'dare',
+    contrastPattern: 'are',
+    tip: 'Smile a little and pull your lips back: ear, like in near.',
+    swapHint: 'Smile a little, so dear does not turn into dare.',
+  },
+  eer: {
+    label: 'eer',
+    soundTile: 'eer',
+    anchor: 'cheer',
+    contrast: 'chair',
+    contrastPattern: 'air',
+    tip: 'Smile a little and pull your lips back: eer, like in deer.',
+    swapHint: 'Smile a little, so cheer does not turn into chair.',
+  },
 };
 
 function getProfile(pattern: PatternKey): VoiceCheckProfile {

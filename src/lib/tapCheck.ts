@@ -146,7 +146,8 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
   // Case 3 (S-246): an er, ir or ur word read with a clear vowel.
   const patternKey = String(input.pattern || '').toLowerCase();
   // S-253: w-rule words too (want read with a clear a).
-  if (['er', 'ir', 'ur', 'w_rule'].includes(patternKey)) {
+  // S-266: air, are, ear and eer words too (a clear vowel before r that may be the other sound of the pair).
+  if (['er', 'ir', 'ur', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(patternKey)) {
     if (
       fit?.outcome === 'miss' &&
       fitDiag &&
@@ -207,7 +208,56 @@ export const TAP_CHECK_PARTNERS: readonly string[] = [
   // S-253: the plain-vowel choice of every W5-L3 w-rule word (Claude, Dec 16).
   'band', 'card', 'carp', 'cord', 'cork', 'farm', 'gasp', 'horse', 'jar', 'match', 'north',
   'pal', 'pant', 'scad', 'scan', 'scat', 'slab', 'slap', 'stamp', 'starm', 'stash', 'torld',
+  // S-266: the other-sound word of every W5-L4 air, are, ear and eer word (Claude, Dec 17).
+  'air', 'baird', 'bier', 'chair', 'cheer', 'clair', 'dare', 'dear', 'ear', 'fair', 'fear', 'fleer',
+  'gare', 'gleer', 'hear', 'keer', 'lear', 'meer', 'nare', 'pair', 'peer', 'reer', 'sceer', 'share',
+  'sheer', 'smair', 'snare', 'sneer', 'spare', 'spear', 'squeer', 'stair', 'steer', 'vair', 'yair',
 ];
+
+// S-266: for an air, are, ear or eer word, the word that shows the other sound (chair: cheer). Claude's list.
+export const AIR_EAR_PARTNERS: Record<string, string> = {
+  air: 'ear',
+  hair: 'hear',
+  fair: 'fear',
+  pair: 'peer',
+  chair: 'cheer',
+  stair: 'steer',
+  flair: 'fleer',
+  lair: 'lear',
+  care: 'keer',
+  share: 'sheer',
+  rare: 'reer',
+  square: 'squeer',
+  dare: 'dear',
+  spare: 'spear',
+  bare: 'bier',
+  scare: 'sceer',
+  stare: 'steer',
+  flare: 'fleer',
+  glare: 'gleer',
+  snare: 'sneer',
+  hare: 'hear',
+  mare: 'meer',
+  fare: 'fear',
+  year: 'yair',
+  near: 'nare',
+  clear: 'clair',
+  fear: 'fair',
+  dear: 'dare',
+  ear: 'air',
+  gear: 'gare',
+  spear: 'spare',
+  smear: 'smair',
+  beard: 'baird',
+  shear: 'share',
+  peer: 'pair',
+  deer: 'dare',
+  cheer: 'chair',
+  steer: 'stair',
+  sheer: 'share',
+  veer: 'vair',
+  sneer: 'snare',
+};
 
 const PARTNER_SET = new Set(TAP_CHECK_PARTNERS);
 
