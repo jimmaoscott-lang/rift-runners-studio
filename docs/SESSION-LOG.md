@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-16: Art bank: added sprite_rock_charger_1797476193174.jpg (512x512, 34 KB, not wired in).
+
+## 2026-12-16: Art bank: added sprite_shock_trap_1797476106988.jpg (512x512, 42 KB, not wired in).
+
+## 2026-12-16: Art bank: added map_w5_l4_charger_ridge_1797475931697.jpg (1400x782, 146 KB, not wired in).
+
 ## 2026-12-16 (S-265): S-265: Rift Seal record keeps the cold read (studio-code/S-265).
 
 ## 2026-12-16 (S-264): S-264: only two Rift Scans (studio-code/S-264).
