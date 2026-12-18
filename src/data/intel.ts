@@ -302,6 +302,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un señor enorme de piedra y ceniza. Si lo hieres, golpea el suelo. Salen las llamas y el golpe congela lo que está cerca.',
     esBeats: 'Su piel es dura y el fuego no le hace mucho daño. Nadie puede sujetarlo.',
   },
+  // S-290 (Claude, W6-L1 brief). World 6 cards have no audio either. New Spanish lines for the Spanish teacher review.
+  skyglider: {
+    id: 'skyglider',
+    does: 'A wing that can glide fast in the air. It is quick and thin. It will dive at the airport.',
+    beats: 'A trap will not stop it.',
+    esDoes: 'Un ala que planea rápido por el aire. Es veloz y delgada. Se lanza en picada hacia el aeropuerto.',
+    esBeats: 'Una trampa no la detiene.',
+  },
+  hoverbot: {
+    id: 'hoverbot',
+    does: 'A bot with a hard shell. With the shell on, a hit will do less harm.',
+    beats: 'A zap or a big blast will pass the shell.',
+    esDoes: 'Un robot con un caparazón duro. Con el caparazón puesto, un golpe hace menos daño.',
+    esBeats: 'Una descarga o una gran explosión atraviesa el caparazón.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-18 (S-293): S-293: clips bot, crash, blow.
+
+## 2026-12-18 (S-292): S-292: Skyport Docks battle orders and scout reports (studio-code/S-292).
+
+## 2026-12-18 (S-291): S-291: Skyport Docks map, waves and health (studio-code/S-291).
+
+## 2026-12-18 (S-290): S-290: Drone Bay, Sky Glider and Hover Bot (studio-code/S-290).
+
 ## 2026-12-18 (S-289): S-289: Skyport Docks tap choice clips.
 
 ## 2026-12-18 (S-288): S-288: Skyport Docks word, rune and syllable clips, rule.compound.v1, rule.vccv.v1.

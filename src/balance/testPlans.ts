@@ -78,13 +78,14 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   rocket: 'b',
   prism: 'b',
   plasma: 'b',
+  drone: 'b',
   shocktrap: 'a',
 };
 
 // S-163: the Harpoon Gun joins both lists.
-const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon', 'prism', 'plasma'];
+const AIR: readonly DefenderType[] = ['archer', 'ember', 'tesla', 'rail', 'flak', 'harpoon', 'prism', 'plasma', 'drone'];
 // S-169: the Laser Turret joins the damage list. S-183: the Tide Mortar too.
-const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'mortar', 'cryo', 'rocket', 'prism', 'plasma', 'archer'];
+const DMG: readonly DefenderType[] = ['rail', 'tesla', 'ember', 'flame', 'acid', 'flak', 'harpoon', 'laser', 'mortar', 'cryo', 'rocket', 'prism', 'plasma', 'drone', 'archer'];
 
 const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   wisp: [],
@@ -133,6 +134,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-279: the Fire Elemental's card says frost; the boss card names no tower.
   fireelemental: ['cryo', 'frost'],
   ashtitan: [],
+  // S-290: the Glider's card says a trap will not stop it; the Bot's card says a zap or a big blast passes its shell.
+  skyglider: [],
+  hoverbot: ['drone', 'tesla', 'plasma'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

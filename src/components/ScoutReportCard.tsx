@@ -64,6 +64,9 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   const closeTimerRef = useRef<number | null>(null);
 
   const tokens = useMemo(() => scoutTokens(report.text), [report.text]);
+  // S-292: a report may carry its own question (World 6 on). Every word of it can be tapped to hear it.
+  const questionText = report.question ?? SCOUT_QUESTION;
+  const questionTokens = useMemo(() => scoutTokens(questionText), [questionText]);
   const choices = useMemo(() => scoutChoices(report), [report]);
 
   useEffect(() => {
@@ -319,10 +322,25 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
       {step === 'question' && (
         <div className="mt-3 flex flex-1 flex-col gap-2.5">
           <div className="rounded-xl border border-teal-400/40 bg-[#122234] px-3 py-2 text-sm font-semibold text-teal-100 leading-snug shrink-0">
-            <div className="font-reading">{SCOUT_QUESTION}</div>
+            <div className="font-reading" data-testid="scout-report-question">
+              {questionTokens.map((tok, idx) =>
+                tok.word === null ? (
+                  <span key={idx}>{tok.text}</span>
+                ) : (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleTapWord(tok.word!, null)}
+                    className="inline rounded-md px-0.5 transition-colors cursor-pointer hover:bg-teal-400/20 hover:text-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                  >
+                    {tok.text}
+                  </button>
+                )
+              )}
+            </div>
             {spanishCaptions && (
               <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">
-                ¿Qué va a venir primero?
+                {report.questionEs ?? '¿Qué va a venir primero?'}
               </div>
             )}
           </div>
@@ -399,7 +417,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                 </div>
                 {outcome.kind === 'miss' && (
                   <div className="mt-0.5 font-reading text-xs font-semibold text-amber-100/90">
-                    First up: <span className="underline">{report.answer}</span>
+                    {report.question ? 'Answer' : 'First up'}: <span className="underline">{report.answer}</span>
                   </div>
                 )}
               </div>

@@ -138,7 +138,8 @@ export type DefenderType =
   | 'rocket'
   | 'prism'
   | 'shocktrap'
-  | 'plasma';
+  | 'plasma'
+  | 'drone';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -214,7 +215,9 @@ export type CreatureType =
   | 'rockcharger'
   | 'emberhound'
   | 'ashtitan'
-  | 'fireelemental';
+  | 'fireelemental'
+  | 'skyglider'
+  | 'hoverbot';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2049,6 +2052,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-290: Drone Bay (World 6 Level 1). Two drones fly out, each zaps one creature, ground or air, and flies back.
+  // Zap damage (W6-L1 brief, Claude): a Hover Bot's shell does not halve it. It fires like the Archer Tower with two
+  // targets (multi). The planned numbers (Power Plan, locked Dec 9). Drone Swarm opens in World 7. Do not change
+  // without Claude.
+  drone: {
+    id: 'drone',
+    name: 'Drone Bay',
+    shortName: 'Drone',
+    desc: 'It can send a drone a long way, out past the edge of the dock. The drone will zap a beast on the land or in the air.',
+    kind: 'tower',
+    cost: 170,
+    up: [115, 170],
+    behavior: 'archer',
+    damageType: 'electric',
+    levels: [
+      { dmg: 10.9, range: 14.0, rate: 1.2, multi: 2 },
+      { dmg: 15.6, range: 14.0, rate: 1.2, multi: 2 },
+      { dmg: 21.7, range: 14.0, rate: 1.2, multi: 2 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Drone Swarm',
+        desc: 'A swarm of drone help.',
+        cost: 240,
+        stats: { dmg: 20.5, range: 15.0, rate: 1.25, multi: 4 },
+      },
+      b: {
+        id: 'b',
+        name: 'Hunter Drones',
+        desc: 'One big drone. It can hit hard.',
+        cost: 240,
+        stats: { dmg: 42.2, range: 15.0, rate: 1.1, multi: 1 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2181,6 +2220,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   rocket: 'World 6',
   prism: 'World 6',
   plasma: 'World 6',
+  drone: 'World 7',
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2213,6 +2253,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'prism',
   'shocktrap',
   'plasma',
+  'drone',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2797,6 +2838,31 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     armor: 0.55,
     fireResist: 0.5,
     noHold: true,
+  },
+  // S-290: World 6 Level 1 creatures, the planned numbers (Power Plan, locked Dec 9). The Sky Glider flies fast. The
+  // Hover Bot floats just above the road (a ground creature: traps and ground towers hit it) and has a shell that
+  // halves every hit except zaps, beams of light and blasts (the S-255 shield rule). Do not change without Claude.
+  skyglider: {
+    id: 'skyglider',
+    name: 'Sky Glider',
+    hp: 160,
+    speed: 2.2,
+    anchor: 2,
+    shards: 4,
+    hit: 18,
+    size: 1.0,
+    flying: true,
+  },
+  hoverbot: {
+    id: 'hoverbot',
+    name: 'Hover Bot',
+    hp: 300,
+    speed: 1.3,
+    anchor: 3,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    shielded: true,
   },
 };
 
@@ -10690,8 +10756,7 @@ export const W5_LEVEL5: LevelConfig = {
 // S-287 (Claude, Dec 18): World 6 · Level 1, Skyport Docks. The first two-syllable words. Locks compound (sun|set)
 // and vccv (bas|ket). Tiles are syllables; targetTileIdx names the tile the split mark sits before. Runes are tap only
 // (noSpeak). Rows written by tools/studio-tests/w6l1_list.py in the director's repo: do not add, drop or change a row
-// without Claude. Until the World sitting it borrows Charger Ridge's map, towers, waves and health (stand-in, like
-// S-233). Road traps run at full power here (no trapPower): the ground-hold check passes (Dec 18).
+// without Claude. S-291 gives it its own map, towers, waves and health. Road traps run at full power here (no trapPower): the ground-hold check passes (Dec 18).
 // ---------------------------------------------------------------------------
 export const W6_L1_REAL_WORDS: WordEntry[] = [
   { w: 'outside', kind: 'real', pattern: 'compound', tiles: ['out', 'side'], targetTileIdx: 1, options: ['otside', 'oupside'], es: 'afuera' },
@@ -10732,7 +10797,7 @@ export const W6_L1_REAL_WORDS: WordEntry[] = [
   { w: 'attack', kind: 'real', pattern: 'vccv', tiles: ['at', 'tack'], targetTileIdx: 1, options: ['attock', 'aptack'], es: 'ataque o atacar' },
   { w: 'forget', kind: 'real', pattern: 'vccv', tiles: ['for', 'get'], targetTileIdx: 1, options: ['forgat', 'forbet'], es: 'olvidar' },
   { w: 'normal', kind: 'real', pattern: 'vccv', tiles: ['nor', 'mal'], targetTileIdx: 1, options: ['narmal', 'norpal'], es: 'normal', cognate: true },
-  { w: 'contact', kind: 'real', pattern: 'vccv', tiles: ['con', 'tact'], targetTileIdx: 1, options: ['cintact', 'condact'], es: 'contacto', cognate: true },
+  { w: 'contact', kind: 'real', pattern: 'vccv', tiles: ['con', 'tact'], targetTileIdx: 1, options: ['cantact', 'condact'], es: 'contacto', cognate: true },
   { w: 'insect', kind: 'real', pattern: 'vccv', tiles: ['in', 'sect'], targetTileIdx: 1, options: ['ansect', 'inpect'], es: 'insecto', cognate: true },
   { w: 'sister', kind: 'real', pattern: 'vccv', tiles: ['sis', 'ter'], targetTileIdx: 1, options: ['sester', 'sipter'], es: 'hermana' },
   { w: 'impact', kind: 'real', pattern: 'vccv', tiles: ['im', 'pact'], targetTileIdx: 1, options: ['ampact', 'imtact'], es: 'impacto', cognate: true },
@@ -10835,6 +10900,146 @@ export const W6_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-291 (Claude, Dec 18): Skyport Docks waves. Each wave starts with a different creature (the scout question needs
+// a fresh answer); the first Sky Glider comes alone at the end of Wave 1 from the west rift, the first Hover Bot alone
+// at the end of Wave 2 from the east rift. Easy has its own list: every count times 0.6, the lone scouts kept. Source:
+// tools/power-plan/step9w6l1/waves_traced.json in the director's repo. Do not change without Claude.
+export const W6_L1_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'emberhound', count: 11, gap: 0.45, path: 'both' },
+      { type: 'rockcharger', count: 4, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'skyglider', count: 1, gap: 0.5, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'skyglider', count: 8, gap: 0.5, path: 'both' },
+      { type: 'emberhound', count: 8, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'fireelemental', count: 4, gap: 1.2, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 1, gap: 1.1, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'hoverbot', count: 5, gap: 1.1, path: 'both' },
+      { type: 'skyglider', count: 11, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 11, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'smokephantom', count: 4, gap: 0.9, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'rockcharger', count: 4, gap: 1.4, path: 'both' },
+      { type: 'skyglider', count: 13, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'hoverbot', count: 7, gap: 1.1, delay: 4.4, path: 'both' },
+      { type: 'fireelemental', count: 5, gap: 1.2, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'smokephantom', count: 5, gap: 0.9, path: 'both' },
+      { type: 'hoverbot', count: 8, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 13, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 16, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'fireelemental', count: 7, gap: 1.2, path: 'both' },
+      { type: 'skyglider', count: 19, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'hoverbot', count: 9, gap: 1.1, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 5, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 13, gap: 0.45, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'skyglider', count: 21, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 12, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 7, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 5, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'fireelemental', count: 8, gap: 1.2, delay: 8.8, path: 'both' },
+      { type: 'emberhound', count: 16, gap: 0.45, delay: 11, path: 'both' },
+    ],
+  },
+];
+
+export const W6_L1_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'emberhound', count: 6, gap: 0.45, path: 'both' },
+      { type: 'rockcharger', count: 2, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'skyglider', count: 1, gap: 0.5, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'skyglider', count: 5, gap: 0.5, path: 'both' },
+      { type: 'emberhound', count: 5, gap: 0.45, delay: 2.2, path: 'both' },
+      { type: 'fireelemental', count: 2, gap: 1.2, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 1, gap: 1.1, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'hoverbot', count: 3, gap: 1.1, path: 'both' },
+      { type: 'skyglider', count: 6, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 6, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'smokephantom', count: 2, gap: 0.9, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'rockcharger', count: 2, gap: 1.4, path: 'both' },
+      { type: 'skyglider', count: 8, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 4.4, path: 'both' },
+      { type: 'fireelemental', count: 3, gap: 1.2, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'smokephantom', count: 3, gap: 0.9, path: 'both' },
+      { type: 'hoverbot', count: 5, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 8, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 10, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'fireelemental', count: 4, gap: 1.2, path: 'both' },
+      { type: 'skyglider', count: 11, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'hoverbot', count: 6, gap: 1.1, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 8, gap: 0.45, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'skyglider', count: 13, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 7, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'smokephantom', count: 4, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'rockcharger', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'fireelemental', count: 5, gap: 1.2, delay: 8.8, path: 'both' },
+      { type: 'emberhound', count: 10, gap: 0.45, delay: 11, path: 'both' },
+    ],
+  },
+];
+
 export const W6_LEVEL1: LevelConfig = {
   ...W5_LEVEL4,
   id: 'w6-l1',
@@ -10853,6 +11058,157 @@ export const W6_LEVEL1: LevelConfig = {
   realWords: W6_L1_REAL_WORDS,
   runes: W6_L1_RUNES,
   cutscenes: W6_L1_CUTSCENES,
+  // S-291: the Skyport Docks map, traced from the painting (Dec 18). Two roads cross open sky on rope bridges to the
+  // hub, where they join; one road runs south to the lighthouse (the Rift Anchor). Open sky is no-build for every
+  // tower; the three bridges take no road trap or Golem. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg',
+  pathUv: [
+    [0.0286, 0.0972], [0.1312, 0.0972], [0.15, 0.1305], [0.15, 0.3311], [0.168, 0.374], [0.3877, 0.4905],
+    [0.4245, 0.5], [0.4812, 0.5], [0.5, 0.5333], [0.5, 0.7569], [0.5188, 0.7903], [0.6212, 0.7903],
+    [0.64, 0.8141], [0.64, 0.8458], [0.6212, 0.8696], [0.3795, 0.8696], [0.3607, 0.8849], [0.3607, 0.9054],
+    [0.3795, 0.9211], [0.4964, 0.9233],
+  ],
+  extraPathsUv: [
+    [
+      [0.9679, 0.1995], [0.8688, 0.1995], [0.85, 0.2328], [0.85, 0.4296], [0.8313, 0.4656], [0.613, 0.4973],
+      [0.5755, 0.5], [0.5188, 0.5], [0.5, 0.5333], [0.5, 0.7569], [0.5188, 0.7903], [0.6212, 0.7903],
+      [0.64, 0.8141], [0.64, 0.8458], [0.6212, 0.8696], [0.3795, 0.8696], [0.3607, 0.8849], [0.3607, 0.9054],
+      [0.3795, 0.9211], [0.4964, 0.9233],
+    ],
+  ],
+  riftUv: [0.0286, 0.0972],
+  extraRiftsUv: [[0.9679, 0.1995]],
+  campUv: [0.4964, 0.9233],
+  wardenUv: [0.58, 0.93],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [1, 0], [0.4993, 0], [0.4993, 0.3942], [0.5293, 0.4015], [0.5507, 0.3964], [0.5721, 0.4092],
+        [0.5793, 0.3887], [0.5814, 0.4054], [0.5757, 0.4066], [0.57, 0.4156], [0.5779, 0.4271], [0.5857, 0.4169],
+        [0.5864, 0.4041], [0.6014, 0.399], [0.6093, 0.3887], [0.6314, 0.4054], [0.6343, 0.4284], [0.62, 0.4591],
+        [0.6293, 0.4783], [0.6357, 0.4808], [0.6357, 0.5115], [0.6257, 0.5205], [0.63, 0.5269], [0.6257, 0.5409],
+        [0.6371, 0.5742], [0.6286, 0.5959], [0.6257, 0.5908], [0.6093, 0.5908], [0.6057, 0.5959], [0.6007, 0.5882],
+        [0.5921, 0.5959], [0.57, 0.5806], [0.5636, 0.5857], [0.5614, 0.5831], [0.5557, 0.5934], [0.5307, 0.5831],
+        [0.5079, 0.6087], [0.4993, 0.6087], [0.4993, 0.7238], [0.5136, 0.7238], [0.5193, 0.7417], [0.5479, 0.757],
+        [0.5679, 0.7289], [0.595, 0.7417], [0.6136, 0.7366], [0.6207, 0.7263], [0.625, 0.734], [0.6364, 0.7315],
+        [0.6414, 0.7417], [0.6471, 0.734], [0.6629, 0.7417], [0.67, 0.7724], [0.6571, 0.8018], [0.6586, 0.8363],
+        [0.6671, 0.8696], [0.6571, 0.9054], [0.6629, 0.9412], [0.6729, 0.9642], [0.665, 1], [1, 1],
+        [1, 0.4118], [0.99, 0.4194], [0.9814, 0.4194], [0.9757, 0.4412], [0.9857, 0.4565], [0.9714, 0.468],
+        [0.9643, 0.4578], [0.9671, 0.4514], [0.9614, 0.4425], [0.9514, 0.4629], [0.9514, 0.4706], [0.9457, 0.4578],
+        [0.9386, 0.468], [0.94, 0.4783], [0.9357, 0.491], [0.9414, 0.5013], [0.9214, 0.5243], [0.9036, 0.5064],
+        [0.8621, 0.5064], [0.8457, 0.5192], [0.8093, 0.5013], [0.7886, 0.5141], [0.7857, 0.5102], [0.79, 0.4949],
+        [0.7857, 0.4885], [0.7857, 0.4565], [0.7914, 0.4399], [0.79, 0.4246], [0.7971, 0.39], [0.7914, 0.376],
+        [0.7943, 0.3683], [0.7857, 0.3453], [0.7843, 0.3299], [0.7871, 0.3107], [0.7943, 0.2967], [0.7786, 0.2545],
+        [0.78, 0.2506], [0.7757, 0.234], [0.7843, 0.1944], [0.7943, 0.1701], [0.7886, 0.1394], [0.79, 0.1355],
+        [0.81, 0.1304], [0.8193, 0.1381], [0.8407, 0.1407], [0.8493, 0.133], [0.8536, 0.1407], [0.905, 0.1509],
+        [0.925, 0.1355], [0.9329, 0.1445], [0.93, 0.1496], [0.9343, 0.1598], [0.92, 0.179], [0.9257, 0.1944],
+        [0.9257, 0.2072], [0.9229, 0.2174], [0.9286, 0.2289], [0.9286, 0.2379], [0.94, 0.2506], [0.9371, 0.2583],
+        [0.9571, 0.2839], [0.9736, 0.2839], [0.9786, 0.289], [1, 0.2813],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.4993, 0], [0.2121, 0], [0.2071, 0.032], [0.2114, 0.0882], [0.2043, 0.1202], [0.2186, 0.1483],
+        [0.2214, 0.1726], [0.2186, 0.1841], [0.2086, 0.1918], [0.2114, 0.1957], [0.2043, 0.2084], [0.2186, 0.2379],
+        [0.2029, 0.2749], [0.2071, 0.2864], [0.2071, 0.2992], [0.2143, 0.312], [0.2143, 0.3402], [0.2071, 0.3568],
+        [0.2143, 0.3772], [0.2143, 0.4118], [0.2107, 0.4169], [0.205, 0.4066], [0.1886, 0.4041], [0.185, 0.3964],
+        [0.18, 0.4054], [0.1829, 0.4105], [0.1771, 0.4169], [0.155, 0.4194], [0.1386, 0.4092], [0.1157, 0.4092],
+        [0.1121, 0.4169], [0.0979, 0.4194], [0.0671, 0.4066], [0.0593, 0.399], [0.0407, 0.422], [0.03, 0.4194],
+        [0.0271, 0.4246], [0, 0.4143], [0, 1], [0.3364, 1], [0.3257, 0.9616], [0.3286, 0.9386],
+        [0.3343, 0.9284], [0.3414, 0.8734], [0.3314, 0.8376], [0.3314, 0.8069], [0.3443, 0.7724], [0.3371, 0.7455],
+        [0.3757, 0.7263], [0.3943, 0.7315], [0.4043, 0.7417], [0.4329, 0.7519], [0.4486, 0.7366], [0.4593, 0.7391],
+        [0.4643, 0.7315], [0.4814, 0.7315], [0.4857, 0.7238], [0.4993, 0.7238], [0.4993, 0.6087], [0.4914, 0.6087],
+        [0.4857, 0.5934], [0.4671, 0.5985], [0.45, 0.5831], [0.4279, 0.6113], [0.4107, 0.5908], [0.3993, 0.6087],
+        [0.3914, 0.6036], [0.3871, 0.6113], [0.3714, 0.5959], [0.3629, 0.5729], [0.3771, 0.5422], [0.3714, 0.5243],
+        [0.375, 0.5192], [0.3786, 0.5243], [0.3843, 0.5141], [0.3893, 0.5217], [0.3929, 0.5153], [0.3879, 0.5064],
+        [0.3843, 0.5115], [0.3786, 0.5013], [0.3714, 0.5013], [0.3714, 0.4655], [0.3757, 0.4591], [0.3743, 0.4373],
+        [0.3771, 0.4322], [0.3714, 0.4092], [0.3736, 0.399], [0.395, 0.3964], [0.4093, 0.4041], [0.4229, 0.3964],
+        [0.4279, 0.399], [0.4343, 0.3887], [0.4371, 0.3913], [0.4436, 0.3836], [0.4557, 0.3836], [0.4993, 0.3942],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [1, 0.3926], [0.9907, 0.3734], [0.9829, 0.3824], [0.9786, 0.4028], [0.99, 0.4118], [1, 0.399],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.5171, 1], [0.5364, 0.977], [0.5443, 0.9604], [0.5457, 0.9501], [0.5386, 0.9386], [0.535, 0.9412],
+        [0.5293, 0.9284], [0.5243, 0.9373], [0.5236, 0.9463], [0.5114, 0.9514], [0.5257, 0.9309], [0.52, 0.9118],
+        [0.5214, 0.89], [0.51, 0.8696], [0.5057, 0.8772], [0.5057, 0.9028], [0.4993, 0.9124], [0.4993, 1],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.4993, 0.9124], [0.4914, 0.9361], [0.4857, 0.9182], [0.4914, 0.9066], [0.4886, 0.9015], [0.4914, 0.8875],
+        [0.4843, 0.8798], [0.4786, 0.8875], [0.4786, 0.9348], [0.4871, 0.9488], [0.485, 0.954], [0.4671, 0.9309],
+        [0.4543, 0.9514], [0.4621, 0.977], [0.4807, 1], [0.4993, 1],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0.399], [0.0471, 0.4041], [0.0571, 0.3913], [0.0614, 0.3708], [0.0536, 0.3555], [0.0493, 0.3555],
+        [0.0414, 0.3708], [0.04, 0.367], [0.0457, 0.3504], [0.0414, 0.3402], [0.0364, 0.3504], [0.0307, 0.3478],
+        [0.0229, 0.3708], [0.0114, 0.3593], [0.0257, 0.3453], [0.0179, 0.3223], [0.0086, 0.3171], [0, 0.3248],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0.1726], [0.0107, 0.1893], [0.0214, 0.1893], [0.0243, 0.1969], [0.02, 0.2033], [0.025, 0.2123],
+        [0.0357, 0.1816], [0.0471, 0.1739], [0.0786, 0.1151], [0.0729, 0.0959], [0.0757, 0.0806], [0.0686, 0.0703],
+        [0.0686, 0.0614], [0.0443, 0.0307], [0.0157, 0.0332], [0, 0.0512],
+      ],
+    },
+    {
+      label: "Lighthouse",
+      points: [
+        [0.48, 0.7481], [0.52, 0.7481], [0.525, 0.8951], [0.5464, 0.9207], [0.5464, 0.9847], [0.4536, 0.9847],
+        [0.4536, 0.9207], [0.475, 0.8951],
+      ],
+    },
+  ],
+  bridgePolys: [
+    {
+      label: "West rope bridge",
+      points: [
+        [0.1464, 0.3299], [0.4179, 0.4501], [0.4179, 0.5294], [0.1464, 0.4015],
+      ],
+    },
+    {
+      label: "East rope bridge",
+      points: [
+        [0.5843, 0.4604], [0.8514, 0.4118], [0.8514, 0.4962], [0.5843, 0.5294],
+      ],
+    },
+    {
+      label: "South bridge",
+      points: [
+        [0.4829, 0.5166], [0.5171, 0.5166], [0.5171, 0.757], [0.4829, 0.757],
+      ],
+    },
+  ],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 700,
+  defenders: [...W5_LEVEL5.defenders, 'drone'],
+  // World 6 opens Deep Freeze, Swarm Rockets, Rainbow Prism and Plasma Storm (S-144 reward rule); Drone Swarm waits for World 7.
+  lockedSpecs: { drone: 'a' },
+  waves: W6_L1_WAVES,
+  wavesByDifficulty: { easy: W6_L1_WAVES_EASY },
+  // S-291: health from the smart plans on the traced map with the S-284 Shock Trap (Dec 18; Expert judged with a 95%
+  // reader). Do not change without Claude.
+  balance: { easy: 0.12, normal: 0.2, hard: 0.24, expert: 0.22 },
+  enemiesSummary: 'Sky Gliders and Hover Bots, with World 5 creatures',
   trapPower: undefined,
 };
 

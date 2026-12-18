@@ -25,6 +25,9 @@ export type SpriteKey =
   | 'prism'
   | 'shocktrap'
   | 'plasma'
+  | 'drone'
+  | 'skyglider'
+  | 'hoverbot'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -114,11 +117,8 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l3': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-256: Obsidian Hall's own painting
   'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
   'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
-  'w6-l1': '', // S-287: set just below this list
+  'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
 };
-
-// S-287: stand-in until the World sitting wires the Skyport Docks painting: the level shows Charger Ridge's map.
-MAP_URLS['w6-l1'] = MAP_URLS['w5-l4'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',
@@ -143,6 +143,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   rocket: '/src/assets/images/sprite_rocket_launcher_1797364207663.jpg',
   prism: '/src/assets/images/sprite_prism_tower_1797435515243.jpg',
   plasma: '/src/assets/images/sprite_plasma_cannon_1797526724037.jpg', // S-279
+  drone: '/src/assets/images/sprite_drone_bay_1797556112105.jpg', // S-290
+  skyglider: '/src/assets/images/sprite_sky_glider_1797556244181.jpg',
+  hoverbot: '/src/assets/images/sprite_hover_bot_1797556363695.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

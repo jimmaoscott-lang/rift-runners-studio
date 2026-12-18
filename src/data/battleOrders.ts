@@ -637,6 +637,60 @@ export const BOSS_OWN_ORDER_COUNT: Partial<Record<LevelId, number>> = { 'w4-l5':
 /** Which orders a level draws from. Stormspire Keep has its own bank since S-149, Saltglass Shore since S-160,
  * The Mirror Shoals since S-167, Siren Reef since S-176, Barnacle Wreck since S-188, The Leviathan Deep since S-202,
  * Cinder Gate since S-234, Lava Steps since S-247. */
+// S-292 (Claude, Dec 18): Skyport Docks battle orders, from docs/W6-L1-ORDERS.md (48, checked decodable for W6-L1 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w6l1_orders.py). The Sky Glider is "the wing", the Hover
+// Bot "the bot", the Rift Anchor "the airport". Do not change an order, key or choice without Claude.
+export const W6_L1_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w6a01', text: "Hold the airport. Do not let them in.", key: 'airport', others: ['market', 'garden'] },
+  { id: 'w6a02', text: "The wing will glide in from the west dock.", key: 'west', others: ['east', 'north'] },
+  { id: 'w6a03', text: "A bot is near. It has a hard shell.", key: 'shell', others: ['wing', 'tail'] },
+  { id: 'w6a04', text: "The drone can reach the bot on the long bridge.", key: 'bridge', others: ['ledge', 'ridge'] },
+  { id: 'w6a05', text: "There is a west dock and an east dock. Watch each one.", key: 'dock', others: ['shore', 'gate'] },
+  { id: 'w6a06', text: "The west road and the east road meet at the hub. Then one road will lead to the airport.", key: 'hub', others: ['top', 'end'] },
+  { id: 'w6a07', text: "No one can build out in the air.", key: 'build', others: ['stand', 'sit'] },
+  { id: 'w6a08', text: "Attack the wing on the long bridge.", key: 'attack', others: ['follow', 'forget'] },
+  { id: 'w6a09', text: "Send a drone to attack.", key: 'drone', others: ['bot', 'wing'] },
+  { id: 'w6a10', text: "The target is the bot. Hit it hard.", key: 'target', others: ['signal', 'problem'] },
+  { id: 'w6a11', text: "A zap will pass the shell on the bot.", key: 'zap', others: ['dart', 'burn'] },
+  { id: 'w6a12', text: "A dart will not do much to the shell.", key: 'dart', others: ['zap', 'blast'] },
+  { id: 'w6a13', text: "Wait for the signal. Then strike!", key: 'signal', others: ['target', 'button'] },
+  { id: 'w6a14', text: "The first wave is near. Get set!", key: 'first', others: ['last', 'next'] },
+  { id: 'w6a15', text: "The drone bay can reach a long way.", key: 'reach', others: ['miss', 'stop'] },
+  { id: 'w6a16', text: "The wing is fast. Do not forget it.", key: 'forget', others: ['follow', 'collect'] },
+  { id: 'w6a17', text: "The bot is slow, but it can take a big hit.", key: 'slow', others: ['fast', 'quick'] },
+  { id: 'w6a18', text: "Short on cash? Read a rune.", key: 'rune', others: ['note', 'card'] },
+  { id: 'w6a19', text: "Keep cash in the basket for the next wave.", key: 'basket', others: ['bottom', 'cannon'] },
+  { id: 'w6a20', text: "Use the hub. It is the best spot.", key: 'best', others: ['worst', 'last'] },
+  { id: 'w6a21', text: "A drone can strike at the bottom of the bridge.", key: 'bottom', others: ['border', 'basket'] },
+  { id: 'w6a22', text: "Look out! A wing is in the sunlight.", key: 'sunlight', others: ['moonlight', 'midnight'] },
+  { id: 'w6a23', text: "The bot is made of plastic and tin.", key: 'plastic', others: ['silver', 'garden'] },
+  { id: 'w6a24', text: "Escape? No! Hold the dock!", key: 'escape', others: ['attack', 'rescue'] },
+  { id: 'w6a25', text: "The hound pack is back. It is fast.", key: 'hound', others: ['bot', 'wing'] },
+  { id: 'w6a26', text: "The rock beast will charge if you hit it.", key: 'charge', others: ['crawl', 'sleep'] },
+  { id: 'w6a27', text: "A shade can hide in the smoke. Keep an eye out.", key: 'smoke', others: ['ash', 'dust'] },
+  { id: 'w6a28', text: "The blaze beast is back. Frost will harm it a lot.", key: 'frost', others: ['flame', 'zap'] },
+  { id: 'w6a29', text: "Follow the road with the drone.", key: 'follow', others: ['forget', 'attack'] },
+  { id: 'w6a30', text: "The drone will follow the wing.", key: 'wing', others: ['bot', 'shade'] },
+  { id: 'w6a31', text: "It is midnight. The moonlight is dim.", key: 'midnight', others: ['sunset', 'sunlight'] },
+  { id: 'w6a32', text: "A storm will blow in from the east.", key: 'storm', others: ['wind', 'rain'] },
+  { id: 'w6a33', text: "The airship is in contact. Help is near.", key: 'airship', others: ['airport', 'spaceship'] },
+  { id: 'w6a34', text: "Collect the cash from the wave.", key: 'collect', others: ['forget', 'connect'] },
+  { id: 'w6a35', text: "Set a cannon at the hub. It will hit the bot.", key: 'cannon', others: ['magnet', 'basket'] },
+  { id: 'w6a36', text: "This is a common bot. Do not fret.", key: 'common', others: ['normal', 'perfect'] },
+  { id: 'w6a37', text: "Do not use just one kind.", key: 'kind', others: ['wave', 'spot'] },
+  { id: 'w6a38', text: "Watch the border of the dock.", key: 'border', others: ['bottom', 'pattern'] },
+  { id: 'w6a39', text: "The lookout saw a wing at sunset.", key: 'sunset', others: ['sunrise', 'midnight'] },
+  { id: 'w6a40', text: "The wing will dive at the airport.", key: 'dive', others: ['crawl', 'sleep'] },
+  { id: 'w6a41', text: "Problem? Think it out. Then act.", key: 'problem', others: ['contest', 'pattern'] },
+  { id: 'w6a42', text: "Do not let the bot crash in the airport.", key: 'crash', others: ['wait', 'nap'] },
+  { id: 'w6a43', text: "A magnet will not stop the bot.", key: 'magnet', others: ['cannon', 'helmet'] },
+  { id: 'w6a44', text: "Stop the wing first. Then the bot.", key: 'first', others: ['last', 'next'] },
+  { id: 'w6a45', text: "Hold the dock. Do not let them win.", key: 'win', others: ['quit', 'flee'] },
+  { id: 'w6a46', text: "The bridge is long. The drone can reach it.", key: 'long', others: ['short', 'thin'] },
+  { id: 'w6a47', text: "The wing is in the air. A trap will not stop it.", key: 'trap', others: ['drone', 'dart'] },
+  { id: 'w6a48', text: "The airport is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -650,6 +704,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w5-l3': W5_L3_BATTLE_ORDERS,
   'w5-l4': W5_L4_BATTLE_ORDERS,
   'w5-l5': W5_L5_BATTLE_ORDERS,
+  'w6-l1': W6_L1_BATTLE_ORDERS,
 };
 
 /**

@@ -193,6 +193,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 6 words are split into two syllable tiles. A compound part (sun, set) plays its syl: clip if one is recorded, else its own word clip. A VC/CV part or rune part (bas, ket) plays only its own syl: clip, read the way it is spelled. Slow blend: part, 320 ms, part, then the whole word. (Claude, Dec 18, S-287)
 - A two-part word counts as read only when both parts are heard. (Claude, Dec 18, S-287)
 - World 6 runes are tap only. (Claude, Dec 18, S-287)
+- The Drone Bay's drones zap (electric damage), so a Hover Bot's shell does not halve them. Two drones, each hits one creature, ground or air, range 14. Drone Swarm opens in World 7. (Claude, W6-L1 brief; Mr. Scott chose visible drones, Dec 18)
+- The Hover Bot is a ground creature (traps and ground towers hit it) with a shell that halves every hit except zaps, beams of light and blasts. (Claude, Dec 18, S-290)
+- Skyport Docks (W6-L1): towers stand only on the four docks; open sky is no-build with the message "No tower can stand in open sky"; no road trap or Golem on the three bridges. Health Easy 0.12, Normal 0.2, Hard 0.24, Expert 0.22, 700 start crystals, road traps at full power. Do not change without Claude. (Mr. Scott chose a map that is mostly open sky, Dec 18; numbers Claude, S-291)
+- From World 6 each scout report asks its own question, so students read the whole report instead of looking for the word after "first". No two reports in a row ask the same kind, and the report never opens with the answer. (Mr. Scott, Dec 18; questions Claude, S-292)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

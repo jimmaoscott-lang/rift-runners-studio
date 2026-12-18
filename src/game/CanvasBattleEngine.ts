@@ -296,6 +296,7 @@ interface ProjectileRuntime {
     | 'archer_l3'
     | 'archer_a'
     | 'archer_b'
+    | 'drone'
     | 'lens_l2'
     | 'lens_l3'
     | 'lens_a'
@@ -3770,7 +3771,8 @@ export class BattleEngine {
 
       const st = this.getDefenderStats(def);
 
-      if (def.type === 'archer' || def.type === 'lens') {
+      // S-290: the Drone Bay fires like the Archer Tower (two targets), with zap damage and its own shot look.
+      if (def.type === 'archer' || def.type === 'lens' || def.type === 'drone') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 6.8) * this.RANGE_UNIT_PX;
@@ -3793,7 +3795,9 @@ export class BattleEngine {
             def.facingLeft = targets[0].x < def.pad.x;
             const calm = this.isCalmMotion();
             const isLens = def.type === 'lens';
-            const shotLook: ProjectileRuntime['look'] = isLens
+            const shotLook: ProjectileRuntime['look'] = def.type === 'drone'
+              ? 'drone'
+              : isLens
               ? def.spec === 'a'
                 ? 'lens_a'
                 : def.spec === 'b'
@@ -6724,9 +6728,10 @@ export class BattleEngine {
         } else {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, {
-              damageType: 'arrow',
-              // S-211: the Sentinel Lens shoots the same arrow; book its kills to the Lens.
-              source: p.sourceDef?.type === 'lens' ? 'lens' : 'archer',
+              // S-290: a drone's shot is a zap (it passes a Hover Bot's shell). The Balance Lab does the same.
+              damageType: p.sourceDef?.type === 'drone' ? 'electric' : 'arrow',
+              // S-211: the Sentinel Lens shoots the same arrow; book its kills to the Lens. S-290: and the Drone Bay's.
+              source: p.sourceDef?.type === 'lens' ? 'lens' : p.sourceDef?.type === 'drone' ? 'drone' : 'archer',
               sourceDef: p.sourceDef,
             });
           }
@@ -7523,7 +7528,7 @@ export class BattleEngine {
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
             ? 104
-            : this.buildSel === 'tesla' || this.buildSel === 'prism'
+            : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
             : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'plasma'
             ? 104
@@ -8469,7 +8474,7 @@ export class BattleEngine {
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
-        : def.type === 'tesla' || def.type === 'prism'
+        : def.type === 'tesla' || def.type === 'prism' || def.type === 'drone'
         ? 108
         : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'plasma'
         ? 104

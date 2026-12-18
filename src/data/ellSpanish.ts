@@ -1696,6 +1696,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-290 (Claude). New lines for the Spanish teacher review.
+  drone: {
+    nameEs: 'Bahía de Drones',
+    descEs: 'Puede enviar un dron muy lejos, más allá del borde del muelle. El dron da una descarga a una bestia en la tierra o en el aire.',
+    spec: {
+      a: {
+        nameEs: 'Enjambre de Drones',
+        descEs: 'Un enjambre de drones que ayudan.',
+      },
+      b: {
+        nameEs: 'Drones Cazadores',
+        descEs: 'Un dron grande. Puede golpear fuerte.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {
