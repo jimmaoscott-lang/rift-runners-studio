@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-18 (S-294): S-294: Skyport Docks looks.
+
 ## 2026-12-18 (S-293): S-293: clips bot, crash, blow.
 
 ## 2026-12-18 (S-292): S-292: Skyport Docks battle orders and scout reports (studio-code/S-292).

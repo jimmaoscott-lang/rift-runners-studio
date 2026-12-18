@@ -26,6 +26,7 @@ export type SpriteKey =
   | 'shocktrap'
   | 'plasma'
   | 'drone'
+  | 'drone_bay'
   | 'skyglider'
   | 'hoverbot'
   | 'ashtitan'
@@ -144,6 +145,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   prism: '/src/assets/images/sprite_prism_tower_1797435515243.jpg',
   plasma: '/src/assets/images/sprite_plasma_cannon_1797526724037.jpg', // S-279
   drone: '/src/assets/images/sprite_drone_bay_1797556112105.jpg', // S-290
+  drone_bay: '/src/assets/images/sprite_drone_bay_open.jpg', // S-294: map-only open bay (no painted drones)
   skyglider: '/src/assets/images/sprite_sky_glider_1797556244181.jpg',
   hoverbot: '/src/assets/images/sprite_hover_bot_1797556363695.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',

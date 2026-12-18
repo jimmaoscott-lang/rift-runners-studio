@@ -159,6 +159,23 @@ interface PadRuntime {
   def: DefenderRuntime | null;
 }
 
+interface DroneVisualSlot {
+  x: number;
+  y: number;
+  homeDx: number;
+  homeDy: number;
+  state: 'idle' | 'out' | 'return';
+  proj: ProjectileRuntime | null;
+  fromX: number;
+  fromY: number;
+  retAge: number;
+  retDur: number;
+  facing: number;
+  zapAge: number;
+  zapX: number;
+  zapY: number;
+}
+
 interface DefenderRuntime {
   id: string;
   type: DefenderType;
@@ -186,6 +203,8 @@ interface DefenderRuntime {
   frozenTimer?: number;
   /** Visual-only cooldown for launching a bow rope net from the Net Boat. */
   netCastVisCd?: number;
+  /** S-294 look-only hovering/flying drones owned by a Drone Bay (at most 2, or 1 bigger drone for Hunter Drones). */
+  droneSlots?: DroneVisualSlot[];
 }
 
 interface CreatureRuntime {
@@ -262,6 +281,9 @@ interface CreatureRuntime {
   /** S-281 look-only timers: Ashfall Titan Eruption slam crouch and Fire Elemental ground climb-out. */
   slamT?: number;
   emergeT?: number;
+  /** S-294 look-only heading & smooth turn bank for Sky Glider (no flapping; off in calm motion). */
+  glideHeading?: number;
+  glideTilt?: number;
 }
 
 interface ProjectileRuntime {
@@ -3681,6 +3703,27 @@ export class BattleEngine {
       cr.vx = cr.x - prevX;
       cr.vy = cr.y - prevY;
 
+      // S-294 look: Sky Glider banks gently on road turns and levels out on straightaways (no flapping; off in calm motion)
+      if (cr.type === 'skyglider') {
+        const moveSpd = Math.hypot(cr.vx, cr.vy);
+        if (moveSpd > 0.05 && dt > 0 && !this.isCalmMotion() && cr.freezeTimer <= 0) {
+          const heading = Math.atan2(cr.vy, cr.vx);
+          if (cr.glideHeading !== undefined) {
+            let dAng = heading - cr.glideHeading;
+            while (dAng > Math.PI) dAng -= Math.PI * 2;
+            while (dAng < -Math.PI) dAng += Math.PI * 2;
+            const turnRate = dAng / dt;
+            const targetTilt = Math.max(-0.24, Math.min(0.24, turnRate * 0.16));
+            const blend = Math.min(1, dt * 6);
+            cr.glideTilt = (cr.glideTilt || 0) + (targetTilt - (cr.glideTilt || 0)) * blend;
+          }
+          cr.glideHeading = heading;
+        } else if (cr.glideTilt) {
+          cr.glideTilt *= Math.max(0, 1 - dt * 6);
+          if (Math.abs(cr.glideTilt) < 0.002) cr.glideTilt = 0;
+        }
+      }
+
       // Subtle arcane/ember spark trail behind ethereal, fiery, flying, splitting, weaver, and boss creatures
       if (
         (cr.type === 'wisp' ||
@@ -3762,6 +3805,7 @@ export class BattleEngine {
     for (const def of this.defenders) {
       def.pulsePhase += dt * 3;
       if (def.recoil > 0) def.recoil = Math.max(0, def.recoil - dt * 2.6);
+      if (def.type === 'drone') this.updateDroneSlots(def, dt);
 
       // S-152B Frost Breath: a frozen tower does nothing until it thaws.
       if ((def.frozenTimer || 0) > 0) {
@@ -3843,6 +3887,7 @@ export class BattleEngine {
                 : shotLook === 'lens_a'
                 ? 42
                 : 46;
+            const usedDroneSlots = shotLook === 'drone' ? new Set<number>() : null;
             targets.forEach((target, idx) => {
               let sx = def.pad.x;
               let sy = def.pad.y - 54;
@@ -3862,7 +3907,7 @@ export class BattleEngine {
                 fanOffset = fanSlot * 30;
                 arcHeight = baseArc + (Math.abs(fanSlot) < 0.2 ? 12 : -4);
               }
-              this.projectiles.push({
+              const proj: ProjectileRuntime = {
                 kind: 'arrow',
                 sourceDef: def,
                 sx,
@@ -3879,7 +3924,23 @@ export class BattleEngine {
                 color: shotColor,
                 look: shotLook,
                 fanOffset: fanOffset || undefined,
-              });
+              };
+              this.projectiles.push(proj);
+              // S-294 look: bind this drone shot to one of the bay's visual drone slots (never >2 per bay, or 1 for Hunter Drones)
+              if (shotLook === 'drone' && usedDroneSlots) {
+                const slots = this.ensureDroneSlots(def);
+                let chosen = slots.findIndex((s, si) => !usedDroneSlots.has(si) && s.state === 'idle');
+                if (chosen < 0) chosen = slots.findIndex((s, si) => !usedDroneSlots.has(si) && s.state === 'return');
+                if (chosen < 0) chosen = slots.findIndex((_, si) => !usedDroneSlots.has(si));
+                if (chosen < 0) chosen = idx % slots.length;
+                usedDroneSlots.add(chosen);
+                const slot = slots[chosen];
+                slot.state = 'out';
+                slot.proj = proj;
+                slot.fromX = slot.x;
+                slot.fromY = slot.y;
+                slot.facing = Math.atan2(target.y - 22 - slot.y, target.x - slot.x);
+              }
               // S-242 look: Hunter Lens marks the creature it aims at with a small gold reticle
               if (shotLook === 'lens_b') {
                 this.rings.push({
@@ -6781,6 +6842,58 @@ export class BattleEngine {
               life: 0.22,
               still: calm,
             });
+          } else if (p.look === 'drone') {
+            // S-294 look: small blue zap spark when a drone shot lands + recall the bay's drone back to its hatch
+            if (!calm) {
+              for (let s = 0; s < 5; s++) {
+                const ang = (s / 5) * Math.PI * 2 + Math.random() * 0.5;
+                const spd = 65 + Math.random() * 55;
+                this.pushParticle({
+                  x: p.tx,
+                  y: p.ty,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 2.0,
+                  color: s % 2 === 0 ? '#e0f2fe' : '#38bdf8',
+                  age: 0,
+                  life: 0.18,
+                  kind: 'streak',
+                  drag: 3.5,
+                });
+              }
+            }
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: 3,
+              r1: p.sourceDef?.spec === 'b' ? 24 : 18,
+              color: '#38bdf8',
+              lineWidth: 2.2,
+              age: 0,
+              life: 0.16,
+              circle: true,
+              still: calm,
+            });
+            const baySlots = p.sourceDef?.droneSlots;
+            if (baySlots && p.sourceDef) {
+              const slot = baySlots.find((s) => s.proj === p);
+              if (slot) {
+                slot.x = p.tx;
+                slot.y = p.ty - 6;
+                slot.proj = null;
+                slot.state = 'return';
+                slot.fromX = slot.x;
+                slot.fromY = slot.y;
+                slot.retAge = 0;
+                const homeX = p.sourceDef.pad.x + slot.homeDx;
+                const homeY = p.sourceDef.pad.y + slot.homeDy;
+                const dist = Math.hypot(homeX - slot.x, homeY - slot.y);
+                slot.retDur = Math.max(0.22, Math.min(0.46, dist / 560));
+                slot.zapAge = 0.14;
+                slot.zapX = p.tx;
+                slot.zapY = p.ty;
+              }
+            }
           } else {
             if (!calm) this.spawnBurst(p.tx, p.ty, p.color, 7);
             this.rings.push({
@@ -7278,8 +7391,9 @@ export class BattleEngine {
     // 7. Depth-sorted 2.5D entities (Spike Pits first on ground, then Towers, Golems, Warden, Creatures by Y)
     this.drawDepthSortedEntities(ctx);
 
-    // 8. Projectiles, Lightning Arcs, Meteors & Multi-Stage Explosions
+    // 8. Projectiles, Drones, Lightning Arcs, Meteors & Multi-Stage Explosions
     this.drawProjectiles(ctx);
+    this.drawDrones(ctx);
     this.drawNetCasts(ctx);
     this.drawLightningArcs(ctx);
     this.drawMeteors(ctx);
@@ -8029,8 +8143,9 @@ export class BattleEngine {
   }
 
   private drawDefenderSprite(ctx: CanvasRenderingContext2D, def: DefenderRuntime) {
+    const spriteKey: SpriteKey = def.type === 'drone' ? 'drone_bay' : (def.type as SpriteKey);
     const sprite =
-      this.towerSkinSprites[def.type] || this.sprites?.sprites[def.type as SpriteKey];
+      this.towerSkinSprites[def.type] || this.sprites?.sprites[spriteKey];
     const { x, y } = def.pad;
     const isSelected = def === this.selectedDef;
     const isFlatTrap = def.type === 'spike' || def.type === 'gravity' || def.type === 'fog' || def.type === 'shocktrap';
@@ -8474,8 +8589,10 @@ export class BattleEngine {
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
-        : def.type === 'tesla' || def.type === 'prism' || def.type === 'drone'
+        : def.type === 'tesla' || def.type === 'prism'
         ? 108
+        : def.type === 'drone'
+        ? 76
         : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'plasma'
         ? 104
         : def.type === 'frost' || def.type === 'net'
@@ -8973,6 +9090,10 @@ export class BattleEngine {
         ? 30
         : cr.type === 'thornback'
         ? 28
+        : cr.type === 'skyglider'
+        ? 24
+        : cr.type === 'hoverbot'
+        ? 19
         : cr.type === 'cinderimp'
         ? 22
         : 20;
@@ -9033,7 +9154,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -9047,7 +9168,7 @@ export class BattleEngine {
         ? 'rgba(28, 14, 10, 0.42)'
         : cr.type === 'lavadrake'
         ? 'rgba(28, 16, 12, 0.34)'
-        : cr.type === 'galewraith' || cr.type === 'rimehound'
+        : cr.type === 'galewraith' || cr.type === 'rimehound' || cr.type === 'hoverbot'
         ? 'rgba(14, 116, 144, 0.35)'
         : cr.type === 'wisp'
         ? 'rgba(107, 33, 168, 0.4)'
@@ -9057,8 +9178,32 @@ export class BattleEngine {
     // S-285 (look only): a smaller road shadow stays under a leaping creature (also shown without hop in Reduced Motion).
     const hopShadowScale = hopFrac > 0 ? 1 - 0.42 * hopFrac : 1;
     ctx.beginPath();
-    ctx.ellipse(0, 3, shadowR * hopShadowScale, (cfg.isBoss ? 15 : 10) * hopShadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      0,
+      3,
+      shadowR * hopShadowScale,
+      (cfg.isBoss ? 15 : cr.type === 'hoverbot' ? 7.5 : 10) * hopShadowScale,
+      0,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
+
+    // S-294 look: soft blue hover glow on the road beneath Hover Bot (steady in calm motion, no flashing)
+    if (cr.type === 'hoverbot') {
+      const hGlow = calmLocomotion ? 0.56 : 0.52 + 0.1 * Math.sin(this.clock * 3.4 + cr.animPhase);
+      ctx.save();
+      ctx.scale(1, 0.42);
+      const hg = ctx.createRadialGradient(0, 5, 3, 0, 5, shadowR + 14);
+      hg.addColorStop(0, `rgba(186, 230, 253, ${(0.56 * hGlow).toFixed(2)})`);
+      hg.addColorStop(0.5, `rgba(56, 189, 248, ${(0.42 * hGlow).toFixed(2)})`);
+      hg.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(0, 5, shadowR + 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // S-281 look: soft warm ember glow under Fire Elemental's feet
     if (cr.type === 'fireelemental') {
@@ -9096,13 +9241,21 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider'
         ? -22
-        : cr.type === 'weaver' || cr.type === 'galewraith'
-        ? -12
+        : cr.type === 'weaver' || cr.type === 'galewraith' || cr.type === 'hoverbot'
+        ? -14
         : cr.type === 'smokephantom'
         ? -9
         : 0
+      : cr.type === 'hoverbot'
+      ? calmLocomotion
+        ? -14
+        : -15 + Math.sin(cr.animPhase * 1.15) * 4.2
+      : cr.type === 'skyglider'
+      ? calmLocomotion
+        ? -26
+        : -26 + Math.sin(cr.animPhase * 0.45) * 1.6
       : cr.type === 'ashtitan'
       ? calmLocomotion
         ? 0
@@ -9167,6 +9320,14 @@ export class BattleEngine {
 
     const tilt = isFrozen
       ? 0
+      : cr.type === 'skyglider'
+      ? calmLocomotion
+        ? 0
+        : cr.glideTilt || 0
+      : cr.type === 'hoverbot'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.65) * 0.03
       : cr.type === 'ashtitan'
       ? calmLocomotion
         ? 0
@@ -9296,6 +9457,10 @@ export class BattleEngine {
         ? 42
         : cr.type === 'piratewraith'
         ? 84
+        : cr.type === 'skyglider'
+        ? 76
+        : cr.type === 'hoverbot'
+        ? 74
         : 58;
 
     // S-285 (look only): rise about half its own height during a road-trap or Golem hop; no lift in Reduced Motion.
@@ -9401,32 +9566,59 @@ export class BattleEngine {
       }
 
       if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion) {
-        // S-255 look: sleek volcanic-glass diagonal sheen gliding across the Obsidian Knight's tower shield (no flashing; off in calm motion)
         const progress = 1 - Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.36));
         const fade = Math.sin(progress * Math.PI);
-        const sx = drawW * 0.14;
-        const sy = -drawH * 0.43;
-        const sw = drawW * 0.19;
-        const sh = drawH * 0.28;
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, sw, sh, 0, 0, Math.PI * 2);
-        ctx.clip();
-        const sweepY = sy - sh + progress * (sh * 2.1);
-        const sheen = ctx.createLinearGradient(sx - sw, sweepY - 12, sx + sw, sweepY + 12);
-        sheen.addColorStop(0, 'rgba(216, 180, 254, 0)');
-        sheen.addColorStop(0.5, `rgba(243, 232, 255, ${(0.72 * fade).toFixed(3)})`);
-        sheen.addColorStop(1, 'rgba(192, 132, 252, 0)');
-        ctx.fillStyle = sheen;
-        ctx.fillRect(sx - sw - 2, sy - sh - 2, sw * 2 + 4, sh * 2 + 4);
-        ctx.restore();
-        ctx.save();
-        ctx.strokeStyle = `rgba(216, 180, 254, ${(0.58 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, sw, sh, 0, -Math.PI * 0.45, Math.PI * 0.45);
-        ctx.stroke();
-        ctx.restore();
+        if (cr.type === 'hoverbot') {
+          // S-294 look: quick blue shimmer sweeping across the Hover Bot's energy shell when it halves a hit (no flashing; off in calm motion)
+          const sx = 0;
+          const sy = -drawH * 0.46;
+          const srX = drawW * 0.46;
+          const srY = drawH * 0.46;
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, srX, srY, 0, 0, Math.PI * 2);
+          ctx.clip();
+          const sweepX = sx - srX + progress * (srX * 2.2);
+          const sheen = ctx.createLinearGradient(sweepX - 16, sy - srY, sweepX + 16, sy + srY);
+          sheen.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          sheen.addColorStop(0.5, `rgba(224, 242, 254, ${(0.76 * fade).toFixed(3)})`);
+          sheen.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(sx - srX - 2, sy - srY - 2, srX * 2 + 4, srY * 2 + 4);
+          ctx.restore();
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(0.72 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, srX, srY, 0, -Math.PI * 0.72, Math.PI * 0.72);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // S-255 look: sleek volcanic-glass diagonal sheen gliding across the Obsidian Knight's tower shield (no flashing; off in calm motion)
+          const sx = drawW * 0.14;
+          const sy = -drawH * 0.43;
+          const sw = drawW * 0.19;
+          const sh = drawH * 0.28;
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, sw, sh, 0, 0, Math.PI * 2);
+          ctx.clip();
+          const sweepY = sy - sh + progress * (sh * 2.1);
+          const sheen = ctx.createLinearGradient(sx - sw, sweepY - 12, sx + sw, sweepY + 12);
+          sheen.addColorStop(0, 'rgba(216, 180, 254, 0)');
+          sheen.addColorStop(0.5, `rgba(243, 232, 255, ${(0.72 * fade).toFixed(3)})`);
+          sheen.addColorStop(1, 'rgba(192, 132, 252, 0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(sx - sw - 2, sy - sh - 2, sw * 2 + 4, sh * 2 + 4);
+          ctx.restore();
+          ctx.save();
+          ctx.strokeStyle = `rgba(216, 180, 254, ${(0.58 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, sw, sh, 0, -Math.PI * 0.45, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       if (cr.foamTimer > 0) {
@@ -9574,10 +9766,10 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider'
         ? -22
-        : cr.type === 'wisp' || cr.type === 'weaver'
-        ? -10
+        : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
+        ? -12
         : cfg.isBoss
         ? -8
         : 0);
@@ -10718,6 +10910,9 @@ export class BattleEngine {
         continue;
       }
 
+      // S-294 look: Drone Bay shots are drawn as flying drones in drawDrones() instead of arrows
+      if (p.look === 'drone') continue;
+
       const calm = this.isCalmMotion();
       const nextT = Math.min(1, p.progress + 0.05);
       let nx = p.sx + (p.tx - p.sx) * nextT;
@@ -11055,6 +11250,263 @@ export class BattleEngine {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    }
+  }
+
+  /** S-294 look-only: maintain 2 drone visual slots per Drone Bay (or 1 bigger drone for Hunter Drones). */
+  private ensureDroneSlots(def: DefenderRuntime): DroneVisualSlot[] {
+    const want = def.spec === 'b' ? 1 : 2;
+    const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+    const hatchY = -66 * tierScale;
+    const homes: Array<[number, number, number]> =
+      want === 1
+        ? [[0, hatchY - 16, 0.2]]
+        : [
+            [-19, hatchY - 16, 0.22],
+            [20, hatchY - 6, Math.PI - 0.22],
+          ];
+
+    if (!def.droneSlots || def.droneSlots.length !== want) {
+      const prev = def.droneSlots || [];
+      def.droneSlots = homes.map(([hdx, hdy, face], idx) => {
+        const keep = prev[idx];
+        return {
+          x: keep ? keep.x : def.pad.x + hdx,
+          y: keep ? keep.y : def.pad.y + hdy,
+          homeDx: hdx,
+          homeDy: hdy,
+          state: 'idle',
+          proj: null,
+          fromX: def.pad.x + hdx,
+          fromY: def.pad.y + hdy,
+          retAge: 0,
+          retDur: 0.32,
+          facing: face,
+          zapAge: 0,
+          zapX: 0,
+          zapY: 0,
+        };
+      });
+    } else {
+      for (let i = 0; i < want; i++) {
+        def.droneSlots[i].homeDx = homes[i][0];
+        def.droneSlots[i].homeDy = homes[i][1];
+      }
+    }
+    return def.droneSlots;
+  }
+
+  /** S-294 look-only: move each Drone Bay's hovering/flying drones (no gameplay effect). */
+  private updateDroneSlots(def: DefenderRuntime, dt: number) {
+    const slots = this.ensureDroneSlots(def);
+    const calm = this.isCalmMotion();
+    for (let idx = 0; idx < slots.length; idx++) {
+      const slot = slots[idx];
+      if (slot.zapAge > 0) slot.zapAge = Math.max(0, slot.zapAge - dt);
+
+      const bob = calm ? 0 : Math.sin(this.clock * 3.1 + idx * 2.4 + def.pad.x * 0.05) * 3.2;
+      const homeX = def.pad.x + slot.homeDx;
+      const homeY = def.pad.y + slot.homeDy + bob;
+
+      if (slot.state === 'out') {
+        const p = slot.proj;
+        if (p && p.progress < 1 && this.projectiles.includes(p)) {
+          const t = Math.max(0, Math.min(1, p.progress));
+          const nx = slot.fromX + (p.tx - slot.fromX) * t;
+          const ny = slot.fromY + (p.ty - 6 - slot.fromY) * t - Math.sin(t * Math.PI) * 18;
+          const dx = nx - slot.x;
+          const dy = ny - slot.y;
+          if (Math.hypot(dx, dy) > 0.2) slot.facing = Math.atan2(dy, dx);
+          slot.x = nx;
+          slot.y = ny;
+        } else {
+          slot.state = 'return';
+          slot.proj = null;
+          slot.fromX = slot.x;
+          slot.fromY = slot.y;
+          slot.retAge = 0;
+          const d = Math.hypot(homeX - slot.x, homeY - slot.y);
+          slot.retDur = Math.max(0.22, Math.min(0.46, d / 560));
+        }
+      } else if (slot.state === 'return') {
+        slot.retAge += dt;
+        const rt = Math.min(1, slot.retAge / Math.max(0.05, slot.retDur));
+        const ease = rt * rt * (3 - 2 * rt);
+        const nx = slot.fromX + (homeX - slot.fromX) * ease;
+        const ny = slot.fromY + (homeY - slot.fromY) * ease - Math.sin(rt * Math.PI) * 14;
+        const dx = nx - slot.x;
+        const dy = ny - slot.y;
+        if (Math.hypot(dx, dy) > 0.2) slot.facing = Math.atan2(dy, dx);
+        slot.x = nx;
+        slot.y = ny;
+        if (rt >= 1) slot.state = 'idle';
+      } else {
+        const blend = Math.min(1, dt * 10);
+        slot.x += (homeX - slot.x) * blend;
+        slot.y += (homeY - slot.y) * blend;
+        slot.facing = slots.length === 1 ? (def.facingLeft ? Math.PI - 0.2 : 0.2) : idx === 0 ? 0.22 : Math.PI - 0.22;
+      }
+    }
+  }
+
+  /** S-294 look-only: draw hovering and flying drones for every Drone Bay (2 normal, 1 bigger for Hunter Drones). */
+  private drawDrones(ctx: CanvasRenderingContext2D) {
+    const calm = this.isCalmMotion();
+    const rotorOffsets: ReadonlyArray<readonly [number, number]> = [
+      [-9.5, -5.8],
+      [9.5, -5.8],
+      [-9.5, 5.8],
+      [9.5, 5.8],
+    ];
+
+    for (const def of this.defenders) {
+      if (def.type !== 'drone') continue;
+      const slots = this.ensureDroneSlots(def);
+      const isHunter = def.spec === 'b';
+      const scale = (isHunter ? 1.38 : 1.0) * (1 + (def.level - 1) * 0.04);
+
+      for (let idx = 0; idx < slots.length; idx++) {
+        const slot = slots[idx];
+
+        // Brief small blue zap spark at target when the shot lands (no flashing; static cross in calm motion)
+        if (slot.zapAge > 0) {
+          const zAlpha = Math.max(0, Math.min(1, slot.zapAge / 0.14));
+          ctx.save();
+          ctx.globalAlpha = zAlpha * 0.9;
+          ctx.lineCap = 'round';
+          if (!calm) {
+            const mx = (slot.x + slot.zapX) * 0.5 + (idx % 2 === 0 ? 3 : -3);
+            const my = (slot.y + slot.zapY) * 0.5 - 2;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = isHunter ? 3.2 : 2.4;
+            ctx.beginPath();
+            ctx.moveTo(slot.x, slot.y);
+            ctx.lineTo(mx, my);
+            ctx.lineTo(slot.zapX, slot.zapY);
+            ctx.stroke();
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+          const spR = isHunter ? 7 : 5;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(slot.zapX - spR, slot.zapY);
+          ctx.lineTo(slot.zapX + spR, slot.zapY);
+          ctx.moveTo(slot.zapX, slot.zapY - spR);
+          ctx.lineTo(slot.zapX, slot.zapY + spR);
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(slot.zapX, slot.zapY, isHunter ? 2.8 : 2.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Subtle cyan slipstream line while flying out (skipped in calm motion)
+        if (slot.state === 'out' && !calm) {
+          const tailLen = isHunter ? 18 : 13;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+          ctx.lineWidth = isHunter ? 2.6 : 1.9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(slot.x, slot.y);
+          ctx.lineTo(slot.x - Math.cos(slot.facing) * tailLen, slot.y - Math.sin(slot.facing) * tailLen);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(slot.x, slot.y);
+        ctx.scale(scale, scale);
+
+        const flipX = Math.cos(slot.facing) < 0;
+        const pitch = calm ? 0 : Math.max(-0.24, Math.min(0.24, Math.sin(slot.facing) * 0.22));
+        if (flipX) ctx.scale(-1, 1);
+        ctx.rotate(pitch);
+
+        // Quad-rotor arms
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (const [rx, ry] of rotorOffsets) {
+          ctx.moveTo(0, 0);
+          ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Four shrouded rotors with spinning blades (still in calm motion)
+        for (let rIdx = 0; rIdx < rotorOffsets.length; rIdx++) {
+          const [rx, ry] = rotorOffsets[rIdx];
+          if (!calm) {
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 4.6, 2.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const spin = calm ? 0.55 + rIdx * 0.6 : this.clock * 24 + idx * 1.9 + rIdx * 1.1;
+          const bx = Math.cos(spin) * 3.8;
+          const by = Math.sin(spin) * 2.1;
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(rx - bx, ry - by);
+          ctx.lineTo(rx + bx, ry + by);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, 5.1, 3.0, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = isHunter ? '#d4a24c' : '#a18352';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+
+        // Bronze/gold armored drone hull (bigger & gold-trimmed on Hunter Drones)
+        ctx.fillStyle = isHunter ? '#c5933e' : '#b0905e';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        this.roundRect(ctx, -7, -4.4, 14, 8.8, 3.6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top armor highlight plate
+        ctx.fillStyle = isHunter ? '#f2cf7e' : '#d6bc8b';
+        this.roundRect(ctx, -4.5, -3.1, 8.5, 3.2, 1.4);
+        ctx.fill();
+
+        if (isHunter) {
+          // Dark slate sensor band so Hunter Drone reads distinctly
+          ctx.fillStyle = '#334155';
+          this.roundRect(ctx, -2.5, -1.6, 5.5, 3.2, 1.2);
+          ctx.fill();
+        }
+
+        // Glowing blue nose zap emitter
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(6.8, 0, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(6.8, 0, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(7.1, -0.3, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
     }
   }
 
