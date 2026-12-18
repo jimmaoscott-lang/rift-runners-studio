@@ -19,7 +19,7 @@ import {
 } from '../data/level1';
 import { readingPayScale } from '../data/battleOrders';
 import { getWordGloss } from '../data/ellSpanish';
-import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
+import { isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
 import { ComebackQueue, focusCandidates, lockKeyFor, usesComeback } from '../lib/lockRule';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
@@ -104,6 +104,7 @@ function hintSoundName(entry: WordEntry, pat: string): string {
 }
 
 function hintSoundPhrase(entry: WordEntry, pat: string): string {
+  if (isSyllablePattern(pat)) return 'split between the parts'; // S-287
   if (pat === 'soft_c') return 'soft c';
   if (pat === 'soft_g') return 'soft g';
   if (pat === 'long_closed') return 'long vowel';
@@ -1010,13 +1011,22 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
               {(() => {
                 const tileArr = cur.tiles || cur.w.split('');
                 const curPat = String(getWordPattern(cur, level.vowels[0]));
+                // S-287: syllable tiles. No tile is the target; the split mark sits before tile targetTileIdx.
+                const syllableTiles = isSyllablePattern(curPat);
                 return tileArr.map((tile, idx) => {
-                  const isTarget = idx === (cur.targetTileIdx ?? 1);
+                  const isTarget = !syllableTiles && idx === (cur.targetTileIdx ?? 1);
                   const isSilentE = isSilentETile(tileArr, idx, curPat);
                   const isBlendingNow = blendTileIdx === idx;
                   return (
+                    <React.Fragment key={idx}>
+                    {syllableTiles && idx === (cur.targetTileIdx ?? 1) && (
+                      <span
+                        aria-hidden="true"
+                        data-split-mark="true"
+                        className="h-12 w-1 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.7)]"
+                      />
+                    )}
                     <button
-                      key={idx}
                       type="button"
                       onClick={() =>
                         sound.speakPhoneme(
@@ -1028,7 +1038,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                         )
                       }
                       title={
-                        isSilentE
+                        syllableTiles
+                          ? 'Tap to hear this part'
+                          : isSilentE
                           ? 'Silent e makes the vowel say its long name'
                           : 'Tap to hear this sound'
                       }
@@ -1044,6 +1056,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                     >
                       {tile}
                     </button>
+                    </React.Fragment>
                   );
                 });
               })()}

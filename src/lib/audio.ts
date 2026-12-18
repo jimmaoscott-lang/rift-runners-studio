@@ -52,6 +52,19 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
   return false;
 }
 
+// S-287 (Claude, Dec 18): syllable tiles, from World 6. In a compound or VC/CV word each tile is a syllable. Its key
+// is syl:<tile> (a VC/CV or rune syllable: always its own clip, read the way it is spelled, so ton is never the word
+// ton) or part:<tile> (a compound part, a real word: its syl: clip if one is recorded, else the word's own clip).
+export const SYLLABLE_PATTERNS = ['compound', 'vccv'];
+
+export function isSyllablePattern(pattern?: string): boolean {
+  return SYLLABLE_PATTERNS.includes(String(pattern || ''));
+}
+
+export function isSyllableSoundKey(key?: string): boolean {
+  return /^(syl|part):/.test(String(key || ''));
+}
+
 export function tileSoundKey(
   tiles: string[],
   idx: number,
@@ -63,6 +76,11 @@ export function tileSoundKey(
 ): string {
   const rawTile = (tiles[idx] || '').toLowerCase();
   const pat = String(opts?.pattern || '');
+
+  // S-287: a syllable tile plays the whole syllable.
+  if (isSyllablePattern(pat)) {
+    return `${pat === 'compound' ? 'part' : 'syl'}:${rawTile}`;
+  }
   const vowelSound = opts?.vowelSound;
   const targetIdx = opts?.targetTileIdx;
 
@@ -768,7 +786,10 @@ class SoundManager {
         onTileIdx?.(i);
         const key = tileSoundKey(parts, i, { pattern, vowelSound, targetTileIdx });
         const rel = this.wordManifest.en[`snd:${key}`];
-        if (rel) {
+        if (isSyllableSoundKey(key)) {
+          // S-287: syllable by syllable, with a longer gap ("sun" ... "set" ... "sunset").
+          await this.playSyllable(key, myToken);
+        } else if (rel) {
           await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
         } else {
           const spoken = this.phonemeFallbackText(key);
@@ -782,7 +803,7 @@ class SoundManager {
         }
         if (myToken !== this.seqToken) return;
         if (i < lastSpokenIdx) {
-          await new Promise((r) => setTimeout(r, 175));
+          await new Promise((r) => setTimeout(r, isSyllablePattern(pattern) ? 320 : 175));
         }
       }
 
@@ -848,6 +869,36 @@ class SoundManager {
     return fallbackMap[key] || key;
   }
 
+  // S-287: the clip for a syllable key. syl:<x> plays only its own clip; part:<x> (a compound part) plays syl:<x> if
+  // recorded, else the word clip <x>. Undefined when there is no clip (the computer voice then says the part).
+  private syllableClip(key: string): ManifestEntry | undefined {
+    const k = String(key || '').toLowerCase();
+    const m = /^(syl|part):(.+)$/.exec(k);
+    if (!m) return undefined;
+    const map = this.wordManifest.en || {};
+    return map[`syl:${m[2]}`] || (m[1] === 'part' ? map[m[2]] : undefined);
+  }
+
+  // S-287: true when a syllable key has a recorded clip (the S-288 check uses it).
+  hasSyllableClip(key: string): boolean {
+    return Boolean(this.syllableClip(key));
+  }
+
+  private async playSyllable(key: string, myToken: number): Promise<void> {
+    const rel = this.syllableClip(key);
+    if (rel) {
+      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+      return;
+    }
+    const text = String(key).replace(/^(syl|part):/, '');
+    await this.playNeuralOrFallback(
+      `syl-${text.replace(/[^a-z0-9_-]/g, '-')}`,
+      text,
+      'Reading teacher saying one short part of a longer word, exactly as it is spelled, clearly, with no extra words.',
+      myToken
+    );
+  }
+
   async speakPhoneme(letter: string): Promise<void> {
     const release = this.enterWordAudio();
     try {
@@ -855,6 +906,11 @@ class SoundManager {
       this.stopSpeaking();
       const myToken = this.seqToken;
       const rawKey = letter.toLowerCase();
+      // S-287: a syllable tile.
+      if (isSyllableSoundKey(rawKey)) {
+        await this.playSyllable(rawKey, myToken);
+        return;
+      }
       // S-186: the oo, ew and ue Voice Check buttons play the moon sound.
       const key =
         rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z'
@@ -969,7 +1025,9 @@ class SoundManager {
         const key =
           rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
         const rel = this.wordManifest.en[`snd:${key}`];
-        if (rel) {
+        if (isSyllableSoundKey(key)) {
+          await this.playSyllable(key, myToken); // S-287
+        } else if (rel) {
           await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
         } else {
           const spoken = this.phonemeFallbackText(key);

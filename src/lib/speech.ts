@@ -641,6 +641,8 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const keys = new Set<string>();
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
+  // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
+  if (TWO_SYLLABLE_KEYS.includes(explicit)) return Array.from(keys);
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -691,6 +693,51 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
     if (vm && vm[1]) keys.add(vm[1]);
   }
   return Array.from(keys);
+}
+
+// S-287 (Claude, Dec 18): two-syllable words (World 6). The whole word is checked: the relaxed second vowel and
+// natural stress are accepted (button said "butn", common said "comun"), so no syllable's vowel is judged on its own.
+// Both parts must be there: reading only the first part ("bas" for basket) is a miss. The phonemes are split between
+// the first two vowels (half the consonants between them go to each part); each part's consonants must average at
+// least the consonant floor, and the word score must pass.
+export const TWO_SYLLABLE_KEYS = ['compound', 'vccv'];
+
+export function scoreTwoSyllableWord(
+  w: { accuracy?: number },
+  ph: Array<{ p: string; score: number }>,
+  wordMin: number,
+  consAvgMin: number,
+  graceActive: boolean,
+  usedProfile: boolean
+): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
+  const acc = Math.round(w.accuracy || 0);
+  const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
+  const tag = usedProfile ? ' [adapted]' : graceActive ? ' [grace]' : '';
+  const avg = (xs: Array<{ score: number }>) => (xs.length ? xs.reduce((a, q) => a + (q.score || 0), 0) / xs.length : 100);
+  let part1 = 100;
+  let part2 = 100;
+  if (vi.length >= 2) {
+    const between = vi[1] - vi[0] - 1;
+    const split = vi[0] + 1 + Math.floor(between / 2);
+    const cons = (xs: Array<{ p: string; score: number }>) => xs.filter((q) => !VOWELS.includes(q.p));
+    const c1 = cons(ph.slice(0, split));
+    const c2 = cons(ph.slice(split));
+    part1 = Math.round(c1.length ? avg(c1) : avg(ph.slice(0, split)));
+    part2 = Math.round(c2.length ? avg(c2) : avg(ph.slice(split)));
+  }
+  const pass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
+  const firstOnly = !pass && part1 >= consAvgMin && part2 < consAvgMin;
+  return {
+    outcome: pass ? 'match' : 'miss',
+    note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${tag}`,
+    diagnostic: {
+      kind: pass ? 'pass' : 'unclear',
+      score: acc,
+      usedGrace: graceActive,
+      usedProfile,
+      observed: { wordScore: acc },
+    },
+  };
 }
 
 function ipaToPlainSound(ipa?: string | null): string | undefined {
@@ -948,6 +995,11 @@ export function scoreAzureWord(
     : graceActive
     ? Math.max(32, s.wordMin - 8)
     : s.wordMin;
+
+  // S-287: compound and VC/CV words are checked as whole words in two parts.
+  if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
+    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile));
+  }
 
   const vi = ph.findIndex((p) => VOWELS.includes(p.p));
   if (vi < 0) {

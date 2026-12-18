@@ -2505,6 +2505,9 @@ BUILD_GROUND['w5-l5'] = [
     [0, 136],
   ];
 
+// S-287: Skyport Docks (W6-L1) uses Charger Ridge's map until its own painting is wired in; it shares its ground.
+BUILD_GROUND['w6-l1'] = BUILD_GROUND['w5-l4'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

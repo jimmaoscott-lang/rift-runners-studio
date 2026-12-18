@@ -186,10 +186,13 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Seal record (Mr. Scott, Dec 17; built from studio-code/S-265): a level record's Seal part keeps the battle's first read (the cold read), plus the number of reads, the best words a minute of any re-read, the words missed in the first read, and whether it was the student's first read of that passage.
 - W5-L4 Charger Ridge teaches air and are (one sound, /ɛr/) and ear and eer (one sound, /ɪr/). The ear lock uses real words only. bear, pear, wear, earth, learn, heard, early and search stay heart words.
 - The Rock Charger charges: the first shot that hurts it starts a 2 second sprint at double speed, then it walks for 3 seconds and no hit starts a new sprint. A stun or a Stone Golem hold ends the sprint. Damage over time never starts a sprint.
-- Charger Ridge (W5-L4) Expert health is 0.17, from Mr. Scott's dial play at 130% (Dec 17).
+- Charger Ridge (W5-L4) Expert health is 0.14 and Titan Forge (W5-L5) Expert health is 0.2 (S-284, Dec 18, set with the road trap retune; Mr. Scott played both and they feel good). The older 0.17 is replaced. Do not change without Claude.
 - Titan Forge W5-L5 (Mr. Scott, Dec 17): the rift opens in the middle of the map, at the Titan's forge, and one road spirals out to the beacon. The Ashfall Titan's slam at two thirds and one third health calls 2 Fire Elementals and freezes the towers within 3 range for 2 seconds (traps keep working).
 - Boss videos (Dec 18): Claude makes the finished video file. AI Studio only adds the file and its line; it never edits video.
 - Road traps (Mr. Scott and Claude, Dec 18): no tower holds the ground alone. Ember Hounds leap every road trap and the Golem. A level may set trapPower to scale Spike Pit, Poison Fog and Shock Trap damage on that level; the game and the Lab read it through trapPowerFor. Claude sets it from the ground-hold check. Do not change without Claude.
+- World 6 words are split into two syllable tiles. A compound part (sun, set) plays its syl: clip if one is recorded, else its own word clip. A VC/CV part or rune part (bas, ket) plays only its own syl: clip, read the way it is spelled. Slow blend: part, 320 ms, part, then the whole word. (Claude, Dec 18, S-287)
+- A two-part word counts as read only when both parts are heard. (Claude, Dec 18, S-287)
+- World 6 runes are tap only. (Claude, Dec 18, S-287)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

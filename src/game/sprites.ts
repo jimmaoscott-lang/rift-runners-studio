@@ -114,7 +114,11 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l3': '/src/assets/images/map_w5_l3_obsidian_hall_1797435344191.jpg', // S-256: Obsidian Hall's own painting
   'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
   'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
+  'w6-l1': '', // S-287: set just below this list
 };
+
+// S-287: stand-in until the World sitting wires the Skyport Docks painting: the level shows Charger Ridge's map.
+MAP_URLS['w6-l1'] = MAP_URLS['w5-l4'];
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
   archer: '/src/assets/images/sprite_archer_tower_1795459978495.jpg',

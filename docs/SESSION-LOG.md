@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-18 (S-287): S-287: Skyport Docks words and syllable tiles (studio-code/S-287).
+
+## 2026-12-17 (S-286): S-286: BUILD.md Charger Ridge Expert health line updated to 0.14 (text only).
+
 ## 2026-12-17 (S-285): S-285: leaping creatures hop over road traps (look only).
 
 ## 2026-12-17 (S-284): S-284: road traps retuned, Ember Hounds leap traps, trapPower on W5-L4 and W5-L5 (studio-code/S-284).

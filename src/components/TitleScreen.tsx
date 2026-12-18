@@ -271,7 +271,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <div className="mb-5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-300 mb-2.5">
               {WORLD_ORDER.length > 1 ? (
-                <div className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-950/75 p-0.5">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-950/75 p-0.5">
                   {WORLD_ORDER.map((wid) => {
                     const w = WORLDS[wid];
                     const isCurrent = w.id === activeWorld.id;
@@ -293,6 +293,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               ? 'bg-teal-400 text-slate-950'
                               : wid === 'w5'
                               ? 'bg-orange-400 text-slate-950'
+                              : wid === 'w6'
+                              ? 'bg-violet-300 text-slate-950'
                               : 'bg-cyan-400 text-slate-950'
                             : 'text-slate-300 hover:text-white'
                         }`}

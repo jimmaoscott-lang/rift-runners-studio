@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Languages, Volume2 } from 'lucide-react';
 import { getSpanishRuleTip } from '../data/ellSpanish';
 import { getPatternRule, PatternKey } from '../data/level1';
-import { isSilentETile, sound, tileSoundKey } from '../lib/audio';
+import { isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
 
 interface SoundRuleModalProps {
   word: string;
@@ -59,7 +59,10 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'air' ||
     pattern === 'are' ||
     pattern === 'ear' ||
-    pattern === 'eer';
+    pattern === 'eer' ||
+    isSyllablePattern(pattern);
+  // S-287: syllable cards (compound, VC/CV) show the split, not one sound and a key word.
+  const syllableCard = isSyllablePattern(pattern);
   const rule = getPatternRule(useOwnPattern ? pattern : vowelSound || pattern);
   const spanishTip = showSpanishRule ? getSpanishRuleTip(pattern) : null;
   const soundTiles = tiles && tiles.length > 0 ? tiles : word.split('');
@@ -121,12 +124,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         });
         steps.push({ pause: 700 });
       }
-      steps.push({ snd: rowSound, on: () => setLitTarget('vowel') });
-      steps.push({ pause: 350 });
-      steps.push({ id: 'rule.asIn', text: 'as in' });
-      steps.push({ pause: 200 });
-      steps.push({ word: rowWord, on: () => setLitTarget('keyword') });
-      steps.push({ pause: 550 });
+      if (!syllableCard) {
+        steps.push({ snd: rowSound, on: () => setLitTarget('vowel') });
+        steps.push({ pause: 350 });
+        steps.push({ id: 'rule.asIn', text: 'as in' });
+        steps.push({ pause: 200 });
+        steps.push({ word: rowWord, on: () => setLitTarget('keyword') });
+        steps.push({ pause: 550 });
+      }
     }
 
     soundTiles.forEach((_tile, idx) => {
@@ -137,7 +142,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         targetTileIdx: highlightIdx,
       });
       steps.push({ snd: sndKey, on: () => setLitTarget(idx) });
-      steps.push({ pause: 130 });
+      steps.push({ pause: syllableCard ? 320 : 130 });
     });
 
     steps.push({
@@ -212,6 +217,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
               {rule.ruleLine}
             </button>
 
+            {!syllableCard && (
             <div
               className={`flex flex-wrap items-center justify-center gap-3 rounded-xl border px-3.5 py-2 transition-colors ${
                 litTarget === 'vowel'
@@ -268,6 +274,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                 </span>
               </button>
             </div>
+            )}
           </div>
         )}
 
@@ -302,13 +309,20 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             {soundTiles.map((tile, idx) => {
               const isSilentEPat = /^[aeiou]_e$/.test(String(pattern));
-              const isTarget = idx === highlightIdx;
+              const isTarget = !syllableCard && idx === highlightIdx;
               const isSilentE = isSilentETile(soundTiles, idx, String(pattern));
               const silentEVowelLitIdx = isSilentEPat ? highlightIdx : soundTiles.length - 3;
               const isLit = litTarget === idx || litTarget === 'whole' || (isSilentE && litTarget === silentEVowelLitIdx);
               return (
+                <React.Fragment key={idx}>
+                {syllableCard && idx === highlightIdx && (
+                  <span
+                    aria-hidden="true"
+                    data-split-mark="true"
+                    className="h-14 sm:h-16 w-1 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.7)]"
+                  />
+                )}
                 <button
-                  key={idx}
                   type="button"
                   onClick={() =>
                     ready &&
@@ -320,7 +334,13 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                       })
                     )
                   }
-                  title={isSilentE ? 'Silent e makes the vowel say its long name' : 'Tap to hear this sound'}
+                  title={
+                    syllableCard
+                      ? 'Tap to hear this part'
+                      : isSilentE
+                      ? 'Silent e makes the vowel say its long name'
+                      : 'Tap to hear this sound'
+                  }
                   className={`flex h-14 min-w-14 sm:h-16 sm:min-w-16 px-2.5 items-center justify-center rounded-xl border-2 font-reading text-2xl sm:text-3xl font-bold transition-transform cursor-pointer ${
                     isLit
                       ? 'scale-105 border-amber-300 bg-amber-400/25 text-white'
@@ -333,6 +353,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                 >
                   {tile}
                 </button>
+                </React.Fragment>
               );
             })}
           </div>
@@ -356,7 +377,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         </div>
 
         <p className="mt-2 text-xs text-slate-400">
-          Tap any letter or word to hear it again.
+          {syllableCard ? 'Tap any part or the word to hear it again.' : 'Tap any letter or word to hear it again.'}
         </p>
 
         {/* Footer Controls */}
