@@ -241,6 +241,8 @@ export interface CreatureDef {
   electricResist?: number;
   // S-204: the Eel Strike leaps a Stone Golem (never held) and a Spike Pit (no damage). It does not leap a Poison Fog or a Gravity Snare.
   leapsTraps?: boolean;
+  // S-284: it also leaps a Poison Fog (the Ember Hound). The Eel Strike does not have this, so World 4 plays as before.
+  leapsFog?: boolean;
   // S-204: a Stone Golem can never hold it (the Leviathan).
   noHold?: boolean;
   // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
@@ -357,6 +359,10 @@ export interface LevelConfig {
   balance?: { easy: number; normal: number; hard: number; expert: number };
   // Per-level creature count scale for one difficulty. 1.0 = no change. Bosses are never scaled.
   countScale?: Partial<Record<DifficultyId, number>>;
+  // S-284: road trap power on this level. Multiplies the damage over time of a road trap (Spike Pit, Poison Fog, Shock
+  // Trap) on this level only. The game and the Balance Lab both read it through trapPowerFor. Missing = 1 (no change).
+  // Claude sets it from the ground-hold check (docs/LEVEL-WORKFLOW.md). Do not change without Claude.
+  trapPower?: Partial<Record<DefenderType, number>>;
   // Optional wave list for one difficulty. Uses only creature types already in waves. Missing = use waves.
   wavesByDifficulty?: Partial<Record<DifficultyId, WaveDef[]>>;
   // S-144 reward rule: a specialty that is shown but cannot be bought on this level (see specOpensLabel).
@@ -390,6 +396,15 @@ export interface LevelConfig {
   realWords: WordEntry[];
   runes: WordEntry[];
   cutscenes: Record<CutsceneId, CutsceneScript>;
+}
+
+// S-284: the road trap power for one tower type on one level (1 when the level sets none).
+export function trapPowerFor(
+  level: { trapPower?: Partial<Record<DefenderType, number>> } | undefined,
+  type: string
+): number {
+  const v = level?.trapPower?.[type as DefenderType];
+  return typeof v === 'number' && v >= 0 ? v : 1;
 }
 
 export function getLevelWaves(level: LevelConfig, difficulty: DifficultyId): WaveDef[] {
@@ -1946,6 +1961,8 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
   // at most 2. Every ground creature in the field takes electric damage over time, and every zapEvery seconds the field
   // stuns each of them for zapStun seconds. Slow resist does not shorten the stun; a boss gets 45% of it. Fliers pass over
   // it. Both specialties open with the tower. The Balance Lab fights it with behavior 'shocktrap'. Do not change without Claude.
+  // S-284 (Dec 18): damage cut to 18% of the planned numbers (two Overload Traps were holding both roads of Charger
+  // Ridge alone). The stun is unchanged: its job is to stop a charge, not to clear the road.
   shocktrap: {
     id: 'shocktrap',
     name: 'Shock Trap',
@@ -1958,9 +1975,9 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
     behavior: 'shocktrap',
     damageType: 'electric',
     levels: [
-      { dps: 44.5, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
-      { dps: 64.0, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
-      { dps: 88.9, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+      { dps: 8.0, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+      { dps: 11.5, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
+      { dps: 16.0, radius: 2.8, zapStun: 0.8, zapEvery: 4 },
     ],
     spec: {
       a: {
@@ -1968,14 +1985,14 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
         name: 'Storm Trap',
         desc: 'A wide trap.',
         cost: 185,
-        stats: { dps: 104.6, radius: 3.4, zapStun: 0.8, zapEvery: 4 },
+        stats: { dps: 18.8, radius: 3.4, zapStun: 0.8, zapEvery: 4 },
       },
       b: {
         id: 'b',
         name: 'Overload Trap',
         desc: 'It can zap hard, but it will stun less.',
         cost: 185,
-        stats: { dps: 143.9, radius: 2.8, zapStun: 0.6, zapEvery: 6 },
+        stats: { dps: 25.9, radius: 2.8, zapStun: 0.6, zapEvery: 6 },
       },
     },
   },
@@ -2728,6 +2745,10 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     hit: 10,
     size: 1.0,
     fireResist: 0.6,
+    // S-284 (Mr. Scott's idea, Dec 18): the pack leaps every road trap (Spike Pit, Poison Fog, Shock Trap) and a Stone
+    // Golem cannot hold it, so no trap holds a road alone. Do not change without Claude.
+    leapsTraps: true,
+    leapsFog: true,
   },
   // S-279: World 5 Level 5 creatures, the planned numbers (Power Plan, locked Dec 9). The Fire Elemental is fireproof
   // and takes double from frost. The Ashfall Titan is the World 5 boss: a Golem cannot hold it, and it has the
@@ -10398,7 +10419,8 @@ export const W5_LEVEL4: LevelConfig = {
   waves: W5_L4_WAVES,
   wavesByDifficulty: { easy: W5_L4_WAVES_EASY },
   countScale: undefined,
-  balance: { easy: 0.06, normal: 0.09, hard: 0.12, expert: 0.17 }, // S-270: smart plans on the traced map (Dec 17). S-273: Expert 0.17 from Mr. Scott's dial play (health 130%, Dec 17)
+  balance: { easy: 0.06, normal: 0.09, hard: 0.12, expert: 0.14 }, // S-270: smart plans on the traced map (Dec 17). S-284: Expert 0.14 with the trap retune (Dec 18; S-273's 0.17 was set while traps held the roads)
+  trapPower: { spike: 0.5, fog: 0.5 }, // S-284: ground-hold check (Dec 18). Do not change without Claude.
   enemiesSummary: 'Rock Chargers, Ember Hounds, Obsidian Knights, Smoke Shades, Lava Drakes and Cinder Swarms',
 };
 
@@ -10636,7 +10658,8 @@ export const W5_LEVEL5: LevelConfig = {
   lockedSpecs: { ...W5_LEVEL4.lockedSpecs, plasma: 'a' },
   waves: W5_L5_WAVES,
   wavesByDifficulty: undefined,
-  balance: { easy: 0.11, normal: 0.23, hard: 0.19, expert: 0.19 },
+  balance: { easy: 0.11, normal: 0.23, hard: 0.19, expert: 0.2 }, // S-284: Expert 0.20 with the trap retune (Dec 18)
+  trapPower: { spike: 0.5, fog: 0.5 }, // S-284: ground-hold check (Dec 18). Do not change without Claude.
   enemiesSummary: 'Fire Elementals with every World 5 creature, then the Ashfall Titan',
   vowels: ['ar', 'or', 'er', 'air'],
   lockGroups: { ore: 'or', oar: 'or', ir: 'er', ur: 'er', are: 'air' },

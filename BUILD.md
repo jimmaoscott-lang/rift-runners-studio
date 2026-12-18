@@ -188,6 +188,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Rock Charger charges: the first shot that hurts it starts a 2 second sprint at double speed, then it walks for 3 seconds and no hit starts a new sprint. A stun or a Stone Golem hold ends the sprint. Damage over time never starts a sprint.
 - Charger Ridge (W5-L4) Expert health is 0.17, from Mr. Scott's dial play at 130% (Dec 17).
 - Titan Forge W5-L5 (Mr. Scott, Dec 17): the rift opens in the middle of the map, at the Titan's forge, and one road spirals out to the beacon. The Ashfall Titan's slam at two thirds and one third health calls 2 Fire Elementals and freezes the towers within 3 range for 2 seconds (traps keep working).
+- Boss videos (Dec 18): Claude makes the finished video file. AI Studio only adds the file and its line; it never edits video.
+- Road traps (Mr. Scott and Claude, Dec 18): no tower holds the ground alone. Ember Hounds leap every road trap and the Golem. A level may set trapPower to scale Spike Pit, Poison Fog and Shock Trap damage on that level; the game and the Lab read it through trapPowerFor. Claude sets it from the ground-hold check. Do not change without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

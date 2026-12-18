@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17 (S-285): S-285: leaping creatures hop over road traps (look only).
+
+## 2026-12-17 (S-284): S-284: road traps retuned, Ember Hounds leap traps, trapPower on W5-L4 and W5-L5 (studio-code/S-284).
+
+## 2026-12-17 (S-283): S-283: World 5 boss victory video added (studio-code/S-283).
+
 ## 2026-12-17: Art bank: added sprite_hover_bot_1797556363695.jpg (512x512, 47 KB, not wired in).
 
 ## 2026-12-17: Art bank: added sprite_sky_glider_1797556244181.jpg (512x512, 28 KB, not wired in).

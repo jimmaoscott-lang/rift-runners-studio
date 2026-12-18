@@ -358,10 +358,10 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
   },
   emberhound: {
     id: 'emberhound',
-    does: 'A hound of hot ash. The hound pack is fast.',
-    beats: 'A flame will not harm it much.',
-    esDoes: 'Un sabueso de ceniza caliente. La jauría es muy rápida.',
-    esBeats: 'Las llamas casi no le hacen daño.',
+    does: 'A hound of hot ash. The pack is fast. It can leap a trap or a block on the road.',
+    beats: 'A flame will not harm it much, and a trap will not stop it.',
+    esDoes: 'Un sabueso de ceniza caliente. La jauría es rápida. Puede saltar una trampa o un bloqueo en el camino.',
+    esBeats: 'Las llamas casi no le hacen daño, y una trampa no lo detiene.',
   },
 };
 

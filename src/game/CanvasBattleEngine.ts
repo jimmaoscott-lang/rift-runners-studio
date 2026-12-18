@@ -1,5 +1,6 @@
 import {
   CREATURE_HEALTH_SPREAD,
+  trapPowerFor,
   CREATURES,
   CreatureType,
   DEFENDERS,
@@ -5245,7 +5246,8 @@ export class BattleEngine {
           if (CREATURES[cr.type].leapsTraps) continue; // S-204: the Eel Strike leaps a Spike Pit
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             hitAny = true;
-            this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
+            // S-284: road trap power for this level (1 unless the level sets trapPower).
+            this.damageCreature(cr, (st.dps || 12) * trapPowerFor(this.level, def.type) * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
               source: def.type,
@@ -5299,7 +5301,7 @@ export class BattleEngine {
           if (CREATURES[cr.type].leapsTraps) continue;
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
             inField.push(cr);
-            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, {
+            this.damageCreature(cr, (st.dps || 0) * trapPowerFor(this.level, def.type) * rateBoost * dt, {
               damageType: 'electric',
               isDot: true,
               source: def.type,
@@ -5349,8 +5351,9 @@ export class BattleEngine {
         const rangePx = (st.radius || 3) * this.RANGE_UNIT_PX;
         for (const cr of this.creatures) {
           if (!cr.alive || this.isFlying(cr)) continue;
+          if (CREATURES[cr.type].leapsFog) continue; // S-284: the Ember Hound leaps the fog
           if (Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx) {
-            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, {
+            this.damageCreature(cr, (st.dps || 0) * trapPowerFor(this.level, def.type) * rateBoost * dt, {
               damageType: 'acid',
               isDot: true,
               corrode: 1.0,
@@ -7737,6 +7740,61 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-285 (look only): packed scratch fields to avoid per-creature object allocations when checking trap hops.
+  private hopOverFogTmp = false;
+  private hopSortYTmp = 0;
+
+  // S-285 (look only): smooth 0..1 parabolic hop arc when a leaping creature crosses a road trap or standing Golem.
+  private computeTrapHop(cr: CreatureRuntime, cfg: (typeof CREATURES)[CreatureType]): number {
+    this.hopOverFogTmp = false;
+    this.hopSortYTmp = cr.y;
+    if ((!cfg.leapsTraps && !cfg.leapsFog) || this.isFlying(cr)) return 0;
+    let maxHop = 0;
+    let overFog = false;
+    let sortY = cr.y;
+    const defs = this.defenders;
+    for (let i = 0; i < defs.length; i++) {
+      const def = defs[i];
+      let r = 0;
+      let isFog = false;
+      let isGolem = false;
+      if (def.type === 'spike' || def.type === 'shocktrap') {
+        if (!cfg.leapsTraps) continue;
+        const dcfg = DEFENDERS[def.type];
+        const st = def.spec
+          ? dcfg.spec[def.spec].stats
+          : dcfg.levels[Math.min(def.level - 1, dcfg.levels.length - 1)];
+        r = (st.radius || (def.type === 'spike' ? st.range || 2.2 : 2.8)) * this.RANGE_UNIT_PX;
+      } else if (def.type === 'golem') {
+        if (!cfg.leapsTraps || def.downTimer > 0) continue;
+        r = 68;
+        isGolem = true;
+      } else if (def.type === 'fog') {
+        if (!cfg.leapsFog) continue;
+        const dcfg = DEFENDERS[def.type];
+        const st = def.spec
+          ? dcfg.spec[def.spec].stats
+          : dcfg.levels[Math.min(def.level - 1, dcfg.levels.length - 1)];
+        r = (st.radius || 3) * this.RANGE_UNIT_PX;
+        isFog = true;
+      } else {
+        continue;
+      }
+      const dx = cr.x - def.pad.x;
+      const dy = cr.y - def.pad.y;
+      const d2 = dx * dx + dy * dy;
+      const r2 = r * r;
+      if (d2 >= r2) continue;
+      const hop = 1 - d2 / r2;
+      if (hop > maxHop) maxHop = hop;
+      if (isFog) overFog = true;
+      if (isGolem && def.pad.y + 1 > sortY) sortY = def.pad.y + 1;
+    }
+    this.hopOverFogTmp = overFog;
+    this.hopSortYTmp = sortY;
+    return maxHop;
+  }
+
   private drawDepthSortedEntities(ctx: CanvasRenderingContext2D) {
     // 1. Flat trail traps (Spike Pit, Gravity Snare, Poison Fog) lie recessed in the trail under walking creatures
     for (const def of this.defenders) {
@@ -7760,9 +7818,19 @@ export class BattleEngine {
       draw: () => this.drawWardenSprite(ctx),
     });
 
+    const calm = this.isCalmMotion();
+    let overFogCreatures: Array<{ cr: CreatureRuntime; hopFrac: number }> | null = null;
     for (const cr of this.creatures) {
       if (!cr.alive) continue;
-      items.push({ y: cr.y, draw: () => this.drawCreatureSprite(ctx, cr) });
+      const cfg = CREATURES[cr.type];
+      const hopFrac = this.computeTrapHop(cr, cfg);
+      if (hopFrac > 0 && this.hopOverFogTmp && !calm) {
+        if (!overFogCreatures) overFogCreatures = [];
+        overFogCreatures.push({ cr, hopFrac });
+      } else {
+        const sortY = !calm && hopFrac > 0 ? this.hopSortYTmp : cr.y;
+        items.push({ y: sortY, draw: () => this.drawCreatureSprite(ctx, cr, hopFrac) });
+      }
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -7772,6 +7840,15 @@ export class BattleEngine {
 
     // S-198: the Poison Fog cloud hangs over the road, over the creatures walking through it.
     this.drawFogClouds(ctx);
+
+    // S-285 (look only): creatures actively leaping over a Poison Fog draw cleanly above the cloud.
+    if (overFogCreatures) {
+      overFogCreatures.sort((a, b) => a.cr.y - b.cr.y);
+      for (let i = 0; i < overFogCreatures.length; i++) {
+        const item = overFogCreatures[i];
+        this.drawCreatureSprite(ctx, item.cr, item.hopFrac);
+      }
+    }
 
     // S-152B look: crystalline Frost Ward ring on warded creatures and faceted ice shell on frozen towers
     for (const cr of this.creatures) {
@@ -8850,7 +8927,7 @@ export class BattleEngine {
     return tinted;
   }
 
-  private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime) {
+  private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
     const sprite = this.sprites?.sprites[key];
@@ -8972,8 +9049,10 @@ export class BattleEngine {
         : cr.type === 'cinderimp' || cr.type === 'ironwarden' || cr.type === 'cinderswarm'
         ? 'rgba(124, 45, 18, 0.48)'
         : 'rgba(12, 22, 16, 0.48)';
+    // S-285 (look only): a smaller road shadow stays under a leaping creature (also shown without hop in Reduced Motion).
+    const hopShadowScale = hopFrac > 0 ? 1 - 0.42 * hopFrac : 1;
     ctx.beginPath();
-    ctx.ellipse(0, 3, shadowR, cfg.isBoss ? 15 : 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 3, shadowR * hopShadowScale, (cfg.isBoss ? 15 : 10) * hopShadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // S-281 look: soft warm ember glow under Fire Elemental's feet
@@ -9214,6 +9293,10 @@ export class BattleEngine {
         ? 84
         : 58;
 
+    // S-285 (look only): rise about half its own height during a road-trap or Golem hop; no lift in Reduced Motion.
+    const hopLift = calmLocomotion || hopFrac <= 0 ? 0 : drawH * 0.5 * hopFrac;
+    const bodyBobY = bobY - hopLift;
+
     const drawW = sprite
       ? drawH * (sprite.width / Math.max(1, sprite.height))
       : cfg.isBoss
@@ -9247,7 +9330,7 @@ export class BattleEngine {
           ctx.translate(0, emergeFrac * drawH * 0.72);
         }
       }
-      ctx.translate(0, bobY);
+      ctx.translate(0, bodyBobY);
       ctx.rotate(tilt);
 
       // S-281 look: soft flickering flame aura behind Fire Elemental (gentle warmth, steady in calm motion, no flashing)
@@ -9362,11 +9445,11 @@ export class BattleEngine {
           ? '#e879f9'
           : '#4d7c0f';
       ctx.beginPath();
-      ctx.arc(0, -24 + bobY, cfg.isBoss ? 32 : 20, 0, Math.PI * 2);
+      ctx.arc(0, -24 + bodyBobY, cfg.isBoss ? 32 : 20, 0, Math.PI * 2);
       ctx.fill();
       if (cr.foamTimer > 0) {
         ctx.save();
-        ctx.translate(0, bobY);
+        ctx.translate(0, bodyBobY);
         this.drawCreatureCrystals(ctx, cr, null, drawW, drawH);
         ctx.restore();
       }
@@ -9379,11 +9462,11 @@ export class BattleEngine {
       ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(0, -drawH + bobY - 2);
-      ctx.lineTo(sheathW, -drawH * 0.45 + bobY);
-      ctx.lineTo(sheathW * 0.68, 4 + bobY);
-      ctx.lineTo(-sheathW * 0.68, 4 + bobY);
-      ctx.lineTo(-sheathW, -drawH * 0.45 + bobY);
+      ctx.moveTo(0, -drawH + bodyBobY - 2);
+      ctx.lineTo(sheathW, -drawH * 0.45 + bodyBobY);
+      ctx.lineTo(sheathW * 0.68, 4 + bodyBobY);
+      ctx.lineTo(-sheathW * 0.68, 4 + bodyBobY);
+      ctx.lineTo(-sheathW, -drawH * 0.45 + bodyBobY);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -9395,7 +9478,7 @@ export class BattleEngine {
       const barbed = (cr.netBarbedTimer || 0) > 0;
       const rx = Math.max(18, Math.min(48, drawW * 0.36));
       const ry = Math.max(14, Math.min(42, drawH * 0.36));
-      const cy = -drawH * 0.44 + bobY;
+      const cy = -drawH * 0.44 + bodyBobY;
 
       ctx.save();
       ctx.globalAlpha = netAlpha;
@@ -9484,7 +9567,8 @@ export class BattleEngine {
     const barH = cfg.isBoss ? 8 : 6;
     const barY =
       -drawH -
-      12 +
+      12 -
+      hopLift +
       (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver'

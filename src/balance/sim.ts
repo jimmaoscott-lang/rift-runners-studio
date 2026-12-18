@@ -32,6 +32,7 @@ import {
   LevelConfig,
   LevelId,
   LEVELS,
+  trapPowerFor,
   PatternKey,
   WaveDef,
   WordEntry,
@@ -2894,7 +2895,8 @@ class HeadlessBattleSim {
           if ((cr.cfg as any).leapsTraps) continue; // S-204: the Eel Strike leaps a Spike Pit
           if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
             // S-198: a Poison Fog (acid) also takes armor off for armorShred seconds after the creature leaves it.
-            this.damageCreature(cr, (st.dps || 12) * rateBoost * dt, {
+            // S-284: road trap power for this level (1 unless the level sets trapPower).
+            this.damageCreature(cr, (st.dps || 12) * trapPowerFor(this.level, def.type) * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
               armorShred: st.armorShred,
@@ -2918,7 +2920,7 @@ class HeadlessBattleSim {
           if ((cr.cfg as any).leapsTraps) continue;
           if (within(cr.x - def.pad.x, cr.y - def.pad.y, rangePx)) {
             inField.push(cr);
-            this.damageCreature(cr, (st.dps || 0) * rateBoost * dt, { damageType: 'electric', isDot: true });
+            this.damageCreature(cr, (st.dps || 0) * trapPowerFor(this.level, def.type) * rateBoost * dt, { damageType: 'electric', isDot: true });
           }
         }
         // A trap with nobody in it stays ready, so the first creature in is zapped at once; then it waits zapEvery seconds.
