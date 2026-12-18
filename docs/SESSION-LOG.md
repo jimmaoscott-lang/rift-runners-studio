@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-17: Art bank: added map_w6_l1_skyport_docks_1797555230096.jpg (1400x782, 148 KB, not wired in).
+
 ## 2026-12-17 (S-282): S-282: white gap on the Ashfall Titan cut out (studio-code/S-282).
 
 ## 2026-12-17 (S-281): S-281: Titan Forge looks.
