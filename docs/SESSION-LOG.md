@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-18 (S-288): S-288: Skyport Docks word, rune and syllable clips, rule.compound.v1, rule.vccv.v1.
+
 ## 2026-12-18 (S-287): S-287: Skyport Docks words and syllable tiles (studio-code/S-287).
 
 ## 2026-12-17 (S-286): S-286: BUILD.md Charger Ridge Expert health line updated to 0.14 (text only).
