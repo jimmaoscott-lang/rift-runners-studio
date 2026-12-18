@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-18 (S-296): S-296: Swarm Rockets fire three rockets (studio-code/S-296).
+
 ## 2026-12-18 (S-295): S-295: re-recorded jorth from Mr. Scott's listening list.
 - Re-recorded `jorth` (/dʒɔɹθ/) in Leda's voice via `gemini-4-live`, appended cleanly to `public/assets/audio/words/sprite.mp3` (prefixDiffs=0) and updated only `en.jorth` (`[3253.852, 0.78]`) in `public/assets/audio/words/manifest.json`.
 - `npm run check:audio`: Checked 3282 "en" clips in sprite.mp3 (3254.74s, 24.83 MB). 198 problem clips (baseline only; `jorth` clean with no overlaps, missing, or extra keys).

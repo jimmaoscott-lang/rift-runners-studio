@@ -2596,30 +2596,34 @@ class HeadlessBattleSim {
             ),
             def.targetMode
           );
-          const target = inRange[0] || null;
+          // S-296: Swarm Rockets (multi 3) fires one rocket at each of up to three different creatures, as in the game.
+          const emberTargets = inRange.slice(0, st.multi || 1);
+          const target = emberTargets[0] || null;
           if (target) {
             def.cd = 1 / (st.rate || 0.65);
             def.facingLeft = target.x < def.pad.x;
-            this.projectiles.push({
-              kind: 'ember',
-              sx: def.pad.x,
-              sy: def.pad.y - 58,
-              tx: target.x,
-              ty: target.y - 16,
-              target,
-              progress: 0,
-              duration: Math.max(
-                0.28,
-                Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)
-              ),
-              dmg: st.dmg || 22,
-              // S-144: an air-only cannon with no splash (Seeker Flak) hits one target, as in the game.
-              splashRadius: (st.splash || (defCfg.airOnly ? 0 : 2.3)) * RANGE_UNIT_PX,
-              // S-235: a frost shell (the Cryo Cannon) also slows, as in the game.
-              chill: defCfg.damageType === 'frost' ? st.slow : undefined,
-              // S-248: a Bunker Buster rocket takes armor off, as in the game.
-              armorShred: st.armorShred,
-            });
+            for (const et of emberTargets) {
+              this.projectiles.push({
+                kind: 'ember',
+                sx: def.pad.x,
+                sy: def.pad.y - 58,
+                tx: et.x,
+                ty: et.y - 16,
+                target: et,
+                progress: 0,
+                duration: Math.max(
+                  0.28,
+                  Math.min(0.58, Math.hypot(et.x - def.pad.x, et.y - def.pad.y) / 560)
+                ),
+                dmg: st.dmg || 22,
+                // S-144: an air-only cannon with no splash (Seeker Flak) hits one target, as in the game.
+                splashRadius: (st.splash || (defCfg.airOnly ? 0 : 2.3)) * RANGE_UNIT_PX,
+                // S-235: a frost shell (the Cryo Cannon) also slows, as in the game.
+                chill: defCfg.damageType === 'frost' ? st.slow : undefined,
+                // S-248: a Bunker Buster rocket takes armor off, as in the game.
+                armorShred: st.armorShred,
+              });
+            }
           }
         }
       } else if (behavior === 'acid') {

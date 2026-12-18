@@ -4195,29 +4195,33 @@ export class BattleEngine {
             ),
             def.targetMode
           );
-          const target = inRange[0] || null;
+          // S-296: Swarm Rockets (multi 3) sends one rocket at each of up to three different creatures per shot.
+          const rocketTargets = inRange.slice(0, st.multi || 1);
+          const target = rocketTargets[0] || null;
           if (target) {
             def.cd = 1 / (st.rate || 0.6);
             def.recoil = 0.8;
             def.facingLeft = target.x < def.pad.x;
-            this.projectiles.push({
-              kind: 'rocket',
-              sourceDef: def,
-              sx: def.pad.x,
-              sy: def.pad.y - 62,
-              x: def.pad.x,
-              y: def.pad.y - 62,
-              tx: target.x,
-              ty: target.y - 22,
-              target,
-              progress: 0,
-              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
-              // S-248 look: AI Studio may restyle (the arc and the rocket color)
-              arcHeight: def.spec === 'b' ? 38 : 48,
-              dmg: st.dmg || 31.2,
-              splashRadius: (st.splash || 2.2) * this.RANGE_UNIT_PX,
-              armorShred: st.armorShred,
-              color: def.spec === 'b' ? '#ea580c' : '#94a3b8',
+            rocketTargets.forEach((rt, ri) => {
+              this.projectiles.push({
+                kind: 'rocket',
+                sourceDef: def,
+                sx: def.pad.x,
+                sy: def.pad.y - 62,
+                x: def.pad.x,
+                y: def.pad.y - 62,
+                tx: rt.x,
+                ty: rt.y - 22,
+                target: rt,
+                progress: 0,
+                duration: Math.max(0.28, Math.min(0.58, Math.hypot(rt.x - def.pad.x, rt.y - def.pad.y) / 560)),
+                // S-248 look: AI Studio may restyle (the arc and the rocket color). S-296: swarm rockets arc a little apart.
+                arcHeight: (def.spec === 'b' ? 38 : 48) + (rocketTargets.length > 1 ? (ri - (rocketTargets.length - 1) / 2) * 12 : 0),
+                dmg: st.dmg || 31.2,
+                splashRadius: (st.splash || 2.2) * this.RANGE_UNIT_PX,
+                armorShred: st.armorShred,
+                color: def.spec === 'b' ? '#ea580c' : '#94a3b8',
+              });
             });
             if (!this.isCalmMotion()) {
               this.spawnBurst(def.pad.x, def.pad.y - 62, def.spec === 'b' ? '#f97316' : '#fdba74', def.spec === 'b' ? 8 : 6);
