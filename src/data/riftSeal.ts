@@ -273,6 +273,27 @@ export function sealTapResult(firstPickRight: boolean): SealResult {
 }
 
 /**
+ * S-299 (Claude, Dec 19, 2026): the stronger tap check. The tap path asks every check of the passage's length, in
+ * reading order (short 3, normal 3, long 4), one at a time, instead of one pick. A blind guess of one in three on
+ * each question is right on enough of them only about 26% of the time (2 of 3) or 11% (3 of 4), against 33% for the
+ * single pick this replaces.
+ */
+export function sealCheckSet(seal: RiftSealPassage, length: SealLength): SealCheck[] {
+  return seal.checks[asSealLength(length)].slice().sort((a, b) => a.sentence - b.sentence);
+}
+
+/** How many questions must be right on the first pick for a full read: 2 of 3, 3 of 4 (never fewer than 1). */
+export function sealTapNeeded(total: number): number {
+  if (total <= 1) return 1;
+  return Math.ceil((total * 2) / 3);
+}
+
+/** Tap path with several questions: enough first picks right is a full read; fewer pays the help share. */
+export function sealTapSetResult(firstPicksRight: number, total: number): SealResult {
+  return firstPicksRight >= sealTapNeeded(total) ? 'full' : 'help';
+}
+
+/**
  * Crystals for the Seal, paid once a battle: SEAL_WORD_EQ word reads (World 3: 5 words, so 90 read aloud and
  * 60 on the tap path; the help share pays 18). readAloud = the passage was read on the mic.
  * "Read it again" pays nothing: call this only for the first finished read of a battle.

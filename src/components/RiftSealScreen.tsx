@@ -2,16 +2,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CheckCircle2, Gem, Mic, RotateCcw, Volume2 } from 'lucide-react';
 import { LevelConfig } from '../data/level1';
 import {
-  pickSealCheck,
   RiftSealPassage,
   SealCheck,
   sealCheckChoices,
+  sealCheckSet,
   SealLength,
   sealPay,
   sealReadResult,
   SealResult,
   sealSentences,
-  sealTapResult,
+  sealTapSetResult,
   sealTokens,
 } from '../data/riftSeal';
 import { sound } from '../lib/audio';
@@ -58,12 +58,17 @@ interface AloudSummary {
 }
 
 interface TapCheckState {
-  check: SealCheck;
+  checks: SealCheck[];
+  index: number;
   choices: string[];
+  picked: string | null;
+  rightCount: number;
 }
 
 interface TapOutcome {
-  right: boolean;
+  right: number;
+  total: number;
+  result: SealResult;
   paidAmount: number | null;
 }
 
@@ -114,6 +119,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
   const [activeSentenceIdx, setActiveSentenceIdx] = useState<number>(0);
   const [micLevel, setMicLevel] = useState<number>(0);
   const [aloudSummary, setAloudSummary] = useState<AloudSummary | null>(null);
+  const [showAloudScore, setShowAloudScore] = useState(false);
   const [fallbackWhy, setFallbackWhy] = useState<SealReadFailure | null>(null);
   const [tapCheck, setTapCheck] = useState<TapCheckState | null>(null);
   const [tapOutcome, setTapOutcome] = useState<TapOutcome | null>(null);
@@ -226,6 +232,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
     stopReader();
     sound.sfx('tap');
     setFallbackWhy(null);
+    setShowAloudScore(false);
     setActiveSentenceIdx(0);
     setMicLevel(0);
     setStage('aloud-starting');
@@ -269,7 +276,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
         if (r.missed.length > 0) {
           onRecordMissed(r.missed);
         }
-        sound.sfx(result === 'full' ? 'select' : 'soft');
+        setShowAloudScore(false);
         setAloudSummary({
           wordsRight: r.wordsRight,
           wordsTotal: r.wordsTotal,
@@ -284,6 +291,12 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
     readerRef.current = reader;
   }, [length, level, onPayOnce, onRecordMissed, seal.id, sentences, stopAudio, stopReader]);
 
+  const handleShowAloudScore = useCallback(() => {
+    if (!aloudSummary || showAloudScore) return;
+    sound.sfx(aloudSummary.result === 'full' ? 'select' : 'soft');
+    setShowAloudScore(true);
+  }, [aloudSummary, showAloudScore]);
+
   const handleNextSentence = useCallback(() => {
     sound.sfx('tap');
     readerRef.current?.next();
@@ -293,37 +306,73 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
     stopAudio();
     stopReader();
     sound.sfx('tap');
-    const check = pickSealCheck(seal, length);
-    const choices = sealCheckChoices(check);
-    setTapCheck({ check, choices });
+    const checks = sealCheckSet(seal, length);
+    if (checks.length === 0) return;
+    const choices = sealCheckChoices(checks[0]);
+    setTapCheck({ checks, index: 0, choices, picked: null, rightCount: 0 });
     setTapOutcome(null);
     setStage('tap-check');
   }, [length, seal, stopAudio, stopReader]);
 
   const handlePickTapChoice = useCallback(
     (choice: string) => {
-      if (stage !== 'tap-check' || !tapCheck) return;
+      if (stage !== 'tap-check' || !tapCheck || tapCheck.picked !== null) return;
       stopAudio();
-      const firstPickRight = choice === tapCheck.check.key;
-      const result = sealTapResult(firstPickRight);
-      logSealRead({ passage: seal.id, length, mode: 'tap', right: firstPickRight ? 1 : 0, total: 1, wcpm: null }); // S-217
-      const amount = sealPay(level, false, result);
-      const paidNow = onPayOnce(amount);
+      const current = tapCheck.checks[tapCheck.index];
+      if (!current) return;
+      const firstPickRight = choice === current.key;
       sound.sfx(firstPickRight ? 'select' : 'soft');
-      setTapOutcome({
-        right: firstPickRight,
-        paidAmount: paidNow ? amount : null,
+      setTapCheck((prev) => {
+        if (!prev || prev.picked !== null) return prev;
+        return {
+          ...prev,
+          picked: choice,
+          rightCount: prev.rightCount + (firstPickRight ? 1 : 0),
+        };
       });
-      setStage('tap-result');
     },
-    [level, onPayOnce, stage, stopAudio, tapCheck]
+    [stage, stopAudio, tapCheck]
   );
 
+  const handleNextTapCheck = useCallback(() => {
+    if (stage !== 'tap-check' || !tapCheck || tapCheck.picked === null) return;
+    stopAudio();
+    const nextIndex = tapCheck.index + 1;
+    if (nextIndex < tapCheck.checks.length) {
+      sound.sfx('tap');
+      const nextChoices = sealCheckChoices(tapCheck.checks[nextIndex]);
+      setTapCheck({
+        ...tapCheck,
+        index: nextIndex,
+        choices: nextChoices,
+        picked: null,
+      });
+      return;
+    }
+
+    const total = tapCheck.checks.length;
+    const right = tapCheck.rightCount;
+    const result = sealTapSetResult(right, total);
+    logSealRead({ passage: seal.id, length, mode: 'tap', right, total, wcpm: null }); // S-217, S-299
+    const amount = sealPay(level, false, result);
+    const paidNow = onPayOnce(amount);
+    sound.sfx(result === 'full' ? 'select' : 'soft');
+    setTapOutcome({
+      right,
+      total,
+      result,
+      paidAmount: paidNow ? amount : null,
+    });
+    setStage('tap-result');
+  }, [length, level, onPayOnce, seal.id, stage, stopAudio, tapCheck]);
+
+  const currentTapCheck = tapCheck ? tapCheck.checks[tapCheck.index] ?? null : null;
+
   const checkSentenceTokens = useMemo(() => {
-    if (!tapCheck) return [];
-    const sentenceText = sentences[tapCheck.check.sentence] ?? sentences[0] ?? '';
-    return sealTokens(sentenceText, tapCheck.check.key);
-  }, [sentences, tapCheck]);
+    if (!currentTapCheck) return [];
+    const sentenceText = sentences[currentTapCheck.sentence] ?? sentences[0] ?? '';
+    return sealTokens(sentenceText, currentTapCheck.key);
+  }, [currentTapCheck, sentences]);
 
   const showWholePassage =
     stage === 'ready' ||
@@ -399,7 +448,8 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
               {sentenceTokens.map((toks, sIdx) => {
                 const isLit = stage === 'aloud-recording' && sIdx === activeSentenceIdx;
                 const isDim = stage === 'aloud-recording' && sIdx !== activeSentenceIdx;
-                const marks = stage === 'aloud-result' ? aloudSummary?.sentences[sIdx] : undefined;
+                const marks =
+                  stage === 'aloud-result' && showAloudScore ? aloudSummary?.sentences[sIdx] : undefined;
                 let wordCounter = 0;
 
                 return (
@@ -421,7 +471,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
 
                       const currentWordIdx = wordCounter++;
                       const wordMark = marks?.[currentWordIdx];
-                      const isMissed = stage === 'aloud-result' && wordMark && !wordMark.ok;
+                      const isMissed = stage === 'aloud-result' && showAloudScore && wordMark && !wordMark.ok;
                       const key = `${sIdx}-${tIdx}`;
                       const isSpeaking = speakingWordKey === key;
 
@@ -456,9 +506,25 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
             </div>
           )}
 
-          {/* Tap path: missing word check */}
-          {(stage === 'tap-check' || stage === 'tap-result') && tapCheck && (
+          {/* Tap path: missing word checks (S-299: all checks one at a time in reading order) */}
+          {(stage === 'tap-check' || stage === 'tap-result') && tapCheck && currentTapCheck && (
             <div className="space-y-4">
+              {stage === 'tap-check' && (
+                <div>
+                  <p
+                    data-testid="rift-seal-question-counter"
+                    className="font-reading font-tabular text-sm font-bold tracking-wide text-cyan-200 uppercase"
+                  >
+                    Question {tapCheck.index + 1} of {tapCheck.checks.length}
+                  </p>
+                  {spanishCaptions && (
+                    <p className="mt-0.5 font-reading font-tabular text-xs text-cyan-200/90">
+                      Pregunta {tapCheck.index + 1} de {tapCheck.checks.length}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="rounded-xl border border-slate-700/80 bg-[#161e38] px-6 py-5">
                 <p
                   data-testid="rift-seal-check-sentence"
@@ -468,7 +534,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                     if (tok.word === null) {
                       return <span key={tIdx}>{tok.text}</span>;
                     }
-                    if (stage === 'tap-check' && tok.hidden) {
+                    if (stage === 'tap-check' && tapCheck.picked === null && tok.hidden) {
                       return (
                         <span
                           key={tIdx}
@@ -480,19 +546,27 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                         </span>
                       );
                     }
-                    if (stage === 'tap-result' && tok.hidden && tapOutcome) {
+                    if (tok.hidden && tapCheck.picked !== null) {
+                      const pickedRight = tapCheck.picked === currentTapCheck.key;
                       return (
                         <button
                           key={tIdx}
                           type="button"
+                          data-testid="rift-seal-filled-word"
                           onClick={() => handleTapWord(tok.word!, `check-${tIdx}`)}
-                          className={`mx-1 inline rounded-lg border-2 px-2 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
-                            tapOutcome.right
+                          className={`mx-1 inline-flex items-center gap-1 rounded-lg border-2 px-2 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                            pickedRight
                               ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100'
                               : 'border-amber-300 bg-amber-500/20 text-amber-100'
                           }`}
                         >
-                          {tok.text}
+                          {pickedRight && (
+                            <CheckCircle2
+                              aria-hidden="true"
+                              className="h-5 w-5 shrink-0 text-emerald-300"
+                            />
+                          )}
+                          <span>{tok.text}</span>
                         </button>
                       );
                     }
@@ -530,26 +604,40 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {tapCheck.choices.map((choice) => (
-                      <div key={choice} className="flex items-stretch gap-2">
-                        <button
-                          type="button"
-                          data-testid={`rift-seal-choice-${choice}`}
-                          onClick={() => handlePickTapChoice(choice)}
-                          className="flex-1 min-h-[52px] rounded-xl border border-cyan-400/50 bg-[#1a2342] px-4 py-2.5 text-left font-reading text-xl font-bold text-white hover:border-cyan-300 hover:bg-[#222f58] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-                        >
-                          {choice}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Hear ${choice}`}
-                          onClick={() => handleTapWord(choice, null)}
-                          className="flex h-[52px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-slate-600/80 bg-[#161e38] text-cyan-200 hover:border-cyan-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                    {tapCheck.choices.map((choice) => {
+                      const locked = tapCheck.picked !== null;
+                      const isCorrectChoice = locked && choice === currentTapCheck.key;
+                      const pickedRight = locked && tapCheck.picked === currentTapCheck.key;
+                      return (
+                        <div key={choice} className="flex items-stretch gap-2">
+                          <button
+                            type="button"
+                            disabled={locked}
+                            data-testid={`rift-seal-choice-${choice}`}
+                            onClick={() => handlePickTapChoice(choice)}
+                            className={`flex-1 min-h-[52px] rounded-xl border px-4 py-2.5 text-left font-reading text-xl font-bold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                              !locked
+                                ? 'border-cyan-400/50 bg-[#1a2342] text-white hover:border-cyan-300 hover:bg-[#222f58] cursor-pointer'
+                                : isCorrectChoice && pickedRight
+                                ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100 cursor-default'
+                                : isCorrectChoice
+                                ? 'border-amber-300 bg-amber-500/20 text-amber-100 cursor-default'
+                                : 'border-slate-700/80 bg-[#141b33] text-slate-400 cursor-default'
+                            }`}
+                          >
+                            {choice}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Hear ${choice}`}
+                            onClick={() => handleTapWord(choice, null)}
+                            className="flex h-[52px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-slate-600/80 bg-[#161e38] text-cyan-200 hover:border-cyan-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                          >
+                            <Volume2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -684,48 +772,34 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
             </div>
           )}
 
-          {/* Read aloud result */}
+          {/* Read aloud result (S-298: private until the student taps Show my score) */}
           {stage === 'aloud-result' && aloudSummary && (
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-reading text-base font-bold text-white">
-                  <span data-testid="rift-seal-words-right" className="font-tabular">
-                    Words right: {aloudSummary.wordsRight} of {aloudSummary.wordsTotal}
-                  </span>
-                  <span aria-hidden="true" className="text-slate-600">
-                    ·
-                  </span>
-                  <span data-testid="rift-seal-speed" className="font-tabular text-cyan-100">
-                    {aloudSummary.speed.isFirst
-                      ? `First read: ${aloudSummary.speed.baseline.wcpm} words a minute`
-                      : `First read: ${aloudSummary.speed.baseline.wcpm}. This read: ${aloudSummary.speed.last.wcpm} (${
-                          aloudSummary.speed.change >= 0
-                            ? `+${aloudSummary.speed.change}`
-                            : `${aloudSummary.speed.change}`
-                        })`}
-                  </span>
-                  {aloudSummary.speed.isBest && !aloudSummary.speed.isFirst && (
-                    <>
-                      <span aria-hidden="true" className="text-slate-600">
-                        ·
-                      </span>
-                      <span className="font-semibold text-emerald-300">New personal best!</span>
-                    </>
+              {!showAloudScore ? (
+                <div className="min-w-0 flex-1 space-y-0.5 self-center">
+                  <h3
+                    data-testid="rift-seal-closed-heading"
+                    className="font-reading text-lg font-bold text-white"
+                  >
+                    Seal closed
+                  </h3>
+                  {spanishCaptions && (
+                    <p className="font-reading text-xs text-cyan-200/90">Sello cerrado</p>
                   )}
                 </div>
-
-                {spanishCaptions && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-reading text-xs text-cyan-200/90">
-                    <span className="font-tabular">
-                      Palabras correctas: {aloudSummary.wordsRight} / {aloudSummary.wordsTotal}
+              ) : (
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-reading text-base font-bold text-white">
+                    <span data-testid="rift-seal-words-right" className="font-tabular">
+                      Words right: {aloudSummary.wordsRight} of {aloudSummary.wordsTotal}
                     </span>
                     <span aria-hidden="true" className="text-slate-600">
                       ·
                     </span>
-                    <span className="font-tabular">
+                    <span data-testid="rift-seal-speed" className="font-tabular text-cyan-100">
                       {aloudSummary.speed.isFirst
-                        ? `Primera lectura: ${aloudSummary.speed.baseline.wcpm}`
-                        : `Primera lectura: ${aloudSummary.speed.baseline.wcpm}. Esta lectura: ${aloudSummary.speed.last.wcpm} (${
+                        ? `First read: ${aloudSummary.speed.baseline.wcpm} words a minute`
+                        : `First read: ${aloudSummary.speed.baseline.wcpm}. This read: ${aloudSummary.speed.last.wcpm} (${
                             aloudSummary.speed.change >= 0
                               ? `+${aloudSummary.speed.change}`
                               : `${aloudSummary.speed.change}`
@@ -736,55 +810,98 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                         <span aria-hidden="true" className="text-slate-600">
                           ·
                         </span>
-                        <span className="font-semibold text-emerald-300">¡Nuevo récord personal!</span>
+                        <span className="font-semibold text-emerald-300">New personal best!</span>
                       </>
                     )}
                   </div>
-                )}
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-sm">
-                  {aloudSummary.paidAmount !== null ? (
-                    <span
-                      data-testid="rift-seal-pay"
-                      className="inline-flex items-center gap-1.5 font-reading font-bold text-emerald-300"
-                    >
-                      <Gem className="h-4 w-4 shrink-0" />
-                      +{aloudSummary.paidAmount} Rift Seal
-                    </span>
-                  ) : (
-                    <span
-                      data-testid="rift-seal-pay"
-                      className="font-reading font-medium text-slate-300"
-                    >
-                      Practice read. No crystals.
-                    </span>
-                  )}
-
-                  {aloudSummary.result === 'help' && (
-                    <>
+                  {spanishCaptions && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-reading text-xs text-cyan-200/90">
+                      <span className="font-tabular">
+                        Palabras correctas: {aloudSummary.wordsRight} / {aloudSummary.wordsTotal}
+                      </span>
                       <span aria-hidden="true" className="text-slate-600">
                         ·
                       </span>
-                      <span className="font-reading font-medium text-amber-200">
-                        Tap the amber words to hear them. Then read it again.
+                      <span className="font-tabular">
+                        {aloudSummary.speed.isFirst
+                          ? `Primera lectura: ${aloudSummary.speed.baseline.wcpm}`
+                          : `Primera lectura: ${aloudSummary.speed.baseline.wcpm}. Esta lectura: ${aloudSummary.speed.last.wcpm} (${
+                              aloudSummary.speed.change >= 0
+                                ? `+${aloudSummary.speed.change}`
+                                : `${aloudSummary.speed.change}`
+                            })`}
                       </span>
-                    </>
+                      {aloudSummary.speed.isBest && !aloudSummary.speed.isFirst && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-600">
+                            ·
+                          </span>
+                          <span className="font-semibold text-emerald-300">¡Nuevo récord personal!</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-sm">
+                    {aloudSummary.paidAmount !== null ? (
+                      <span
+                        data-testid="rift-seal-pay"
+                        className="inline-flex items-center gap-1.5 font-reading font-bold text-emerald-300"
+                      >
+                        <Gem className="h-4 w-4 shrink-0" />
+                        +{aloudSummary.paidAmount} Rift Seal
+                      </span>
+                    ) : (
+                      <span
+                        data-testid="rift-seal-pay"
+                        className="font-reading font-medium text-slate-300"
+                      >
+                        Practice read. No crystals.
+                      </span>
+                    )}
+
+                    {aloudSummary.result === 'help' && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className="font-reading font-medium text-amber-200">
+                          Tap the amber words to hear them. Then read it again.
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {aloudSummary.result === 'help' && spanishCaptions && (
+                    <p className="font-reading text-xs text-cyan-200/90">
+                      Toca las palabras en ámbar para oírlas. Luego léelo otra vez.
+                    </p>
                   )}
                 </div>
-
-                {aloudSummary.result === 'help' && spanishCaptions && (
-                  <p className="font-reading text-xs text-cyan-200/90">
-                    Toca las palabras en ámbar para oírlas. Luego léelo otra vez.
-                  </p>
-                )}
-              </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {!showAloudScore && (
+                  <button
+                    type="button"
+                    data-testid="rift-seal-show-score"
+                    onClick={handleShowAloudScore}
+                    className="inline-flex min-h-[46px] flex-col items-center justify-center rounded-xl border border-cyan-400/70 bg-cyan-500/20 px-4 py-2 font-reading text-sm font-bold text-cyan-100 hover:border-cyan-300 hover:bg-cyan-500/30 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  >
+                    <span>Show my score</span>
+                    {spanishCaptions && (
+                      <span className="text-[11px] font-medium text-cyan-200/90 leading-tight">
+                        Ver mi resultado
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid="rift-seal-read-again"
                   onClick={handleStartReadAloud}
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-500/80 bg-[#182240] px-4 py-2.5 font-reading text-sm font-semibold text-slate-100 hover:border-cyan-300 hover:text-white active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-500/80 bg-[#182240] px-4 py-2.5 font-reading text-sm font-semibold text-slate-100 hover:border-cyan-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                 >
                   <RotateCcw className="h-4 w-4 shrink-0" />
                   <span>Read it again</span>
@@ -793,7 +910,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                   type="button"
                   data-testid="rift-seal-continue"
                   onClick={handleContinueClick}
-                  className="inline-flex min-h-[46px] items-center rounded-xl bg-emerald-400 px-6 py-2.5 font-reading text-base font-bold text-slate-950 hover:bg-emerald-300 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex min-h-[46px] items-center rounded-xl bg-emerald-400 px-6 py-2.5 font-reading text-base font-bold text-slate-950 hover:bg-emerald-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   Continue
                 </button>
@@ -847,40 +964,77 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
             </div>
           )}
 
-          {/* Tap check footer hint */}
-          {stage === 'tap-check' && (
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Tap any speaker button to hear a word.</span>
+          {/* Tap check footer hint & Next / See result button */}
+          {stage === 'tap-check' && tapCheck && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-slate-400">
+                Tap any word or speaker button to hear it.
+              </span>
+              {tapCheck.picked !== null && (
+                <button
+                  type="button"
+                  data-testid="rift-seal-tap-next"
+                  onClick={handleNextTapCheck}
+                  className="inline-flex min-h-[46px] flex-col items-center justify-center rounded-xl bg-amber-400 px-6 py-2 font-reading text-base font-bold text-slate-950 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <span>
+                    {tapCheck.index < tapCheck.checks.length - 1 ? 'Next' : 'See result'}
+                  </span>
+                  {spanishCaptions && (
+                    <span className="text-[11px] font-semibold text-slate-900/90 leading-tight">
+                      {tapCheck.index < tapCheck.checks.length - 1 ? 'Siguiente' : 'Ver resultado'}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           )}
 
           {/* Tap result */}
           {stage === 'tap-result' && tapOutcome && (
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div
-                role="status"
-                data-testid="rift-seal-pay"
-                className={`flex items-center gap-2.5 font-reading text-lg font-bold ${
-                  tapOutcome.right ? 'text-emerald-300' : 'text-amber-200'
-                }`}
-              >
-                {tapOutcome.right ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" />
-                ) : (
-                  <Gem className="h-5 w-5 shrink-0 text-amber-300" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span
+                    data-testid="rift-seal-tap-score"
+                    className="font-reading font-tabular text-lg font-bold text-white"
+                  >
+                    {tapOutcome.right} of {tapOutcome.total} right
+                  </span>
+                  <span aria-hidden="true" className="text-slate-600">
+                    ·
+                  </span>
+                  <div
+                    role="status"
+                    data-testid="rift-seal-pay"
+                    className={`inline-flex items-center gap-2 font-reading text-lg font-bold ${
+                      tapOutcome.result === 'full' ? 'text-emerald-300' : 'text-amber-200'
+                    }`}
+                  >
+                    {tapOutcome.result === 'full' ? (
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" />
+                    ) : (
+                      <Gem className="h-5 w-5 shrink-0 text-amber-300" />
+                    )}
+                    <span>
+                      {tapOutcome.paidAmount !== null
+                        ? `+${tapOutcome.paidAmount} Rift Seal`
+                        : 'Practice read. No crystals.'}
+                    </span>
+                  </div>
+                </div>
+                {spanishCaptions && (
+                  <p className="font-reading font-tabular text-xs text-cyan-200/90">
+                    {tapOutcome.right} de {tapOutcome.total} correctas
+                  </p>
                 )}
-                <span>
-                  {tapOutcome.paidAmount !== null
-                    ? `+${tapOutcome.paidAmount} Rift Seal`
-                    : 'Practice read. No crystals.'}
-                </span>
               </div>
 
               <button
                 type="button"
                 data-testid="rift-seal-continue"
                 onClick={handleContinueClick}
-                className="inline-flex min-h-[46px] items-center rounded-xl bg-emerald-400 px-6 py-2.5 font-reading text-base font-bold text-slate-950 hover:bg-emerald-300 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex min-h-[46px] items-center rounded-xl bg-emerald-400 px-6 py-2.5 font-reading text-base font-bold text-slate-950 hover:bg-emerald-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Continue
               </button>
