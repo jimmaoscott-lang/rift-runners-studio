@@ -139,7 +139,8 @@ export type DefenderType =
   | 'prism'
   | 'shocktrap'
   | 'plasma'
-  | 'drone';
+  | 'drone'
+  | 'sonic';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -217,7 +218,9 @@ export type CreatureType =
   | 'ashtitan'
   | 'fireelemental'
   | 'skyglider'
-  | 'hoverbot';
+  | 'hoverbot'
+  | 'jettrooper'
+  | 'riotmech';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2122,6 +2125,44 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-306: Sonic Cannon (World 6 Level 2). A road defender like the Gravity Snare (behavior 'gravity'): it sits on the
+  // road and works on everything inside its ring, ground and air. Every pullEvery seconds it knocks each creature in the
+  // ring back pullStrength of its road (about 55 px), then that creature cannot be pushed again for 5.5 s; bosses are
+  // pushed less. Plain damage (Claude, W6-L2 brief): a shell halves it and a metal coat cuts it. The Resonator takes the
+  // metal coat and shell off for 3 s. Ember Hounds do not leap it. At most 2 on the field. Both specialties open with
+  // the tower. The planned numbers (Power Plan, locked Dec 9). Do not change without Claude.
+  sonic: {
+    id: 'sonic',
+    name: 'Sonic Cannon',
+    shortName: 'Sonic',
+    desc: 'Set it on the road. The blast will slow a robot and push it back up the road. It can reach up in the air, too.',
+    kind: 'trail',
+    cost: 160,
+    up: [110, 160],
+    behavior: 'gravity',
+    damageType: 'physical',
+    levels: [
+      { dps: 15, radius: 3.0, slow: 0.5, pullEvery: 2.4, pullStrength: 0.03, hitsAir: true },
+      { dps: 21.6, radius: 3.0, slow: 0.5, pullEvery: 2.4, pullStrength: 0.03, hitsAir: true },
+      { dps: 30, radius: 3.0, slow: 0.5, pullEvery: 2.4, pullStrength: 0.03, hitsAir: true },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Shockwave',
+        desc: 'A big blast. It can push hard and reach far.',
+        cost: 230,
+        stats: { dps: 34, radius: 3.6, slow: 0.5, pullEvery: 2.0, pullStrength: 0.035, hitsAir: true },
+      },
+      b: {
+        id: 'b',
+        name: 'Resonator',
+        desc: 'A sharp blast. It can crack a metal coat.',
+        cost: 230,
+        stats: { dps: 50, radius: 3.0, slow: 0.45, pullEvery: 2.6, pullStrength: 0.03, hitsAir: true, armorShred: 3 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2288,6 +2329,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'shocktrap',
   'plasma',
   'drone',
+  'sonic',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2896,6 +2938,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     shards: 7,
     hit: 18,
     size: 1.2,
+    shielded: true,
+  },
+  // S-306: World 6 Level 2 creatures, the planned numbers (Power Plan, locked Dec 9). The Jet Trooper flies fast with a
+  // metal coat (25% off every hit). The Riot Mech is slow, with a metal coat (40% off) and the Hover Bot's shell (halves
+  // every hit except zaps, beams of light and blasts). Do not change without Claude.
+  jettrooper: {
+    id: 'jettrooper',
+    name: 'Jet Trooper',
+    hp: 200,
+    speed: 2.0,
+    anchor: 2,
+    shards: 5,
+    hit: 18,
+    size: 1.0,
+    flying: true,
+    armor: 0.25,
+  },
+  riotmech: {
+    id: 'riotmech',
+    name: 'Riot Mech',
+    hp: 520,
+    speed: 0.9,
+    anchor: 4,
+    shards: 12,
+    hit: 18,
+    size: 1.2,
+    armor: 0.4,
     shielded: true,
   },
 };
@@ -11250,7 +11319,7 @@ export const W6_LEVEL1: LevelConfig = {
 // S-303 (Claude, Dec 19): World 6 · Level 2, Hangar Nine. Locks open (ro|bot), flex (cab|in), y_i (fly) and y_e
 // (happy). Two-part words keep syllable tiles with the split before tile 1; one-part y words use sound tiles with the y
 // as the target tile. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w6l2_list.py in the director's
-// repo: do not add, drop or change a row without Claude. Until the World batch it borrows Skyport Docks' battle.
+// repo: do not add, drop or change a row without Claude. S-307 gives it its own map, towers, waves and health.
 // ---------------------------------------------------------------------------
 export const W6_L2_REAL_WORDS: WordEntry[] = [
   { w: 'music', kind: 'real', pattern: 'open', tiles: ['mu', 'sic'], targetTileIdx: 1, options: ['muzzic', 'mupic'], es: 'música', cognate: true },
@@ -11394,6 +11463,147 @@ export const W6_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-307 (Claude, Dec 19): Hangar Nine waves. No wave starts with the same creature as the wave before (the scout
+// question needs a fresh answer); the first Jet Trooper comes alone at the end of Wave 1 from the west door, the first
+// Riot Mech alone at the end of Wave 2 from the east door. Four creature kinds in Waves 2 to 5, so a scout report is
+// short enough to hold in mind. Easy has its own list: every count times 0.6, the lone scouts kept. Source:
+// tools/power-plan/step9w6l2/waves_traced.json in the director's repo. Do not change without Claude.
+export const W6_L2_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'emberhound', count: 11, gap: 0.45, path: 'both' },
+      { type: 'fireelemental', count: 4, gap: 1.2, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 1, gap: 0.6, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'skyglider', count: 5, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'riotmech', count: 2, gap: 1.6, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 9, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'fireelemental', count: 3, gap: 1.2, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'jettrooper', count: 9, gap: 0.6, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 6, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'fireelemental', count: 4, gap: 1.2, path: 'both' },
+      { type: 'riotmech', count: 4, gap: 1.6, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 11, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'emberhound', count: 11, gap: 0.45, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'hoverbot', count: 5, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 12, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'riotmech', count: 5, gap: 1.6, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 9, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 11, gap: 0.45, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'riotmech', count: 6, gap: 1.6, path: 'both' },
+      { type: 'skyglider', count: 11, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'fireelemental', count: 6, gap: 1.2, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 14, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 6, gap: 1.1, delay: 8.8, path: 'both' },
+      { type: 'emberhound', count: 13, gap: 0.45, delay: 11, path: 'both' },
+    ],
+  },
+];
+
+export const W6_L2_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'emberhound', count: 6, gap: 0.45, path: 'both' },
+      { type: 'fireelemental', count: 3, gap: 1.2, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 1, gap: 0.6, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'skyglider', count: 3, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'riotmech', count: 1, gap: 1.6, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'emberhound', count: 5, gap: 0.45, delay: 4.4, path: 'both' },
+      { type: 'fireelemental', count: 2, gap: 1.2, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'jettrooper', count: 5, gap: 0.6, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 4, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'fireelemental', count: 3, gap: 1.2, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'emberhound', count: 6, gap: 0.45, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'hoverbot', count: 3, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 7, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 5, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'emberhound', count: 6, gap: 0.45, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'riotmech', count: 4, gap: 1.6, path: 'both' },
+      { type: 'skyglider', count: 6, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'fireelemental', count: 4, gap: 1.2, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 8, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 8.8, path: 'both' },
+      { type: 'emberhound', count: 8, gap: 0.45, delay: 11, path: 'both' },
+    ],
+  },
+];
+
 export const W6_LEVEL2: LevelConfig = {
   ...W6_LEVEL1,
   id: 'w6-l2',
@@ -11410,6 +11620,75 @@ export const W6_LEVEL2: LevelConfig = {
   realWords: W6_L2_REAL_WORDS,
   runes: W6_L2_RUNES,
   cutscenes: W6_L2_CUTSCENES,
+  // S-307: the Hangar Nine map, traced from the painting (Dec 19). Two roads come in at the two hangar doors and join
+  // at the head of the runway; the runway runs south, loops round, and ends at the radar post (the Rift Anchor). The
+  // three open pits are no-build for every tower ("No tower can stand in open sky"), and so is the radar post. No
+  // bridges: a road trap or a Sonic Cannon may sit anywhere on the road. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg',
+  pathUv: [
+    [0.0321, 0.1407], [0.2443, 0.1407], [0.3005, 0.1407], [0.3193, 0.174], [0.3193, 0.274], [0.3193, 0.3488],
+    [0.3193, 0.4488], [0.338, 0.4821], [0.4812, 0.4821], [0.5, 0.5154], [0.5, 0.7084], [0.5188, 0.7417],
+    [0.575, 0.7417], [0.625, 0.7417], [0.6812, 0.7417], [0.7, 0.775], [0.7, 0.8682], [0.6812, 0.9015],
+    [0.5357, 0.9015],
+  ],
+  extraPathsUv: [
+    [
+      [0.9679, 0.2187], [0.7557, 0.2187], [0.6995, 0.2187], [0.6807, 0.252], [0.6807, 0.4488], [0.662, 0.4821],
+      [0.5188, 0.4821], [0.5, 0.5154], [0.5, 0.7084], [0.5188, 0.7417], [0.575, 0.7417], [0.625, 0.7417],
+      [0.6812, 0.7417], [0.7, 0.775], [0.7, 0.8682], [0.6812, 0.9015], [0.5357, 0.9015],
+    ],
+  ],
+  riftUv: [0.0321, 0.1407],
+  extraRiftsUv: [[0.9679, 0.2187]],
+  campUv: [0.5357, 0.9015],
+  wardenUv: [0.44, 0.94],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.3893, 0], [0.6157, 0], [0.6171, 0.1535], [0.6143, 0.3606], [0.575, 0.3836], [0.5286, 0.3734],
+        [0.5, 0.3657], [0.4571, 0.3836], [0.4271, 0.3785], [0.3893, 0.3785], [0.3843, 0.2558], [0.3857, 0.1279],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.0514, 0.2276], [0.2514, 0.2276], [0.2571, 0.3836], [0.2543, 0.5627], [0.2143, 0.578], [0.1714, 0.6036],
+        [0.1214, 0.6036], [0.0786, 0.5703], [0.0557, 0.5422], [0.05, 0.3836],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.74, 0.3069], [0.9471, 0.3069], [0.9486, 0.3836], [0.9443, 0.5703], [0.9086, 0.5934], [0.8429, 0.5857],
+        [0.7929, 0.578], [0.7543, 0.5729], [0.7386, 0.4859],
+      ],
+    },
+    {
+      label: "Radar post",
+      points: [
+        [0.4829, 0.7673], [0.54, 0.7673], [0.5414, 0.8184], [0.5536, 0.8824], [0.5536, 0.9207], [0.5414, 0.9335],
+        [0.5414, 1], [0.48, 1], [0.48, 0.8184],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 700,
+  defenders: [...W6_LEVEL1.defenders, 'sonic'],
+  // Drone Swarm still waits for World 7. Both Sonic Cannon specialties open with the tower (W6-L2 brief).
+  lockedSpecs: { drone: 'a' },
+  waves: W6_L2_WAVES,
+  wavesByDifficulty: { easy: W6_L2_WAVES_EASY },
+  // S-307: health from the smart plans on the traced map (Dec 19; Expert judged with a 95% reader). Full trap power
+  // (the ground-hold check passes). Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.26, hard: 0.42, expert: 0.42 },
+  enemiesSummary: 'Jet Troopers and Riot Mechs, with Skyport Docks and World 5 creatures',
+  trapPower: undefined,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

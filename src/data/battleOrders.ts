@@ -691,6 +691,61 @@ export const W6_L1_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w6a48', text: "The airport is safe. Good job!", key: 'safe', others: ['lost', 'hit'] },
 ];
 
+// S-308 (Claude, Dec 19): Hangar Nine battle orders, from docs/W6-L2-ORDERS.md (48, checked decodable for W6-L2 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w6l2_orders.py). The Jet Trooper is "the jet", the
+// Riot Mech "the tank", the hangar "the base", the Rift Anchor "the radar post". Do not change an order, key or
+// choice without Claude.
+export const W6_L2_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w6b01', text: "Defend the base. Do not let them in.", key: 'defend', others: ['attack', 'forget'] },
+  { id: 'w6b02', text: "The jet will fly in from the west door.", key: 'fly', others: ['try', 'cry'] },
+  { id: 'w6b03', text: "A tank is near. It is heavy and slow.", key: 'heavy', others: ['tiny', 'happy'] },
+  { id: 'w6b04', text: "The sonic cannon can push the tank back.", key: 'sonic', others: ['solid', 'silent'] },
+  { id: 'w6b05', text: "Protect the radar post at the end of the runway.", key: 'protect', others: ['forget', 'collect'] },
+  { id: 'w6b06', text: "The west road and the east road meet at the runway.", key: 'runway', others: ['railway', 'railroad'] },
+  { id: 'w6b07', text: "No one can build in the open sky.", key: 'open', others: ['broken', 'secret'] },
+  { id: 'w6b08', text: "The pilot of the jet is a robot.", key: 'pilot', others: ['tiger', 'hero'] },
+  { id: 'w6b09', text: "The jet is quick. Try to slow it.", key: 'try', others: ['cry', 'fly'] },
+  { id: 'w6b10', text: "The tank has a metal coat and a hard shell.", key: 'metal', others: ['model', 'planet'] },
+  { id: 'w6b11', text: "A zap can pass the shell of the tank.", key: 'zap', others: ['dart', 'burn'] },
+  { id: 'w6b12', text: "Push the tank back. Then hit it hard.", key: 'push', others: ['pull', 'lift'] },
+  { id: 'w6b13', text: "Begin! The first wave is here.", key: 'begin', others: ['finish', 'forget'] },
+  { id: 'w6b14', text: "Save a bonus for the final wave.", key: 'final', others: ['first', 'next'] },
+  { id: 'w6b15', text: "The radar has a jet on it.", key: 'radar', others: ['music', 'robot'] },
+  { id: 'w6b16', text: "Stay silent. A jet is near.", key: 'silent', others: ['sunny', 'funny'] },
+  { id: 'w6b17', text: "A hero will never quit.", key: 'never', others: ['seven', 'river'] },
+  { id: 'w6b18', text: "Hide the report and you can win a bonus.", key: 'bonus', others: ['basket', 'button'] },
+  { id: 'w6b19', text: "A pack of seven will fly in.", key: 'seven', others: ['twenty', 'fifty'] },
+  { id: 'w6b20', text: "The tank is solid. A dart will not do much.", key: 'solid', others: ['silent', 'sunny'] },
+  { id: 'w6b21', text: "Do not let a robot visit the radar post.", key: 'visit', others: ['finish', 'limit'] },
+  { id: 'w6b22', text: "Focus on the tank. It can take a big hit.", key: 'focus', others: ['music', 'bonus'] },
+  { id: 'w6b23', text: "The second wave is near. Get set!", key: 'second', others: ['seven', 'sixty'] },
+  { id: 'w6b24', text: "Twenty in this wave! Hold the runway.", key: 'twenty', others: ['sixty', 'fifty'] },
+  { id: 'w6b25', text: "The wing is back. It is thin and fast.", key: 'wing', others: ['bot', 'jet'] },
+  { id: 'w6b26', text: "The bot is back. It still has a shell.", key: 'shell', others: ['wing', 'tail'] },
+  { id: 'w6b27', text: "The hound pack is back. It can jump a trap.", key: 'jump', others: ['stop', 'miss'] },
+  { id: 'w6b28', text: "The blaze beast is back. Frost will harm it a lot.", key: 'frost', others: ['flame', 'zap'] },
+  { id: 'w6b29', text: "You can set two of the sonic cannon. That is the limit.", key: 'limit', others: ['level', 'model'] },
+  { id: 'w6b30', text: "It is windy by the open sky.", key: 'windy', others: ['sunny', 'dirty'] },
+  { id: 'w6b31', text: "It is a sunny day at the base.", key: 'sunny', others: ['windy', 'funny'] },
+  { id: 'w6b32', text: "The sky is dry. No storm is near.", key: 'dry', others: ['wet', 'damp'] },
+  { id: 'w6b33', text: "Why wait? Read a rune and get cash.", key: 'why', others: ['who', 'what'] },
+  { id: 'w6b34', text: "A tiny jet can still do harm.", key: 'tiny', others: ['heavy', 'happy'] },
+  { id: 'w6b35', text: "The sky navy will send help.", key: 'navy', others: ['army', 'party'] },
+  { id: 'w6b36', text: "The army of the rift is on the way.", key: 'army', others: ['navy', 'party'] },
+  { id: 'w6b37', text: "It is my duty to hold this base.", key: 'duty', others: ['party', 'plenty'] },
+  { id: 'w6b38', text: "Plenty of cash? Get the sonic cannon.", key: 'plenty', others: ['twenty', 'sixty'] },
+  { id: 'w6b39', text: "That jet pilot is crazy fast.", key: 'crazy', others: ['funny', 'dirty'] },
+  { id: 'w6b40', text: "A broken robot is no problem.", key: 'broken', others: ['open', 'frozen'] },
+  { id: 'w6b41', text: "Keep this secret: the tank is slow.", key: 'secret', others: ['signal', 'second'] },
+  { id: 'w6b42', text: "No human can lift that tank.", key: 'human', others: ['hero', 'tiger'] },
+  { id: 'w6b43', text: "The jet can travel fast in the air.", key: 'travel', others: ['level', 'model'] },
+  { id: 'w6b44', text: "Wait for the best moment. Then strike!", key: 'moment', others: ['model', 'metal'] },
+  { id: 'w6b45', text: "A comet lit up the sky.", key: 'comet', others: ['planet', 'cabin'] },
+  { id: 'w6b46', text: "The pilot hid in the cabin of the jet.", key: 'cabin', others: ['comet', 'planet'] },
+  { id: 'w6b47', text: "Finish the wave. Then read the next report.", key: 'finish', others: ['begin', 'visit'] },
+  { id: 'w6b48', text: "The base is safe. You are a hero!", key: 'hero', others: ['zero', 'robot'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -705,6 +760,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w5-l4': W5_L4_BATTLE_ORDERS,
   'w5-l5': W5_L5_BATTLE_ORDERS,
   'w6-l1': W6_L1_BATTLE_ORDERS,
+  'w6-l2': W6_L2_BATTLE_ORDERS,
 };
 
 /**

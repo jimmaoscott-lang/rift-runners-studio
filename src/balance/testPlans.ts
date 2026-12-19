@@ -79,6 +79,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   prism: 'b',
   plasma: 'b',
   drone: 'b',
+  sonic: 'b',
   shocktrap: 'a',
 };
 
@@ -137,6 +138,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-290: the Glider's card says a trap will not stop it; the Bot's card says a zap or a big blast passes its shell.
   skyglider: [],
   hoverbot: ['drone', 'tesla', 'plasma'],
+  // S-306: the Jet's card says it flies; the Mech's card says a zap or a big blast passes its shell.
+  jettrooper: ['drone', 'rocket', 'tesla'],
+  riotmech: ['tesla', 'plasma', 'rocket'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

@@ -1797,6 +1797,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-306 (Claude). New lines for the Spanish teacher review.
+  sonic: {
+    nameEs: 'Cañón Sónico',
+    descEs: 'Ponlo en el camino. La onda frena a un robot y lo empuja hacia atrás por el camino. También alcanza el aire.',
+    spec: {
+      a: {
+        nameEs: 'Onda Expansiva',
+        descEs: 'Una onda grande. Puede empujar fuerte y llegar lejos.',
+      },
+      b: {
+        nameEs: 'Resonador',
+        descEs: 'Una onda aguda. Puede romper una capa de metal.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

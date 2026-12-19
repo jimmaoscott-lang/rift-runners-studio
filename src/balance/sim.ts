@@ -114,6 +114,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   shocktrap: 2,
   // S-205: Net Boat, at most 2 (the game reads this list too).
   net: 2,
+  // S-306: Sonic Cannon, at most 2 (the game reads this list too).
+  sonic: 2,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';

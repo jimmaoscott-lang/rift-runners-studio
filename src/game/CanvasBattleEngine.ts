@@ -5448,7 +5448,10 @@ export class BattleEngine {
             }
           }
         }
-      } else if (def.type === 'gravity') {
+      } else if (def.type === 'gravity' || def.type === 'sonic') {
+        // S-306: the Sonic Cannon runs the Gravity Snare's code with its own numbers: plain damage (a shell halves it,
+        // a metal coat cuts it), pale blue rings of sound, no tug line. The Balance Lab does the same.
+        const isSonic = def.type === 'sonic';
         const rangePx = (st.radius || 2.25) * this.RANGE_UNIT_PX;
         let hitAny = false;
         const trapped: CreatureRuntime[] = [];
@@ -5461,7 +5464,7 @@ export class BattleEngine {
             trapped.push(cr);
             this.damageCreature(cr, (st.dps || 9) * rateBoost * dt, {
               armorPierce: Boolean(st.armorPierce),
-              damageType: 'gravity',
+              damageType: isSonic ? 'physical' : 'gravity',
               isDot: true,
               source: def.type,
               sourceDef: def,
@@ -5487,9 +5490,10 @@ export class BattleEngine {
           this.rings.push({
             x: def.pad.x,
             y: def.pad.y,
-            r0: rangePx * 0.85,
-            r1: 18,
-            color: def.spec === 'a' ? '#c084fc' : '#a855f7',
+            // S-306: the Sonic Cannon's ring of sound spreads out from the cannon (pale blue); the Snare's pulls in.
+            r0: isSonic ? 18 : rangePx * 0.85,
+            r1: isSonic ? rangePx : 18,
+            color: isSonic ? '#bae6fd' : def.spec === 'a' ? '#c084fc' : '#a855f7',
             lineWidth: def.spec === 'a' || def.level >= 3 ? 5 : 4,
             age: 0,
             life: 0.44,
@@ -5501,7 +5505,7 @@ export class BattleEngine {
             y: def.pad.y,
             r0: 14,
             r1: rangePx * 0.65,
-            color: def.spec === 'a' ? '#7e22ce' : '#38e0ff',
+            color: isSonic ? '#7dd3fc' : def.spec === 'a' ? '#7e22ce' : '#38e0ff',
             lineWidth: 2.5,
             age: 0,
             life: 0.36,
@@ -5533,7 +5537,7 @@ export class BattleEngine {
                 cr.pullImmuneTimer = 5.5;
                 this.recordSupportEffect(cr, def.type, def);
                 // S-245 look: Singularity Well visible tug line on a creature when pulled
-                if (def.spec === 'a') {
+                if (def.spec === 'a' && !isSonic) {
                   this.lightningArcs.push({
                     points: [
                       { x: def.pad.x, y: def.pad.y },
@@ -5548,7 +5552,7 @@ export class BattleEngine {
                   });
                 }
                 if (!calm) {
-                  this.spawnBurst(cr.x, cr.y - 16, '#c084fc', 7);
+                  this.spawnBurst(cr.x, cr.y - 16, isSonic ? '#bae6fd' : '#c084fc', 7);
                 }
               }
             }
@@ -7654,6 +7658,8 @@ export class BattleEngine {
             ? 102
             : this.buildSel === 'golem'
             ? 86
+            : this.buildSel === 'sonic'
+            ? 84
             : this.buildSel === 'gravity'
             ? 66
             : 60;
@@ -8603,6 +8609,8 @@ export class BattleEngine {
         ? 102
         : def.type === 'golem'
         ? 86
+        : def.type === 'sonic'
+        ? 84
         : def.type === 'gravity'
         ? 66
         : 60;

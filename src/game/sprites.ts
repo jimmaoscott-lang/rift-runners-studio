@@ -29,6 +29,9 @@ export type SpriteKey =
   | 'drone_bay'
   | 'skyglider'
   | 'hoverbot'
+  | 'sonic'
+  | 'jettrooper'
+  | 'riotmech'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -119,7 +122,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l4': '/src/assets/images/map_w5_l4_charger_ridge_1797475931697.jpg', // S-270: Charger Ridge's own painting
   'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
   'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
-  'w6-l2': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-303: Skyport Docks' map until the World batch
+  'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -149,6 +152,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   drone_bay: '/src/assets/images/sprite_drone_bay_open.jpg', // S-294: map-only open bay (no painted drones)
   skyglider: '/src/assets/images/sprite_sky_glider_1797556244181.jpg',
   hoverbot: '/src/assets/images/sprite_hover_bot_1797556363695.jpg',
+  sonic: '/src/assets/images/sprite_sonic_cannon_1797714828016.jpg', // S-306
+  jettrooper: '/src/assets/images/sprite_jet_trooper_1797714912478.jpg',
+  riotmech: '/src/assets/images/sprite_riot_mech_1797714983074.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

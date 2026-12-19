@@ -207,6 +207,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - Open syllable, flex and y long e words are two-part words with syllable tiles; a part that ends in a vowel plays its own syl: clip with the long sound. y at the end of a one-part word (fly) is a sound tile that plays long i. (Claude, Dec 19, S-302)
 - For a two-part word that ends in a vowel (hero, happy), the second part counts only as well as its last vowel is heard. (Claude, Dec 19, S-302)
 - World 6 Level 2 is Hangar Nine: open syllables (ro | bot), the flex (cab | in), y says long i (fly) and y says long e (happy). Words and runes from Claude's list only. Runes are tap only. (Claude, Dec 19, S-303)
+- The Sonic Cannon sits on the road like a Gravity Snare and sends out rings of sound (Mr. Scott, Dec 19). It slows and pushes back everything in its ring, ground and air. Its damage is plain, so a shell halves it and a metal coat cuts it. Ember Hounds do not leap it. At most 2 on the field. Shockwave and Resonator both open with the tower; the Resonator cracks the metal coat for 3 seconds. (Claude, W6-L2 brief, S-306)
+- The Riot Mech has a metal coat and the Hover Bot's shell. The Jet Trooper flies, with a metal coat. (Claude, Dec 19, S-306)
+- Hangar Nine (W6-L2) map, as sketched and painted (Mr. Scott, Dec 19): two roads from the two hangar doors join at the runway, which ends at the radar post (the Rift Anchor). The three open pits take no tower ("No tower can stand in open sky"). No bridges.
+- Hangar Nine health: Easy 0.20, Normal 0.26, Hard 0.42, Expert 0.42; 700 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. (Claude, Dec 19, smart plans on the traced map, S-307)
+- Hangar Nine cards call the Jet Trooper "the jet", the Riot Mech "the tank", the Rift Anchor "the radar post", the hangar "the base" and the straight road "the runway". Scout reports there are short enough to hold in mind: 4 to 6 creatures, 2 to 4 sentences. (Claude, Dec 19, S-308)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

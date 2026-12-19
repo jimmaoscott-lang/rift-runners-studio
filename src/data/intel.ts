@@ -317,6 +317,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un robot con un caparazón duro. Con el caparazón puesto, un golpe hace menos daño.',
     esBeats: 'Una descarga o una gran explosión atraviesa el caparazón.',
   },
+  // S-306 (Claude, W6-L2 brief). New Spanish lines for the Spanish teacher review.
+  jettrooper: {
+    id: 'jettrooper',
+    does: 'A robot with a jet pack. It can fly fast.',
+    beats: 'The metal coat will block part of a hit.',
+    esDoes: 'Un robot con una mochila propulsora. Puede volar rápido.',
+    esBeats: 'La capa de metal bloquea parte de un golpe.',
+  },
+  riotmech: {
+    id: 'riotmech',
+    does: 'A heavy robot with a metal coat and a hard shell. It is slow, but it can take a big hit and keep on.',
+    beats: 'A zap or a big blast will pass the shell.',
+    esDoes: 'Un robot pesado con una capa de metal y un caparazón duro. Es lento, pero aguanta un golpe fuerte y sigue adelante.',
+    esBeats: 'Una descarga o una gran explosión atraviesa el caparazón.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

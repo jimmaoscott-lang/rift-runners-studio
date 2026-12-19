@@ -44,6 +44,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   wing: 'skyglider',
   bot: 'hoverbot',
   rock: 'rockcharger',
+  // S-308: World 6 Level 2.
+  jet: 'jettrooper',
+  tank: 'riotmech',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -189,5 +192,35 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'rock', others: ['bot', 'blaze'],
       text: 'The hound pack will be at the end of this wave. The wing will glide in to start, and the bot will follow it. Then come the shade, the rock beast and the blaze beast.',
       named: ['skyglider', 'hoverbot', 'smokephantom', 'rockcharger', 'fireelemental', 'emberhound'] },
+  ],
+  // S-308 (Claude, Dec 19): Hangar Nine. Text source: docs/W6-L2-ORDERS.md. Each report asks its own question; no two
+  // in a row ask the same kind, and the three cards a student sees (before Waves 2, 4 and 6) ask three different kinds.
+  // Four to six creatures and two to four sentences, so a student can hide the report and answer from memory (the
+  // scout report bonus, S-302). The text never opens with the answer and never says "first" or "last".
+  'w6-l2': [
+    { id: 'w6t02', wave: 2, question: 'What will the jet follow?', questionEs: '¿Qué va a venir justo antes de «the jet»?',
+      answer: 'bot', others: ['wing', 'tank'],
+      text: 'The wing will glide in to start this wave, and the bot will hum in next. Then a jet will zoom in. A new tank will stomp in at the end.',
+      named: ['skyglider', 'hoverbot', 'jettrooper', 'riotmech'] },
+    { id: 'w6t03', wave: 3, question: 'What will not come in this wave?', questionEs: '¿Qué no va a venir en esta ola?',
+      answer: 'wing', others: ['jet', 'hound'],
+      text: 'The blaze beast will be at the back of this wave. The tank will lead it. The jet will zoom in next, and then the hound pack will run in.',
+      named: ['riotmech', 'jettrooper', 'emberhound', 'fireelemental'] },
+    { id: 'w6t04', wave: 4, question: 'What will come last?', questionEs: '¿Qué va a venir al final?',
+      answer: 'wing', others: ['tank', 'bot'],
+      text: 'The jet will zoom out to start this wave. The bot will follow it, and the tank will stomp in next. Then the wing will glide in to close it out.',
+      named: ['jettrooper', 'hoverbot', 'riotmech', 'skyglider'] },
+    { id: 'w6t05', wave: 5, question: 'What will follow the tank?', questionEs: '¿Qué va a venir justo después de «the tank»?',
+      answer: 'jet', others: ['blaze', 'hound'],
+      text: 'The hound pack will be at the end of this wave. The blaze beast will lead, and the tank will stomp in next. Then the jet will zoom in.',
+      named: ['fireelemental', 'riotmech', 'jettrooper', 'emberhound'] },
+    { id: 'w6t06', wave: 6, question: 'What will not come in this wave?', questionEs: '¿Qué no va a venir en esta ola?',
+      answer: 'blaze', others: ['wing', 'hound'],
+      text: 'The bot will hum in to start this wave. The jet will zoom in next. Then the tank will stomp in, and the wing will follow it. The hound pack will run in at the end.',
+      named: ['hoverbot', 'jettrooper', 'riotmech', 'skyglider', 'emberhound'] },
+    { id: 'w6t07', wave: 7, question: 'What will come last?', questionEs: '¿Qué va a venir al final?',
+      answer: 'hound', others: ['bot', 'jet'],
+      text: 'The tank will lead this wave, and the wing will glide in next. Then come the blaze beast, the jet and the bot. The hound pack will close it out.',
+      named: ['riotmech', 'skyglider', 'fireelemental', 'jettrooper', 'hoverbot', 'emberhound'] },
   ],
 };

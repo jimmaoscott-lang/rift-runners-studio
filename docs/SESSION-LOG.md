@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-309): S-309: twelve clips for the Hangar Nine cards.
+
+## 2026-12-19 (S-308): S-308: Hangar Nine battle orders and scout reports (studio-code/S-308).
+
+## 2026-12-19 (S-307): S-307: Hangar Nine map, waves and health (studio-code/S-307).
+
+## 2026-12-19 (S-306): S-306: Sonic Cannon, Jet Trooper and Riot Mech (studio-code/S-306).
+
 ## 2026-12-19 (S-305): S-305: Hangar Nine tap choice clips.
 
 ## 2026-12-19 (S-304): S-304: Hangar Nine word, rune and part clips, four rule lines, scout.dare.v1.
