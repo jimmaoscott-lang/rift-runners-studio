@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-305): S-305: Hangar Nine tap choice clips.
+
 ## 2026-12-19 (S-304): S-304: Hangar Nine word, rune and part clips, four rule lines, scout.dare.v1.
 
 ## 2026-12-19 (S-303): S-303: Hangar Nine words (studio-code/S-303).
