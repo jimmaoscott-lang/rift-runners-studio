@@ -13499,7 +13499,7 @@ export class BattleEngine {
     this.drawWorldPill(
       ctx,
       this.campPos.x,
-      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' ? this.campPos.y - 66 : this.campPos.y + 44,
+      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' ? this.campPos.y - 66 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

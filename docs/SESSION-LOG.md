@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-311): S-311: Rift Anchor badge above the crystal on Hangar Nine (studio-code/S-311).
+
 ## 2026-12-19 (S-310): S-310: Hangar Nine looks and the bonus card's look.
 
 ## 2026-12-19 (S-309): S-309: twelve clips for the Hangar Nine cards.
