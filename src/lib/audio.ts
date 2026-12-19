@@ -55,7 +55,10 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // S-287 (Claude, Dec 18): syllable tiles, from World 6. In a compound or VC/CV word each tile is a syllable. Its key
 // is syl:<tile> (a VC/CV or rune syllable: always its own clip, read the way it is spelled, so ton is never the word
 // ton) or part:<tile> (a compound part, a real word: its syl: clip if one is recorded, else the word's own clip).
-export const SYLLABLE_PATTERNS = ['compound', 'vccv'];
+// S-302 (Claude, Dec 19): Hangar Nine adds open syllables (ro | bot), the flex (cab | in) and y as long e at the end of
+// a two-part word (hap | py). Their parts are syl: clips, read alone: an open first part says its long vowel (ro), and
+// a part that ends in y says long e (py).
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e'];
 
 export function isSyllablePattern(pattern?: string): boolean {
   return SYLLABLE_PATTERNS.includes(String(pattern || ''));
@@ -98,6 +101,12 @@ export function tileSoundKey(
     ) {
       return 'z';
     }
+    return normalizeTileSound(rawTile);
+  }
+
+  // S-302: y says long i at the end of a one-part word (fly): the y tile plays the long i sound.
+  if (pat === 'y_i') {
+    if (rawTile === 'y' && idx === (targetIdx ?? tiles.length - 1)) return vowelSound || 'i_e';
     return normalizeTileSound(rawTile);
   }
 

@@ -11,11 +11,22 @@ import { assetUrl } from '../lib/assetUrl';
 import { sound } from '../lib/audio';
 import { GameSettings } from '../lib/metrics';
 import {
+  markScoutDareSeen,
+  SCOUT_BONUS_TEXT,
+  scoutBonusAct,
+  scoutBonusOn,
+  scoutBonusRecord,
+  ScoutBonusResult,
+  scoutBonusStart,
   scoutChoices,
+  scoutDareSeen,
+  scoutHideBonus,
   scoutQuestionPay,
   scoutReadPay,
+  scoutReportVisible,
   scoutTokens,
 } from '../lib/scoutReport';
+import { logScoutCard } from '../lib/teacherReport';
 
 interface ScoutReportCardProps {
   level: LevelConfig;
@@ -48,7 +59,13 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   onPay,
   onClose,
 }) => {
-  const [step, setStep] = useState<'read' | 'question' | 'done'>('read');
+  // S-302: 'choose' is the bonus step (Keep the report or Hide the report), W6-L2 on.
+  const [step, setStep] = useState<'read' | 'choose' | 'question' | 'done'>('read');
+  const bonusOn = scoutBonusOn(level);
+  const [bonus, setBonus] = useState(scoutBonusStart);
+  const bonusRef = useRef(bonus);
+  const [showDare] = useState(() => bonusOn && !scoutDareSeen());
+  const hideBonus = scoutHideBonus(level, speakMode);
   const [activeTokenIdx, setActiveTokenIdx] = useState<number | null>(null);
   const [playingAll, setPlayingAll] = useState(false);
   const [missedChoices, setMissedChoices] = useState<string[]>([]);
@@ -143,10 +160,33 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
     }
   }, [playingAll, stopAudio, tokens]);
 
+  // S-302: one step of the bonus card. Pays what the step pays and moves the card on.
+  const bonusStep = useCallback(
+    (action: Parameters<typeof scoutBonusAct>[5]) => {
+      const r = scoutBonusAct(level, speakMode, difficulty, report.answer, bonusRef.current, action);
+      if (r.state === bonusRef.current) return null;
+      bonusRef.current = r.state;
+      setBonus(r.state);
+      if (r.pay > 0) onPay(r.pay);
+      return r;
+    },
+    [difficulty, level, onPay, report.answer, speakMode]
+  );
+
   const handleReady = useCallback(() => {
     if (step !== 'read') return;
     stopAudio();
     sound.sfx('tap');
+    if (bonusOn) {
+      const r = bonusStep({ type: 'ready' });
+      if (r) {
+        readAmountRef.current = r.pay;
+        readPaidRef.current = true;
+        if (showDare) markScoutDareSeen();
+        setStep('choose');
+      }
+      return;
+    }
     if (!readPaidRef.current) {
       readPaidRef.current = true;
       const amt = scoutReadPay(level, speakMode);
@@ -154,12 +194,55 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
       onPay(amt);
     }
     setStep('question');
-  }, [level, onPay, speakMode, step, stopAudio]);
+  }, [bonusOn, bonusStep, level, onPay, showDare, speakMode, step, stopAudio]);
+
+  const handleKeepOrHide = useCallback(
+    (hide: boolean) => {
+      if (step !== 'choose') return;
+      stopAudio();
+      sound.sfx('tap');
+      if (bonusStep({ type: hide ? 'hide' : 'keep' })) setStep('question');
+    },
+    [bonusStep, step, stopAudio]
+  );
+
+  const handleHearDirections = useCallback(() => {
+    stopAudio();
+    void sound.speakUI(SCOUT_BONUS_TEXT.dareAudioId, SCOUT_BONUS_TEXT.dare);
+  }, [stopAudio]);
 
   const handlePickChoice = useCallback(
     (choice: string) => {
       if (step !== 'question' || missedChoices.includes(choice)) return;
       stopAudio();
+
+      if (bonusOn) {
+        const r = bonusStep({ type: 'pick', choice });
+        if (!r) return;
+        if (r.state.phase !== 'done') {
+          // A first miss: crossed out; a hidden report comes back ("Look back"), Expert's report showing says Try again.
+          sound.sfx('soft');
+          setMissedChoices(r.state.missed);
+          setTryAgainMsg(!r.state.hidden);
+          return;
+        }
+        const res = r.state.result as ScoutBonusResult;
+        const kind: BattleOrderResult = res === 'miss' ? 'miss' : res === 'show' || res === 'hide' ? 'first' : 'second';
+        questionPaidRef.current = true;
+        const rec = scoutBonusRecord(r.state);
+        if (rec) logScoutCard(rec);
+        sound.sfx(kind === 'miss' ? 'soft' : 'select');
+        setMissedChoices(r.state.missed);
+        setTryAgainMsg(false);
+        setOutcome({ kind, readAmount: readAmountRef.current, questionAmount: r.pay });
+        setStep('done');
+        if (kind !== 'miss') {
+          closeTimerRef.current = window.setTimeout(() => {
+            finishClose();
+          }, 3000);
+        }
+        return;
+      }
 
       if (choice === report.answer) {
         const kind: BattleOrderResult = missedChoices.length > 0 ? 'second' : 'first';
@@ -204,7 +287,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
       });
       setStep('done');
     },
-    [difficulty, finishClose, level, missedChoices, onPay, report.answer, speakMode, step, stopAudio]
+    [bonusOn, bonusStep, difficulty, finishClose, level, missedChoices, onPay, report.answer, speakMode, step, stopAudio]
   );
 
   const reportTextSize =
@@ -240,7 +323,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           </h2>
         </div>
 
-        {(step === 'read' || step === 'question') && (
+        {(step === 'read' || step === 'question') && (!bonusOn || scoutReportVisible(bonus)) && (
           <button
             type="button"
             data-testid="scout-report-hear-all"
@@ -258,8 +341,23 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
         )}
       </div>
 
-      {/* Report Text Card */}
-      <div className="mt-3 rounded-2xl border-2 border-teal-400/60 bg-[#132438] px-3.5 py-3.5 shadow-inner shrink-0">
+      {/* Report Text Card (S-302: hidden after Hide the report until a miss brings it back as Look back) */}
+      {(!bonusOn || scoutReportVisible(bonus)) && (
+      <div
+        data-testid="scout-report-text"
+        data-look-back={bonus.lookBack ? 'true' : undefined}
+        className={`mt-3 rounded-2xl border-2 px-3.5 py-3.5 shadow-inner shrink-0 ${
+          bonus.lookBack ? 'border-violet-300/80 bg-[#241a3d]' : 'border-teal-400/60 bg-[#132438]'
+        }`}
+      >
+        {bonus.lookBack && (
+          <div data-testid="scout-report-look-back" className="mb-1.5 font-reading text-sm font-extrabold text-violet-200">
+            {SCOUT_BONUS_TEXT.lookBack}
+            {spanishCaptions && (
+              <span className="ml-2 text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.lookBackEs}</span>
+            )}
+          </div>
+        )}
         <p className={`font-reading font-bold text-white break-words ${reportTextSize}`}>
           {tokens.map((tok, idx) => {
             if (tok.word === null) {
@@ -294,6 +392,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Step 1: Read */}
       {step === 'read' && (
@@ -315,6 +414,66 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           >
             Ready
           </button>
+        </div>
+      )}
+
+      {/* S-302: Keep the report or hide it for a bonus */}
+      {step === 'choose' && (
+        <div className="mt-3 flex flex-1 flex-col justify-between gap-3" data-testid="scout-report-choose">
+          <div className="rounded-xl border border-violet-300/50 bg-[#1b1832] px-3 py-2.5 text-sm font-semibold text-violet-100 leading-snug">
+            <div className="flex items-start gap-2">
+              <button
+                type="button"
+                data-testid="scout-report-directions"
+                onClick={handleHearDirections}
+                aria-label="Hear the directions"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-300/60 bg-[#241f45] text-violet-100 hover:border-violet-200 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+              {showDare ? (
+                <div data-testid="scout-report-dare" className="font-reading">
+                  {scoutTokens(SCOUT_BONUS_TEXT.dare).map((tok, idx) =>
+                    tok.word === null ? (
+                      <span key={idx}>{tok.text}</span>
+                    ) : (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleTapWord(tok.word!, null)}
+                        className="inline rounded-md px-0.5 cursor-pointer hover:bg-violet-400/20"
+                      >
+                        {tok.text}
+                      </button>
+                    )
+                  )}
+                  {spanishCaptions && (
+                    <div className="mt-1 text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.dareEs}</div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              data-testid="scout-report-keep"
+              onClick={() => handleKeepOrHide(false)}
+              className="min-h-[48px] w-full rounded-xl border-2 border-teal-300 bg-[#173049] px-4 py-2.5 font-reading text-base font-extrabold text-white hover:border-cyan-300 cursor-pointer"
+            >
+              {SCOUT_BONUS_TEXT.keep}
+              {spanishCaptions && <div className="text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.keepEs}</div>}
+            </button>
+            <button
+              type="button"
+              data-testid="scout-report-hide"
+              onClick={() => handleKeepOrHide(true)}
+              className="min-h-[48px] w-full rounded-xl border-2 border-violet-300 bg-gradient-to-b from-violet-400 to-fuchsia-500 px-4 py-2.5 font-reading text-base font-extrabold text-slate-950 hover:brightness-110 cursor-pointer"
+            >
+              {SCOUT_BONUS_TEXT.hide(hideBonus)}
+              {spanishCaptions && <div className="text-xs font-medium text-slate-900/80">{SCOUT_BONUS_TEXT.hideEs(hideBonus)}</div>}
+            </button>
+          </div>
         </div>
       )}
 
@@ -344,6 +503,19 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
               </div>
             )}
           </div>
+
+          {bonus.lookBack && bonus.phase === 'question' && (
+            <div
+              role="status"
+              data-testid="scout-report-one-more"
+              className="rounded-xl border-2 border-violet-300/80 bg-violet-500/20 px-3 py-2 text-sm font-bold text-violet-100 shrink-0"
+            >
+              <div className="font-reading">{SCOUT_BONUS_TEXT.oneMore}</div>
+              {spanishCaptions && (
+                <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.oneMoreEs}</div>
+              )}
+            </div>
+          )}
 
           {tryAgainMsg && (
             <div

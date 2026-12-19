@@ -487,6 +487,8 @@ const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbidd
   ay: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
   // S-166: igh wants long i (aI); oa long o (oU); ou the ow sound (aU); ow long o or ow by the word (see VOWEL_TEAM_WANT).
   igh: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'eɪ', 'æ'] },
+  // S-302: y at the end of a one-part word (fly) wants long i, like igh.
+  y_i: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'eɪ', 'æ'] },
   oa: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'ʌ', 'aʊ', 'u'] },
   ow: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ʌ', 'u'] },
   ou: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'ʌ', 'u'] },
@@ -700,7 +702,11 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
 // Both parts must be there: reading only the first part ("bas" for basket) is a miss. The phonemes are split between
 // the first two vowels (half the consonants between them go to each part); each part's consonants must average at
 // least the consonant floor, and the word score must pass.
-export const TWO_SYLLABLE_KEYS = ['compound', 'vccv'];
+// S-302 (Claude, Dec 19): open (robot), flex (cabin) and y as long e (happy) words are two-part words too. A first
+// part that is one vowel (o in open) has no consonant, so that part is judged by its vowel score.
+export const TWO_SYLLABLE_KEYS = ['compound', 'vccv', 'open', 'flex', 'y_e'];
+/** S-302: two-part keys where a final vowel must be heard (World 5 and Skyport Docks words keep their rule). */
+export const VOWEL_END_KEYS = ['open', 'flex', 'y_e'];
 
 export function scoreTwoSyllableWord(
   w: { accuracy?: number },
@@ -708,7 +714,8 @@ export function scoreTwoSyllableWord(
   wordMin: number,
   consAvgMin: number,
   graceActive: boolean,
-  usedProfile: boolean
+  usedProfile: boolean,
+  vowelEndHeard = false
 ): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
   const acc = Math.round(w.accuracy || 0);
   const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
@@ -721,9 +728,14 @@ export function scoreTwoSyllableWord(
     const split = vi[0] + 1 + Math.floor(between / 2);
     const cons = (xs: Array<{ p: string; score: number }>) => xs.filter((q) => !VOWELS.includes(q.p));
     const c1 = cons(ph.slice(0, split));
+    // S-302: with vowelEndHeard, a word that ends in a vowel (happy, hero, tiny) needs that vowel heard: the second
+    // part's score is at most the end vowel's, so "hap" for happy is a miss (its p is in both).
+    const tail = ph[ph.length - 1];
     const c2 = cons(ph.slice(split));
+    const endVowel = vowelEndHeard && tail && VOWELS.includes(tail.p) && ph.length - 1 >= split ? tail : null;
     part1 = Math.round(c1.length ? avg(c1) : avg(ph.slice(0, split)));
     part2 = Math.round(c2.length ? avg(c2) : avg(ph.slice(split)));
+    if (endVowel) part2 = Math.min(part2, Math.round(endVowel.score || 0));
   }
   const pass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
   const firstOnly = !pass && part1 >= consAvgMin && part2 < consAvgMin;
@@ -808,7 +820,7 @@ const CONS_PLAIN: Record<string, string> = {
 const SHORT: Record<string, string> = { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ' };
 const LONG_VCE: Record<string, string> = { a: 'eɪ', e: 'i', i: 'aɪ', o: 'oʊ', u: 'u' };
 // S-159: the vowel a vowel team word wants. Set only by the word's own pattern (ee, ea, ai, ay).
-const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ', igh: 'aɪ', oa: 'oʊ', ou: 'aʊ', oi: 'ɔɪ', oy: 'ɔɪ', aw: 'ɔ', au: 'ɔ', ew: 'u', ue: 'u', ea_short: 'ɛ' };
+const VOWEL_TEAM_WANT: Record<string, string> = { ee: 'i', ea: 'i', ai: 'eɪ', ay: 'eɪ', igh: 'aɪ', y_i: 'aɪ', oa: 'oʊ', ou: 'aʊ', oi: 'ɔɪ', oy: 'ɔɪ', aw: 'ɔ', au: 'ɔ', ew: 'u', ue: 'u', ea_short: 'ɛ' };
 // S-186: oo has two sounds. The word's vowelSound names the one it wants (oo_book: the book sound, else the moon sound),
 // and either sound passes, because many students say roof and room with the book sound and Spanish has no book sound.
 function ooWant(vowelSound?: string): string {
@@ -975,7 +987,7 @@ export function scoreAzureWord(
       : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
 
   const profileForVowel =
-    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(activeProfile.pattern)
+    activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'y_i', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(activeProfile.pattern)
       ? activeProfile
       : null;
 
@@ -998,7 +1010,7 @@ export function scoreAzureWord(
 
   // S-287: compound and VC/CV words are checked as whole words in two parts.
   if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
-    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile));
+    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey));
   }
 
   const vi = ph.findIndex((p) => VOWELS.includes(p.p));

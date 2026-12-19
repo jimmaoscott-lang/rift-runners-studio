@@ -277,6 +277,16 @@ export interface SealPart {
   cold?: boolean;
 }
 
+/**
+ * S-302 (Mr. Scott, Dec 19): scout report bonus cards in one battle (W6-L2 on). cards: bonus cards answered; hidden:
+ * answered with the report hidden; hiddenRight: of those, right on the first pick. A student near 1 in 3 is guessing.
+ */
+export interface ScoutPart {
+  cards: number;
+  hidden: number;
+  hiddenRight: number;
+}
+
 export interface LevelRecord extends RecordBase {
   kind: 'level';
   level: string;
@@ -310,6 +320,8 @@ export interface LevelRecord extends RecordBase {
     soundChecksRight: number;
   };
   seal: SealPart | null;
+  /** S-302: scout report bonus counts; null on levels without the bonus (before W6-L2) or when no card was answered. */
+  scout?: ScoutPart | null;
 }
 
 export interface ScanGroupResult {
@@ -403,6 +415,8 @@ interface BattleLog {
   pendingPicks: Record<string, string[]>;
   pendingHeard: Record<string, boolean>;
   seal: SealPart | null;
+  /** S-302: scout report bonus cards this battle (W6-L2 on). */
+  scout?: ScoutPart;
 }
 
 let battle: BattleLog | null = null;
@@ -497,6 +511,17 @@ export function logSealRead(part: SealPart): void {
   };
 }
 
+/** S-302: a scout report bonus card was answered (call once per card, from scoutBonusRecord). */
+export function logScoutCard(part: { hidden: boolean; firstRight: boolean }): void {
+  if (!battle) return;
+  const sc = (battle.scout = battle.scout || { cards: 0, hidden: 0, hiddenRight: 0 });
+  sc.cards += 1;
+  if (part.hidden) {
+    sc.hidden += 1;
+    if (part.firstRight) sc.hiddenRight += 1;
+  }
+}
+
 /** Throws the battle log away without a record (Basic Training, a battle left to the title). */
 export function cancelBattleLog(): void {
   battle = null;
@@ -568,6 +593,7 @@ export function finishBattleLog(
       soundChecksRight: n(end.use?.tapCheckRight),
     },
     seal: log.seal,
+    scout: log.scout ? { ...log.scout } : null,
   };
   queueRecord(rec, store);
   return rec;

@@ -42,6 +42,7 @@ import {
   getReadingExtrasRule,
   ORDER_WORD_EQ,
   ReadingExtrasRule,
+  SCOUT_BONUS_WORD_EQ,
   SCOUT_QUESTION_WORD_EQ,
   SCOUT_READ_WORD_EQ,
   SEAL_WORD_EQ,
@@ -1232,6 +1233,13 @@ class HeadlessBattleSim {
       pay += this.extrasRng() < curAccuracy
         ? payEq(ORDER_WORD_EQ, cleanBase)
         : payEq(ORDER_WORD_EQ, missBase);
+    } else if (kind === 'scout' && rule.scoutBonus) {
+      // S-302: the scout report bonus (W6-L2 on). The Lab's student keeps the report: a quarter at Ready, the rest
+      // for a right answer, at the Forge's own rate (mic or Tap only); a miss gets the help share.
+      pay += payEq(SCOUT_BONUS_WORD_EQ.ready, cleanBase);
+      pay += this.extrasRng() < curAccuracy
+        ? payEq(SCOUT_BONUS_WORD_EQ.show, cleanBase)
+        : payEq(SCOUT_QUESTION_WORD_EQ, missBase);
     } else if (kind === 'scout') {
       pay += payEq(SCOUT_READ_WORD_EQ[rule.worldNum] ?? 3, cleanBase);
       pay += this.extrasRng() < curAccuracy

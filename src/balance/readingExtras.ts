@@ -19,6 +19,22 @@ export const ORDER_WORD_EQ = 1.5;
 export const SCOUT_READ_WORD_EQ: Record<number, number> = { 5: 2, 6: 2, 7: 3, 8: 3 };
 /** Scout report question: paid like one word (first try right) or the help share (missed). */
 export const SCOUT_QUESTION_WORD_EQ = 1;
+/**
+ * S-302 (Claude, Dec 19): the scout report bonus, from W6-L2 Hangar Nine on (docs/DESIGN.md, "Scout report bonus from
+ * W6-L2"). Pay in Forge words: a quarter at Ready, the rest on the question. Keep the report and answer right: show.
+ * Hide the report and answer right on the first pick: hide. Hidden, missed once, then right with the report back:
+ * second. A miss pays the help share, and Expert's second try with the report showing pays as today. Earlier levels
+ * keep SCOUT_READ_WORD_EQ and SCOUT_QUESTION_WORD_EQ.
+ */
+export const SCOUT_BONUS_WORD_EQ = { ready: 0.75, show: 2.25, hide: 3.25, second: 1.5 } as const;
+
+/** Does this level use the scout report bonus? W6-L2 and every later level. */
+export function scoutBonusOn(level: Pick<LevelConfig, 'worldId' | 'num'>): boolean {
+  const worldNum = Number(String(level.worldId).replace('w', '')) || 1;
+  const num = Number(level.num) || 0;
+  return worldNum > 6 || (worldNum === 6 && num >= 2);
+}
+
 /** Rift Seal (boss levels from the World 3 boss), by world number. Same at every Teacher length. */
 export const SEAL_WORD_EQ: Record<number, number> = { 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 10 };
 /** Boss levels that end with a Rift Seal. w3-l6 is the World 3 boss level (S-120). */
@@ -35,6 +51,8 @@ export interface ReadingExtrasRule {
   worldNum: number;
   orders: boolean;
   scouts: boolean;
+  /** S-302: scout cards use the bonus pay (W6-L2 on). */
+  scoutBonus: boolean;
   seal: boolean;
   cards: number;
 }
@@ -49,7 +67,7 @@ export function getReadingExtrasRule(level: LevelConfig): ReadingExtrasRule | nu
   const seal = SEAL_LEVEL_IDS.includes(String(level.id));
   if (!orders && !scouts && !seal) return null;
   const cards = orders || scouts ? (CARDS_PER_LEVEL[worldNum] ?? 6) : 0;
-  return { worldNum, orders, scouts, seal, cards };
+  return { worldNum, orders, scouts, scoutBonus: scouts && scoutBonusOn(level), seal, cards };
 }
 
 /**

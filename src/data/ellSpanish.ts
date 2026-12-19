@@ -361,6 +361,27 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'Si hay dos consonantes en el medio, separa la palabra entre ellas: "bas" y "ket". Lee cada parte y luego di la palabra entera: "basket".',
     bridgeEs: 'En español muchas sílabas terminan en vocal (ca-sa). En inglés muchas terminan en consonante: "bas", "ket". No agregues una vocal al final de "bas".',
   },
+  // S-302 (Claude, Dec 19): open syllables, the flex, y as a vowel. New lines for the Spanish teacher review.
+  open: {
+    labelEs: 'Sílabas abiertas',
+    tipEs: 'Si hay una sola consonante en el medio, separa antes de ella: "ro" y "bot". La primera parte termina en vocal, así que la vocal dice su nombre: "ro" como "ou". Luego di "robot".',
+    bridgeEs: 'En español casi todas las sílabas son así (ro-bot, pi-lo-to). Lo nuevo es el sonido largo: en inglés la vocal dice su nombre.',
+  },
+  flex: {
+    labelEs: 'Cambia la separación',
+    tipEs: 'Si el sonido largo no forma una palabra que conoces, separa después de la consonante y usa el sonido corto: "cab" y "in", "cabin".',
+    bridgeEs: 'Prueba las dos maneras. Quédate con la que suena como una palabra que conoces.',
+  },
+  y_i: {
+    labelEs: '"y" dice "ai"',
+    tipEs: 'Al final de una palabra corta, la "y" suena como "ai", como en "fly".',
+    bridgeEs: 'En español la "y" sola es "i" (tú y yo). En inglés, al final de "fly", "sky" o "why", suena "ai".',
+  },
+  y_e: {
+    labelEs: '"y" dice "i"',
+    tipEs: 'Al final de una palabra más larga, la "y" suena como la "i" en español, como en "happy".',
+    bridgeEs: 'Es el sonido de la "i" en "sí". No digas "ai" al final de "happy".',
+  },
 
   long_closed: {
     labelEs: 'Vocal larga sin "e" final',

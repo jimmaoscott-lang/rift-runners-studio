@@ -202,6 +202,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Seal result is private (Dec 19, S-298): after a read aloud the screen says "Seal closed" and the student taps "Show my score" to see words right, words per minute, the personal best and the amber words. Pay, the saved record and Words to practice do not depend on the tap.
 - Rift Seal tap path asks every check (Dec 19, S-299): all 3 checks (4 on long) one at a time in reading order; a full read needs 2 of 3 or 3 of 4 right on the first pick. Pay amounts do not change. No tap fluency score, no timer; a tap read is never called words per minute.
 - Quick Voice Check ends clearly (Dec 19, S-301): in the Forge the button says "Done: try the word again" and the Forge line says the check is done, whether the voice was saved, and which word to say again.
+- Scout report bonus, from W6-L2 on (Mr. Scott's idea, Dec 19; pay Claude's call): after Ready the student may keep the report or hide it for a bonus. Hidden and right on the first pick pays one more Forge word. A miss brings the report back as "Look back" with "You get one more chance". Pay in Forge words: Ready 0.75, right with the report showing 2.25, right hidden 3.25, right on the second chance 1.5, a miss the help share. The dare message shows once per device; a speaker button replays it on every card. (S-302)
+- The level record adds two scout report counts: cards answered with the report hidden, and how many of those were right on the first pick (Mr. Scott, Dec 19). No names, no text. (S-302)
+- Open syllable, flex and y long e words are two-part words with syllable tiles; a part that ends in a vowel plays its own syl: clip with the long sound. y at the end of a one-part word (fly) is a sound tile that plays long i. (Claude, Dec 19, S-302)
+- For a two-part word that ends in a vowel (hero, happy), the second part counts only as well as its last vowel is heard. (Claude, Dec 19, S-302)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -36,6 +36,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
     pattern === 'ai' ||
     pattern === 'ay' ||
     pattern === 'igh' ||
+    pattern === 'y_i' ||
     pattern === 'oa' ||
     pattern === 'ow' ||
     pattern === 'ou' ||
