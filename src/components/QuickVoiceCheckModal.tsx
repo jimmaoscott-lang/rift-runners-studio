@@ -1190,12 +1190,13 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
             type="button"
             disabled={listening}
             onClick={() => {
-              sound.sfx('select');
+              sound.stopSpeaking();
+              if (source === 'settings') sound.sfx('select');
               onClose(passed || graceOn || hasAnyAdaptation);
             }}
             className="rounded-lg bg-cyan-400 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer disabled:opacity-40"
           >
-            {source === 'settings' ? 'Done' : 'Back to Battle'}
+            {source === 'settings' ? 'Done' : 'Done: try the word again'}
           </button>
         </div>
       </div>

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-301): S-301: Quick Voice Check ends with a clear done message in the Forge.
+
 ## 2026-12-19 (S-300): S-300: Rift Anchor badge above the crystal on Skyport Docks (studio-code/S-300).
 
 ## 2026-12-19 (S-299): S-299: Rift Seal tap path asks every check (studio-code/S-299).

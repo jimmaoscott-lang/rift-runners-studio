@@ -201,6 +201,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 5 scout reports ask their own questions too (Dec 19, S-297): what comes first, what comes last, which one will not come in this wave, or which one does an action named in the report. No two in a row ask the same kind, and the report never says "first" or "last" or opens with the answer. Text source: docs/W5-SCOUT-QUESTIONS.md in jimmaoscott-lang/rift-runners.
 - Rift Seal result is private (Dec 19, S-298): after a read aloud the screen says "Seal closed" and the student taps "Show my score" to see words right, words per minute, the personal best and the amber words. Pay, the saved record and Words to practice do not depend on the tap.
 - Rift Seal tap path asks every check (Dec 19, S-299): all 3 checks (4 on long) one at a time in reading order; a full read needs 2 of 3 or 3 of 4 right on the first pick. Pay amounts do not change. No tap fluency score, no timer; a tap read is never called words per minute.
+- Quick Voice Check ends clearly (Dec 19, S-301): in the Forge the button says "Done: try the word again" and the Forge line says the check is done, whether the voice was saved, and which word to say again.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

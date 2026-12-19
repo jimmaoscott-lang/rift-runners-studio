@@ -162,6 +162,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       ? 'Read the word. Tap the sound that matches it, then press Forge.'
       : 'Read the word. Say it into the mic or tap each sound to pick the match.'
   );
+  const [feedbackTone, setFeedbackTone] = useState<'default' | 'success' | 'amber'>('default');
   const [heatLeft, setHeatLeft] = useState(0);
   const [ruleModal, setRuleModal] = useState<{
     word: string;
@@ -291,6 +292,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     voiceCheckOfferedRef.current.clear();
     setVoiceCheckOffer(null);
     setSessionShowChoices(false);
+    setFeedbackTone('default');
     pickNextWord();
   }, [pickNextWord]);
 
@@ -331,6 +333,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       setMicReady(false);
       setMicLevel(0);
       setScoreDetail('');
+      setFeedbackTone('default');
       setFeedback('Read the word. Tap the sound that matches it, then press Forge.');
     }
   }, [tapOnlyMode]);
@@ -479,6 +482,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         checker: mode === 'tap' ? 'tap' : lastCheckerRef.current,
       });
       onWordForged(pattern, firstClean, { ...st, practice: [...st.practice] });
+      setFeedbackTone('default');
 
       if (mega) {
         setFeedback(`Mega Forge! Radiant light blasts every rift creature (+${FORGE_CONFIG.mega} crystals).`);
@@ -583,6 +587,14 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
   const handlePickSound = (idx: number) => {
     if (disabled || heatLeft > 0 || listening || eliminated.includes(idx) || idx >= choices.length) return;
+    if (feedbackTone !== 'default') {
+      setFeedbackTone('default');
+      setFeedback(
+        tapOnlyMode
+          ? 'Read the word. Tap the sound that matches it, then press Forge.'
+          : 'Read the word. Say it into the mic or tap each sound to pick the match.'
+      );
+    }
     setSelectedIdx(idx);
     sound.sfx('tap');
     sound.speakWord(choices[idx]);
@@ -605,6 +617,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
   const handleForgeTap = () => {
     if (disabled || heatLeft > 0 || listening || selectedIdx === null) return;
+    setFeedbackTone('default');
     const picked = choices[selectedIdx];
     if (tapCheck) {
       handleTapCheckAnswer(picked);
@@ -696,6 +709,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setListening(true);
     setMicReady(false);
     setMicLevel(0);
+    setFeedbackTone('default');
     setFeedback('Opening mic...');
 
     const res = await speech.listen(
@@ -1256,7 +1270,15 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         )}
 
         {/* Feedback Line + Live Azure Phoneme Score Detail */}
-        <div className="mt-2 rounded-xl border border-purple-500/40 bg-[#1c153d] px-2.5 py-2 text-[11px] leading-snug text-purple-100 shrink-0">
+        <div
+          className={`mt-2 rounded-xl border px-2.5 py-2 text-[11px] leading-snug shrink-0 ${
+            feedbackTone === 'success'
+              ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+              : feedbackTone === 'amber'
+              ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+              : 'border-purple-500/40 bg-[#1c153d] text-purple-100'
+          }`}
+        >
           <div>{feedback}</div>
           {scoreDetail && teacherMode && (
             <div className="mt-1 font-tabular text-[10px] text-cyan-200/85 break-words">
@@ -1400,6 +1422,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             setSessionShowChoices(true);
             setVoiceCheckModal(null);
             setVoiceCheckOffer(null);
+            setFeedbackTone('default');
             setFeedback(
               tapOnlyMode
                 ? 'Listen & Pick choices are open below.'
@@ -1408,11 +1431,17 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
             onRuleHold(false);
           }}
           onClose={(passedOrCalibrated) => {
+            const word = cur.w || voiceCheckModal.word || 'the word';
             if (passedOrCalibrated) {
               spokenMissCountRef.current[voiceCheckModal.pattern] = 0;
               setVoiceCheckOffer((prev) =>
                 prev && prev.pattern === voiceCheckModal.pattern ? null : prev
               );
+              setFeedbackTone('success');
+              setFeedback(`Voice check done. Your voice is saved. Now say ${word} again.`);
+            } else {
+              setFeedbackTone('amber');
+              setFeedback(`Voice check closed. Say ${word} again, or use Listen & Pick.`);
             }
             setGraceVersion((v) => v + 1);
             setVoiceCheckModal(null);
