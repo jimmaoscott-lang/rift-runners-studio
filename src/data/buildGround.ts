@@ -2600,6 +2600,9 @@ BUILD_GROUND['w6-l1'] = [
     [54, 72, 87, 99],
   ];
 
+// S-303: Hangar Nine (W6-L2) uses Skyport Docks' map until its own painting is wired in; it shares its ground.
+BUILD_GROUND['w6-l2'] = BUILD_GROUND['w6-l1'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

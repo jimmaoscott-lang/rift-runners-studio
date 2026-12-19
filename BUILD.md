@@ -206,6 +206,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The level record adds two scout report counts: cards answered with the report hidden, and how many of those were right on the first pick (Mr. Scott, Dec 19). No names, no text. (S-302)
 - Open syllable, flex and y long e words are two-part words with syllable tiles; a part that ends in a vowel plays its own syl: clip with the long sound. y at the end of a one-part word (fly) is a sound tile that plays long i. (Claude, Dec 19, S-302)
 - For a two-part word that ends in a vowel (hero, happy), the second part counts only as well as its last vowel is heard. (Claude, Dec 19, S-302)
+- World 6 Level 2 is Hangar Nine: open syllables (ro | bot), the flex (cab | in), y says long i (fly) and y says long e (happy). Words and runes from Claude's list only. Runes are tap only. (Claude, Dec 19, S-303)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
