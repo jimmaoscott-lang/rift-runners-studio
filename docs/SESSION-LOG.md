@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-297): S-297: World 5 scout reports ask their own questions (studio-code/S-297).
+
 ## 2026-12-18 (S-296): S-296: Swarm Rockets fire three rockets (studio-code/S-296).
 
 ## 2026-12-18 (S-295): S-295: re-recorded jorth from Mr. Scott's listening list.

@@ -198,6 +198,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Skyport Docks (W6-L1): towers stand only on the four docks; open sky is no-build with the message "No tower can stand in open sky"; no road trap or Golem on the three bridges. Health Easy 0.12, Normal 0.2, Hard 0.24, Expert 0.22, 700 start crystals, road traps at full power. Do not change without Claude. (Mr. Scott chose a map that is mostly open sky, Dec 18; numbers Claude, S-291)
 - From World 6 each scout report asks its own question, so students read the whole report instead of looking for the word after "first". No two reports in a row ask the same kind, and the report never opens with the answer. (Mr. Scott, Dec 18; questions Claude, S-292)
 - Swarm Rockets send one rocket at each of up to three different creatures per shot (fewer creatures in range, fewer rockets). The Balance Lab fights it the same way. (Mr. Scott, Dec 18, S-296)
+- World 5 scout reports ask their own questions too (Dec 19, S-297): what comes first, what comes last, which one will not come in this wave, or which one does an action named in the report. No two in a row ask the same kind, and the report never says "first" or "last" or opens with the answer. Text source: docs/W5-SCOUT-QUESTIONS.md in jimmaoscott-lang/rift-runners.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
