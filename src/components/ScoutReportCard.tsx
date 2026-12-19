@@ -290,19 +290,30 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
     [bonusOn, bonusStep, difficulty, finishClose, level, missedChoices, onPay, report.answer, speakMode, step, stopAudio]
   );
 
-  const reportTextSize =
-    textSize === 'xlarge'
-      ? 'text-2xl leading-relaxed'
-      : textSize === 'large'
-      ? 'text-[22px] leading-relaxed'
-      : 'text-xl leading-relaxed';
+  const isLookBackQuestion = bonus.lookBack && step === 'question';
+  const isChooseStep = step === 'choose';
 
-  const choiceTextSize =
-    textSize === 'xlarge'
-      ? 'text-xl'
+  const reportTextSize = isLookBackQuestion
+    ? textSize === 'xlarge'
+      ? 'text-base leading-snug'
       : textSize === 'large'
+      ? 'text-[15px] leading-snug'
+      : 'text-sm leading-snug'
+    : textSize === 'xlarge'
+    ? 'text-2xl leading-relaxed'
+    : textSize === 'large'
+    ? 'text-[22px] leading-relaxed'
+    : 'text-xl leading-relaxed';
+
+  const choiceTextSize = isLookBackQuestion
+    ? textSize === 'xlarge'
       ? 'text-lg'
-      : 'text-lg';
+      : 'text-base'
+    : textSize === 'xlarge'
+    ? 'text-xl'
+    : textSize === 'large'
+    ? 'text-lg'
+    : 'text-lg';
 
   const totalEarned = outcome ? outcome.readAmount + outcome.questionAmount : 0;
 
@@ -310,15 +321,33 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
     <section
       data-testid="scout-report-card"
       aria-label="Scout Report"
-      className="absolute inset-0 z-30 flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border-l-2 border-teal-400/85 bg-[#0e1a2b] p-3 text-slate-100 shadow-[inset_0_0_24px_rgba(45,212,191,0.16)] select-none"
+      className={`absolute inset-0 z-30 flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border-l-2 bg-[#0e1a2b] text-slate-100 select-none ${
+        bonus.lookBack
+          ? 'border-amber-300/85 shadow-[inset_0_0_24px_rgba(251,191,36,0.14)]'
+          : 'border-teal-400/85 shadow-[inset_0_0_24px_rgba(45,212,191,0.16)]'
+      } ${isLookBackQuestion ? 'p-2.5' : 'p-3'}`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 shrink-0 border-b border-teal-400/35 pb-2">
+      <div
+        className={`flex items-center justify-between gap-2 shrink-0 border-b ${
+          bonus.lookBack ? 'border-amber-300/35' : 'border-teal-400/35'
+        } ${isLookBackQuestion ? 'pb-1.5' : 'pb-2'}`}
+      >
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-teal-300/75 bg-teal-500/20 text-teal-200">
+          <div
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+              bonus.lookBack
+                ? 'border-amber-300/75 bg-amber-500/20 text-amber-200'
+                : 'border-teal-300/75 bg-teal-500/20 text-teal-200'
+            }`}
+          >
             <Compass className="h-4 w-4" />
           </div>
-          <h2 className="font-display text-sm font-extrabold tracking-wider text-teal-200 uppercase truncate">
+          <h2
+            className={`font-display text-sm font-extrabold tracking-wider uppercase truncate ${
+              bonus.lookBack ? 'text-amber-200' : 'text-teal-200'
+            }`}
+          >
             Scout Report
           </h2>
         </div>
@@ -332,6 +361,8 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               playingAll
                 ? 'border-cyan-300 bg-cyan-500/25 text-cyan-100'
+                : bonus.lookBack
+                ? 'border-amber-300/65 bg-[#251e13] text-amber-200 hover:border-amber-200 hover:text-white'
                 : 'border-teal-400/65 bg-[#15283d] text-teal-200 hover:border-cyan-300 hover:text-white'
             }`}
           >
@@ -343,55 +374,70 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
 
       {/* Report Text Card (S-302: hidden after Hide the report until a miss brings it back as Look back) */}
       {(!bonusOn || scoutReportVisible(bonus)) && (
-      <div
-        data-testid="scout-report-text"
-        data-look-back={bonus.lookBack ? 'true' : undefined}
-        className={`mt-3 rounded-2xl border-2 px-3.5 py-3.5 shadow-inner shrink-0 ${
-          bonus.lookBack ? 'border-violet-300/80 bg-[#241a3d]' : 'border-teal-400/60 bg-[#132438]'
-        }`}
-      >
-        {bonus.lookBack && (
-          <div data-testid="scout-report-look-back" className="mb-1.5 font-reading text-sm font-extrabold text-violet-200">
-            {SCOUT_BONUS_TEXT.lookBack}
-            {spanishCaptions && (
-              <span className="ml-2 text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.lookBackEs}</span>
-            )}
-          </div>
-        )}
-        <p className={`font-reading font-bold text-white break-words ${reportTextSize}`}>
-          {tokens.map((tok, idx) => {
-            if (tok.word === null) {
-              return <span key={idx}>{tok.text}</span>;
-            }
-            const isActive = activeTokenIdx === idx;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleTapWord(tok.word!, idx)}
-                className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
-                  isActive
-                    ? 'bg-teal-400/35 text-cyan-100 ring-1 ring-teal-300'
-                    : 'hover:bg-teal-400/20 hover:text-cyan-100'
-                }`}
-              >
-                {tok.text}
-              </button>
-            );
-          })}
-        </p>
+        <div
+          data-testid="scout-report-text"
+          data-look-back={bonus.lookBack ? 'true' : undefined}
+          className={`rounded-2xl border-2 shadow-inner ${
+            isLookBackQuestion
+              ? 'mt-2 min-h-[72px] flex-1 overflow-y-auto px-3 py-2 border-amber-300/80 bg-[#251e13] shadow-[inset_0_0_16px_rgba(251,191,36,0.12)]'
+              : isChooseStep
+              ? 'mt-2.5 max-h-[185px] overflow-y-auto shrink-0 px-3.5 py-3 border-teal-400/60 bg-[#132438]'
+              : bonus.lookBack
+              ? 'mt-2.5 shrink-0 px-3.5 py-3 border-amber-300/80 bg-[#251e13] shadow-[inset_0_0_16px_rgba(251,191,36,0.12)]'
+              : 'mt-3 shrink-0 px-3.5 py-3.5 border-teal-400/60 bg-[#132438]'
+          }`}
+        >
+          {bonus.lookBack && (
+            <div
+              data-testid="scout-report-look-back"
+              className="mb-1.5 flex flex-wrap items-baseline gap-x-2 border-b border-amber-300/25 pb-1 font-display text-xs font-extrabold tracking-wide text-amber-200 uppercase"
+            >
+              <span>{SCOUT_BONUS_TEXT.lookBack}</span>
+              {spanishCaptions && (
+                <span className="font-reading text-[11px] font-medium normal-case tracking-normal text-amber-100/85">
+                  {SCOUT_BONUS_TEXT.lookBackEs}
+                </span>
+              )}
+            </div>
+          )}
+          <p className={`font-reading font-bold break-words ${bonus.lookBack ? 'text-amber-50' : 'text-white'} ${reportTextSize}`}>
+            {tokens.map((tok, idx) => {
+              if (tok.word === null) {
+                return <span key={idx}>{tok.text}</span>;
+              }
+              const isActive = activeTokenIdx === idx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleTapWord(tok.word!, idx)}
+                  className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 ${
+                    bonus.lookBack
+                      ? isActive
+                        ? 'bg-amber-400/35 text-amber-50 ring-1 ring-amber-300 focus:ring-amber-300'
+                        : 'hover:bg-amber-400/20 hover:text-amber-100 focus:ring-amber-300'
+                      : isActive
+                      ? 'bg-teal-400/35 text-cyan-100 ring-1 ring-teal-300 focus:ring-cyan-300'
+                      : 'hover:bg-teal-400/20 hover:text-cyan-100 focus:ring-cyan-300'
+                  }`}
+                >
+                  {tok.text}
+                </button>
+              );
+            })}
+          </p>
 
-        {step === 'read' && (
-          <div className="mt-2.5 border-t border-teal-400/25 pt-2 text-[11px] font-medium text-teal-200/85">
-            <div>Tap any word to hear it.</div>
-            {spanishCaptions && (
-              <div className="mt-0.5 text-cyan-200/90">
-                Toca cualquier palabra para oírla.
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+          {step === 'read' && (
+            <div className="mt-2.5 border-t border-teal-400/25 pt-2 text-[11px] font-medium text-teal-200/85">
+              <div>Tap any word to hear it.</div>
+              {spanishCaptions && (
+                <div className="mt-0.5 text-cyan-200/90">
+                  Toca cualquier palabra para oírla.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Step 1: Read */}
@@ -417,22 +463,22 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
         </div>
       )}
 
-      {/* S-302: Keep the report or hide it for a bonus */}
+      {/* S-302 / S-310: Keep the report or hide it for a bonus */}
       {step === 'choose' && (
-        <div className="mt-3 flex flex-1 flex-col justify-between gap-3" data-testid="scout-report-choose">
-          <div className="rounded-xl border border-violet-300/50 bg-[#1b1832] px-3 py-2.5 text-sm font-semibold text-violet-100 leading-snug">
-            <div className="flex items-start gap-2">
-              <button
-                type="button"
-                data-testid="scout-report-directions"
-                onClick={handleHearDirections}
-                aria-label="Hear the directions"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-300/60 bg-[#241f45] text-violet-100 hover:border-violet-200 cursor-pointer"
-              >
-                <Volume2 className="h-4 w-4" />
-              </button>
-              {showDare ? (
-                <div data-testid="scout-report-dare" className="font-reading">
+        <div className="mt-2.5 flex flex-1 flex-col justify-between gap-2.5" data-testid="scout-report-choose">
+          {showDare ? (
+            <div className="rounded-xl border border-amber-300/45 bg-[#162336] px-3 py-2.5 text-sm font-semibold text-slate-100 leading-snug shadow-inner">
+              <div className="flex items-start gap-2.5">
+                <button
+                  type="button"
+                  data-testid="scout-report-directions"
+                  onClick={handleHearDirections}
+                  aria-label="Hear the directions"
+                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-300/65 bg-amber-400/15 text-amber-200 hover:border-amber-200 hover:bg-amber-400/25 hover:text-white transition-colors cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <div data-testid="scout-report-dare" className="font-reading text-amber-50/95">
                   {scoutTokens(SCOUT_BONUS_TEXT.dare).map((tok, idx) =>
                     tok.word === null ? (
                       <span key={idx}>{tok.text}</span>
@@ -441,7 +487,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                         key={idx}
                         type="button"
                         onClick={() => handleTapWord(tok.word!, null)}
-                        className="inline rounded-md px-0.5 cursor-pointer hover:bg-violet-400/20"
+                        className="inline rounded-md px-0.5 transition-colors cursor-pointer hover:bg-amber-400/20 hover:text-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
                       >
                         {tok.text}
                       </button>
@@ -451,27 +497,44 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                     <div className="mt-1 text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.dareEs}</div>
                   )}
                 </div>
-              ) : null}
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
+          ) : (
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                data-testid="scout-report-directions"
+                onClick={handleHearDirections}
+                aria-label="Hear the directions"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-300/60 bg-[#162336] text-amber-200 hover:border-amber-200 hover:bg-amber-400/20 hover:text-white transition-colors cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          <div className="flex flex-col gap-2 shrink-0">
             <button
               type="button"
               data-testid="scout-report-keep"
               onClick={() => handleKeepOrHide(false)}
-              className="min-h-[48px] w-full rounded-xl border-2 border-teal-300 bg-[#173049] px-4 py-2.5 font-reading text-base font-extrabold text-white hover:border-cyan-300 cursor-pointer"
+              className="min-h-[46px] w-full rounded-xl border-2 border-teal-400/70 bg-[#142a40] px-4 py-2 font-reading text-base font-bold text-teal-50 hover:border-cyan-300 hover:bg-[#1a3752] active:scale-[0.99] transition-all cursor-pointer"
             >
-              {SCOUT_BONUS_TEXT.keep}
+              <div>{SCOUT_BONUS_TEXT.keep}</div>
               {spanishCaptions && <div className="text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.keepEs}</div>}
             </button>
             <button
               type="button"
               data-testid="scout-report-hide"
               onClick={() => handleKeepOrHide(true)}
-              className="min-h-[48px] w-full rounded-xl border-2 border-violet-300 bg-gradient-to-b from-violet-400 to-fuchsia-500 px-4 py-2.5 font-reading text-base font-extrabold text-slate-950 hover:brightness-110 cursor-pointer"
+              className="min-h-[50px] w-full rounded-xl border-2 border-amber-200 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2.5 font-reading text-base font-extrabold text-slate-950 shadow-[0_4px_14px_rgba(245,158,11,0.28)] hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer"
             >
-              {SCOUT_BONUS_TEXT.hide(hideBonus)}
-              {spanishCaptions && <div className="text-xs font-medium text-slate-900/80">{SCOUT_BONUS_TEXT.hideEs(hideBonus)}</div>}
+              <div className="inline-flex items-center justify-center gap-1.5">
+                <Gem className="h-4 w-4 shrink-0 text-amber-950" aria-hidden="true" />
+                <span>{SCOUT_BONUS_TEXT.hide(hideBonus)}</span>
+              </div>
+              {spanishCaptions && (
+                <div className="mt-0.5 text-xs font-semibold text-slate-900/85">{SCOUT_BONUS_TEXT.hideEs(hideBonus)}</div>
+              )}
             </button>
           </div>
         </div>
@@ -479,8 +542,12 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
 
       {/* Step 2: Question */}
       {step === 'question' && (
-        <div className="mt-3 flex flex-1 flex-col gap-2.5">
-          <div className="rounded-xl border border-teal-400/40 bg-[#122234] px-3 py-2 text-sm font-semibold text-teal-100 leading-snug shrink-0">
+        <div className={`flex flex-col ${isLookBackQuestion ? 'mt-2 shrink-0 gap-1.5' : 'mt-3 flex-1 gap-2.5'}`}>
+          <div
+            className={`rounded-xl border bg-[#122234] px-3 text-sm font-semibold text-teal-100 leading-snug shrink-0 ${
+              isLookBackQuestion ? 'border-teal-400/40 py-1.5' : 'border-teal-400/40 py-2'
+            }`}
+          >
             <div className="font-reading" data-testid="scout-report-question">
               {questionTokens.map((tok, idx) =>
                 tok.word === null ? (
@@ -508,11 +575,11 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             <div
               role="status"
               data-testid="scout-report-one-more"
-              className="rounded-xl border-2 border-violet-300/80 bg-violet-500/20 px-3 py-2 text-sm font-bold text-violet-100 shrink-0"
+              className="rounded-xl border border-amber-300/75 bg-amber-500/15 px-3 py-1.5 text-xs font-extrabold text-amber-100 shrink-0"
             >
               <div className="font-reading">{SCOUT_BONUS_TEXT.oneMore}</div>
               {spanishCaptions && (
-                <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.oneMoreEs}</div>
+                <div className="mt-0.5 font-reading text-[11px] font-medium text-amber-100/85">{SCOUT_BONUS_TEXT.oneMoreEs}</div>
               )}
             </div>
           )}
@@ -532,7 +599,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
+          <div className={`flex flex-col shrink-0 ${isLookBackQuestion ? 'gap-1.5' : 'gap-2'}`}>
             {choices.map((word) => {
               const isMissed = missedChoices.includes(word);
               return (
@@ -542,9 +609,11 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                     data-testid={`scout-report-choice-${word}`}
                     disabled={isMissed}
                     onClick={() => handlePickChoice(word)}
-                    className={`flex-1 min-h-[46px] rounded-xl border-2 px-3.5 py-2 text-left font-reading font-bold transition-all ${choiceTextSize} ${
+                    className={`flex-1 rounded-xl border-2 px-3.5 text-left font-reading font-bold transition-all ${choiceTextSize} ${
+                      isLookBackQuestion ? 'min-h-[42px] py-1.5' : 'min-h-[46px] py-2'
+                    } ${
                       isMissed
-                        ? 'border-slate-500/50 bg-slate-800/55 text-slate-400 line-through cursor-not-allowed'
+                        ? 'border-rose-400/45 bg-[#1a1824]/80 text-slate-400 line-through decoration-rose-300/85 decoration-2 opacity-75 cursor-not-allowed'
                         : 'border-teal-400/75 bg-[#173049] text-white hover:border-cyan-300 hover:bg-[#1e3d5c] active:scale-[0.99] cursor-pointer'
                     }`}
                   >
@@ -554,7 +623,9 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                     type="button"
                     aria-label={`Hear ${word}`}
                     onClick={() => handleTapWord(word, null)}
-                    className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-[#14293f] text-cyan-200 hover:border-cyan-300 hover:bg-[#1c3854] hover:text-white cursor-pointer"
+                    className={`flex shrink-0 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-[#14293f] text-cyan-200 hover:border-cyan-300 hover:bg-[#1c3854] hover:text-white cursor-pointer ${
+                      isLookBackQuestion ? 'h-[42px] w-[42px]' : 'h-[46px] w-[46px]'
+                    } ${isMissed ? 'opacity-65' : ''}`}
                   >
                     <Volume2 className="h-4 w-4" />
                   </button>

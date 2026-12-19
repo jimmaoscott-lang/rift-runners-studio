@@ -205,6 +205,8 @@ interface DefenderRuntime {
   netCastVisCd?: number;
   /** S-294 look-only hovering/flying drones owned by a Drone Bay (at most 2, or 1 bigger drone for Hunter Drones). */
   droneSlots?: DroneVisualSlot[];
+  /** S-310 look-only flag: true while a creature is inside a Sonic Cannon's ring so a faint pale blue range ring shows on the road. */
+  sonicActiveVis?: boolean;
 }
 
 interface CreatureRuntime {
@@ -281,9 +283,14 @@ interface CreatureRuntime {
   /** S-281 look-only timers: Ashfall Titan Eruption slam crouch and Fire Elemental ground climb-out. */
   slamT?: number;
   emergeT?: number;
-  /** S-294 look-only heading & smooth turn bank for Sky Glider (no flapping; off in calm motion). */
+  /** S-294 look-only heading & smooth turn bank for Sky Glider and Jet Trooper (no flapping; off in calm motion). */
   glideHeading?: number;
   glideTilt?: number;
+  /** S-310 look-only knock-back slide offset (~0.2s visual ease-out; real cr.s/cr.x/cr.y update immediately). */
+  knockVisOx?: number;
+  knockVisOy?: number;
+  knockVisT?: number;
+  knockVisDur?: number;
 }
 
 interface ProjectileRuntime {
@@ -404,6 +411,8 @@ interface RingEffect {
   dustShock?: boolean;
   /** S-281 look-only flag: radiating molten ground cracks for Ashfall Titan's Eruption. */
   eruptionCracks?: boolean;
+  /** S-310 look-only style for Sonic Cannon pale blue rings of sound. */
+  sonicStyle?: 'base' | 'shockwave' | 'resonator';
 }
 
 interface NetCastFX {
@@ -3232,6 +3241,13 @@ export class BattleEngine {
       if ((cr.shieldShimmerTimer || 0) > 0) {
         cr.shieldShimmerTimer = Math.max(0, (cr.shieldShimmerTimer || 0) - dt);
       }
+      if ((cr.knockVisT || 0) > 0) {
+        cr.knockVisT = Math.max(0, (cr.knockVisT || 0) - dt);
+        if (cr.knockVisT === 0) {
+          cr.knockVisOx = 0;
+          cr.knockVisOy = 0;
+        }
+      }
 
       // S-268: the charge. A stun or a Golem hold ends the sprint at once and starts the rest; a sprint that runs out
       // starts the rest too. During the sprint the Rock Charger kicks up dust (S-268 look: AI Studio may restyle).
@@ -3703,8 +3719,8 @@ export class BattleEngine {
       cr.vx = cr.x - prevX;
       cr.vy = cr.y - prevY;
 
-      // S-294 look: Sky Glider banks gently on road turns and levels out on straightaways (no flapping; off in calm motion)
-      if (cr.type === 'skyglider') {
+      // S-294 / S-310 look: Sky Glider and Jet Trooper bank gently on road turns and level out on straightaways (off in calm motion)
+      if (cr.type === 'skyglider' || cr.type === 'jettrooper') {
         const moveSpd = Math.hypot(cr.vx, cr.vy);
         if (moveSpd > 0.05 && dt > 0 && !this.isCalmMotion() && cr.freezeTimer <= 0) {
           const heading = Math.atan2(cr.vy, cr.vx);
@@ -5481,38 +5497,171 @@ export class BattleEngine {
           }
         }
 
+        if (isSonic) def.sonicActiveVis = hitAny;
+
         // Periodic graviton pull-back pulse (drags lighter foes back, grants 5.5s pull anchor recovery, optional armor shred)
         def.pullCd = (def.pullCd ?? (st.pullEvery || 3.2)) - dt * rateBoost;
         if (def.pullCd <= 0 && trapped.length > 0) {
           def.pullCd = st.pullEvery || 3.2;
           def.recoil = 0.65;
           const calm = this.isCalmMotion();
-          this.rings.push({
-            x: def.pad.x,
-            y: def.pad.y,
-            // S-306: the Sonic Cannon's ring of sound spreads out from the cannon (pale blue); the Snare's pulls in.
-            r0: isSonic ? 18 : rangePx * 0.85,
-            r1: isSonic ? rangePx : 18,
-            color: isSonic ? '#bae6fd' : def.spec === 'a' ? '#c084fc' : '#a855f7',
-            lineWidth: def.spec === 'a' || def.level >= 3 ? 5 : 4,
-            age: 0,
-            life: 0.44,
-            fillAlpha: 0.14,
-            still: calm,
-          });
-          this.rings.push({
-            x: def.pad.x,
-            y: def.pad.y,
-            r0: 14,
-            r1: rangePx * 0.65,
-            color: isSonic ? '#7dd3fc' : def.spec === 'a' ? '#7e22ce' : '#38e0ff',
-            lineWidth: 2.5,
-            age: 0,
-            life: 0.36,
-            still: calm,
-          });
-          if (!calm) {
-            this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.62, 'gravity', { shake: 2.8 });
+          if (isSonic) {
+            // S-310 look: two or three pale blue rings of sound spreading from the horn to the edge of the ring and fading
+            const hornY = def.pad.y - 32;
+            const isShockwave = def.spec === 'a';
+            const isResonator = def.spec === 'b';
+            const outerR = isShockwave ? rangePx * 1.08 : rangePx;
+            if (isShockwave) {
+              // Shockwave: rings a little wider and brighter
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 14,
+                r1: outerR,
+                color: '#e0f2fe',
+                lineWidth: 4.4,
+                age: 0,
+                life: 0.48,
+                fillAlpha: 0.1,
+                still: calm,
+                sonicStyle: 'shockwave',
+              });
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 14,
+                r1: outerR * 0.94,
+                color: '#bae6fd',
+                lineWidth: 3.1,
+                age: calm ? 0 : -0.065,
+                life: 0.44,
+                still: calm,
+                sonicStyle: 'shockwave',
+              });
+              if (!calm) {
+                this.rings.push({
+                  x: def.pad.x,
+                  y: hornY,
+                  r0: 14,
+                  r1: outerR * 0.84,
+                  color: '#7dd3fc',
+                  lineWidth: 2.2,
+                  age: -0.13,
+                  life: 0.4,
+                  still: false,
+                  sonicStyle: 'shockwave',
+                });
+              }
+            } else if (isResonator) {
+              // Resonator: pale blue outer sound rings plus a thin sharp inner ring
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 14,
+                r1: outerR,
+                color: '#bae6fd',
+                lineWidth: 3.2,
+                age: 0,
+                life: 0.44,
+                fillAlpha: 0.07,
+                still: calm,
+                sonicStyle: 'base',
+              });
+              if (!calm) {
+                this.rings.push({
+                  x: def.pad.x,
+                  y: hornY,
+                  r0: 14,
+                  r1: outerR * 0.9,
+                  color: '#7dd3fc',
+                  lineWidth: 2.2,
+                  age: -0.075,
+                  life: 0.4,
+                  still: false,
+                  sonicStyle: 'base',
+                });
+              }
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 10,
+                r1: outerR * 0.72,
+                color: '#f0f9ff',
+                lineWidth: 2.1,
+                age: calm ? 0 : -0.03,
+                life: 0.34,
+                still: calm,
+                sonicStyle: 'resonator',
+              });
+            } else {
+              // Base Sonic Cannon: two to three pale blue rings spreading smoothly from the horn
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 14,
+                r1: outerR,
+                color: '#bae6fd',
+                lineWidth: 3.4,
+                age: 0,
+                life: 0.45,
+                fillAlpha: 0.08,
+                still: calm,
+                sonicStyle: 'base',
+              });
+              this.rings.push({
+                x: def.pad.x,
+                y: hornY,
+                r0: 14,
+                r1: outerR * 0.9,
+                color: '#7dd3fc',
+                lineWidth: 2.4,
+                age: calm ? 0 : -0.07,
+                life: 0.41,
+                still: calm,
+                sonicStyle: 'base',
+              });
+              if (!calm) {
+                this.rings.push({
+                  x: def.pad.x,
+                  y: hornY,
+                  r0: 14,
+                  r1: outerR * 0.78,
+                  color: '#e0f2fe',
+                  lineWidth: 1.8,
+                  age: -0.135,
+                  life: 0.37,
+                  still: false,
+                  sonicStyle: 'base',
+                });
+              }
+            }
+          } else {
+            this.rings.push({
+              x: def.pad.x,
+              y: def.pad.y,
+              r0: rangePx * 0.85,
+              r1: 18,
+              color: def.spec === 'a' ? '#c084fc' : '#a855f7',
+              lineWidth: def.spec === 'a' || def.level >= 3 ? 5 : 4,
+              age: 0,
+              life: 0.44,
+              fillAlpha: 0.14,
+              still: calm,
+            });
+            this.rings.push({
+              x: def.pad.x,
+              y: def.pad.y,
+              r0: 14,
+              r1: rangePx * 0.65,
+              color: def.spec === 'a' ? '#7e22ce' : '#38e0ff',
+              lineWidth: 2.5,
+              age: 0,
+              life: 0.36,
+              still: calm,
+            });
+            if (!calm) {
+              this.spawnExplosion(def.pad.x, def.pad.y, rangePx * 0.62, 'gravity', { shake: 2.8 });
+            }
           }
           for (const cr of trapped) {
             const cfg = CREATURES[cr.type];
@@ -5528,12 +5677,23 @@ export class BattleEngine {
                 (1 - gravResist) *
                 (cfg.isBoss ? 0.4 : 1);
               if (pull > 0.002) {
+                const oldX = cr.x;
+                const oldY = cr.y;
                 cr.s = Math.max(0.01, cr.s - pull);
                 const pt = this.paths[cr.pathIdx].pointAt(cr.s);
                 const nx = -pt.ty;
                 const ny = pt.tx;
                 cr.x = pt.x + nx * cr.lane;
                 cr.y = pt.y + ny * cr.lane;
+                // S-310 look: smooth ~0.2s visual knock-back slide (real cr.s/cr.x/cr.y change immediately; off in calm motion)
+                if (!calm) {
+                  const prevDrawX = oldX + (cr.knockVisOx || 0);
+                  const prevDrawY = oldY + (cr.knockVisOy || 0);
+                  cr.knockVisOx = prevDrawX - cr.x;
+                  cr.knockVisOy = prevDrawY - cr.y;
+                  cr.knockVisT = 0.2;
+                  cr.knockVisDur = 0.2;
+                }
                 cr.pullImmuneTimer = 5.5;
                 this.recordSupportEffect(cr, def.type, def);
                 // S-245 look: Singularity Well visible tug line on a creature when pulled
@@ -5609,7 +5769,7 @@ export class BattleEngine {
         }
 
         if (hitAny && !this.isCalmMotion() && Math.random() < dt * 7) {
-          this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, '#c084fc', 3);
+          this.spawnBurst(def.pad.x + (Math.random() - 0.5) * 32, def.pad.y, isSonic ? '#bae6fd' : '#c084fc', 3);
         }
       } else if (def.type === 'golem') {
         if (def.downTimer > 0) {
@@ -8518,6 +8678,37 @@ export class BattleEngine {
       ctx.restore();
     }
 
+    // S-310 look: while a creature is in the Sonic Cannon's ring, show a faint pale blue range ring on the road (steady, no flashing)
+    if (def.type === 'sonic' && def.sonicActiveVis) {
+      const sonicR = (this.getDefenderStats(def).radius || 3.0) * this.RANGE_UNIT_PX;
+      const isShockwave = def.spec === 'a';
+      const isResonator = def.spec === 'b';
+      ctx.save();
+      const rangeGrad = ctx.createRadialGradient(0, 2, sonicR * 0.4, 0, 2, sonicR);
+      rangeGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
+      rangeGrad.addColorStop(0.82, isShockwave ? 'rgba(186, 230, 253, 0.06)' : 'rgba(186, 230, 253, 0.04)');
+      rangeGrad.addColorStop(1, isShockwave ? 'rgba(224, 242, 254, 0.14)' : 'rgba(186, 230, 253, 0.10)');
+      ctx.fillStyle = rangeGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, sonicR, sonicR * 0.68, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isShockwave ? 'rgba(224, 242, 254, 0.42)' : 'rgba(186, 230, 253, 0.34)';
+      ctx.lineWidth = isShockwave ? 2.8 : 2.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, sonicR, sonicR * 0.68, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (isResonator) {
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.36)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, sonicR * 0.72, sonicR * 0.72 * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // S-241 look: steady pale blue frost glow around an Ice Lance Cryo Cannon base (no pulsing/blinking)
     if (def.type === 'cryo' && def.spec === 'b') {
       ctx.save();
@@ -9067,7 +9258,15 @@ export class BattleEngine {
     const sprite = this.sprites?.sprites[key];
 
     ctx.save();
-    ctx.translate(cr.x, cr.y);
+    let drawX = cr.x;
+    let drawY = cr.y;
+    if ((cr.knockVisT || 0) > 0 && !this.isCalmMotion()) {
+      const frac = Math.max(0, Math.min(1, (cr.knockVisT || 0) / (cr.knockVisDur || 0.2)));
+      const ease = frac * frac;
+      drawX += (cr.knockVisOx || 0) * ease;
+      drawY += (cr.knockVisOy || 0) * ease;
+    }
+    ctx.translate(drawX, drawY);
     // S-134 look: AI Studio may restyle. Hidden (camo) creatures outside every Lens ring are drawn faint.
     if (!this.canTarget(cr)) ctx.globalAlpha = 0.35;
     // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
@@ -9104,6 +9303,10 @@ export class BattleEngine {
         ? 28
         : cr.type === 'skyglider'
         ? 24
+        : cr.type === 'jettrooper'
+        ? 22
+        : cr.type === 'riotmech'
+        ? 32
         : cr.type === 'hoverbot'
         ? 19
         : cr.type === 'cinderimp'
@@ -9166,7 +9369,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -9174,7 +9377,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -9253,7 +9456,7 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper'
         ? -22
         : cr.type === 'weaver' || cr.type === 'galewraith' || cr.type === 'hoverbot'
         ? -14
@@ -9268,6 +9471,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(cr.animPhase * 0.45) * 1.6
+      : cr.type === 'jettrooper'
+      ? calmLocomotion
+        ? -26
+        : -26 + Math.sin(cr.animPhase * 0.95) * 2.4
+      : cr.type === 'riotmech'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 0.62)) * 3.5
       : cr.type === 'ashtitan'
       ? calmLocomotion
         ? 0
@@ -9336,6 +9547,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : cr.glideTilt || 0
+      : cr.type === 'jettrooper'
+      ? calmLocomotion
+        ? 0
+        : (cr.glideTilt || 0) * 0.85
+      : cr.type === 'riotmech'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.62) * 0.025
       : cr.type === 'hoverbot'
       ? calmLocomotion
         ? 0
@@ -9471,6 +9690,10 @@ export class BattleEngine {
         ? 84
         : cr.type === 'skyglider'
         ? 76
+        : cr.type === 'jettrooper'
+        ? 72
+        : cr.type === 'riotmech'
+        ? 86
         : cr.type === 'hoverbot'
         ? 74
         : 58;
@@ -9535,6 +9758,50 @@ export class BattleEngine {
       const flipX = cr.type === 'cinderimp' ? !facingLeft : facingLeft;
       if (flipX) ctx.scale(-1, 1);
 
+      // S-310 look: two small blue jet flames under the Jet Trooper's pack nozzles (steady in calm motion, no flashing)
+      if (cr.type === 'jettrooper' && !isFrozen) {
+        const hum = calmLocomotion ? 1.0 : 0.92 + 0.1 * Math.sin(this.clock * 12 + cr.animPhase);
+        const nozzles: Array<[number, number, number]> = [
+          [-drawW * 0.14, -drawH * 0.51, 1.0],
+          [-drawW * 0.02, -drawH * 0.44, 0.86],
+        ];
+        ctx.save();
+        for (const [nx, ny, sc] of nozzles) {
+          ctx.save();
+          ctx.translate(nx, ny);
+          ctx.rotate(2.44); // down-left along jet pack tube axis
+          const flen = (14 + 3 * sc) * hum;
+          const fw = 3.8 * sc;
+          // Soft outer blue glow
+          const g = ctx.createRadialGradient(flen * 0.42, 0, 1, flen * 0.42, 0, flen * 0.72);
+          g.addColorStop(0, 'rgba(186, 230, 253, 0.78)');
+          g.addColorStop(0.55, 'rgba(56, 189, 248, 0.45)');
+          g.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(flen * 0.42, 0, flen * 0.72, fw * 1.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Crisp outer sky-blue teardrop
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.88)';
+          ctx.beginPath();
+          ctx.moveTo(0, -fw * 0.65);
+          ctx.quadraticCurveTo(flen * 0.55, -fw, flen, 0);
+          ctx.quadraticCurveTo(flen * 0.55, fw, 0, fw * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          // Pale blue-white inner flame core
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(0, -fw * 0.34);
+          ctx.quadraticCurveTo(flen * 0.35, -fw * 0.45, flen * 0.62, 0);
+          ctx.quadraticCurveTo(flen * 0.35, fw * 0.45, 0, fw * 0.34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       let tintFilter = '';
       if (cr.hitFlash > 0) {
         tintFilter = 'brightness(1.85) saturate(1.4)';
@@ -9580,8 +9847,8 @@ export class BattleEngine {
       if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion) {
         const progress = 1 - Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.36));
         const fade = Math.sin(progress * Math.PI);
-        if (cr.type === 'hoverbot') {
-          // S-294 look: quick blue shimmer sweeping across the Hover Bot's energy shell when it halves a hit (no flashing; off in calm motion)
+        if (cr.type === 'hoverbot' || cr.type === 'riotmech') {
+          // S-294 / S-310 look: quick pale blue shimmer sweeping across the Hover Bot / Riot Mech energy shell when it halves a hit (no flashing; off in calm motion)
           const sx = 0;
           const sy = -drawH * 0.46;
           const srX = drawW * 0.46;
@@ -9766,7 +10033,7 @@ export class BattleEngine {
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
-      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback'
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
@@ -9778,7 +10045,7 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
         ? -12
@@ -12519,6 +12786,7 @@ export class BattleEngine {
 
   private drawRings(ctx: CanvasRenderingContext2D) {
     for (const r of this.rings) {
+      if (r.age < 0) continue;
       if (r.followTarget && !r.followTarget.alive) continue;
       const rx = r.followTarget ? r.followTarget.x : r.x;
       const ry = r.followTarget ? r.followTarget.y : r.y;
@@ -12526,6 +12794,43 @@ export class BattleEngine {
       const rad = r.still ? r.r1 : r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
       const alpha = Math.max(0, 1 - t);
       ctx.save();
+      if (r.sonicStyle) {
+        // S-310 look: pale blue rings of sound spreading smoothly from the Sonic Cannon horn and fading (no flashing)
+        const easeY = r.still ? ry + 34 : ry + 34 * (1 - Math.pow(1 - t, 2));
+        const fade = Math.max(0, 1 - t * t);
+        if (r.fillAlpha) {
+          ctx.globalAlpha = fade * r.fillAlpha;
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.ellipse(rx, easeY, rad, rad * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Soft acoustic outer halo
+        ctx.globalAlpha = fade * (r.sonicStyle === 'shockwave' ? 0.42 : r.sonicStyle === 'resonator' ? 0.28 : 0.3);
+        ctx.strokeStyle = r.sonicStyle === 'shockwave' ? '#7dd3fc' : '#38bdf8';
+        ctx.lineWidth = r.sonicStyle === 'resonator' ? r.lineWidth + 2.2 : r.lineWidth + 3.6;
+        ctx.beginPath();
+        ctx.ellipse(rx, easeY, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Crisp pale blue sound wave crest
+        ctx.globalAlpha = fade * (r.sonicStyle === 'shockwave' ? 0.96 : r.sonicStyle === 'resonator' ? 0.98 : 0.88);
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = r.still ? r.lineWidth : Math.max(1.2, r.lineWidth * (1 - t * 0.4));
+        ctx.beginPath();
+        ctx.ellipse(rx, easeY, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Resonator: thin sharp inner harmonic edge
+        if (r.sonicStyle === 'resonator' && rad > 18) {
+          ctx.globalAlpha = fade * 0.9;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(rx, easeY, rad * 0.92, rad * 0.92 * 0.68, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (r.reticle) {
         // S-242 look: small steady fading gold target mark around the creature Hunter Lens aims at
         ctx.globalAlpha = alpha * 0.92;

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19 (S-310): S-310: Hangar Nine looks and the bonus card's look.
+
 ## 2026-12-19 (S-309): S-309: twelve clips for the Hangar Nine cards.
 
 ## 2026-12-19 (S-308): S-308: Hangar Nine battle orders and scout reports (studio-code/S-308).
