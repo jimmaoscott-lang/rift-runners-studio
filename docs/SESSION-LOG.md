@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20: Art bank: added sprite_gun_drone_1797795899870.jpg (not wired in).
+
+## 2026-12-20: Art bank: added sprite_airship_1797795752833.jpg (not wired in).
+
+## 2026-12-20: Art bank: added sprite_missile_silo_1797795611966.jpg (not wired in).
+
+## 2026-12-20: Art bank: added map_w6_l4_storm_gantry_1797795462228.jpg (not wired in).
+
 ## 2026-12-20 (S-325): S-325: re-recorded twentigh, dirtigh, sixtigh, windigh, fiftigh and emply from hint spellings (Mr. Scott's stage 8 list) (check:audio: Checked 3932 "en" clips in sprite.mp3, 4145.23s, 31.63 MB; 0 overlaps; 0 issues across all 6 clips; 210 pre-existing problem clips; all 3932 en and 16 es clips end strictly before 4145.2340s. Blind heard: twentigh = TWEN-tye [twɛntaɪ], dirtigh = DER-tye [dɝtaɪ], sixtigh = SIX-tye [sɪkstaɪ], windigh = WIN-dye [wɪndaɪ], fiftigh = FIF-tye [fɪftaɪ], emply = EM-plee [ˈɛmpli]).
 
 ## 2026-12-20 (S-324): S-324: Cloud Deck clips: 8 new takes, emply, and beacon, check, drift, rumble, seek (check:audio: Checked 3932 "en" clips in sprite.mp3, 4136.83s, 31.56 MB; 0 overlaps; 0 issues across all 14 clips; 210 pre-existing problem clips; all 3932 en and 16 es clips end strictly before 4136.8340s).
