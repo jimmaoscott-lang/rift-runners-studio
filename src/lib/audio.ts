@@ -8,6 +8,69 @@ interface Manifest {
   es?: Record<string, ManifestEntry>;
 }
 
+// S-336: a sprite is played by loading only the few frames around each clip, never the whole file.
+// The words sprite is over an hour of sound; decoding all of it needs about 800 MB of memory, which a
+// school laptop or Chromebook cannot give, so every word went silent. A clip needs about 10 KB.
+export interface Mp3Layout {
+  dataStart: number; // byte where the first audio frame starts (after ID3 and the Info frame)
+  frameBytes: number; // every audio frame has this many bytes (constant bit rate, no padding)
+  frameSec: number; // seconds of sound per frame
+  delaySec: number; // encoder delay plus decoder delay: the full-file decode drops this much from the front
+}
+
+const MP3_KBPS_V1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+const MP3_KBPS_V2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+const MP3_RATES: Record<number, number[]> = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+const MP3_DECODER_DELAY = 529;
+
+function mp3FrameAt(b: Uint8Array, o: number) {
+  if (o + 4 > b.length || b[o] !== 0xff || (b[o + 1] & 0xe0) !== 0xe0) return null;
+  const version = (b[o + 1] >> 3) & 3;
+  const layer = (b[o + 1] >> 1) & 3;
+  if (version === 1 || layer !== 1) return null; // Layer III only
+  const kbps = (version === 3 ? MP3_KBPS_V1 : MP3_KBPS_V2)[b[o + 2] >> 4];
+  const rate = MP3_RATES[version][(b[o + 2] >> 2) & 3];
+  if (!kbps || !rate) return null;
+  const k = version === 3 ? 144 : 72;
+  if ((k * kbps * 1000) % rate !== 0) return null; // frame sizes would vary
+  const padding = (b[o + 2] >> 1) & 1;
+  return { version, kbps, rate, padding, bytes: (k * kbps * 1000) / rate + padding, samples: version === 3 ? 1152 : 576 };
+}
+
+/** Reads the start of an MP3 sprite. Returns null unless every frame has the same size, so a clip's bytes can be found by arithmetic. */
+export function parseMp3Layout(b: Uint8Array, totalBytes?: number): Mp3Layout | null {
+  let p = 0;
+  if (b.length >= 10 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+    p = 10 + (((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f)) + (b[5] & 0x10 ? 10 : 0);
+  }
+  const info = mp3FrameAt(b, p);
+  if (!info || p + info.bytes > b.length) return null;
+  const text = (o: number, n: number) => String.fromCharCode(...b.subarray(o, o + n));
+  let infoAt = -1;
+  for (let i = p + 4; i < p + 40; i++) if (text(i, 4) === 'Info') { infoAt = i; break; }
+  if (infoAt < 0) return null; // no CBR Info frame (a VBR Xing file is not supported)
+  let tagAt = -1;
+  for (let i = infoAt + 8; i < p + info.bytes - 24; i++) {
+    const t = text(i, 4);
+    if (t === 'LAME' || t === 'Lavf' || t === 'Lavc') { tagAt = i; break; }
+  }
+  if (tagAt < 0) return null; // unknown encoder delay
+  const encDelay = (b[tagAt + 21] << 4) | (b[tagAt + 22] >> 4);
+  const dataStart = p + info.bytes;
+  const first = mp3FrameAt(b, dataStart);
+  if (!first || first.padding || first.kbps !== info.kbps || first.rate !== info.rate || first.version !== info.version) return null;
+  if (info.padding) return null;
+  if (totalBytes !== undefined && (totalBytes - dataStart) % first.bytes !== 0) return null;
+  return { dataStart, frameBytes: first.bytes, frameSec: first.samples / first.rate, delaySec: (encDelay + MP3_DECODER_DELAY) / first.rate };
+}
+
+/** The byte range to fetch for a clip, and where the clip starts inside the decoded piece. Four frames of lead-in: a frame may borrow up to 511 bytes from the frames before it. */
+export function mp3ClipRange(L: Mp3Layout, startSec: number, durSec: number) {
+  const k0 = Math.max(0, Math.floor((startSec + L.delaySec) / L.frameSec) - 4);
+  const k1 = Math.ceil((startSec + durSec + L.delaySec) / L.frameSec) + 2;
+  return { from: L.dataStart + k0 * L.frameBytes, to: L.dataStart + k1 * L.frameBytes - 1, offsetSec: startSec + L.delaySec - k0 * L.frameSec };
+}
+
 export interface AudioVolumes {
   voice: number;   // 0..10
   music: number;   // 0..10
@@ -255,6 +318,8 @@ class SoundManager {
   private activeVoice: HTMLAudioElement | null = null;
   private activeSource: AudioBufferSourceNode | null = null;
   private spriteBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  private spriteLayouts = new Map<string, Promise<Mp3Layout | null>>(); // S-336
+  private spriteClips = new Map<string, Promise<{ buf: AudioBuffer; offset: number } | null>>(); // S-336
   private seqToken = 0;
   private audioCtx: AudioContext | null = null;
   private fxMasterGain: GainNode | null = null;
@@ -505,6 +570,60 @@ class SoundManager {
     return promise;
   }
 
+  // S-336: read the sprite's frame layout once from its first 4 KB (null: play from the whole file as before).
+  private loadSpriteLayout(spriteUrl: string): Promise<Mp3Layout | null> {
+    const existing = this.spriteLayouts.get(spriteUrl);
+    if (existing) return existing;
+    const promise = (async () => {
+      try {
+        const res = await fetch(assetUrl(spriteUrl), { headers: { Range: 'bytes=0-4095' } });
+        if (res.status !== 206) {
+          res.body?.cancel().catch(() => {});
+          return null;
+        }
+        const total = Number((res.headers.get('Content-Range') || '').split('/')[1]);
+        const head = new Uint8Array(await res.arrayBuffer());
+        return parseMp3Layout(head, Number.isFinite(total) && total > 0 ? total : undefined);
+      } catch (err) {
+        this.spriteLayouts.delete(spriteUrl); // a network error: ask again on the next tap
+        throw err;
+      }
+    })();
+    this.spriteLayouts.set(spriteUrl, promise);
+    return promise;
+  }
+
+  // S-336: fetch and decode only one clip's frames. Kept for the last 80 clips played.
+  private loadSpriteClip(spriteUrl: string, layout: Mp3Layout, startSec: number, durSec: number) {
+    const key = `${spriteUrl}|${startSec}|${durSec}`;
+    const existing = this.spriteClips.get(key);
+    if (existing) {
+      this.spriteClips.delete(key);
+      this.spriteClips.set(key, existing);
+      return existing;
+    }
+    const promise = (async () => {
+      try {
+        const ctx = this.getCtx();
+        if (!ctx) return null;
+        const r = mp3ClipRange(layout, startSec, durSec);
+        const res = await fetch(assetUrl(spriteUrl), { headers: { Range: `bytes=${r.from}-${r.to}` } });
+        if (res.status !== 206) {
+          res.body?.cancel().catch(() => {});
+          throw new Error('no range');
+        }
+        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        return { buf, offset: r.offsetSec };
+      } catch {
+        this.spriteClips.delete(key);
+        return null;
+      }
+    })();
+    this.spriteClips.set(key, promise);
+    while (this.spriteClips.size > 80) this.spriteClips.delete(this.spriteClips.keys().next().value as string);
+    return promise;
+  }
+
   private async playManifestEntry(
     manifest: Manifest,
     baseDir: string,
@@ -519,7 +638,24 @@ class SoundManager {
     if (vol <= 0.001) return true;
     const spriteUrl = manifest.sprite;
     if (!spriteUrl) return false;
-    const buf = await this.loadSpriteBuffer(spriteUrl);
+    const [startSec, durSec] = entry;
+    // S-336: only the clip's own frames when the sprite allows it; the whole file only as a fallback.
+    let layout: Mp3Layout | null;
+    try {
+      layout = await this.loadSpriteLayout(spriteUrl);
+    } catch {
+      return false;
+    }
+    let buf: AudioBuffer | null = null;
+    let clipStart = startSec;
+    if (layout) {
+      const clip = await this.loadSpriteClip(spriteUrl, layout, startSec, durSec);
+      if (!clip) return false;
+      buf = clip.buf;
+      clipStart = clip.offset;
+    } else {
+      buf = await this.loadSpriteBuffer(spriteUrl);
+    }
     if (token !== undefined && token !== this.seqToken) return false;
     const ctx = this.getCtx();
     if (!buf || !ctx) return false;
@@ -527,8 +663,7 @@ class SoundManager {
       await ctx.resume().catch(() => {});
       if (token !== undefined && token !== this.seqToken) return false;
     }
-    const [startSec, durSec] = entry;
-    const safeStart = Math.max(0, Math.min(startSec, Math.max(0, buf.duration - 0.02)));
+    const safeStart = Math.max(0, Math.min(clipStart, Math.max(0, buf.duration - 0.02)));
     const safeDur = Math.max(0.02, Math.min(durSec, buf.duration - safeStart));
     return new Promise((resolve) => {
       try {
