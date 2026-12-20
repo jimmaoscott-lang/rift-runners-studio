@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-19: Art bank: added sprite_storm_mech_1797726560912.jpg (not wired in).
+
+## 2026-12-19: Art bank: added sprite_cloud_ray_1797726443490.jpg (not wired in).
+
+## 2026-12-19: Art bank: added sprite_radar_tower_1797726016668.jpg (not wired in).
+
+## 2026-12-19: Art bank: added map_w6_l3_cloud_deck_1797725024372.jpg (not wired in).
+
 ## 2026-12-19 (S-311): S-311: Rift Anchor badge above the crystal on Hangar Nine (studio-code/S-311).
 
 ## 2026-12-19 (S-310): S-310: Hangar Nine looks and the bonus card's look.
