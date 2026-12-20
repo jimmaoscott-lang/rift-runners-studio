@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -11631,7 +11631,7 @@ export const W6_LEVEL2: LevelConfig = {
     'A wide hangar floor with open pits to the sky and one long runway. Hold the radar post while you read words in two parts.',
   wordsSummary: 'open first parts (ro|bot), the flex (cab|in) and y as a vowel (fly, happy), plus runes',
   rewardSummary: 'Hangar Nine held',
-  nextLevelId: undefined,
+  nextLevelId: 'w6-l3', // S-313
   vowels: ['open', 'flex', 'y_i', 'y_e'],
   runeRate: 0.15,
   realWords: W6_L2_REAL_WORDS,
@@ -11708,6 +11708,173 @@ export const W6_LEVEL2: LevelConfig = {
   trapPower: undefined,
 };
 
+// ---------------------------------------------------------------------------
+// S-313 (Claude, Dec 20): World 6 Level 3, Cloud Deck. Consonant-le (can | dle, ta | ble) and three consonants in the
+// middle (hun | dred). Every word is a two-part word with syllable tiles and the split before tile 1; the le part plays
+// its own syl: clip. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w6l3_list.py in the director's
+// repo: do not add, drop or change a row without Claude. Until S-317 the level borrows Hangar Nine's map, towers,
+// waves and health.
+// ---------------------------------------------------------------------------
+export const W6_L3_REAL_WORDS: WordEntry[] = [
+  { w: 'little', kind: 'real', pattern: 'cle', tiles: ['lit', 'tle'], targetTileIdx: 1, options: ['litle', 'lipple'], es: 'pequeño' },
+  { w: 'middle', kind: 'real', pattern: 'cle', tiles: ['mid', 'dle'], targetTileIdx: 1, options: ['midle', 'mibble'], es: 'medio o centro' },
+  { w: 'battle', kind: 'real', pattern: 'cle', tiles: ['bat', 'tle'], targetTileIdx: 1, options: ['vattle', 'buttle'], es: 'batalla', cognate: true },
+  { w: 'bottle', kind: 'real', pattern: 'cle', tiles: ['bot', 'tle'], targetTileIdx: 1, options: ['vottle', 'bettle'], es: 'botella', cognate: true },
+  { w: 'settle', kind: 'real', pattern: 'cle', tiles: ['set', 'tle'], targetTileIdx: 1, options: ['setle', 'seggle'], es: 'acomodarse o resolver' },
+  { w: 'puzzle', kind: 'real', pattern: 'cle', tiles: ['puz', 'zle'], targetTileIdx: 1, options: ['puzle', 'pubble'], es: 'rompecabezas' },
+  { w: 'simple', kind: 'real', pattern: 'cle', tiles: ['sim', 'ple'], targetTileIdx: 1, options: ['symple', 'simkle'], es: 'simple o sencillo', cognate: true },
+  { w: 'single', kind: 'real', pattern: 'cle', tiles: ['sin', 'gle'], targetTileIdx: 1, options: ['syngle', 'sindle'], es: 'solo o único' },
+  { w: 'handle', kind: 'real', pattern: 'cle', tiles: ['han', 'dle'], targetTileIdx: 1, options: ['haindle', 'hanble'], es: 'manija o manejar' },
+  { w: 'candle', kind: 'real', pattern: 'cle', tiles: ['can', 'dle'], targetTileIdx: 1, options: ['caindle', 'canble'], es: 'vela' },
+  { w: 'jungle', kind: 'real', pattern: 'cle', tiles: ['jun', 'gle'], targetTileIdx: 1, options: ['joongle', 'jundle'], es: 'jungla o selva', cognate: true },
+  { w: 'temple', kind: 'real', pattern: 'cle', tiles: ['tem', 'ple'], targetTileIdx: 1, options: ['teemple', 'temkle'], es: 'templo', cognate: true },
+  { w: 'angle', kind: 'real', pattern: 'cle', tiles: ['an', 'gle'], targetTileIdx: 1, options: ['aingle', 'andle'], es: 'ángulo', cognate: true },
+  { w: 'tumble', kind: 'real', pattern: 'cle', tiles: ['tum', 'ble'], targetTileIdx: 1, options: ['toomble', 'tumple'], es: 'caer rodando' },
+  { w: 'humble', kind: 'real', pattern: 'cle', tiles: ['hum', 'ble'], targetTileIdx: 1, options: ['hoomble', 'humdle'], es: 'humilde', cognate: true },
+  { w: 'scramble', kind: 'real', pattern: 'cle', tiles: ['scram', 'ble'], targetTileIdx: 1, options: ['scraimble', 'scrample'], es: 'trepar deprisa o revolver' },
+  { w: 'struggle', kind: 'real', pattern: 'cle', tiles: ['strug', 'gle'], targetTileIdx: 1, options: ['strugle', 'strubble'], es: 'luchar o esforzarse' },
+  { w: 'shuttle', kind: 'real', pattern: 'cle', tiles: ['shut', 'tle'], targetTileIdx: 1, options: ['shutle', 'shubble'], es: 'transbordador' },
+  { w: 'throttle', kind: 'real', pattern: 'cle', tiles: ['throt', 'tle'], targetTileIdx: 1, options: ['throtle', 'throbble'], es: 'acelerador' },
+  { w: 'topple', kind: 'real', pattern: 'cle', tiles: ['top', 'ple'], targetTileIdx: 1, options: ['tople', 'tobble'], es: 'derribar o caerse' },
+  { w: 'huddle', kind: 'real', pattern: 'cle', tiles: ['hud', 'dle'], targetTileIdx: 1, options: ['hudle', 'hupple'], es: 'acurrucarse o amontonarse' },
+  { w: 'table', kind: 'real', pattern: 'cle', tiles: ['ta', 'ble'], targetTileIdx: 1, options: ['tabble', 'tagle'], es: 'mesa' },
+  { w: 'cable', kind: 'real', pattern: 'cle', tiles: ['ca', 'ble'], targetTileIdx: 1, options: ['cabble', 'caple'], es: 'cable', cognate: true },
+  { w: 'stable', kind: 'real', pattern: 'cle', tiles: ['sta', 'ble'], targetTileIdx: 1, options: ['stabble', 'stagle'], es: 'estable o establo', cognate: true },
+  { w: 'noble', kind: 'real', pattern: 'cle', tiles: ['no', 'ble'], targetTileIdx: 1, options: ['nobble', 'nodle'], es: 'noble', cognate: true },
+  { w: 'title', kind: 'real', pattern: 'cle', tiles: ['ti', 'tle'], targetTileIdx: 1, options: ['tittle', 'tible'], es: 'título', cognate: true },
+  { w: 'able', kind: 'real', pattern: 'cle', tiles: ['a', 'ble'], targetTileIdx: 1, options: ['abble', 'agle'], es: 'capaz' },
+  { w: 'idle', kind: 'real', pattern: 'cle', tiles: ['i', 'dle'], targetTileIdx: 1, options: ['iddle', 'ible'], es: 'inactivo' },
+  { w: 'marble', kind: 'real', pattern: 'cle', tiles: ['mar', 'ble'], targetTileIdx: 1, options: ['morble', 'marple'], es: 'mármol o canica' },
+  { w: 'circle', kind: 'real', pattern: 'cle', tiles: ['cir', 'cle'], targetTileIdx: 1, options: ['sarcle', 'cirple'], es: 'círculo', cognate: true },
+  { w: 'purple', kind: 'real', pattern: 'cle', tiles: ['pur', 'ple'], targetTileIdx: 1, options: ['parple', 'purble'], es: 'morado' },
+  { w: 'startle', kind: 'real', pattern: 'cle', tiles: ['star', 'tle'], targetTileIdx: 1, options: ['stortle', 'starkle'], es: 'asustar o sobresaltar' },
+  { w: 'sparkle', kind: 'real', pattern: 'cle', tiles: ['spar', 'kle'], targetTileIdx: 1, options: ['sporkle', 'sparple'], es: 'brillar o destellar' },
+  { w: 'eagle', kind: 'real', pattern: 'cle', tiles: ['ea', 'gle'], targetTileIdx: 1, options: ['aigle', 'eable'], es: 'águila', cognate: true },
+  { w: 'needle', kind: 'real', pattern: 'cle', tiles: ['nee', 'dle'], targetTileIdx: 1, options: ['naidle', 'neeble'], es: 'aguja' },
+  { w: 'beetle', kind: 'real', pattern: 'cle', tiles: ['bee', 'tle'], targetTileIdx: 1, options: ['baitle', 'beeple'], es: 'escarabajo' },
+  { w: 'hundred', kind: 'real', pattern: 'vcccv', tiles: ['hun', 'dred'], targetTileIdx: 1, options: ['hondred', 'hunbred'], es: 'cien' },
+  { w: 'children', kind: 'real', pattern: 'vcccv', tiles: ['chil', 'dren'], targetTileIdx: 1, options: ['shildren', 'chaldren'], es: 'niños' },
+  { w: 'monster', kind: 'real', pattern: 'vcccv', tiles: ['mon', 'ster'], targetTileIdx: 1, options: ['manster', 'monsker'], es: 'monstruo', cognate: true },
+  { w: 'complete', kind: 'real', pattern: 'vcccv', tiles: ['com', 'plete'], targetTileIdx: 1, options: ['camplete', 'comflete'], es: 'completo o completar', cognate: true },
+  { w: 'complex', kind: 'real', pattern: 'vcccv', tiles: ['com', 'plex'], targetTileIdx: 1, options: ['cumplex', 'comflex'], es: 'complejo', cognate: true },
+  { w: 'district', kind: 'real', pattern: 'vcccv', tiles: ['dis', 'trict'], targetTileIdx: 1, options: ['dastrict', 'disprict'], es: 'distrito', cognate: true },
+  { w: 'extra', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'tra'], targetTileIdx: 1, options: ['oxtra', 'expra'], es: 'extra', cognate: true },
+  { w: 'address', kind: 'real', pattern: 'vcccv', tiles: ['ad', 'dress'], targetTileIdx: 1, options: ['oddress', 'adbress'], es: 'dirección' },
+  { w: 'explain', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'plain'], targetTileIdx: 1, options: ['oxplain', 'exblain'], es: 'explicar' },
+  { w: 'conflict', kind: 'real', pattern: 'vcccv', tiles: ['con', 'flict'], targetTileIdx: 1, options: ['canflict', 'conplict'], es: 'conflicto', cognate: true },
+  { w: 'extreme', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'treme'], targetTileIdx: 1, options: ['oxtreme', 'expreme'], es: 'extremo', cognate: true },
+  { w: 'empty', kind: 'real', pattern: 'vcccv', tiles: ['emp', 'ty'], targetTileIdx: 1, options: ['ampty', 'embty'], es: 'vacío' },
+  { w: 'instant', kind: 'real', pattern: 'vcccv', tiles: ['in', 'stant'], targetTileIdx: 1, options: ['anstant', 'inspant'], es: 'instante o instantáneo', cognate: true },
+  { w: 'contrast', kind: 'real', pattern: 'vcccv', tiles: ['con', 'trast'], targetTileIdx: 1, options: ['cantrast', 'conprast'], es: 'contraste', cognate: true },
+  { w: 'hungry', kind: 'real', pattern: 'vcccv', tiles: ['hun', 'gry'], targetTileIdx: 1, options: ['hingry', 'hunbry'], es: 'hambriento' },
+  { w: 'angry', kind: 'real', pattern: 'vcccv', tiles: ['an', 'gry'], targetTileIdx: 1, options: ['ongry', 'anbry'], es: 'enojado' },
+  { w: 'explore', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'plore'], targetTileIdx: 1, options: ['oxplore', 'exflore'], es: 'explorar', cognate: true },
+  { w: 'explode', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'plode'], targetTileIdx: 1, options: ['oxplode', 'exflode'], es: 'explotar', cognate: true },
+  { w: 'inspect', kind: 'real', pattern: 'vcccv', tiles: ['in', 'spect'], targetTileIdx: 1, options: ['anspect', 'instect'], es: 'inspeccionar', cognate: true },
+  { w: 'fortress', kind: 'real', pattern: 'vcccv', tiles: ['for', 'tress'], targetTileIdx: 1, options: ['furtress', 'forpress'], es: 'fortaleza', cognate: true },
+  { w: 'sentry', kind: 'real', pattern: 'vcccv', tiles: ['sen', 'try'], targetTileIdx: 1, options: ['santry', 'senpry'], es: 'centinela' },
+  { w: 'entry', kind: 'real', pattern: 'vcccv', tiles: ['en', 'try'], targetTileIdx: 1, options: ['antry', 'enpry'], es: 'entrada', cognate: true },
+  { w: 'transmit', kind: 'real', pattern: 'vcccv', tiles: ['trans', 'mit'], targetTileIdx: 1, options: ['trensmit', 'transbit'], es: 'transmitir', cognate: true },
+  { w: 'instruct', kind: 'real', pattern: 'vcccv', tiles: ['in', 'struct'], targetTileIdx: 1, options: ['anstruct', 'inscruct'], es: 'instruir', cognate: true },
+  { w: 'construct', kind: 'real', pattern: 'vcccv', tiles: ['con', 'struct'], targetTileIdx: 1, options: ['canstruct', 'conscruct'], es: 'construir', cognate: true },
+  { w: 'partner', kind: 'real', pattern: 'vcccv', tiles: ['part', 'ner'], targetTileIdx: 1, options: ['portner', 'parkner'], es: 'compañero' },
+  { w: 'surprise', kind: 'real', pattern: 'vcccv', tiles: ['sur', 'prise'], targetTileIdx: 1, options: ['sarprise', 'surbrise'], es: 'sorpresa', cognate: true },
+  { w: 'sandwich', kind: 'real', pattern: 'vcccv', tiles: ['sand', 'wich'], targetTileIdx: 1, options: ['sandwish', 'sindwich'], es: 'sándwich' },
+];
+
+export const W6_L3_RUNES: WordEntry[] = [
+  { w: 'blupple', kind: 'rune', pattern: 'cle', tiles: ['blup', 'ple'], targetTileIdx: 1, options: ['blapple', 'blubble'], azureRef: 'blupple', noSpeak: true },
+  { w: 'pruggle', kind: 'rune', pattern: 'cle', tiles: ['prug', 'gle'], targetTileIdx: 1, options: ['praggle', 'pruddle'], azureRef: 'pruggle', noSpeak: true },
+  { w: 'plapple', kind: 'rune', pattern: 'cle', tiles: ['plap', 'ple'], targetTileIdx: 1, options: ['plipple', 'plabble'], azureRef: 'plapple', noSpeak: true },
+  { w: 'fluddle', kind: 'rune', pattern: 'cle', tiles: ['flud', 'dle'], targetTileIdx: 1, options: ['fliddle', 'flubble'], azureRef: 'fluddle', noSpeak: true },
+  { w: 'blibble', kind: 'rune', pattern: 'cle', tiles: ['blib', 'ble'], targetTileIdx: 1, options: ['blobble', 'bliddle'], azureRef: 'blibble', noSpeak: true },
+  { w: 'fladle', kind: 'rune', pattern: 'cle', tiles: ['fla', 'dle'], targetTileIdx: 1, options: ['flidle', 'flable'], azureRef: 'fladle', noSpeak: true },
+  { w: 'smible', kind: 'rune', pattern: 'cle', tiles: ['smi', 'ble'], targetTileIdx: 1, options: ['smoble', 'smidle'], azureRef: 'smible', noSpeak: true },
+  { w: 'temfrop', kind: 'rune', pattern: 'vcccv', tiles: ['tem', 'frop'], targetTileIdx: 1, options: ['tamfrop', 'temprop'], azureRef: 'temfrop', noSpeak: true },
+  { w: 'snindrid', kind: 'rune', pattern: 'vcccv', tiles: ['snin', 'drid'], targetTileIdx: 1, options: ['snondrid', 'sninbrid'], azureRef: 'snindrid', noSpeak: true },
+  { w: 'trilstot', kind: 'rune', pattern: 'vcccv', tiles: ['tril', 'stot'], targetTileIdx: 1, options: ['tralstot', 'trilspot'], azureRef: 'trilstot', noSpeak: true },
+  { w: 'crunblen', kind: 'rune', pattern: 'vcccv', tiles: ['crun', 'blen'], targetTileIdx: 1, options: ['cranblen', 'crunflen'], azureRef: 'crunblen', noSpeak: true },
+  { w: 'minplim', kind: 'rune', pattern: 'vcccv', tiles: ['min', 'plim'], targetTileIdx: 1, options: ['monplim', 'minclim'], azureRef: 'minplim', noSpeak: true },
+];
+
+export const W6_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Cloud Deck',
+    subtitle: 'World 6 · Level 3 Opening',
+    beats: [
+      {
+        id: 'w6-l03-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The top of the base, out in the clouds. If a word ends in le, count back three letters and split there. Keep a blend in one part.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Cloud Deck Held',
+    subtitle: 'World 6 · Level 3 Victory',
+    beats: [
+      {
+        id: 'w6-l03-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The base is held. The beacon still shines.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Base Fell',
+    subtitle: 'World 6 · Level 3 Defeat',
+    beats: [
+      {
+        id: 'w6-l03-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the base. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W6_LEVEL3: LevelConfig = {
+  ...W6_LEVEL2,
+  id: 'w6-l3',
+  num: 3,
+  name: 'Cloud Deck',
+  headline: 'Hold Cloud Deck',
+  description:
+    'A ring of planks high in the clouds, around one big open well. Hold the beacon while you read words in two parts.',
+  wordsSummary: 'a consonant and le at the end (can|dle, ta|ble) and three consonants in the middle (hun|dred), plus runes',
+  rewardSummary: 'Cloud Deck held',
+  nextLevelId: undefined,
+  vowels: ['cle', 'vcccv'],
+  runeRate: 0.15,
+  realWords: W6_L3_REAL_WORDS,
+  runes: W6_L3_RUNES,
+  cutscenes: W6_L3_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -11770,6 +11937,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w5-l5': W5_LEVEL5,
   'w6-l1': W6_LEVEL1,
   'w6-l2': W6_LEVEL2,
+  'w6-l3': W6_LEVEL3,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -11801,6 +11969,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w5-l5',
   'w6-l1',
   'w6-l2',
+  'w6-l3',
 ];
 
 export interface WorldDef {
@@ -11853,7 +12022,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 6,
     name: 'World 6: Skyport Zero',
     subtitle: 'Words in Two Parts (compound words, VC/CV and more) · Open Sky',
-    levelIds: ['w6-l1', 'w6-l2'],
+    levelIds: ['w6-l1', 'w6-l2', 'w6-l3'],
   },
 };
 

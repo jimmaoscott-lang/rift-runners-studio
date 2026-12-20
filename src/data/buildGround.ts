@@ -2695,6 +2695,9 @@ BUILD_GROUND['w6-l2'] = [
     [0, 76, 87, 144],
   ];
 
+// S-313: Cloud Deck (W6-L3) uses Hangar Nine's map until its own painting is wired in (S-317); it shares its ground.
+BUILD_GROUND['w6-l3'] = BUILD_GROUND['w6-l2'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

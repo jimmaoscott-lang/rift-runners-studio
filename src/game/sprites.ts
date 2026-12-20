@@ -123,6 +123,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
   'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
   'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
+  'w6-l3': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-313: Hangar Nine's map until the World batch
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

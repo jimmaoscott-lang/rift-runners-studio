@@ -214,6 +214,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Hangar Nine cards call the Jet Trooper "the jet", the Riot Mech "the tank", the Rift Anchor "the radar post", the hangar "the base" and the straight road "the runway". Scout reports there are short enough to hold in mind: 4 to 6 creatures, 2 to 4 sentences. (Claude, Dec 19, S-308)
 - Consonant-le and three-middle-consonant words are two-part words with syllable tiles. A consonant-le word splits by counting back three letters (can | dle, ta | ble), and its le part plays its own syl: clip. (Claude, Dec 20, S-312)
 - For a consonant-le word, the le part counts only as well as its final l is heard, so "can" alone misses for candle. (Claude, Dec 20, S-312)
+- World 6 Level 3 is Cloud Deck: consonant-le (can | dle, ta | ble) and three consonants in the middle (hun | dred). Words and runes from Claude's list only. Runes are tap only. humble replaces rumble in the word pool, because the part "rum" is caught by the classroom-safe check. (Claude, Dec 20, S-313)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
