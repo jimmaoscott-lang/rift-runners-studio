@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-325): S-325: re-recorded twentigh, dirtigh, sixtigh, windigh, fiftigh and emply from hint spellings (Mr. Scott's stage 8 list) (check:audio: Checked 3932 "en" clips in sprite.mp3, 4145.23s, 31.63 MB; 0 overlaps; 0 issues across all 6 clips; 210 pre-existing problem clips; all 3932 en and 16 es clips end strictly before 4145.2340s. Blind heard: twentigh = TWEN-tye [twɛntaɪ], dirtigh = DER-tye [dɝtaɪ], sixtigh = SIX-tye [sɪkstaɪ], windigh = WIN-dye [wɪndaɪ], fiftigh = FIF-tye [fɪftaɪ], emply = EM-plee [ˈɛmpli]).
+
 ## 2026-12-20 (S-324): S-324: Cloud Deck clips: 8 new takes, emply, and beacon, check, drift, rumble, seek (check:audio: Checked 3932 "en" clips in sprite.mp3, 4136.83s, 31.56 MB; 0 overlaps; 0 issues across all 14 clips; 210 pre-existing problem clips; all 3932 en and 16 es clips end strictly before 4136.8340s).
 
 ## 2026-12-20 (S-323): S-323: re-recorded 22 Hangar Nine clips from Mr. Scott's listening list (check:audio: Checked 3931 "en" clips in sprite.mp3, 4118.28s, 31.42 MB; 0 overlaps; 0 issues across all 22 clips; 211 pre-existing problem clips).
