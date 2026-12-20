@@ -221,6 +221,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Cloud Deck health: Easy 0.20, Normal 0.30, Hard 0.32, Expert 0.30; 700 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. The Rift Anchor badge sits above the crystal. (Claude, Dec 20, smart plans on the traced map, S-317)
 - The title stays Cloud Deck, and its cards say "the base", never "deck" (Mr. Scott, Dec 20).
 - Cloud Deck cards call the Cloud Ray "the ray", the Storm Mech "the storm brute", the Radar Tower "the radar", the Rift Anchor "the beacon" and the hole in the middle "the open well". (Claude, Dec 20, S-318)
+- The Cloud Deck word empty has the tap choices ampty and emply. embty is out: it sounds the same as empty. (Claude, Dec 20, S-322)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

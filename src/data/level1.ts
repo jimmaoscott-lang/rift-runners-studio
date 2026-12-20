@@ -11833,7 +11833,7 @@ export const W6_L3_REAL_WORDS: WordEntry[] = [
   { w: 'explain', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'plain'], targetTileIdx: 1, options: ['oxplain', 'exblain'], es: 'explicar' },
   { w: 'conflict', kind: 'real', pattern: 'vcccv', tiles: ['con', 'flict'], targetTileIdx: 1, options: ['canflict', 'conplict'], es: 'conflicto', cognate: true },
   { w: 'extreme', kind: 'real', pattern: 'vcccv', tiles: ['ex', 'treme'], targetTileIdx: 1, options: ['oxtreme', 'expreme'], es: 'extremo', cognate: true },
-  { w: 'empty', kind: 'real', pattern: 'vcccv', tiles: ['emp', 'ty'], targetTileIdx: 1, options: ['ampty', 'embty'], es: 'vacío' },
+  { w: 'empty', kind: 'real', pattern: 'vcccv', tiles: ['emp', 'ty'], targetTileIdx: 1, options: ['ampty', 'emply'], es: 'vacío' },
   { w: 'instant', kind: 'real', pattern: 'vcccv', tiles: ['in', 'stant'], targetTileIdx: 1, options: ['anstant', 'inspant'], es: 'instante o instantáneo', cognate: true },
   { w: 'contrast', kind: 'real', pattern: 'vcccv', tiles: ['con', 'trast'], targetTileIdx: 1, options: ['cantrast', 'conprast'], es: 'contraste', cognate: true },
   { w: 'hungry', kind: 'real', pattern: 'vcccv', tiles: ['hun', 'gry'], targetTileIdx: 1, options: ['hingry', 'hunbry'], es: 'hambriento' },

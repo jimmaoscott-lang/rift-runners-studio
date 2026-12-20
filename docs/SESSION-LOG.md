@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-323): S-323: re-recorded 22 Hangar Nine clips from Mr. Scott's listening list (check:audio: Checked 3931 "en" clips in sprite.mp3, 4118.28s, 31.42 MB; 0 overlaps; 0 issues across all 22 clips; 211 pre-existing problem clips).
+
+## 2026-12-20 (S-322): S-322: empty's tap choice embty becomes emply (studio-code/S-322).
+
+## 2026-12-20 (S-321): S-321: trimmed the silent end of rule.ear.v1 (13.8555 to 12.87 seconds) from Mr. Scott's learning card check.
+
 ## 2026-12-20 (S-320): S-320: Cloud Deck looks.
 
 ## 2026-12-20 (S-319): S-319: five clips for the Cloud Deck cards.
