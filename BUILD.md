@@ -212,6 +212,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Hangar Nine (W6-L2) map, as sketched and painted (Mr. Scott, Dec 19): two roads from the two hangar doors join at the runway, which ends at the radar post (the Rift Anchor). The three open pits take no tower ("No tower can stand in open sky"). No bridges.
 - Hangar Nine health: Easy 0.20, Normal 0.26, Hard 0.42, Expert 0.42; 700 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. (Claude, Dec 19, smart plans on the traced map, S-307)
 - Hangar Nine cards call the Jet Trooper "the jet", the Riot Mech "the tank", the Rift Anchor "the radar post", the hangar "the base" and the straight road "the runway". Scout reports there are short enough to hold in mind: 4 to 6 creatures, 2 to 4 sentences. (Claude, Dec 19, S-308)
+- Consonant-le and three-middle-consonant words are two-part words with syllable tiles. A consonant-le word splits by counting back three letters (can | dle, ta | ble), and its le part plays its own syl: clip. (Claude, Dec 20, S-312)
+- For a consonant-le word, the le part counts only as well as its final l is heard, so "can" alone misses for candle. (Claude, Dec 20, S-312)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

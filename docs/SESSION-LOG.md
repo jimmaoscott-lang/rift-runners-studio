@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-312): S-312: Cloud Deck reading code (studio-code/S-312).
+
 ## 2026-12-19: Art bank: added sprite_storm_mech_1797726560912.jpg (not wired in).
 
 ## 2026-12-19: Art bank: added sprite_cloud_ray_1797726443490.jpg (not wired in).

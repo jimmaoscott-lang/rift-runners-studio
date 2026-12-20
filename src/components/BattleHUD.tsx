@@ -177,6 +177,8 @@ const VOWEL_LOCK_STYLES: Record<string, { icon: string; filled: string; btn: str
   flex: LOCK_STYLE_PALETTE[2], // S-302
   y_i: LOCK_STYLE_PALETTE[4], // S-302
   y_e: LOCK_STYLE_PALETTE[1], // S-302
+  cle: LOCK_STYLE_PALETTE[2], // S-312
+  vcccv: LOCK_STYLE_PALETTE[0], // S-312
 };
 
 function getLockStyle(pattern: PatternKey, index: number) {

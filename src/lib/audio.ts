@@ -58,7 +58,9 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // S-302 (Claude, Dec 19): Hangar Nine adds open syllables (ro | bot), the flex (cab | in) and y as long e at the end of
 // a two-part word (hap | py). Their parts are syl: clips, read alone: an open first part says its long vowel (ro), and
 // a part that ends in y says long e (py).
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e'];
+// S-312 (Claude, Dec 20): Cloud Deck adds consonant-le (can | dle, ta | ble) and three middle consonants (hun | dred).
+// The le part plays its own syl: clip (syl:dle says "dul"); an open first part says its long vowel (ta).
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv'];
 
 export function isSyllablePattern(pattern?: string): boolean {
   return SYLLABLE_PATTERNS.includes(String(pattern || ''));

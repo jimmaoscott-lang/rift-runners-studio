@@ -704,9 +704,14 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
 // least the consonant floor, and the word score must pass.
 // S-302 (Claude, Dec 19): open (robot), flex (cabin) and y as long e (happy) words are two-part words too. A first
 // part that is one vowel (o in open) has no consonant, so that part is judged by its vowel score.
-export const TWO_SYLLABLE_KEYS = ['compound', 'vccv', 'open', 'flex', 'y_e'];
+// S-312 (Claude, Dec 20): consonant-le (candle) and three middle consonants (hundred) are two-part words too. An le
+// word is split in front of the consonant before its final l (can | dle, ta | ble), so "can" alone is a miss and a
+// plain "candl" passes. A word that ends in a relaxed vowel (extra) keeps the relaxed-vowel rule.
+export const TWO_SYLLABLE_KEYS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv'];
 /** S-302: two-part keys where a final vowel must be heard (World 5 and Skyport Docks words keep their rule). */
-export const VOWEL_END_KEYS = ['open', 'flex', 'y_e'];
+export const VOWEL_END_KEYS = ['open', 'flex', 'y_e', 'vcccv'];
+/** S-312: two-part keys split in front of the consonant before a final l (candle, table). */
+export const LE_END_KEYS = ['cle'];
 
 export function scoreTwoSyllableWord(
   w: { accuracy?: number },
@@ -715,7 +720,8 @@ export function scoreTwoSyllableWord(
   consAvgMin: number,
   graceActive: boolean,
   usedProfile: boolean,
-  vowelEndHeard = false
+  vowelEndHeard = false,
+  leEnd = false
 ): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
   const acc = Math.round(w.accuracy || 0);
   const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
@@ -723,19 +729,30 @@ export function scoreTwoSyllableWord(
   const avg = (xs: Array<{ score: number }>) => (xs.length ? xs.reduce((a, q) => a + (q.score || 0), 0) / xs.length : 100);
   let part1 = 100;
   let part2 = 100;
-  if (vi.length >= 2) {
-    const between = vi[1] - vi[0] - 1;
-    const split = vi[0] + 1 + Math.floor(between / 2);
+  // S-312: an le word splits in front of the consonant before the final l (k æ n | d ə l), whether or not a vowel
+  // is heard before the l.
+  let leSplit = -1;
+  if (leEnd && ph.length >= 3 && ph[ph.length - 1].p === 'l') {
+    let j = ph.length - 2;
+    if (VOWELS.includes(ph[j].p)) j -= 1;
+    if (j >= 1 && !VOWELS.includes(ph[j].p)) leSplit = j;
+  }
+  if (vi.length >= 2 || leSplit > 0) {
+    const between = vi.length >= 2 ? vi[1] - vi[0] - 1 : 0;
+    const split = leSplit > 0 ? leSplit : vi[0] + 1 + Math.floor(between / 2);
     const cons = (xs: Array<{ p: string; score: number }>) => xs.filter((q) => !VOWELS.includes(q.p));
     const c1 = cons(ph.slice(0, split));
     // S-302: with vowelEndHeard, a word that ends in a vowel (happy, hero, tiny) needs that vowel heard: the second
     // part's score is at most the end vowel's, so "hap" for happy is a miss (its p is in both).
     const tail = ph[ph.length - 1];
     const c2 = cons(ph.slice(split));
-    const endVowel = vowelEndHeard && tail && VOWELS.includes(tail.p) && ph.length - 1 >= split ? tail : null;
+    // S-312: a final relaxed vowel (the a in extra) is not judged on its own, as in every two-part word.
+    const endVowel = vowelEndHeard && tail && VOWELS.includes(tail.p) && tail.p !== 'ə' && ph.length - 1 >= split ? tail : null;
     part1 = Math.round(c1.length ? avg(c1) : avg(ph.slice(0, split)));
     part2 = Math.round(c2.length ? avg(c2) : avg(ph.slice(split)));
     if (endVowel) part2 = Math.min(part2, Math.round(endVowel.score || 0));
+    // S-312: the le part counts only as well as its final l is heard, so "lit" for little is a miss (the t is in both).
+    if (leSplit > 0) part2 = Math.min(part2, Math.round(tail.score || 0));
   }
   const pass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
   const firstOnly = !pass && part1 >= consAvgMin && part2 < consAvgMin;
@@ -1010,7 +1027,7 @@ export function scoreAzureWord(
 
   // S-287: compound and VC/CV words are checked as whole words in two parts.
   if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
-    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey));
+    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey), LE_END_KEYS.includes(explicitKey));
   }
 
   const vi = ph.findIndex((p) => VOWELS.includes(p.p));

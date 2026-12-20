@@ -1101,6 +1101,23 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     ruleAudioId: 'rule.y_e.v1',
     ruleLine: 'At the end of a longer word, y says long e, like in happy.',
   },
+  // S-312 (Claude, Dec 20): Cloud Deck. Count back three letters for a consonant-le word; keep a blend whole.
+  cle: {
+    label: 'Consonant-le',
+    shortLabel: 'c + le',
+    show: 'can | dle',
+    word: 'candle',
+    ruleAudioId: 'rule.cle.v1',
+    ruleLine: 'A consonant and le at the end? Count back three letters and split there. If the first part ends in a vowel, the vowel is long: ta, ble, table. If it ends in a consonant, the vowel is short: can, dle, candle.',
+  },
+  vcccv: {
+    label: 'Three consonants in the middle',
+    shortLabel: 'vcccv',
+    show: 'hun | dred',
+    word: 'hundred',
+    ruleAudioId: 'rule.vcccv.v1',
+    ruleLine: 'Three consonants in the middle? Two of them stay together. Split so they stay in one part: hun, dred, hundred.',
+  },
   br: {
     label: 'br blend',
     shortLabel: 'br',

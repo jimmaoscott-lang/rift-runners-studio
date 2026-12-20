@@ -382,6 +382,17 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'Al final de una palabra más larga, la "y" suena como la "i" en español, como en "happy".',
     bridgeEs: 'Es el sonido de la "i" en "sí". No digas "ai" al final de "happy".',
   },
+  // S-312 (Claude, Dec 20): consonant-le and three middle consonants. New lines for the Spanish teacher review.
+  cle: {
+    labelEs: 'Consonante + le',
+    tipEs: 'Si la palabra termina en consonante + "le", cuenta tres letras desde el final y separa ahí: "can" y "dle", "ta" y "ble". Si la primera parte termina en vocal, la vocal dice su nombre: "table".',
+    bridgeEs: 'En español no hay palabras que terminen así. La parte "dle" suena casi como "dul", sin "e" al final: no digas "dleh".',
+  },
+  vcccv: {
+    labelEs: 'Tres consonantes en el medio',
+    tipEs: 'Si hay tres consonantes en el medio, dos de ellas van juntas. Separa para que queden en la misma parte: "hun" y "dred", "hundred".',
+    bridgeEs: 'Grupos como "dr", "tr" y "pl" también existen en español (dragón, tren, plato). No los separes.',
+  },
 
   long_closed: {
     labelEs: 'Vocal larga sin "e" final',
