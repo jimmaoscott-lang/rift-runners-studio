@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-315): S-315: Cloud Deck tap choice clips.
+
 ## 2026-12-20 (S-314): S-314: Cloud Deck word, rune and part clips and two rule lines.
 
 ## 2026-12-20 (S-313): S-313: Cloud Deck words (studio-code/S-313).
