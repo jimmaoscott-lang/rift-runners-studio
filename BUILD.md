@@ -222,6 +222,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - The title stays Cloud Deck, and its cards say "the base", never "deck" (Mr. Scott, Dec 20).
 - Cloud Deck cards call the Cloud Ray "the ray", the Storm Mech "the storm brute", the Radar Tower "the radar", the Rift Anchor "the beacon" and the hole in the middle "the open well". (Claude, Dec 20, S-318)
 - The Cloud Deck word empty has the tap choices ampty and emply. embty is out: it sounds the same as empty. (Claude, Dec 20, S-322)
+- Long words of three or four parts and two vowels that split use syllable tiles, with a split mark before every part of a long word. A vowel alone in the middle of a long word plays a soft, quick clip (an | i | mal), and the i that says "ee" plays its own clip (ra | di | o); every other part plays as spelled. (Claude, Dec 20, S-326)
+- The mic checks that every part of a long word is heard, and the second vowel of two vowels that split. fuel, cruel, duel and poem may be read in one beat. (Claude, Dec 20, S-326)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

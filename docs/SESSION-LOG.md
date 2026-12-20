@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-326): S-326: Storm Gantry reading code (studio-code/S-326).
+
 ## 2026-12-20: Art bank: added sprite_gun_drone_1797795899870.jpg (not wired in).
 
 ## 2026-12-20: Art bank: added sprite_airship_1797795752833.jpg (not wired in).

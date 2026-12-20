@@ -1121,6 +1121,23 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     ruleAudioId: 'rule.vcccv.v1',
     ruleLine: 'Three consonants in the middle? Two of them stay together. Split so they stay in one part: hun, dred, hundred.',
   },
+  // S-326 (Claude, Dec 20): Storm Gantry. A long word is more parts read the same way; two vowels that split.
+  multi3: {
+    label: 'Long words',
+    shortLabel: 'long word',
+    show: 'fan | tas | tic',
+    word: 'fantastic',
+    ruleAudioId: 'rule.multi3.v1',
+    ruleLine: 'A long word? Find the vowels. Split the word into parts with the rules you know. Read each part, then put them together: fan, tas, tic, fantastic. A vowel alone in the middle can be soft and quick: an, i, mal, animal.',
+  },
+  v_v: {
+    label: 'Two vowels that split',
+    shortLabel: 'v | v',
+    show: 'li | on',
+    word: 'lion',
+    ruleAudioId: 'rule.v_v.v1',
+    ruleLine: 'Two vowels side by side that are not a team? Split between them. The first vowel is long: li, on, lion. In a long word, i before a vowel can say ee: ra, di, o, radio.',
+  },
   br: {
     label: 'br blend',
     shortLabel: 'br',

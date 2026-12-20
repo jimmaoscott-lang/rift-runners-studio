@@ -644,7 +644,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit)) return Array.from(keys);
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit)) return Array.from(keys);
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -759,6 +759,66 @@ export function scoreTwoSyllableWord(
   return {
     outcome: pass ? 'match' : 'miss',
     note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${tag}`,
+    diagnostic: {
+      kind: pass ? 'pass' : 'unclear',
+      score: acc,
+      usedGrace: graceActive,
+      usedProfile,
+      observed: { wordScore: acc },
+    },
+  };
+}
+
+// S-326 (Claude, Dec 20): Storm Gantry. A long word (fantastic, helicopter) and a word with two vowels that split
+// (lion) are checked part by part, the S-287 way extended to any number of parts. The phonemes are split between
+// each pair of vowels next to each other in the word (half the consonants between them go to each side). Every
+// part must be heard: a part's score is its consonants' average, or its vowel's score when it has no consonant (the
+// o in radio). A word that ends in a vowel that is not a relaxed vowel needs that vowel heard (S-302). The word
+// score must pass. Relaxed vowels inside a part are not judged, so a natural "animal" passes and "fantas" misses.
+// Two vowels that split (v_v): the second vowel of the pair must be heard, so "line" misses for lion and "quite"
+// for quiet. fuel, cruel, duel and poem are often said in one beat, which is a correct reading, so for those four
+// the second vowel is not judged on its own.
+export const MULTI_PART_KEYS = ['multi3', 'v_v'];
+/** S-326: v_v words where a one-beat reading is correct (fyool, pome). */
+export const ONE_BEAT_OK_WORDS = ['fuel', 'cruel', 'duel', 'poem'];
+
+export function scoreMultiPartWord(
+  w: { accuracy?: number },
+  ph: Array<{ p: string; score: number }>,
+  wordMin: number,
+  consAvgMin: number,
+  graceActive: boolean,
+  usedProfile: boolean,
+  splitVowelHeard = false
+): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
+  const acc = Math.round(w.accuracy || 0);
+  const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
+  const tag = usedProfile ? ' [adapted]' : graceActive ? ' [grace]' : '';
+  const avg = (xs: Array<{ score: number }>) => (xs.length ? xs.reduce((a, q) => a + (q.score || 0), 0) / xs.length : 100);
+  const cuts: number[] = [];
+  for (let k = 0; k + 1 < vi.length; k++) cuts.push(vi[k] + 1 + Math.floor((vi[k + 1] - vi[k] - 1) / 2));
+  const bounds = [0, ...cuts, ph.length];
+  const parts: number[] = [];
+  for (let k = 0; k + 1 < bounds.length; k++) {
+    const seg = ph.slice(bounds[k], bounds[k + 1]);
+    const cons = seg.filter((q) => !VOWELS.includes(q.p));
+    let score = Math.round(cons.length ? avg(cons) : avg(seg));
+    // Two vowels that split: the part that starts with the second vowel needs that vowel heard.
+    if (splitVowelHeard && k > 0 && vi[k] === vi[k - 1] + 1 && bounds[k] === vi[k]) {
+      score = Math.min(score, Math.round(ph[vi[k]].score || 0));
+    }
+    parts.push(score);
+  }
+  const tail = ph[ph.length - 1];
+  if (parts.length > 1 && tail && VOWELS.includes(tail.p) && tail.p !== 'ə') {
+    parts[parts.length - 1] = Math.min(parts[parts.length - 1], Math.round(tail.score || 0));
+  }
+  const missing = parts.findIndex((p) => p < consAvgMin);
+  const pass = acc >= wordMin && missing < 0;
+  const partMissing = !pass && missing > 0 && parts.slice(0, missing).every((p) => p >= consAvgMin);
+  return {
+    outcome: pass ? 'match' : 'miss',
+    note: `${parts.length} parts ${parts.join('/')} word ${acc}${partMissing ? ` (part ${missing + 1} missing)` : ''}${tag}`,
     diagnostic: {
       kind: pass ? 'pass' : 'unclear',
       score: acc,
@@ -1025,6 +1085,11 @@ export function scoreAzureWord(
     ? Math.max(32, s.wordMin - 8)
     : s.wordMin;
 
+  // S-326: long words and two vowels that split are checked part by part.
+  if (MULTI_PART_KEYS.includes(explicitKey)) {
+    const splitVowel = explicitKey === 'v_v' && !ONE_BEAT_OK_WORDS.includes(String(target || '').toLowerCase());
+    return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel);
+  }
   // S-287: compound and VC/CV words are checked as whole words in two parts.
   if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
     return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey), LE_END_KEYS.includes(explicitKey));

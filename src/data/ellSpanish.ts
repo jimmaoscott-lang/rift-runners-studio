@@ -393,6 +393,17 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
     tipEs: 'Si hay tres consonantes en el medio, dos de ellas van juntas. Separa para que queden en la misma parte: "hun" y "dred", "hundred".',
     bridgeEs: 'Grupos como "dr", "tr" y "pl" también existen en español (dragón, tren, plato). No los separes.',
   },
+  // S-326 (Claude, Dec 20): long words and two vowels that split. New lines for the Spanish teacher review.
+  multi3: {
+    labelEs: 'Palabras largas',
+    tipEs: 'Una palabra larga tiene más partes. Busca las vocales, separa la palabra en partes, lee cada parte y júntalas: "fan", "tas", "tic", "fantastic".',
+    bridgeEs: 'Como en español, cada parte tiene una vocal. Pero en inglés una parte suena fuerte y las otras suaves y rápidas: "AN-i-mal", no "a-ni-MAL".',
+  },
+  v_v: {
+    labelEs: 'Dos vocales que se separan',
+    tipEs: 'Si dos vocales juntas no forman un equipo, sepáralas. La primera vocal dice su nombre: "li" y "on", "lion".',
+    bridgeEs: 'En español "radio" e "idea" se dicen casi igual. En inglés "io" se separa: "ra-di-o", y la "i" suena como la "i" en español.',
+  },
 
   long_closed: {
     labelEs: 'Vocal larga sin "e" final',

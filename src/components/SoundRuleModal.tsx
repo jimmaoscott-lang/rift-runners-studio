@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Languages, Volume2 } from 'lucide-react';
 import { getSpanishRuleTip } from '../data/ellSpanish';
 import { getPatternRule, PatternKey } from '../data/level1';
-import { isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
+import { isMultiPartPattern, isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
 
 interface SoundRuleModalProps {
   word: string;
@@ -316,7 +316,8 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
               const isLit = litTarget === idx || litTarget === 'whole' || (isSilentE && litTarget === silentEVowelLitIdx);
               return (
                 <React.Fragment key={idx}>
-                {syllableCard && idx === highlightIdx && (
+                {/* S-326: a split mark before every part of a long word. */}
+                {syllableCard && (idx === highlightIdx || (idx > 0 && isMultiPartPattern(String(pattern)))) && (
                   <span
                     aria-hidden="true"
                     data-split-mark="true"

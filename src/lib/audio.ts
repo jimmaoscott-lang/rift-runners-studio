@@ -60,7 +60,35 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // a part that ends in y says long e (py).
 // S-312 (Claude, Dec 20): Cloud Deck adds consonant-le (can | dle, ta | ble) and three middle consonants (hun | dred).
 // The le part plays its own syl: clip (syl:dle says "dul"); an open first part says its long vowel (ta).
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv'];
+// S-326 (Claude, Dec 20): Storm Gantry adds long words of three or four parts (fan | tas | tic, hel | i | cop | ter) and
+// two vowels that split (li | on). Each part plays its own syl: clip, read as spelled, with the parts in
+// PART_SOUNDS said the way they sound in the word: a vowel alone in the middle is soft and quick (the i in animal),
+// and i before a vowel says ee (the di in radio).
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v'];
+/** S-326: patterns with a split mark before every part after the first. */
+export const MULTI_PART_PATTERNS = ['multi3', 'v_v'];
+export function isMultiPartPattern(pattern?: string): boolean {
+  return MULTI_PART_PATTERNS.includes(String(pattern || ''));
+}
+/** S-326: for a long word, the part (by tile index) that plays a clip said as in the word. Key syl:<value>. */
+export const PART_SOUNDS: Record<string, Record<number, string>> = {
+  animal: { 1: 'i_soft' },
+  capital: { 1: 'i_soft' },
+  family: { 1: 'i_soft' },
+  president: { 1: 'i_soft' },
+  navigate: { 1: 'i_soft' },
+  helicopter: { 1: 'i_soft' },
+  enemy: { 1: 'e_soft' },
+  benefit: { 1: 'e_soft' },
+  document: { 1: 'u_soft' },
+  violin: { 1: 'o_soft' },
+  pioneer: { 1: 'o_soft' },
+  telescope: { 1: 'e_soft' },
+  idea: { 2: 'a_soft' },
+  radio: { 1: 'di_ee' },
+  studio: { 1: 'di_ee' },
+  audio: { 1: 'di_ee' },
+};
 
 export function isSyllablePattern(pattern?: string): boolean {
   return SYLLABLE_PATTERNS.includes(String(pattern || ''));
@@ -84,6 +112,9 @@ export function tileSoundKey(
 
   // S-287: a syllable tile plays the whole syllable.
   if (isSyllablePattern(pat)) {
+    // S-326: a part said the way it sounds in the word (an | i | mal plays syl:i_soft).
+    const said = isMultiPartPattern(pat) ? PART_SOUNDS[tiles.join('').toLowerCase()]?.[idx] : undefined;
+    if (said) return `syl:${said}`;
     return `${pat === 'compound' ? 'part' : 'syl'}:${rawTile}`;
   }
   const vowelSound = opts?.vowelSound;

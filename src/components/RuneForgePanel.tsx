@@ -19,7 +19,7 @@ import {
 } from '../data/level1';
 import { readingPayScale } from '../data/battleOrders';
 import { getWordGloss } from '../data/ellSpanish';
-import { isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
+import { isMultiPartPattern, isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
 import { ComebackQueue, focusCandidates, lockKeyFor, usesComeback } from '../lib/lockRule';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
@@ -1033,7 +1033,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                   const isBlendingNow = blendTileIdx === idx;
                   return (
                     <React.Fragment key={idx}>
-                    {syllableTiles && idx === (cur.targetTileIdx ?? 1) && (
+                    {/* S-326: a long word (fan | tas | tic) has a split mark before every part after the first. */}
+                    {syllableTiles && (idx === (cur.targetTileIdx ?? 1) || (idx > 0 && isMultiPartPattern(curPat))) && (
                       <span
                         aria-hidden="true"
                         data-split-mark="true"
