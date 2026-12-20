@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -12095,7 +12095,7 @@ export const W6_LEVEL3: LevelConfig = {
     'A ring of planks high in the clouds, around one big open well. Hold the beacon while you read words in two parts.',
   wordsSummary: 'a consonant and le at the end (can|dle, ta|ble) and three consonants in the middle (hun|dred), plus runes',
   rewardSummary: 'Cloud Deck held',
-  nextLevelId: undefined,
+  nextLevelId: 'w6-l4', // S-327
   vowels: ['cle', 'vcccv'],
   runeRate: 0.15,
   realWords: W6_L3_REAL_WORDS,
@@ -12175,6 +12175,173 @@ export const W6_LEVEL3: LevelConfig = {
   trapPower: undefined,
 };
 
+// ---------------------------------------------------------------------------
+// S-327 (Claude, Dec 20): World 6 Level 4, Storm Gantry. Long words of three or four parts (fan | tas | tic,
+// hel | i | cop | ter) and two vowels that split (li | on). Every word has syllable tiles with a split mark before
+// every part after the first (S-326). Runes are tap only (noSpeak). Rows written by tools/studio-tests/w6l4_list.py in
+// the director's repo: do not add, drop or change a row without Claude. Until S-331 the level borrows Cloud Deck's
+// map, towers, waves and health.
+// ---------------------------------------------------------------------------
+export const W6_L4_REAL_WORDS: WordEntry[] = [
+  { w: 'fantastic', kind: 'real', pattern: 'multi3', tiles: ['fan', 'tas', 'tic'], targetTileIdx: 1, options: ['fantostic', 'fanpastic'], es: 'fantástico', cognate: true },
+  { w: 'gigantic', kind: 'real', pattern: 'multi3', tiles: ['gi', 'gan', 'tic'], targetTileIdx: 1, options: ['gigontic', 'gibantic'], es: 'gigantesco', cognate: true },
+  { w: 'magnetic', kind: 'real', pattern: 'multi3', tiles: ['mag', 'net', 'ic'], targetTileIdx: 1, options: ['magnatic', 'magmetic'], es: 'magnético', cognate: true },
+  { w: 'electric', kind: 'real', pattern: 'multi3', tiles: ['e', 'lec', 'tric'], targetTileIdx: 1, options: ['elactric', 'elecpric'], es: 'eléctrico', cognate: true },
+  { w: 'robotic', kind: 'real', pattern: 'multi3', tiles: ['ro', 'bot', 'ic'], targetTileIdx: 1, options: ['robatic', 'rogotic'], es: 'robótico', cognate: true },
+  { w: 'intercept', kind: 'real', pattern: 'multi3', tiles: ['in', 'ter', 'cept'], targetTileIdx: 1, options: ['intercipt', 'interfept'], es: 'interceptar', cognate: true },
+  { w: 'remember', kind: 'real', pattern: 'multi3', tiles: ['re', 'mem', 'ber'], targetTileIdx: 1, options: ['remamber', 'renember'], es: 'recordar' },
+  { w: 'generate', kind: 'real', pattern: 'multi3', tiles: ['gen', 'er', 'ate'], targetTileIdx: 1, options: ['generote', 'gemerate'], es: 'generar', cognate: true },
+  { w: 'interrupt', kind: 'real', pattern: 'multi3', tiles: ['in', 'ter', 'rupt'], targetTileIdx: 1, options: ['interrapt', 'interlupt'], es: 'interrumpir', cognate: true },
+  { w: 'capital', kind: 'real', pattern: 'multi3', tiles: ['cap', 'i', 'tal'], targetTileIdx: 1, options: ['copital', 'casital'], es: 'capital', cognate: true },
+  { w: 'helicopter', kind: 'real', pattern: 'multi3', tiles: ['hel', 'i', 'cop', 'ter'], targetTileIdx: 1, options: ['helicapter', 'helitopter'], es: 'helicóptero', cognate: true },
+  { w: 'propeller', kind: 'real', pattern: 'multi3', tiles: ['pro', 'pel', 'ler'], targetTileIdx: 1, options: ['propaller', 'proteller'], es: 'hélice' },
+  { w: 'skyscraper', kind: 'real', pattern: 'multi3', tiles: ['sky', 'scra', 'per'], targetTileIdx: 1, options: ['skyscroper', 'skyscrater'], es: 'rascacielos' },
+  { w: 'satellite', kind: 'real', pattern: 'multi3', tiles: ['sat', 'el', 'lite'], targetTileIdx: 1, options: ['sotellite', 'sabellite'], es: 'satélite', cognate: true },
+  { w: 'telescope', kind: 'real', pattern: 'multi3', tiles: ['tel', 'e', 'scope'], targetTileIdx: 1, options: ['talescope', 'telestope'], es: 'telescopio', cognate: true },
+  { w: 'altitude', kind: 'real', pattern: 'multi3', tiles: ['al', 'ti', 'tude'], targetTileIdx: 1, options: ['oltitude', 'alkitude'], es: 'altitud', cognate: true },
+  { w: 'hurricane', kind: 'real', pattern: 'multi3', tiles: ['hur', 'ri', 'cane'], targetTileIdx: 1, options: ['harricane', 'hurlicane'], es: 'huracán', cognate: true },
+  { w: 'tornado', kind: 'real', pattern: 'multi3', tiles: ['tor', 'na', 'do'], targetTileIdx: 1, options: ['tornodo', 'tormado'], es: 'tornado', cognate: true },
+  { w: 'volcano', kind: 'real', pattern: 'multi3', tiles: ['vol', 'ca', 'no'], targetTileIdx: 1, options: ['volcono', 'volpano'], es: 'volcán', cognate: true },
+  { w: 'understand', kind: 'real', pattern: 'multi3', tiles: ['un', 'der', 'stand'], targetTileIdx: 1, options: ['understond', 'underspand'], es: 'entender' },
+  { w: 'underground', kind: 'real', pattern: 'multi3', tiles: ['un', 'der', 'ground'], targetTileIdx: 1, options: ['undergrund', 'underbround'], es: 'subterráneo' },
+  { w: 'overload', kind: 'real', pattern: 'multi3', tiles: ['o', 'ver', 'load'], targetTileIdx: 1, options: ['overlood', 'overnoad'], es: 'sobrecarga' },
+  { w: 'overhead', kind: 'real', pattern: 'multi3', tiles: ['o', 'ver', 'head'], targetTileIdx: 1, options: ['overhid', 'overfead'], es: 'por encima' },
+  { w: 'afternoon', kind: 'real', pattern: 'multi3', tiles: ['af', 'ter', 'noon'], targetTileIdx: 1, options: ['afternoan', 'aftermoon'], es: 'tarde' },
+  { w: 'animal', kind: 'real', pattern: 'multi3', tiles: ['an', 'i', 'mal'], targetTileIdx: 1, options: ['onimal', 'anigal'], es: 'animal', cognate: true },
+  { w: 'enemy', kind: 'real', pattern: 'multi3', tiles: ['en', 'e', 'my'], targetTileIdx: 1, options: ['anemy', 'enely'], es: 'enemigo', cognate: true },
+  { w: 'family', kind: 'real', pattern: 'multi3', tiles: ['fam', 'i', 'ly'], targetTileIdx: 1, options: ['fomily', 'fasily'], es: 'familia', cognate: true },
+  { w: 'energy', kind: 'real', pattern: 'multi3', tiles: ['en', 'er', 'gy'], targetTileIdx: 1, options: ['anergy', 'enerby'], es: 'energía', cognate: true },
+  { w: 'different', kind: 'real', pattern: 'multi3', tiles: ['dif', 'fer', 'ent'], targetTileIdx: 1, options: ['dafferent', 'dillerent'], es: 'diferente', cognate: true },
+  { w: 'difficult', kind: 'real', pattern: 'multi3', tiles: ['dif', 'fi', 'cult'], targetTileIdx: 1, options: ['dafficult', 'diffipult'], es: 'difícil', cognate: true },
+  { w: 'important', kind: 'real', pattern: 'multi3', tiles: ['im', 'por', 'tant'], targetTileIdx: 1, options: ['impartant', 'imfortant'], es: 'importante', cognate: true },
+  { w: 'president', kind: 'real', pattern: 'multi3', tiles: ['pres', 'i', 'dent'], targetTileIdx: 1, options: ['prasident', 'presibent'], es: 'presidente', cognate: true },
+  { w: 'document', kind: 'real', pattern: 'multi3', tiles: ['doc', 'u', 'ment'], targetTileIdx: 1, options: ['dacument', 'dopument'], es: 'documento', cognate: true },
+  { w: 'benefit', kind: 'real', pattern: 'multi3', tiles: ['ben', 'e', 'fit'], targetTileIdx: 1, options: ['venefit', 'bonefit'], es: 'beneficio', cognate: true },
+  { w: 'establish', kind: 'real', pattern: 'multi3', tiles: ['es', 'tab', 'lish'], targetTileIdx: 1, options: ['establich', 'ostablish'], es: 'establecer', cognate: true },
+  { w: 'example', kind: 'real', pattern: 'multi3', tiles: ['ex', 'am', 'ple'], targetTileIdx: 1, options: ['exomple', 'examkle'], es: 'ejemplo', cognate: true },
+  { w: 'hospital', kind: 'real', pattern: 'multi3', tiles: ['hos', 'pit', 'al'], targetTileIdx: 1, options: ['haspital', 'hosfital'], es: 'hospital', cognate: true },
+  { w: 'navigate', kind: 'real', pattern: 'multi3', tiles: ['nav', 'i', 'gate'], targetTileIdx: 1, options: ['novigate', 'naligate'], es: 'navegar', cognate: true },
+  { w: 'calculate', kind: 'real', pattern: 'multi3', tiles: ['cal', 'cu', 'late'], targetTileIdx: 1, options: ['colculate', 'calpulate'], es: 'calcular', cognate: true },
+  { w: 'engineer', kind: 'real', pattern: 'multi3', tiles: ['en', 'gi', 'neer'], targetTileIdx: 1, options: ['enginair', 'engimeer'], es: 'ingeniero', cognate: true },
+  { w: 'volunteer', kind: 'real', pattern: 'multi3', tiles: ['vol', 'un', 'teer'], targetTileIdx: 1, options: ['voluntair', 'volunpeer'], es: 'voluntario', cognate: true },
+  { w: 'internet', kind: 'real', pattern: 'multi3', tiles: ['in', 'ter', 'net'], targetTileIdx: 1, options: ['anternet', 'intermet'], es: 'internet', cognate: true },
+  { w: 'thunderstorm', kind: 'real', pattern: 'multi3', tiles: ['thun', 'der', 'storm'], targetTileIdx: 1, options: ['thunderstarm', 'thunberstorm'], es: 'tormenta eléctrica' },
+  { w: 'lion', kind: 'real', pattern: 'v_v', tiles: ['li', 'on'], targetTileIdx: 1, options: ['lin', 'fion'], es: 'león', cognate: true },
+  { w: 'diet', kind: 'real', pattern: 'v_v', tiles: ['di', 'et'], targetTileIdx: 1, options: ['dite', 'liet'], es: 'dieta', cognate: true },
+  { w: 'quiet', kind: 'real', pattern: 'v_v', tiles: ['qui', 'et'], targetTileIdx: 1, options: ['quite', 'quiek'], es: 'silencioso', cognate: true },
+  { w: 'giant', kind: 'real', pattern: 'v_v', tiles: ['gi', 'ant'], targetTileIdx: 1, options: ['gint', 'giast'], es: 'gigante', cognate: true },
+  { w: 'poem', kind: 'real', pattern: 'v_v', tiles: ['po', 'em'], targetTileIdx: 1, options: ['poom', 'poen'], es: 'poema', cognate: true },
+  { w: 'poet', kind: 'real', pattern: 'v_v', tiles: ['po', 'et'], targetTileIdx: 1, options: ['poot', 'poek'], es: 'poeta', cognate: true },
+  { w: 'cruel', kind: 'real', pattern: 'v_v', tiles: ['cru', 'el'], targetTileIdx: 1, options: ['crel', 'cruen'], es: 'cruel', cognate: true },
+  { w: 'fuel', kind: 'real', pattern: 'v_v', tiles: ['fu', 'el'], targetTileIdx: 1, options: ['fel', 'fuet'], es: 'combustible' },
+  { w: 'duel', kind: 'real', pattern: 'v_v', tiles: ['du', 'el'], targetTileIdx: 1, options: ['del', 'duem'], es: 'duelo' },
+  { w: 'neon', kind: 'real', pattern: 'v_v', tiles: ['ne', 'on'], targetTileIdx: 1, options: ['nen', 'neot'], es: 'neón', cognate: true },
+  { w: 'riot', kind: 'real', pattern: 'v_v', tiles: ['ri', 'ot'], targetTileIdx: 1, options: ['rot', 'riok'], es: 'disturbio' },
+  { w: 'ruin', kind: 'real', pattern: 'v_v', tiles: ['ru', 'in'], targetTileIdx: 1, options: ['roon', 'ruim'], es: 'ruina o arruinar', cognate: true },
+  { w: 'fluid', kind: 'real', pattern: 'v_v', tiles: ['flu', 'id'], targetTileIdx: 1, options: ['flude', 'fluip'], es: 'fluido', cognate: true },
+  { w: 'react', kind: 'real', pattern: 'v_v', tiles: ['re', 'act'], targetTileIdx: 1, options: ['rect', 'reapt'], es: 'reaccionar', cognate: true },
+  { w: 'video', kind: 'real', pattern: 'multi3', tiles: ['vid', 'e', 'o'], targetTileIdx: 1, options: ['bideo', 'vadeo'], es: 'video', cognate: true },
+  { w: 'idea', kind: 'real', pattern: 'multi3', tiles: ['i', 'de', 'a'], targetTileIdx: 1, options: ['idoa', 'ibea'], es: 'idea', cognate: true },
+  { w: 'violin', kind: 'real', pattern: 'multi3', tiles: ['vi', 'o', 'lin'], targetTileIdx: 1, options: ['biolin', 'vaolin'], es: 'violín', cognate: true },
+  { w: 'pioneer', kind: 'real', pattern: 'multi3', tiles: ['pi', 'o', 'neer'], targetTileIdx: 1, options: ['pionair', 'piomeer'], es: 'pionero', cognate: true },
+  { w: 'radio', kind: 'real', pattern: 'multi3', tiles: ['ra', 'di', 'o'], targetTileIdx: 1, options: ['rodio', 'rabio'], es: 'radio', cognate: true },
+  { w: 'studio', kind: 'real', pattern: 'multi3', tiles: ['stu', 'di', 'o'], targetTileIdx: 1, options: ['stadio', 'stubio'], es: 'estudio', cognate: true },
+  { w: 'audio', kind: 'real', pattern: 'multi3', tiles: ['au', 'di', 'o'], targetTileIdx: 1, options: ['oidio', 'aubio'], es: 'audio', cognate: true },
+];
+
+export const W6_L4_RUNES: WordEntry[] = [
+  { w: 'blinfatep', kind: 'rune', pattern: 'multi3', tiles: ['blin', 'fa', 'tep'], targetTileIdx: 1, options: ['blanfatep', 'blinpatep'], azureRef: 'blinfatep', noSpeak: true },
+  { w: 'mostivun', kind: 'rune', pattern: 'multi3', tiles: ['mos', 'ti', 'vun'], targetTileIdx: 1, options: ['mastivun', 'mospivun'], azureRef: 'mostivun', noSpeak: true },
+  { w: 'fradmulesh', kind: 'rune', pattern: 'multi3', tiles: ['frad', 'mu', 'lesh'], targetTileIdx: 1, options: ['fredmulesh', 'fradnulesh'], azureRef: 'fradmulesh', noSpeak: true },
+  { w: 'zinkodeb', kind: 'rune', pattern: 'multi3', tiles: ['zin', 'ko', 'deb'], targetTileIdx: 1, options: ['zankodeb', 'zintodeb'], azureRef: 'zinkodeb', noSpeak: true },
+  { w: 'trelbazom', kind: 'rune', pattern: 'multi3', tiles: ['trel', 'ba', 'zom'], targetTileIdx: 1, options: ['trolbazom', 'trelfazom'], azureRef: 'trelbazom', noSpeak: true },
+  { w: 'cruntifesp', kind: 'rune', pattern: 'multi3', tiles: ['crun', 'ti', 'fesp'], targetTileIdx: 1, options: ['crantifesp', 'crunlifesp'], azureRef: 'cruntifesp', noSpeak: true },
+  { w: 'skentivap', kind: 'rune', pattern: 'multi3', tiles: ['sken', 'ti', 'vap'], targetTileIdx: 1, options: ['skantivap', 'skenlivap'], azureRef: 'skentivap', noSpeak: true },
+  { w: 'plomperist', kind: 'rune', pattern: 'multi3', tiles: ['plom', 'pe', 'rist'], targetTileIdx: 1, options: ['plamperist', 'plomkerist'], azureRef: 'plomperist', noSpeak: true },
+  { w: 'voem', kind: 'rune', pattern: 'v_v', tiles: ['vo', 'em'], targetTileIdx: 1, options: ['vom', 'voen'], azureRef: 'voem', noSpeak: true },
+  { w: 'fliad', kind: 'rune', pattern: 'v_v', tiles: ['fli', 'ad'], targetTileIdx: 1, options: ['flid', 'fliab'], azureRef: 'fliad', noSpeak: true },
+  { w: 'griom', kind: 'rune', pattern: 'v_v', tiles: ['gri', 'om'], targetTileIdx: 1, options: ['grom', 'griop'], azureRef: 'griom', noSpeak: true },
+  { w: 'druen', kind: 'rune', pattern: 'v_v', tiles: ['dru', 'en'], targetTileIdx: 1, options: ['dren', 'druet'], azureRef: 'druen', noSpeak: true },
+];
+
+export const W6_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Storm Gantry',
+    subtitle: 'World 6 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w6-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The top of the gantry, in the storm. A long word is just more parts. Find the vowels, split, and read each part. Two vowels that are not a team split too.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Storm Gantry Held',
+    subtitle: 'World 6 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w6-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The gantry is held. The storm rod still stands.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Gantry Fell',
+    subtitle: 'World 6 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w6-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the gantry. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W6_LEVEL4: LevelConfig = {
+  ...W6_LEVEL3,
+  id: 'w6-l4',
+  num: 4,
+  name: 'Storm Gantry',
+  headline: 'Hold Storm Gantry',
+  description:
+    'The top of a steel frame in a storm, with one cross beam both roads must walk. Hold the storm rod while you read long words.',
+  wordsSummary: 'long words in three or four parts (fan|tas|tic) and two vowels that split (li|on), plus runes',
+  rewardSummary: 'Storm Gantry held',
+  nextLevelId: undefined,
+  vowels: ['multi3', 'v_v'],
+  runeRate: 0.15,
+  realWords: W6_L4_REAL_WORDS,
+  runes: W6_L4_RUNES,
+  cutscenes: W6_L4_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -12238,6 +12405,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w6-l1': W6_LEVEL1,
   'w6-l2': W6_LEVEL2,
   'w6-l3': W6_LEVEL3,
+  'w6-l4': W6_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -12270,6 +12438,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w6-l1',
   'w6-l2',
   'w6-l3',
+  'w6-l4',
 ];
 
 export interface WorldDef {
@@ -12322,8 +12491,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 6,
     name: 'World 6: Skyport Zero',
     subtitle: 'Words in Two Parts (compound words, VC/CV and more) · Open Sky',
-    levelIds: ['w6-l1', 'w6-l2', 'w6-l3'],
+    levelIds: ['w6-l1', 'w6-l2', 'w6-l3', 'w6-l4'],
   },
 };
-
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];

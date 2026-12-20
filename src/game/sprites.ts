@@ -127,6 +127,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
   'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
   'w6-l3': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-317
+  'w6-l4': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-327: Cloud Deck's map until the World batch
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

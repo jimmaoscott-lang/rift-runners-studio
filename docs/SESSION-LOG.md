@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-328): S-328: Storm Gantry word, rune and part clips and two rule lines.
+
+## 2026-12-20 (S-327): S-327: Storm Gantry words (studio-code/S-327).
+
 ## 2026-12-20 (S-326): S-326: Storm Gantry reading code (studio-code/S-326).
 
 ## 2026-12-20: Art bank: added sprite_gun_drone_1797795899870.jpg (not wired in).

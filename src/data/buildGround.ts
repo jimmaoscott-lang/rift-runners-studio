@@ -2790,6 +2790,9 @@ BUILD_GROUND['w6-l3'] = [
     [92, 122],
   ];
 
+// S-327: Storm Gantry (W6-L4) uses Cloud Deck's map until its own painting is wired in (S-331); it shares its ground.
+BUILD_GROUND['w6-l4'] = BUILD_GROUND['w6-l3'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

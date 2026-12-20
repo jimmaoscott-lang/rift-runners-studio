@@ -224,6 +224,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Cloud Deck word empty has the tap choices ampty and emply. embty is out: it sounds the same as empty. (Claude, Dec 20, S-322)
 - Long words of three or four parts and two vowels that split use syllable tiles, with a split mark before every part of a long word. A vowel alone in the middle of a long word plays a soft, quick clip (an | i | mal), and the i that says "ee" plays its own clip (ra | di | o); every other part plays as spelled. (Claude, Dec 20, S-326)
 - The mic checks that every part of a long word is heard, and the second vowel of two vowels that split. fuel, cruel, duel and poem may be read in one beat. (Claude, Dec 20, S-326)
+- World 6 Level 4 is Storm Gantry: long words of three or four parts (fan | tas | tic) and two vowels that split (li | on). Words and runes from Claude's list only. Runes are tap only. telescope and thunderstorm replace asteroid and disaster (the part "as" said alone is caught by the classroom-safe check), and the rune druen replaces bruen. (Claude, Dec 20, S-327)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
