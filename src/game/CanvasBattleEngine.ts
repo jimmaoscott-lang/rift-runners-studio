@@ -207,6 +207,10 @@ interface DefenderRuntime {
   droneSlots?: DroneVisualSlot[];
   /** S-310 look-only flag: true while a creature is inside a Sonic Cannon's ring so a faint pale blue range ring shows on the road. */
   sonicActiveVis?: boolean;
+  /** S-320 look-only target id for a Target Lock Radar Tower's green lock mark. */
+  radarLockTargetId?: string | null;
+  /** S-320 look-only cooldown so an idle Tesla Spire shows a harmless visual spark reaching a nearby Storm Mech without changing cooldowns or targeting. */
+  teslaVisStormCd?: number;
 }
 
 interface CreatureRuntime {
@@ -291,6 +295,12 @@ interface CreatureRuntime {
   knockVisOy?: number;
   knockVisT?: number;
   knockVisDur?: number;
+  /** S-320 look-only opacity for Cloud Ray's ~0.3s fade-in when entering a Radar Tower or Sentinel Lens ring. */
+  camoVisAlpha?: number;
+  /** S-320 look-only timers for Storm Mech's ~0.3s metal coat spark and 2s-throttled "No effect" text when zapped. */
+  zapSparkTimer?: number;
+  zapSparkCd?: number;
+  noEffectTextCd?: number;
 }
 
 interface ProjectileRuntime {
@@ -2508,7 +2518,10 @@ export class BattleEngine {
       if (laserCannotHurt(cfg)) return;
     }
     // S-198: zap does nothing to a Jelly Drifter (a Tesla never aims or chains to it anyway).
-    if (dType === 'electric' && zapCannotHurt(cfg)) return;
+    if (dType === 'electric' && zapCannotHurt(cfg)) {
+      this.triggerStormMechZapNoEffect(cr, Boolean(opts?.isDot));
+      return;
+    }
 
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
     const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
@@ -2744,6 +2757,19 @@ export class BattleEngine {
       life: 0.95,
       scale,
     });
+  }
+
+  /** S-320 look-only: small fading spark on Storm Mech's metal coat (~0.3s) and "No effect" text at most once every 2s. */
+  private triggerStormMechZapNoEffect(cr: CreatureRuntime, isDot = false) {
+    if (cr.type !== 'stormmech') return;
+    if (!isDot || (cr.zapSparkCd || 0) <= 0) {
+      cr.zapSparkTimer = 0.3;
+      if (isDot) cr.zapSparkCd = 0.9;
+    }
+    if ((cr.noEffectTextCd || 0) <= 0) {
+      cr.noEffectTextCd = 2.0;
+      this.spawnFloatingText(cr.x, cr.y - 68, 'No effect', '#cbd5e1', 0.68);
+    }
   }
 
   private pushParticle(p: Particle) {
@@ -3248,6 +3274,29 @@ export class BattleEngine {
           cr.knockVisOy = 0;
         }
       }
+      if ((cr.zapSparkTimer || 0) > 0) {
+        cr.zapSparkTimer = Math.max(0, (cr.zapSparkTimer || 0) - dt);
+      }
+      if ((cr.zapSparkCd || 0) > 0) {
+        cr.zapSparkCd = Math.max(0, (cr.zapSparkCd || 0) - dt);
+      }
+      if ((cr.noEffectTextCd || 0) > 0) {
+        cr.noEffectTextCd = Math.max(0, (cr.noEffectTextCd || 0) - dt);
+      }
+      // S-320 look-only: Cloud Ray fades in over ~0.3s when entering a Radar Tower or Sentinel Lens ring.
+      if (cr.type === 'cloudray') {
+        const targetAlpha = this.canTarget(cr) ? 1 : 0.35;
+        if (cr.camoVisAlpha === undefined) {
+          cr.camoVisAlpha = targetAlpha;
+        } else {
+          const step = (0.65 / 0.3) * dt;
+          if (targetAlpha > cr.camoVisAlpha) {
+            cr.camoVisAlpha = Math.min(targetAlpha, cr.camoVisAlpha + step);
+          } else if (targetAlpha < cr.camoVisAlpha) {
+            cr.camoVisAlpha = Math.max(targetAlpha, cr.camoVisAlpha - step);
+          }
+        }
+      }
 
       // S-268: the charge. A stun or a Golem hold ends the sprint at once and starts the rest; a sprint that runs out
       // starts the rest too. During the sprint the Rock Charger kicks up dust (S-268 look: AI Studio may restyle).
@@ -3719,8 +3768,8 @@ export class BattleEngine {
       cr.vx = cr.x - prevX;
       cr.vy = cr.y - prevY;
 
-      // S-294 / S-310 look: Sky Glider and Jet Trooper bank gently on road turns and level out on straightaways (off in calm motion)
-      if (cr.type === 'skyglider' || cr.type === 'jettrooper') {
+      // S-294 / S-310 / S-320 look: Sky Glider, Jet Trooper, and Cloud Ray bank gently on road turns and level out on straightaways (off in calm motion)
+      if (cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray') {
         const moveSpd = Math.hypot(cr.vx, cr.vy);
         if (moveSpd > 0.05 && dt > 0 && !this.isCalmMotion() && cr.freezeTimer <= 0) {
           const heading = Math.atan2(cr.vy, cr.vx);
@@ -3854,6 +3903,9 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 1.1);
             def.recoil = 0.5;
             def.facingLeft = targets[0].x < def.pad.x;
+            if (def.type === 'radar' && def.spec === 'b') {
+              def.radarLockTargetId = targets[0].id;
+            }
             const calm = this.isCalmMotion();
             const isLens = def.type === 'lens';
             const shotLook: ProjectileRuntime['look'] = def.type === 'drone'
@@ -4487,11 +4539,15 @@ export class BattleEngine {
           }
         }
       } else if (def.type === 'tesla') {
+        if ((def.teslaVisStormCd || 0) > 0) {
+          def.teslaVisStormCd = Math.max(0, (def.teslaVisStormCd || 0) - dt);
+        }
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 6.4) * this.RANGE_UNIT_PX;
           const orbX = def.pad.x;
           const orbY = def.pad.y - 78;
+          let teslaFiredReal = false;
 
           // Overcharge Beam specialty (locks onto one high-priority target and ramps damage)
           if (st.beamRamp) {
@@ -4523,6 +4579,7 @@ export class BattleEngine {
             }
 
             if (target) {
+              teslaFiredReal = true;
               if (def.beamTargetId === target.id) {
                 def.beamStacks = Math.min(7, (def.beamStacks || 0) + 1);
               } else {
@@ -4606,6 +4663,7 @@ export class BattleEngine {
             );
             const primary = inRange[0] || null;
             if (primary) {
+              teslaFiredReal = true;
               def.cd = 1 / (st.rate || 0.9);
               def.recoil = 0.55;
               def.facingLeft = primary.x < def.pad.x;
@@ -4705,6 +4763,36 @@ export class BattleEngine {
                 prevY = ty;
               });
               sound.sfx('zap', 60);
+            }
+          }
+          // S-320 look-only: if no zappable target was in range, show a harmless stray spark arc reaching a nearby Storm Mech
+          // so students see the zap has no effect. Never changes def.cd, targeting, damage, or sound.
+          if (!teslaFiredReal && (def.teslaVisStormCd || 0) <= 0) {
+            const stormMech = this.creatures.find(
+              (cr) =>
+                cr.alive &&
+                cr.type === 'stormmech' &&
+                this.canTarget(cr) &&
+                Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            );
+            if (stormMech) {
+              def.teslaVisStormCd = 1.35;
+              const calm = this.isCalmMotion();
+              const ty = stormMech.y - 30;
+              this.lightningArcs.push({
+                points: calm
+                  ? [
+                      { x: orbX, y: orbY },
+                      { x: stormMech.x, y: ty },
+                    ]
+                  : this.buildJaggedArcPoints(orbX, orbY, stormMech.x, ty, 8),
+                color: '#7dd3fc',
+                coreColor: '#e0f2fe',
+                width: 2.0,
+                age: 0,
+                life: 0.22,
+              });
+              this.triggerStormMechZapNoEffect(stormMech, false);
             }
           }
         }
@@ -7722,9 +7810,70 @@ export class BattleEngine {
     const wantKind = this.buildSel ? DEFENDERS[this.buildSel].kind : null;
     const pulse = 0.5 + 0.5 * Math.sin(this.clock * 4.5);
 
-    // S-134 look: AI Studio may restyle. Faint detection ring around every placed Sentinel Lens.
+    // S-134 / S-320 look: Faint seeing ring around every Sentinel Lens and Radar Tower.
     for (const d of this.defenders) {
-      if (!DEFENDERS[d.type].detects || d === this.selectedDef) continue;
+      if (!DEFENDERS[d.type].detects) continue;
+      if (d.type === 'radar') {
+        const r = (this.getDefenderStats(d).range || 11) * this.RANGE_UNIT_PX;
+        const calm = this.isCalmMotion();
+        ctx.save();
+        // Faint green outer ring (skipped when selected so selection ring stays crisp, while sweep still turns inside)
+        if (d !== this.selectedDef) {
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.24)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(d.pad.x, d.pad.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Subtle inner range ring(s) like a radar screen (Wide Radar adds an extra outer guide ring)
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(d.pad.x, d.pad.y, r * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+        if (d.spec === 'a') {
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.09)';
+          ctx.beginPath();
+          ctx.arc(d.pad.x, d.pad.y, r * 0.78, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (calm) {
+          // Calm motion: steady faint cardinal ticks inside the seeing ring (no turning sweep or flashing)
+          ctx.strokeStyle = 'rgba(134, 239, 172, 0.24)';
+          ctx.lineWidth = 1.4;
+          const tickLen = 10;
+          ctx.beginPath();
+          ctx.moveTo(d.pad.x + r - tickLen, d.pad.y);
+          ctx.lineTo(d.pad.x + r, d.pad.y);
+          ctx.moveTo(d.pad.x - r, d.pad.y);
+          ctx.lineTo(d.pad.x - r + tickLen, d.pad.y);
+          ctx.moveTo(d.pad.x, d.pad.y + r - tickLen);
+          ctx.lineTo(d.pad.x, d.pad.y + r);
+          ctx.moveTo(d.pad.x, d.pad.y - r);
+          ctx.lineTo(d.pad.x, d.pad.y - r + tickLen);
+          ctx.stroke();
+        } else {
+          // Slow sweep line turning once every 3 seconds with a very soft trailing wedge
+          const sweepAng = (this.clock * ((Math.PI * 2) / 3) + d.pulsePhase) % (Math.PI * 2);
+          const trailSpan = 0.42;
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.055)';
+          ctx.beginPath();
+          ctx.moveTo(d.pad.x, d.pad.y);
+          ctx.arc(d.pad.x, d.pad.y, r, sweepAng - trailSpan, sweepAng);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(134, 239, 172, 0.36)';
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(d.pad.x, d.pad.y);
+          ctx.lineTo(d.pad.x + Math.cos(sweepAng) * r, d.pad.y + Math.sin(sweepAng) * r);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+      if (d === this.selectedDef) continue;
       ctx.save();
       ctx.strokeStyle = 'rgba(103, 232, 249, 0.28)';
       ctx.lineWidth = 2;
@@ -8146,6 +8295,49 @@ export class BattleEngine {
         const item = overFogCreatures[i];
         this.drawCreatureSprite(ctx, item.cr, item.hopFrac);
       }
+    }
+
+    // S-320 look-only: Target Lock Radar Tower shows a small green lock mark on the creature it is aiming at.
+    for (const def of this.defenders) {
+      if (def.type !== 'radar' || def.spec !== 'b' || !def.radarLockTargetId) continue;
+      const rangePx = (this.getDefenderStats(def).range || 12) * this.RANGE_UNIT_PX;
+      const target = this.creatures.find(
+        (cr) =>
+          cr.alive &&
+          cr.id === def.radarLockTargetId &&
+          this.canTarget(cr) &&
+          Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+      );
+      if (!target) {
+        def.radarLockTargetId = null;
+        continue;
+      }
+      const my = target.y - (this.isFlying(target) ? 38 : 28);
+      ctx.save();
+      ctx.translate(target.x, my);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(-6.5, 0);
+      ctx.moveTo(6.5, 0);
+      ctx.lineTo(14, 0);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, -6.5);
+      ctx.moveTo(0, 6.5);
+      ctx.lineTo(0, 14);
+      ctx.stroke();
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // S-152B look: crystalline Frost Ward ring on warded creatures and faceted ice shell on frozen towers
@@ -9276,10 +9468,18 @@ export class BattleEngine {
       drawY += (cr.knockVisOy || 0) * ease;
     }
     ctx.translate(drawX, drawY);
-    // S-134 look: AI Studio may restyle. Hidden (camo) creatures outside every Lens ring are drawn faint.
-    if (!this.canTarget(cr)) ctx.globalAlpha = 0.35;
-    // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
-    else if (CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy') ctx.globalAlpha = 0.62 + 0.18 * Math.sin(cr.animPhase * 1.7);
+    // S-134 / S-320 look: Hidden (camo) creatures outside every Lens/Radar ring are drawn faint.
+    // Cloud Ray fades in smoothly over ~0.3s on Normal and up, and is plainly visible on Easy.
+    if (cr.type === 'cloudray') {
+      if (!(CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy')) {
+        ctx.globalAlpha = cr.camoVisAlpha ?? (this.canTarget(cr) ? 1 : 0.35);
+      }
+    } else if (!this.canTarget(cr)) {
+      ctx.globalAlpha = 0.35;
+    } else if (CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy') {
+      // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
+      ctx.globalAlpha = 0.62 + 0.18 * Math.sin(cr.animPhase * 1.7);
+    }
 
     const facingLeft = cr.vx < -0.05;
     const isFrozen = cr.freezeTimer > 0;
@@ -9316,6 +9516,10 @@ export class BattleEngine {
         ? 22
         : cr.type === 'riotmech'
         ? 32
+        : cr.type === 'stormmech'
+        ? 34
+        : cr.type === 'cloudray'
+        ? 25
         : cr.type === 'hoverbot'
         ? 19
         : cr.type === 'cinderimp'
@@ -9378,7 +9582,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -9386,7 +9590,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -9465,7 +9669,7 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
         ? -22
         : cr.type === 'weaver' || cr.type === 'galewraith' || cr.type === 'hoverbot'
         ? -14
@@ -9480,11 +9684,15 @@ export class BattleEngine {
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(cr.animPhase * 0.45) * 1.6
+      : cr.type === 'cloudray'
+      ? calmLocomotion
+        ? -26
+        : -26 + Math.sin(cr.animPhase * 0.55) * 2.2
       : cr.type === 'jettrooper'
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(cr.animPhase * 0.95) * 2.4
-      : cr.type === 'riotmech'
+      : cr.type === 'riotmech' || cr.type === 'stormmech'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.62)) * 3.5
@@ -9556,11 +9764,15 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : cr.glideTilt || 0
+      : cr.type === 'cloudray'
+      ? calmLocomotion
+        ? 0
+        : (cr.glideTilt || 0) * 0.9
       : cr.type === 'jettrooper'
       ? calmLocomotion
         ? 0
         : (cr.glideTilt || 0) * 0.85
-      : cr.type === 'riotmech'
+      : cr.type === 'riotmech' || cr.type === 'stormmech'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.62) * 0.025
@@ -9699,10 +9911,14 @@ export class BattleEngine {
         ? 84
         : cr.type === 'skyglider'
         ? 76
+        : cr.type === 'cloudray'
+        ? 78
         : cr.type === 'jettrooper'
         ? 72
         : cr.type === 'riotmech'
         ? 86
+        : cr.type === 'stormmech'
+        ? 94
         : cr.type === 'hoverbot'
         ? 74
         : 58;
@@ -9909,6 +10125,42 @@ export class BattleEngine {
         }
       }
 
+      // S-320 look-only: small spark on Storm Mech's metal coat that fades smoothly over ~0.3s when a zap reaches it (no flashing)
+      if (cr.type === 'stormmech' && (cr.zapSparkTimer || 0) > 0) {
+        const sparkAlpha = Math.max(0, Math.min(1, (cr.zapSparkTimer || 0) / 0.3));
+        const sx = 0;
+        const sy = -drawH * 0.48;
+        ctx.save();
+        ctx.globalAlpha = sparkAlpha * 0.92;
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (calmLocomotion) {
+          // Steady 4-point pale-blue spark glint fading out smoothly
+          ctx.moveTo(sx - 9, sy);
+          ctx.lineTo(sx + 9, sy);
+          ctx.moveTo(sx, sy - 9);
+          ctx.lineTo(sx, sy + 9);
+        } else {
+          // Small crisp forked coat spark (3 short pale-blue forks across the armor chest)
+          ctx.moveTo(sx - 10, sy - 4);
+          ctx.lineTo(sx - 3, sy - 1);
+          ctx.lineTo(sx + 2, sy - 9);
+          ctx.moveTo(sx - 2, sy + 1);
+          ctx.lineTo(sx + 6, sy + 4);
+          ctx.lineTo(sx + 11, sy + 1);
+          ctx.moveTo(sx, sy + 2);
+          ctx.lineTo(sx - 5, sy + 9);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (cr.foamTimer > 0) {
         this.drawCreatureCrystals(ctx, cr, sprite.canvas, drawW, drawH);
       }
@@ -10042,7 +10294,7 @@ export class BattleEngine {
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
-      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech'
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
@@ -10054,7 +10306,7 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
         ? -12

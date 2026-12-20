@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-320): S-320: Cloud Deck looks.
+
 ## 2026-12-20 (S-319): S-319: five clips for the Cloud Deck cards.
 
 ## 2026-12-20 (S-318): S-318: Cloud Deck battle orders and scout reports (studio-code/S-318).
