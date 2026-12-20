@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-335): S-335: Storm Gantry word clips in the sound file (4,363.80 s, 34,910,637 bytes; step 2).
+
 ## 2026-12-20 (S-336): S-336: word clips play from small pieces of the sound file (studio-code/S-336).
 
 ## 2026-12-20 (S-328): S-328: Storm Gantry word, rune and part clips and two rule lines.
