@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-20 (S-324): S-324: Cloud Deck clips: 8 new takes, emply, and beacon, check, drift, rumble, seek (check:audio: Checked 3932 "en" clips in sprite.mp3, 4136.83s, 31.56 MB; 0 overlaps; 0 issues across all 14 clips; 210 pre-existing problem clips; all 3932 en and 16 es clips end strictly before 4136.8340s).
+
 ## 2026-12-20 (S-323): S-323: re-recorded 22 Hangar Nine clips from Mr. Scott's listening list (check:audio: Checked 3931 "en" clips in sprite.mp3, 4118.28s, 31.42 MB; 0 overlaps; 0 issues across all 22 clips; 211 pre-existing problem clips).
 
 ## 2026-12-20 (S-322): S-322: empty's tap choice embty becomes emply (studio-code/S-322).
