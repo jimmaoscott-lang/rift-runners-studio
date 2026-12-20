@@ -32,6 +32,9 @@ export type SpriteKey =
   | 'sonic'
   | 'jettrooper'
   | 'riotmech'
+  | 'radar'
+  | 'cloudray'
+  | 'stormmech'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -123,7 +126,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w5-l5': '/src/assets/images/map_w5_l5_titan_forge_1797526636604.jpg', // S-280: Titan Forge's own painting
   'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
   'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
-  'w6-l3': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-313: Hangar Nine's map until the World batch
+  'w6-l3': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-317
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -156,6 +159,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   sonic: '/src/assets/images/sprite_sonic_cannon_1797714828016.jpg', // S-306
   jettrooper: '/src/assets/images/sprite_jet_trooper_1797714912478.jpg',
   riotmech: '/src/assets/images/sprite_riot_mech_1797714983074.jpg',
+  radar: '/src/assets/images/sprite_radar_tower_1797726016668.jpg', // S-316
+  cloudray: '/src/assets/images/sprite_cloud_ray_1797726443490.jpg',
+  stormmech: '/src/assets/images/sprite_storm_mech_1797726560912.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

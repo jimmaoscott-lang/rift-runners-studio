@@ -3832,7 +3832,8 @@ export class BattleEngine {
       const st = this.getDefenderStats(def);
 
       // S-290: the Drone Bay fires like the Archer Tower (two targets), with zap damage and its own shot look.
-      if (def.type === 'archer' || def.type === 'lens' || def.type === 'drone') {
+      // S-316: the Radar Tower fires like the Archer Tower too (one plain shot, pale green); its ring is a Lens ring.
+      if (def.type === 'archer' || def.type === 'lens' || def.type === 'drone' || def.type === 'radar') {
         def.cd -= dt * rateBoost;
         if (def.cd <= 0) {
           const rangePx = (st.range || 6.8) * this.RANGE_UNIT_PX;
@@ -3857,6 +3858,8 @@ export class BattleEngine {
             const isLens = def.type === 'lens';
             const shotLook: ProjectileRuntime['look'] = def.type === 'drone'
               ? 'drone'
+              : def.type === 'radar'
+              ? undefined
               : isLens
               ? def.spec === 'a'
                 ? 'lens_a'
@@ -3876,7 +3879,11 @@ export class BattleEngine {
               : def.level === 2
               ? 'archer_l2'
               : undefined;
-            const shotColor = isLens
+            const shotColor = def.type === 'radar'
+              ? def.spec === 'b'
+                ? '#4ade80'
+                : '#86efac'
+              : isLens
               ? def.spec === 'b'
                 ? '#f59e0b'
                 : def.spec === 'a'
@@ -6958,9 +6965,11 @@ export class BattleEngine {
           if (p.target.alive) {
             this.damageCreature(p.target, p.dmg, {
               // S-290: a drone's shot is a zap (it passes a Hover Bot's shell). The Balance Lab does the same.
-              damageType: p.sourceDef?.type === 'drone' ? 'electric' : 'arrow',
+              // S-316: a Radar Tower's shot is plain damage (not an arrow), as in the Balance Lab.
+              damageType: p.sourceDef?.type === 'drone' ? 'electric' : p.sourceDef?.type === 'radar' ? 'physical' : 'arrow',
               // S-211: the Sentinel Lens shoots the same arrow; book its kills to the Lens. S-290: and the Drone Bay's.
-              source: p.sourceDef?.type === 'lens' ? 'lens' : p.sourceDef?.type === 'drone' ? 'drone' : 'archer',
+              // S-316: and the Radar Tower's.
+              source: p.sourceDef?.type === 'lens' ? 'lens' : p.sourceDef?.type === 'drone' ? 'drone' : p.sourceDef?.type === 'radar' ? 'radar' : 'archer',
               sourceDef: p.sourceDef,
             });
           }
@@ -7806,7 +7815,7 @@ export class BattleEngine {
       if (ghostSprite) {
         const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog' || this.buildSel === 'shocktrap';
         const targetH =
-          this.buildSel === 'archer' || this.buildSel === 'lens'
+          this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar'
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
             ? 104
@@ -8786,7 +8795,7 @@ export class BattleEngine {
         : 0;
 
     const targetH =
-      def.type === 'archer' || def.type === 'lens'
+      def.type === 'archer' || def.type === 'lens' || def.type === 'radar'
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
@@ -13495,11 +13504,12 @@ export class BattleEngine {
 
     // 2. "Rift Anchor 20/20" badge neatly below the Anchor Crystal. On Charger Ridge the Anchor sits at the very bottom
     // of the painting, so there the badge goes above it and the Rift Locks bar cannot cover it. (S-272)
+    // S-317: Cloud Deck's beacon sits low too, so its badge goes above the crystal from the start (as S-300 and S-311).
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
       this.campPos.x,
-      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' ? this.campPos.y - 66 : this.campPos.y + 44,
+      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' ? this.campPos.y - 66 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

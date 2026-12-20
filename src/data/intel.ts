@@ -332,6 +332,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un robot pesado con una capa de metal y un caparazón duro. Es lento, pero aguanta un golpe fuerte y sigue adelante.',
     esBeats: 'Una descarga o una gran explosión atraviesa el caparazón.',
   },
+  // S-316 (Claude, W6-L3 brief). New Spanish lines for the Spanish teacher review.
+  cloudray: {
+    id: 'cloudray',
+    does: 'A robot that can fly and hide in a cloud. No one can aim at it until a radar can see it.',
+    beats: 'A big blast can still harm it.',
+    esDoes: 'Un robot que puede volar y esconderse en una nube. Nadie puede apuntarle hasta que un radar lo vea.',
+    esBeats: 'Una gran explosión todavía puede dañarlo.',
+  },
+  stormmech: {
+    id: 'stormmech',
+    does: 'A robot tank with a metal coat. It can soak up a zap, so a zap will not harm it.',
+    beats: 'Hit it with frost, a flame or a blast.',
+    esDoes: 'Un tanque robot con una capa de metal. Absorbe las descargas, así que una descarga no le hace daño.',
+    esBeats: 'Golpéalo con hielo, fuego o una explosión.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

@@ -1888,6 +1888,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-316 (Claude). New lines for the Spanish teacher review.
+  radar: {
+    nameEs: 'Torre de Radar',
+    descEs: 'Ponla junto al camino. Si una raya está en el anillo, puedes verla y golpearla. El radar también golpea.',
+    spec: {
+      a: {
+        nameEs: 'Radar Amplio',
+        descEs: 'Un anillo grande. Puede ver lejos.',
+      },
+      b: {
+        nameEs: 'Fijar Blanco',
+        descEs: 'Un golpe fuerte a un solo blanco.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

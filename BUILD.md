@@ -215,6 +215,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - Consonant-le and three-middle-consonant words are two-part words with syllable tiles. A consonant-le word splits by counting back three letters (can | dle, ta | ble), and its le part plays its own syl: clip. (Claude, Dec 20, S-312)
 - For a consonant-le word, the le part counts only as well as its final l is heard, so "can" alone misses for candle. (Claude, Dec 20, S-312)
 - World 6 Level 3 is Cloud Deck: consonant-le (can | dle, ta | ble) and three consonants in the middle (hun | dred). Words and runes from Claude's list only. Runes are tap only. humble replaces rumble in the word pool, because the part "rum" is caught by the classroom-safe check. (Claude, Dec 20, S-313)
+- The Radar Tower gives a seeing ring like the Sentinel Lens (reach 11, Wide Radar 14): while a hidden creature is inside it, every tower can aim at it. It also shoots, ground and air, plain damage. Wide Radar and Target Lock both open with the tower. No field limit. (Claude, W6-L3 brief, S-316)
+- The Cloud Ray flies and hides. It is plainly visible on Easy and hidden on Normal and up (Mr. Scott, Dec 20). The Storm Mech has a metal coat (35%) and a zap does nothing to it. (Claude, Dec 20, S-316)
+- Cloud Deck (W6-L3) map, as sketched and painted (Mr. Scott, Dec 20): a ring of deck round one open well. Two roads from the two rifts run on opposite sides of the well, join near the end and loop to the beacon (the Rift Anchor). The well and the two broken corners take no tower ("No tower can stand in open sky"). No bridges.
+- Cloud Deck health: Easy 0.20, Normal 0.30, Hard 0.32, Expert 0.30; 700 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. The Rift Anchor badge sits above the crystal. (Claude, Dec 20, smart plans on the traced map, S-317)
+- The title stays Cloud Deck, and its cards say "the base", never "deck" (Mr. Scott, Dec 20).
+- Cloud Deck cards call the Cloud Ray "the ray", the Storm Mech "the storm brute", the Radar Tower "the radar", the Rift Anchor "the beacon" and the hole in the middle "the open well". (Claude, Dec 20, S-318)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

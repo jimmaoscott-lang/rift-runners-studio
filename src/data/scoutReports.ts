@@ -47,6 +47,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-308: World 6 Level 2.
   jet: 'jettrooper',
   tank: 'riotmech',
+  // S-318: World 6 Level 3. On Cloud Deck "brute" is the Storm Mech ("the storm brute"); the key above still names
+  // the World 4 Barnacle Brute. Nothing reads this list (the pictures come from each report's own named list).
+  ray: 'cloudray',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -222,5 +225,34 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'hound', others: ['bot', 'jet'],
       text: 'The tank will lead this wave, and the wing will glide in next. Then come the blaze beast, the jet and the bot. The hound pack will close it out.',
       named: ['riotmech', 'skyglider', 'fireelemental', 'jettrooper', 'hoverbot', 'emberhound'] },
+  ],
+  // S-318 (Claude, Dec 20): Cloud Deck. Text source: docs/W6-L3-ORDERS.md. Same rules as Hangar Nine: each report asks
+  // its own question, no two in a row ask the same kind, the cards before Waves 2, 4 and 6 ask three different kinds,
+  // four to six creatures in two to four sentences, never opening with the answer and never saying "first" or "last".
+  'w6-l3': [
+    { id: 'w6u02', wave: 2, question: 'What will the ray follow?', questionEs: '¿Qué va a venir justo antes de «the ray»?',
+      answer: 'bot', others: ['jet', 'brute'],
+      text: 'The jet will zoom out to start this wave, and the bot will hum in next. Then the ray will drift in. A new storm brute will march in at the end.',
+      named: ['jettrooper', 'hoverbot', 'cloudray', 'stormmech'] },
+    { id: 'w6u03', wave: 3, question: 'What will not come in this wave?', questionEs: '¿Qué no va a venir en esta ola?',
+      answer: 'jet', others: ['wing', 'ray'],
+      text: 'The tank will stomp in at the back of this wave. The storm brute will lead it. The ray will drift in next, and then the wing will glide in.',
+      named: ['stormmech', 'cloudray', 'skyglider', 'riotmech'] },
+    { id: 'w6u04', wave: 4, question: 'What will come last?', questionEs: '¿Qué va a venir al final?',
+      answer: 'bot', others: ['brute', 'jet'],
+      text: 'The ray will slip out to start this wave. The jet will follow it, and the storm brute will march in next. Then the bot will hum in to close it out.',
+      named: ['cloudray', 'jettrooper', 'stormmech', 'hoverbot'] },
+    { id: 'w6u05', wave: 5, question: 'What will follow the storm brute?', questionEs: '¿Qué va a venir justo después de «the storm brute»?',
+      answer: 'ray', others: ['wing', 'tank'],
+      text: 'The wing will be at the end of this wave. The tank will lead, and the storm brute will march in next. Then the ray will drift in.',
+      named: ['riotmech', 'stormmech', 'cloudray', 'skyglider'] },
+    { id: 'w6u06', wave: 6, question: 'What will not come in this wave?', questionEs: '¿Qué no va a venir en esta ola?',
+      answer: 'wing', others: ['jet', 'tank'],
+      text: 'The bot will hum in to start this wave. The ray will drift in next. Then the storm brute will march in, and the jet will follow it. The tank will stomp in at the end.',
+      named: ['hoverbot', 'cloudray', 'stormmech', 'jettrooper', 'riotmech'] },
+    { id: 'w6u07', wave: 7, question: 'What will the tank follow?', questionEs: '¿Qué va a venir justo antes de «the tank»?',
+      answer: 'ray', others: ['wing', 'jet'],
+      text: 'The storm brute will lead this wave, and the wing will glide in next. Then come the ray, the tank and the jet. The bot will close it out.',
+      named: ['stormmech', 'skyglider', 'cloudray', 'riotmech', 'jettrooper', 'hoverbot'] },
   ],
 };

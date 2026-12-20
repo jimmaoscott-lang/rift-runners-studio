@@ -746,6 +746,61 @@ export const W6_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w6b48', text: "The base is safe. You are a hero!", key: 'hero', others: ['zero', 'robot'] },
 ];
 
+// S-318 (Claude, Dec 20): Cloud Deck battle orders, from docs/W6-L3-ORDERS.md (48, checked decodable for W6-L3 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w6l3_orders.py). The Cloud Ray is "the ray", the
+// Storm Mech "the storm brute", the Radar Tower "the radar", the level "the base", the Rift Anchor "the beacon".
+// Do not change an order, key or choice without Claude.
+export const W6_L3_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w6c01', text: "The battle for the base will begin.", key: 'battle', others: ['bottle', 'table'] },
+  { id: 'w6c02', text: "A ray can hide in a cloud.", key: 'hide', others: ['seek', 'jump'] },
+  { id: 'w6c03', text: "The radar can see a ray in the mist.", key: 'radar', others: ['robot', 'pilot'] },
+  { id: 'w6c04', text: "Set a radar by the middle of the base.", key: 'middle', others: ['little', 'single'] },
+  { id: 'w6c05', text: "No one can build in the open well.", key: 'open', others: ['broken', 'secret'] },
+  { id: 'w6c06', text: "A ray is a little robot with a wide wing.", key: 'little', others: ['middle', 'simple'] },
+  { id: 'w6c07', text: "The storm brute is here. A zap will not harm it.", key: 'zap', others: ['blast', 'dart'] },
+  { id: 'w6c08', text: "It is simple. See the ray, then hit the ray.", key: 'simple', others: ['single', 'purple'] },
+  { id: 'w6c09', text: "A single radar will not see the far side.", key: 'single', others: ['simple', 'little'] },
+  { id: 'w6c10', text: "The west road will circle the open well.", key: 'circle', others: ['cable', 'candle'] },
+  { id: 'w6c11', text: "Handle the ray first. It is quick.", key: 'handle', others: ['candle', 'huddle'] },
+  { id: 'w6c12', text: "The sky is purple. A storm is near.", key: 'purple', others: ['marble', 'simple'] },
+  { id: 'w6c13', text: "A rumble! A storm brute is on the way.", key: 'rumble', others: ['tumble', 'puzzle'] },
+  { id: 'w6c14', text: "The tank will not tumble. Hit it hard.", key: 'tumble', others: ['rumble', 'huddle'] },
+  { id: 'w6c15', text: "Do not let the jet startle you.", key: 'startle', others: ['sparkle', 'settle'] },
+  { id: 'w6c16', text: "Surprise! A ray hid in that cloud.", key: 'surprise', others: ['sandwich', 'sentry'] },
+  { id: 'w6c17', text: "Throttle up! The jet will lift off.", key: 'throttle', others: ['bottle', 'battle'] },
+  { id: 'w6c18', text: "The shuttle will land on the base at sunset.", key: 'shuttle', others: ['settle', 'puzzle'] },
+  { id: 'w6c19', text: "An eagle can fly up to the base.", key: 'eagle', others: ['beetle', 'needle'] },
+  { id: 'w6c20', text: "This base is a puzzle. Find a spot for the radar.", key: 'puzzle', others: ['battle', 'bottle'] },
+  { id: 'w6c21', text: "Is the tank able to pass the frost? No.", key: 'able', others: ['idle', 'table'] },
+  { id: 'w6c22', text: "Do not sit idle. Read a rune.", key: 'idle', others: ['able', 'angle'] },
+  { id: 'w6c23', text: "A noble hero will defend the base.", key: 'noble', others: ['stable', 'table'] },
+  { id: 'w6c24', text: "Hold the line and keep it stable.", key: 'stable', others: ['table', 'cable'] },
+  { id: 'w6c25', text: "Check the angle. Can the radar see the road?", key: 'angle', others: ['eagle', 'table'] },
+  { id: 'w6c26', text: "Topple the storm brute with a big blast.", key: 'topple', others: ['settle', 'tumble'] },
+  { id: 'w6c27', text: "The wave will scramble for the east road.", key: 'scramble', others: ['struggle', 'startle'] },
+  { id: 'w6c28', text: "It will be a struggle, but you can win.", key: 'struggle', others: ['scramble', 'shuttle'] },
+  { id: 'w6c29', text: "Let the dust settle. Then make a plan.", key: 'settle', others: ['shuttle', 'sparkle'] },
+  { id: 'w6c30', text: "A hundred may come in the final wave.", key: 'hundred', others: ['seven', 'twenty'] },
+  { id: 'w6c31', text: "That monster is a storm brute.", key: 'monster', others: ['partner', 'fortress'] },
+  { id: 'w6c32', text: "Complete the wave. Then read the next report.", key: 'complete', others: ['complex', 'explain'] },
+  { id: 'w6c33', text: "The base is a complex place to defend.", key: 'complex', others: ['complete', 'empty'] },
+  { id: 'w6c34', text: "Send help to the east district.", key: 'district', others: ['fortress', 'address'] },
+  { id: 'w6c35', text: "Read a rune and get extra cash.", key: 'extra', others: ['empty', 'entry'] },
+  { id: 'w6c36', text: "Tell the plan to a partner.", key: 'partner', others: ['monster', 'sentry'] },
+  { id: 'w6c37', text: "The conflict will end at the final wave.", key: 'conflict', others: ['contrast', 'construct'] },
+  { id: 'w6c38', text: "The storm brute is extreme. Arm up!", key: 'extreme', others: ['extra', 'empty'] },
+  { id: 'w6c39', text: "The open well is empty. Do not step in.", key: 'empty', others: ['angry', 'hungry'] },
+  { id: 'w6c40', text: "In an instant the ray is here.", key: 'instant', others: ['inspect', 'instruct'] },
+  { id: 'w6c41', text: "The storm brute is angry. Keep back.", key: 'angry', others: ['hungry', 'empty'] },
+  { id: 'w6c42', text: "The rift is hungry for the base.", key: 'hungry', others: ['angry', 'sentry'] },
+  { id: 'w6c43', text: "Explore the base. Find the best spot.", key: 'explore', others: ['explode', 'explain'] },
+  { id: 'w6c44', text: "A big blast will explode by the tank.", key: 'explode', others: ['explore', 'extreme'] },
+  { id: 'w6c45', text: "Inspect the map. Then set the radar.", key: 'inspect', others: ['instruct', 'instant'] },
+  { id: 'w6c46', text: "The base is a fortress in the sky.", key: 'fortress', others: ['district', 'monster'] },
+  { id: 'w6c47', text: "A sentry must not sleep at the post.", key: 'sentry', others: ['entry', 'empty'] },
+  { id: 'w6c48', text: "The radar can transmit a signal to the beacon.", key: 'transmit', others: ['construct', 'instruct'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -761,6 +816,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w5-l5': W5_L5_BATTLE_ORDERS,
   'w6-l1': W6_L1_BATTLE_ORDERS,
   'w6-l2': W6_L2_BATTLE_ORDERS,
+  'w6-l3': W6_L3_BATTLE_ORDERS,
 };
 
 /**

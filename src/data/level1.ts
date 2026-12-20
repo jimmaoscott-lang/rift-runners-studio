@@ -140,7 +140,8 @@ export type DefenderType =
   | 'shocktrap'
   | 'plasma'
   | 'drone'
-  | 'sonic';
+  | 'sonic'
+  | 'radar';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -220,7 +221,9 @@ export type CreatureType =
   | 'skyglider'
   | 'hoverbot'
   | 'jettrooper'
-  | 'riotmech';
+  | 'riotmech'
+  | 'cloudray'
+  | 'stormmech';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2180,6 +2183,44 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-316: Radar Tower (World 6 Level 3). It fires like the Archer Tower (one plain shot, ground and air) and has the
+  // Sentinel Lens's seeing ring (detects): while a hidden creature is inside its ring, every tower can aim at it. Its
+  // ring is big (reach 11 against the Lens's 8). A helper by design: it does little damage of its own. Both
+  // specialties open with the tower. The planned numbers (Power Plan, locked Dec 9); the Balance Lab reads the same
+  // behavior and damage type. Do not change without Claude.
+  radar: {
+    id: 'radar',
+    name: 'Radar Tower',
+    shortName: 'Radar',
+    desc: 'Set it by the road. If a ray is in the ring, you can see it and hit it. The radar can hit, too.',
+    kind: 'tower',
+    cost: 120,
+    up: [80, 120],
+    behavior: 'archer',
+    damageType: 'physical',
+    detects: true,
+    levels: [
+      { dmg: 9, range: 11.0, rate: 1.0 },
+      { dmg: 12.96, range: 11.0, rate: 1.0 },
+      { dmg: 18, range: 11.0, rate: 1.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Wide Radar',
+        desc: 'A wide ring. It can see far.',
+        cost: 180,
+        stats: { dmg: 18, range: 14.0, rate: 1.0 },
+      },
+      b: {
+        id: 'b',
+        name: 'Target Lock',
+        desc: 'A hard hit on a single target.',
+        cost: 180,
+        stats: { dmg: 60, range: 12.0, rate: 0.9 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2347,6 +2388,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'plasma',
   'drone',
   'sonic',
+  'radar',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -2983,6 +3025,35 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.2,
     armor: 0.4,
     shielded: true,
+  },
+  // S-316: World 6 Level 3 creatures, the planned numbers (Power Plan, locked Dec 9). The Cloud Ray flies and is hidden
+  // (camo): towers can aim at it only inside a Radar Tower's or a Sentinel Lens's ring. It is plainly visible on Easy
+  // (Mr. Scott, Dec 20), as the Pirate Wraith and the Smoke Phantom. The Storm Mech has a metal coat (35% off every hit)
+  // and a zap does nothing to it (zapCannotHurt). Do not change without Claude.
+  cloudray: {
+    id: 'cloudray',
+    name: 'Cloud Ray',
+    hp: 240,
+    speed: 1.5,
+    anchor: 2,
+    shards: 6,
+    hit: 18,
+    size: 1.0,
+    flying: true,
+    camo: true,
+    camoEasyVisible: true,
+  },
+  stormmech: {
+    id: 'stormmech',
+    name: 'Storm Mech',
+    hp: 480,
+    speed: 1.0,
+    anchor: 4,
+    shards: 11,
+    hit: 18,
+    size: 1.2,
+    armor: 0.35,
+    electricResist: 1,
   },
 };
 
@@ -11712,8 +11783,7 @@ export const W6_LEVEL2: LevelConfig = {
 // S-313 (Claude, Dec 20): World 6 Level 3, Cloud Deck. Consonant-le (can | dle, ta | ble) and three consonants in the
 // middle (hun | dred). Every word is a two-part word with syllable tiles and the split before tile 1; the le part plays
 // its own syl: clip. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w6l3_list.py in the director's
-// repo: do not add, drop or change a row without Claude. Until S-317 the level borrows Hangar Nine's map, towers,
-// waves and health.
+// repo: do not add, drop or change a row without Claude. S-317 gives it its own map, towers, waves and health.
 // ---------------------------------------------------------------------------
 export const W6_L3_REAL_WORDS: WordEntry[] = [
   { w: 'little', kind: 'real', pattern: 'cle', tiles: ['lit', 'tle'], targetTileIdx: 1, options: ['litle', 'lipple'], es: 'pequeño' },
@@ -11857,6 +11927,147 @@ export const W6_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-317 (Claude, Dec 20): Cloud Deck waves. No wave starts with the same creature as the wave before (the scout
+// question needs a fresh answer); the first Cloud Ray comes alone at the end of Wave 1 from rift A, the first Storm
+// Mech alone at the end of Wave 2 from rift B. Only World 6 machines. Four creature kinds in Waves 2 to 5, so a scout
+// report is short enough to hold in mind. Easy has its own list: every count times 0.6, the lone scouts kept. Source:
+// tools/power-plan/step9w6l3/waves_traced.json in the director's repo. Do not change without Claude.
+export const W6_L3_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 8, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 1, gap: 0.7, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 4, gap: 0.6, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 1, gap: 1.4, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'stormmech', count: 2, gap: 1.4, path: 'both' },
+      { type: 'cloudray', count: 5, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'skyglider', count: 6, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'cloudray', count: 6, gap: 0.7, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riotmech', count: 2, gap: 1.6, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 7, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 7, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'hoverbot', count: 4, gap: 1.1, path: 'both' },
+      { type: 'cloudray', count: 8, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 4, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'stormmech', count: 5, gap: 1.4, path: 'both' },
+      { type: 'skyglider', count: 8, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 9, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 7, gap: 0.6, delay: 8.8, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 11, path: 'both' },
+    ],
+  },
+];
+
+export const W6_L3_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 5, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 1, gap: 0.7, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 2, gap: 0.6, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 2, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 1, gap: 1.4, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'stormmech', count: 1, gap: 1.4, path: 'both' },
+      { type: 'cloudray', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'skyglider', count: 4, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'cloudray', count: 4, gap: 0.7, path: 'both' },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riotmech', count: 1, gap: 1.6, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'skyglider', count: 4, gap: 0.5, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'hoverbot', count: 2, gap: 1.1, path: 'both' },
+      { type: 'cloudray', count: 5, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'stormmech', count: 3, gap: 1.4, path: 'both' },
+      { type: 'skyglider', count: 5, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 5, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 8.8, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 11, path: 'both' },
+    ],
+  },
+];
+
 export const W6_LEVEL3: LevelConfig = {
   ...W6_LEVEL2,
   id: 'w6-l3',
@@ -11873,6 +12084,78 @@ export const W6_LEVEL3: LevelConfig = {
   realWords: W6_L3_REAL_WORDS,
   runes: W6_L3_RUNES,
   cutscenes: W6_L3_CUTSCENES,
+  // S-317: the Cloud Deck map, traced from the painting (Dec 20). Two roads come in from the two rifts on the west edge
+  // and run round the open well on opposite sides (road A over the top, road B along the bottom); they join south-east
+  // of the well, and one road loops east, south and back west to the beacon (the Rift Anchor). The
+  // well and the two broken corners are open sky, no-build for every tower ("No tower can stand in open sky"), and so is
+  // the beacon. No bridges: a road trap may sit anywhere on the road. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg',
+  pathUv: [
+    [0.0321, 0.1707], [0.1646, 0.1707], [0.2209, 0.1707], [0.2396, 0.1492], [0.2396, 0.1206], [0.2584, 0.0991],
+    [0.3146, 0.0991], [0.5954, 0.0991], [0.6516, 0.0991], [0.6704, 0.1324], [0.6704, 0.2324], [0.6704, 0.5572],
+    [0.6704, 0.6572], [0.6891, 0.6905], [0.7454, 0.6905], [0.805, 0.6905], [0.8612, 0.6905], [0.88, 0.7239],
+    [0.88, 0.8682], [0.8612, 0.9015], [0.805, 0.9015], [0.6843, 0.9015],
+  ],
+  extraPathsUv: [
+    [
+      [0.0321, 0.4003], [0.1954, 0.4003], [0.2516, 0.4003], [0.2704, 0.4336], [0.2704, 0.5336], [0.2704, 0.6275],
+      [0.2704, 0.7275], [0.2891, 0.7609], [0.3454, 0.7609], [0.445, 0.7609], [0.5012, 0.7609], [0.52, 0.7398],
+      [0.52, 0.7116], [0.5387, 0.6905], [0.6516, 0.6905], [0.6891, 0.6905], [0.7454, 0.6905], [0.805, 0.6905],
+      [0.8612, 0.6905], [0.88, 0.7239], [0.88, 0.8682], [0.8612, 0.9015], [0.805, 0.9015], [0.6843, 0.9015],
+    ],
+  ],
+  riftUv: [0.0321, 0.1707],
+  extraRiftsUv: [[0.0321, 0.4003]],
+  campUv: [0.6843, 0.9015],
+  wardenUv: [0.59, 0.88],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.3414, 0.2583], [0.4286, 0.2558], [0.5143, 0.2558], [0.6071, 0.2583], [0.6086, 0.3836], [0.6043, 0.5371],
+        [0.6014, 0.601], [0.5, 0.6036], [0.4, 0.6036], [0.35, 0.601], [0.3414, 0.5371], [0.34, 0.3836],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.7464, 0], [1, 0], [1, 0.3197], [0.9893, 0.3606], [0.95, 0.3645], [0.94, 0.4348],
+        [0.9257, 0.3836], [0.8857, 0.3581], [0.8429, 0.3529], [0.8, 0.3606], [0.7714, 0.3657], [0.7586, 0.3261],
+        [0.75, 0.2558], [0.7464, 0.1279],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0.8031], [0.0429, 0.8133], [0.1429, 0.821], [0.2143, 0.8184], [0.2643, 0.8184], [0.325, 0.8248],
+        [0.3357, 0.8951], [0.3414, 1], [0, 1],
+      ],
+    },
+    {
+      label: "Beacon",
+      points: [
+        [0.6357, 0.7826], [0.6786, 0.7826], [0.6857, 0.8824], [0.6893, 0.9399], [0.6714, 0.9565], [0.6357, 0.9527],
+        [0.6314, 0.8824],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 700,
+  defenders: [...W6_LEVEL2.defenders, 'radar'],
+  // Drone Swarm still waits for World 7. Both Radar Tower specialties open with the tower (W6-L3 brief).
+  lockedSpecs: { drone: 'a' },
+  waves: W6_L3_WAVES,
+  wavesByDifficulty: { easy: W6_L3_WAVES_EASY },
+  // S-317: health from the smart plans on the traced map (Dec 20; Expert judged with a 95% reader). Full trap power
+  // (the ground-hold check passes). Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.3, hard: 0.32, expert: 0.3 },
+  enemiesSummary: 'Cloud Rays and Storm Mechs, with Hangar Nine and Skyport Docks machines',
+  trapPower: undefined,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
