@@ -201,6 +201,8 @@ interface DefenderRuntime {
   supportCount: number;
   /** S-152B Frost Breath: seconds this tower stays frozen (it does nothing while frozen). */
   frozenTimer?: number;
+  /** S-330 Hornet Drone jam: seconds this tower stays jammed (it does nothing while jammed). */
+  jamTimer?: number;
   /** Visual-only cooldown for launching a bow rope net from the Net Boat. */
   netCastVisCd?: number;
   /** S-294 look-only hovering/flying drones owned by a Drone Bay (at most 2, or 1 bigger drone for Hunter Drones). */
@@ -3466,6 +3468,42 @@ export class BattleEngine {
             });
           }
         }
+      } else if (crCfg.jam) {
+        // S-330 Hornet Drone: every jam.every seconds it jams the closest tower (kind 'tower', never a road defender)
+        // within jam.range for jam.seconds. It skips a tower that is already jammed or frozen. If no tower is in reach
+        // it tries again next frame. Same rule as the Balance Lab.
+        cr.abilityCd -= dt;
+        if (cr.abilityCd <= 0) {
+          const jam = crCfg.jam;
+          const reach = jam.range * this.RANGE_UNIT_PX;
+          let best: DefenderRuntime | null = null;
+          let bestD = Infinity;
+          for (const d of this.defenders) {
+            if (DEFENDERS[d.type]?.kind !== 'tower' || (d.jamTimer || 0) > 0 || (d.frozenTimer || 0) > 0) continue;
+            const dd = Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y);
+            if (dd <= reach && dd < bestD) {
+              bestD = dd;
+              best = d;
+            }
+          }
+          if (best) {
+            best.jamTimer = jam.seconds;
+            cr.abilityCd = jam.every;
+            // S-330 look: AI Studio may restyle (a short pale yellow ring on the tower; no flashing)
+            this.rings.push({
+              x: best.pad.x,
+              y: best.pad.y - 30,
+              r0: this.isCalmMotion() ? 40 : 8,
+              r1: 40,
+              color: '#fde047',
+              lineWidth: 3,
+              age: 0,
+              life: 0.4,
+              fillAlpha: 0.12,
+              still: this.isCalmMotion(),
+            });
+          }
+        }
       } else if (cr.type === 'frostwyrm') {
         // S-152B The Frostfang Wyrm. Frost Breath: freezes the closest tower in reach (not traps) and swoops to the
         // ground. Torn wing: under 3/4 health it lands for good. Witch call: at 2/3 and 1/3 health, 2 Frost Witches.
@@ -3877,6 +3915,11 @@ export class BattleEngine {
         def.frozenTimer = Math.max(0, (def.frozenTimer || 0) - dt);
         continue;
       }
+      // S-330 Hornet Drone: a jammed tower does nothing until the jam ends.
+      if ((def.jamTimer || 0) > 0) {
+        def.jamTimer = Math.max(0, (def.jamTimer || 0) - dt);
+        continue;
+      }
 
       const st = this.getDefenderStats(def);
 
@@ -4255,7 +4298,8 @@ export class BattleEngine {
             sound.sfx('cannonFire', 55);
           }
         }
-      } else if (def.type === 'rocket') {
+      } else if (def.type === 'rocket' || def.type === 'missile') {
+        // S-330: the Missile Silo fires this same code with its own numbers (whole-map reach) and a higher arc.
         // S-248 Rocket Launcher: ground and air. The rocket follows its target and bursts where it arrives. The timing
         // matches the Balance Lab (an Ember Cannon shot).
         def.cd -= dt * rateBoost;
@@ -4291,11 +4335,13 @@ export class BattleEngine {
                 progress: 0,
                 duration: Math.max(0.28, Math.min(0.58, Math.hypot(rt.x - def.pad.x, rt.y - def.pad.y) / 560)),
                 // S-248 look: AI Studio may restyle (the arc and the rocket color). S-296: swarm rockets arc a little apart.
-                arcHeight: (def.spec === 'b' ? 38 : 48) + (rocketTargets.length > 1 ? (ri - (rocketTargets.length - 1) / 2) * 12 : 0),
+                arcHeight: def.type === 'missile'
+                  ? def.spec === 'b' ? 78 : 92
+                  : (def.spec === 'b' ? 38 : 48) + (rocketTargets.length > 1 ? (ri - (rocketTargets.length - 1) / 2) * 12 : 0),
                 dmg: st.dmg || 31.2,
                 splashRadius: (st.splash || 2.2) * this.RANGE_UNIT_PX,
                 armorShred: st.armorShred,
-                color: def.spec === 'b' ? '#ea580c' : '#94a3b8',
+                color: def.type === 'missile' ? (def.spec === 'b' ? '#dc2626' : '#e2e8f0') : def.spec === 'b' ? '#ea580c' : '#94a3b8',
               });
             });
             if (!this.isCalmMotion()) {
@@ -6688,7 +6734,8 @@ export class BattleEngine {
               this.damageCreature(cr, p.dmg, {
                 damageType: 'physical',
                 armorShred: p.armorShred,
-                source: 'rocket',
+                // S-330: book a Missile Silo's kills to the Silo.
+                source: p.sourceDef?.type === 'missile' ? 'missile' : 'rocket',
                 sourceDef: p.sourceDef,
               });
             }
@@ -7970,7 +8017,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'plasma'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'missile' || this.buildSel === 'plasma'
             ? 104
             : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
@@ -8373,6 +8420,29 @@ export class BattleEngine {
         ctx.fill();
         ctx.stroke();
       }
+      ctx.restore();
+    }
+    // S-330 look: AI Studio may restyle (a jammed tower is dimmed and wears a small badge with the word "Jam"; no flashing)
+    for (const def of this.defenders) {
+      if (!((def.jamTimer || 0) > 0)) continue;
+      const x = def.pad.x;
+      const y = def.pad.y;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 40, 30, 46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      this.roundRect(ctx, x - 22, y - 104, 44, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px Lexend, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Jam', x, y - 94);
       ctx.restore();
     }
     for (const def of this.defenders) {
@@ -8995,7 +9065,7 @@ export class BattleEngine {
         ? 108
         : def.type === 'drone'
         ? 76
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'plasma'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'missile' || def.type === 'plasma'
         ? 104
         : def.type === 'frost' || def.type === 'net'
         ? 102
@@ -13757,11 +13827,12 @@ export class BattleEngine {
     // 2. "Rift Anchor 20/20" badge neatly below the Anchor Crystal. On Charger Ridge the Anchor sits at the very bottom
     // of the painting, so there the badge goes above it and the Rift Locks bar cannot cover it. (S-272)
     // S-317: Cloud Deck's beacon sits low too, so its badge goes above the crystal from the start (as S-300 and S-311).
+    // S-331: and Storm Gantry's storm rod.
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
       this.campPos.x,
-      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' ? this.campPos.y - 66 : this.campPos.y + 44,
+      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-332): S-332: Storm Gantry battle orders and scout reports (studio-code/S-332).
+
+## 2026-12-21 (S-331): S-331: Storm Gantry map, waves and health (studio-code/S-331).
+
+## 2026-12-21 (S-330): S-330: Missile Silo, Airship and Hornet Drone (studio-code/S-330).
+
 ## 2026-12-20 (S-335): S-335: Storm Gantry word clips in the sound file (4,363.80 s, 34,910,637 bytes; step 2).
 
 ## 2026-12-20 (S-336): S-336: word clips play from small pieces of the sound file (studio-code/S-336).

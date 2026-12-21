@@ -141,7 +141,8 @@ export type DefenderType =
   | 'plasma'
   | 'drone'
   | 'sonic'
-  | 'radar';
+  | 'radar'
+  | 'missile';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -223,7 +224,9 @@ export type CreatureType =
   | 'jettrooper'
   | 'riotmech'
   | 'cloudray'
-  | 'stormmech';
+  | 'stormmech'
+  | 'airship'
+  | 'gundrone';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -269,6 +272,9 @@ export interface CreatureDef {
   healer?: number;
   regen?: number;
   splitsInto?: { type: CreatureType; count: number };
+  /** S-330: the Hornet Drone. Every `every` seconds it jams the closest tower (kind 'tower', never a road defender)
+   *  within `range` (tower reach units) for `seconds`; a jammed tower does nothing. JAM in the game and the Lab. */
+  jam?: { range: number; every: number; seconds: number };
   // S-152B: Frost Witch. Casts Frost Ward on nearby creatures (FROSTFANG_RULES).
   frostWard?: boolean;
 }
@@ -2238,6 +2244,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-330: Missile Silo (World 6 Level 4). Whole-map reach (30), a slow shot and a big blast, ground and air, plain
+  // damage (a metal coat cuts it, a blast passes a shell). It fires the Rocket Launcher's rocket code with its own
+  // numbers and look. It cannot aim at a hidden Cloud Ray until a Radar Tower or a Sentinel Lens sees it. Both
+  // specialties open with the tower. The planned numbers (Power Plan, locked Dec 9). The Balance Lab fights it as an
+  // Ember Cannon shot (behavior 'ember'), as it does the Rocket Launcher. Do not change without Claude.
+  missile: {
+    id: 'missile',
+    name: 'Missile Silo',
+    shortName: 'Missile',
+    desc: 'Set it far from the road. It can hit a target at the far end of the map. It is slow, but the blast is big.',
+    kind: 'tower',
+    cost: 200,
+    up: [135, 200],
+    behavior: 'ember',
+    damageType: 'physical',
+    levels: [
+      { dmg: 72, range: 30.0, rate: 0.3, splash: 2.4 },
+      { dmg: 103.7, range: 30.0, rate: 0.3, splash: 2.4 },
+      { dmg: 144, range: 30.0, rate: 0.3, splash: 2.4 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Cluster Missiles',
+        desc: 'A wide blast. It can hit a whole pack.',
+        cost: 270,
+        stats: { dmg: 144, range: 30.0, rate: 0.3, splash: 3.6 },
+      },
+      b: {
+        id: 'b',
+        name: 'Bunker Missiles',
+        desc: 'A huge blast for a giant target.',
+        cost: 270,
+        stats: { dmg: 271.1, range: 30.0, rate: 0.27, splash: 1.8 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2406,6 +2449,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'drone',
   'sonic',
   'radar',
+  'missile',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3071,6 +3115,35 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.2,
     armor: 0.35,
     electricResist: 1,
+  },
+  // S-330: World 6 Level 4 creatures, the planned numbers (Power Plan, locked Dec 9). The Airship flies, is slow and
+  // has a metal coat (30% off every hit); when it is shot down, 3 Jet Troopers drop out where it was (the split rule).
+  // The Hornet Drone (planned id gundrone; Mr. Scott named it Dec 20) flies fast and jams the closest tower beside the
+  // road for 2 seconds every 6 (jam; Mr. Scott said yes Dec 20). Do not change without Claude.
+  airship: {
+    id: 'airship',
+    name: 'Airship',
+    hp: 1300,
+    speed: 0.6,
+    anchor: 6,
+    shards: 25,
+    hit: 18,
+    size: 1.2,
+    flying: true,
+    armor: 0.3,
+    splitsInto: { type: 'jettrooper', count: 3 },
+  },
+  gundrone: {
+    id: 'gundrone',
+    name: 'Hornet Drone',
+    hp: 220,
+    speed: 1.6,
+    anchor: 2,
+    shards: 6,
+    hit: 18,
+    size: 1.0,
+    flying: true,
+    jam: { range: 3.5, every: 6, seconds: 2 },
   },
 };
 
@@ -12324,6 +12397,147 @@ export const W6_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-331 (Claude, Dec 20): Storm Gantry waves. No wave starts with the same creature as the wave before (the scout
+// question needs a fresh answer); the first Hornet Drone comes alone at the end of Wave 1 from rift A, the first
+// Airship alone at the end of Wave 2 from rift B. Only World 6 machines. Four creature kinds in Waves 2 to 5, so a
+// scout report is short enough to hold in mind. Easy has its own list: every count times 0.6, the lone scouts kept.
+// Source: tools/power-plan/step9w6l4/waves_traced.json in the director's repo. Do not change without Claude.
+export const W6_L4_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 7, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 1, gap: 0.7, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 4, gap: 0.6, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'airship', count: 1, gap: 3, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'gundrone', count: 6, gap: 0.7, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 5, gap: 1.1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riotmech', count: 3, gap: 1.6, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 6, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 7, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'stormmech', count: 4, gap: 1.4, path: 'both' },
+      { type: 'airship', count: 2, gap: 3, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 8, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'airship', count: 2, gap: 3, path: 'both' },
+      { type: 'gundrone', count: 9, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 6, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 5, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 5, gap: 1.1, delay: 8.8, path: 'both' },
+      { type: 'riotmech', count: 4, gap: 1.6, delay: 11, path: 'both' },
+    ],
+  },
+];
+
+export const W6_L4_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 4, gap: 0.5, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 1, gap: 0.7, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 2, gap: 0.6, path: 'both' },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 1, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'airship', count: 1, gap: 3, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 2, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'gundrone', count: 4, gap: 0.7, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 4.4, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riotmech', count: 2, gap: 1.6, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'stormmech', count: 2, gap: 1.4, path: 'both' },
+      { type: 'airship', count: 1, gap: 3, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 6.6, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'airship', count: 1, gap: 3, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 8.8, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 11, path: 'both' },
+    ],
+  },
+];
+
 export const W6_LEVEL4: LevelConfig = {
   ...W6_LEVEL3,
   id: 'w6-l4',
@@ -12340,6 +12554,77 @@ export const W6_LEVEL4: LevelConfig = {
   realWords: W6_L4_REAL_WORDS,
   runes: W6_L4_RUNES,
   cutscenes: W6_L4_CUTSCENES,
+  // S-331: the Storm Gantry map, traced from the painting (Dec 20). Two roads come in from the two rifts on the north
+  // edge, run down the west and east legs and cross the one cross beam in opposite directions, then go down the far
+  // legs and join at the foot; one road runs south, east, south and back west to the storm rod (the Rift Anchor). The
+  // three broken corners are open sky, no-build for every tower ("No tower can stand in open sky"), and so is the storm
+  // rod. No bridges: a road trap may sit anywhere on the road. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg',
+  pathUv: [
+    [0.3289, 0.0537], [0.3289, 0.2416], [0.3477, 0.2749], [0.4039, 0.2749], [0.5954, 0.2749], [0.6516, 0.2749],
+    [0.6704, 0.3083], [0.6704, 0.4083], [0.6704, 0.5272], [0.6704, 0.6272], [0.6516, 0.6605], [0.5188, 0.6605],
+    [0.5, 0.6938], [0.5, 0.748], [0.5188, 0.7813], [0.575, 0.7813], [0.745, 0.7813], [0.8012, 0.7813],
+    [0.82, 0.8147], [0.82, 0.8784], [0.8012, 0.9118], [0.6857, 0.9118],
+  ],
+  extraPathsUv: [
+    [
+      [0.6704, 0.0537], [0.6704, 0.2416], [0.6516, 0.2749], [0.5954, 0.2749], [0.4039, 0.2749], [0.3477, 0.2749],
+      [0.3289, 0.3083], [0.3289, 0.4083], [0.3289, 0.5272], [0.3289, 0.6272], [0.3477, 0.6605], [0.4812, 0.6605],
+      [0.5, 0.6938], [0.5, 0.748], [0.5188, 0.7813], [0.575, 0.7813], [0.745, 0.7813], [0.8012, 0.7813],
+      [0.82, 0.8147], [0.82, 0.8784], [0.8012, 0.9118], [0.6857, 0.9118],
+    ],
+  ],
+  riftUv: [0.3289, 0.0537],
+  extraRiftsUv: [[0.6704, 0.0537]],
+  campUv: [0.6857, 0.9118],
+  wardenUv: [0.56, 0.93],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0], [0.25, 0], [0.2514, 0.0767], [0.2586, 0.2302], [0.2571, 0.3376], [0.2357, 0.3453],
+        [0.1786, 0.3504], [0.1143, 0.3542], [0.0714, 0.3453], [0.0286, 0.3376], [0, 0.3376],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.7586, 0], [1, 0], [1, 0.3542], [0.9571, 0.3478], [0.9, 0.3632], [0.8429, 0.3453],
+        [0.8, 0.367], [0.7629, 0.3376], [0.7557, 0.2558], [0.7614, 0.1535],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0.798], [0.0429, 0.8184], [0.0857, 0.8082], [0.1429, 0.8005], [0.1857, 0.8184], [0.2357, 0.8082],
+        [0.2857, 0.821], [0.3071, 0.8056], [0.3371, 0.8184], [0.3386, 0.8951], [0.3457, 1], [0, 1],
+      ],
+    },
+    {
+      label: "Storm rod",
+      points: [
+        [0.6429, 0.7161], [0.6786, 0.7161], [0.68, 0.8696], [0.6914, 0.8824], [0.6929, 0.9527], [0.6286, 0.9527],
+        [0.63, 0.8824], [0.6414, 0.8696],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 700,
+  defenders: [...W6_LEVEL3.defenders, 'missile'],
+  // Drone Swarm still waits for World 7. Both Missile Silo specialties open with the tower (W6-L4 brief).
+  lockedSpecs: { drone: 'a' },
+  waves: W6_L4_WAVES,
+  wavesByDifficulty: { easy: W6_L4_WAVES_EASY },
+  // S-331: health from the smart plans on the traced map (Dec 20; Expert judged with a 95% reader). Full trap power.
+  // Do not change without Claude.
+  balance: { easy: 0.22, normal: 0.36, hard: 0.34, expert: 0.29 },
+  enemiesSummary: 'Airships and Hornet Drones, with Cloud Deck and Hangar Nine machines',
+  trapPower: undefined,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

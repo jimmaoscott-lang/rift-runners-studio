@@ -347,6 +347,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un tanque robot con una capa de metal. Absorbe las descargas, así que una descarga no le hace daño.',
     esBeats: 'Golpéalo con hielo, fuego o una explosión.',
   },
+  // S-330 (Claude, W6-L4 brief). New Spanish lines for the Spanish teacher review.
+  airship: {
+    id: 'airship',
+    does: 'A giant ship that can fly. It is slow and has a metal coat. Shoot it down, and each jet in it will drop to the road.',
+    beats: 'Hit it far from the base.',
+    esDoes: 'Una nave gigante que puede volar. Es lenta y tiene una capa de metal. Si la derribas, cada jet que lleva cae al camino.',
+    esBeats: 'Golpéala lejos de la base.',
+  },
+  gundrone: {
+    id: 'gundrone',
+    does: 'A little robot that can fly fast. It will sting a cannon near the road and jam it for a moment.',
+    beats: 'It can not jam a trap on the road.',
+    esDoes: 'Un pequeño robot que vuela rápido. Pica un cañón cerca del camino y lo bloquea un momento.',
+    esBeats: 'No puede bloquear una trampa en el camino.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

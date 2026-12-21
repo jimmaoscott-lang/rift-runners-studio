@@ -801,6 +801,61 @@ export const W6_L3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w6c48', text: "The radar can transmit a signal to the beacon.", key: 'transmit', others: ['construct', 'instruct'] },
 ];
 
+// S-332 (Claude, Dec 20): Storm Gantry battle orders, from docs/W6-L4-ORDERS.md (48, checked decodable for W6-L4 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w6l4_orders.py). The Airship is "the airship", the
+// Hornet Drone "the hornet", the Missile Silo "the silo", the Rift Anchor "the storm rod" or "the rod", the level
+// "the gantry" or "the base". Do not change an order, key or choice without Claude.
+export const W6_L4_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w6d01', text: "The enemy is on the way. Defend the gantry.", key: 'enemy', others: ['animal', 'energy'] },
+  { id: 'w6d02', text: "A giant airship will float in.", key: 'giant', others: ['quiet', 'lion'] },
+  { id: 'w6d03', text: "The airship is slow, but it is gigantic.", key: 'gigantic', others: ['fantastic', 'magnetic'] },
+  { id: 'w6d04', text: "Shoot the airship down, and each jet in it will drop out.", key: 'drop', others: ['drift', 'drag'] },
+  { id: 'w6d05', text: "A hornet is a little robot that can sting.", key: 'hornet', others: ['helmet', 'magnet'] },
+  { id: 'w6d06', text: "The hornet will jam a cannon that is near the road.", key: 'jam', others: ['jet', 'jump'] },
+  { id: 'w6d07', text: "Wait until the jam is over. Then the cannon will shoot.", key: 'over', others: ['open', 'robot'] },
+  { id: 'w6d08', text: "Set the silo far from the road. No hornet can reach it.", key: 'silo', others: ['zero', 'hero'] },
+  { id: 'w6d09', text: "The silo can hit a target at the far end of the map.", key: 'target', others: ['basket', 'market'] },
+  { id: 'w6d10', text: "The silo is slow, but the blast is fantastic.", key: 'fantastic', others: ['gigantic', 'magnetic'] },
+  { id: 'w6d11', text: "It is difficult to stop an airship by the rod.", key: 'difficult', others: ['different', 'document'] },
+  { id: 'w6d12', text: "It is important to hit the airship far from the base.", key: 'important', others: ['different', 'president'] },
+  { id: 'w6d13', text: "Remember: a hornet can not jam a trap on the road.", key: 'remember', others: ['understand', 'overhead'] },
+  { id: 'w6d14', text: "The storm rod can generate energy for the base.", key: 'generate', others: ['navigate', 'calculate'] },
+  { id: 'w6d15', text: "Do not let a hornet interrupt the plan.", key: 'interrupt', others: ['intercept', 'internet'] },
+  { id: 'w6d16', text: "Intercept the airship at the cross beam.", key: 'intercept', others: ['interrupt', 'internet'] },
+  { id: 'w6d17', text: "A propeller will spin and lift the airship.", key: 'propeller', others: ['helicopter', 'satellite'] },
+  { id: 'w6d18', text: "The gantry is a skyscraper of steel.", key: 'skyscraper', others: ['helicopter', 'hurricane'] },
+  { id: 'w6d19', text: "A satellite can see the base from up high.", key: 'satellite', others: ['telescope', 'altitude'] },
+  { id: 'w6d20', text: "The airship will lose altitude when you hit it.", key: 'altitude', others: ['telescope', 'afternoon'] },
+  { id: 'w6d21', text: "A hurricane wind can hit the gantry.", key: 'hurricane', others: ['tornado', 'volcano'] },
+  { id: 'w6d22', text: "Do you understand the plan? Then begin.", key: 'understand', others: ['underground', 'overload'] },
+  { id: 'w6d23', text: "No one can hide underground up here.", key: 'underground', others: ['understand', 'afternoon'] },
+  { id: 'w6d24', text: "Look overhead! An airship is near.", key: 'overhead', others: ['overload', 'afternoon'] },
+  { id: 'w6d25', text: "The storm will hit this afternoon.", key: 'afternoon', others: ['overhead', 'altitude'] },
+  { id: 'w6d26', text: "A hornet is no animal. It is a robot.", key: 'animal', others: ['enemy', 'family'] },
+  { id: 'w6d27', text: "The crew up here is like a family.", key: 'family', others: ['enemy', 'energy'] },
+  { id: 'w6d28', text: "Read a rune to get energy for the base.", key: 'energy', others: ['enemy', 'family'] },
+  { id: 'w6d29', text: "Each road is different, but each will cross the same beam.", key: 'different', others: ['difficult', 'important'] },
+  { id: 'w6d30', text: "A silo at the back is a big benefit.", key: 'benefit', others: ['document', 'basket'] },
+  { id: 'w6d31', text: "Establish a line at the cross beam.", key: 'establish', others: ['example', 'explode'] },
+  { id: 'w6d32', text: "Navigate by the map. Find a far spot.", key: 'navigate', others: ['calculate', 'generate'] },
+  { id: 'w6d33', text: "Calculate how far a hornet can reach. Then step back.", key: 'calculate', others: ['navigate', 'altitude'] },
+  { id: 'w6d34', text: "An engineer can fix a cannon in a jam.", key: 'engineer', others: ['volunteer', 'pioneer'] },
+  { id: 'w6d35', text: "Be a volunteer. Help defend the gantry.", key: 'volunteer', others: ['engineer', 'pioneer'] },
+  { id: 'w6d36', text: "It will be a disaster if the rod is lost.", key: 'disaster', others: ['document', 'different'] },
+  { id: 'w6d37', text: "It is too quiet. Is a hornet near?", key: 'quiet', others: ['giant', 'cruel'] },
+  { id: 'w6d38', text: "The airship will run low on fuel. That is why it is slow.", key: 'fuel', others: ['cruel', 'duel'] },
+  { id: 'w6d39', text: "A neon lamp will glow on the storm rod.", key: 'neon', others: ['lion', 'poem'] },
+  { id: 'w6d40', text: "Do not let the tank ruin the cross beam.", key: 'ruin', others: ['fluid', 'react'] },
+  { id: 'w6d41', text: "React fast when a hornet is near.", key: 'react', others: ['radio', 'ruin'] },
+  { id: 'w6d42', text: "Good idea! Set the silo at the back.", key: 'idea', others: ['video', 'audio'] },
+  { id: 'w6d43', text: "The radio will tell you when a wave is near.", key: 'radio', others: ['studio', 'audio'] },
+  { id: 'w6d44', text: "It is a duel: the silo and the airship.", key: 'duel', others: ['fuel', 'cruel'] },
+  { id: 'w6d45', text: "Be brave like a lion.", key: 'lion', others: ['giant', 'neon'] },
+  { id: 'w6d46', text: "A pioneer will find a new way to win.", key: 'pioneer', others: ['engineer', 'volunteer'] },
+  { id: 'w6d47', text: "The hornet is cruel. It will sting and run.", key: 'cruel', others: ['fuel', 'quiet'] },
+  { id: 'w6d48', text: "Watch the video of the last wave. Then fix the plan.", key: 'video', others: ['radio', 'idea'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -817,6 +872,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w6-l1': W6_L1_BATTLE_ORDERS,
   'w6-l2': W6_L2_BATTLE_ORDERS,
   'w6-l3': W6_L3_BATTLE_ORDERS,
+  'w6-l4': W6_L4_BATTLE_ORDERS,
 };
 
 /**

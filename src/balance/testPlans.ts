@@ -81,6 +81,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   drone: 'b',
   sonic: 'b',
   radar: 'a',
+  missile: 'a',
   shocktrap: 'a',
 };
 
@@ -145,6 +146,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-316: the Ray's card says a radar sees it and a big blast still harms it; the Storm Mech's says frost, a flame or a blast.
   cloudray: ['radar', 'lens', 'rocket'],
   stormmech: ['frost', 'flame', 'rocket'],
+  // S-330: the Airship's card says hit it far from the base (the Silo reaches far); the Hornet's says it can not jam a trap.
+  airship: ['missile', 'rocket', 'drone'],
+  gundrone: ['spike', 'fog', 'shocktrap'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

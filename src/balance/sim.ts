@@ -2369,6 +2369,28 @@ class HeadlessBattleSim {
             ally.frostWard = Math.max(ally.frostWard || 0, FROSTFANG_RULES.wardSeconds);
           }
         }
+      } else if (cr.cfg.jam) {
+        // S-330 Hornet Drone: the same rule as the game. It jams the closest tower (kind 'tower', never a road
+        // defender) within jam.range for jam.seconds, every jam.every seconds, and skips a tower that is already stopped.
+        cr.abilityCd -= dt;
+        if (cr.abilityCd <= 0) {
+          const jam = cr.cfg.jam;
+          const reach = jam.range * RANGE_UNIT_PX;
+          let best: DefenderRuntime | null = null;
+          let bestD = Infinity;
+          for (const d of this.defenders) {
+            if (this.getDefenderDef(d.type)?.kind !== 'tower' || (d.frozenUntil || 0) > this.simClock) continue;
+            const dd = Math.hypot(d.pad.x - cr.x, d.pad.y - cr.y);
+            if (dd <= reach && dd < bestD) {
+              bestD = dd;
+              best = d;
+            }
+          }
+          if (best) {
+            best.frozenUntil = this.simClock + jam.seconds;
+            cr.abilityCd = jam.every;
+          }
+        }
       } else if (cr.type === 'frostwyrm') {
         // S-152B The Frostfang Wyrm: Frost Breath freezes the closest tower in reach (not traps) and it swoops to
         // the ground; under 3/4 health it lands for good; at 2/3 and 1/3 health it calls 2 Frost Witches.

@@ -1979,6 +1979,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-330 (Claude). New lines for the Spanish teacher review.
+  missile: {
+    nameEs: 'Silo de Misiles',
+    descEs: 'Ponlo lejos del camino. Puede golpear un blanco al otro extremo del mapa. Es lento, pero la explosión es grande.',
+    spec: {
+      a: {
+        nameEs: 'Misiles de Racimo',
+        descEs: 'Una explosión amplia. Puede golpear a todo un grupo.',
+      },
+      b: {
+        nameEs: 'Misiles Antibúnker',
+        descEs: 'Una explosión enorme para un blanco gigante.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

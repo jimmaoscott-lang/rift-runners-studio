@@ -35,6 +35,9 @@ export type SpriteKey =
   | 'radar'
   | 'cloudray'
   | 'stormmech'
+  | 'missile'
+  | 'airship'
+  | 'gundrone'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -127,7 +130,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l1': '/src/assets/images/map_w6_l1_skyport_docks_1797555230096.jpg', // S-291
   'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
   'w6-l3': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-317
-  'w6-l4': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-327: Cloud Deck's map until the World batch
+  'w6-l4': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-331
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -163,6 +166,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   radar: '/src/assets/images/sprite_radar_tower_1797726016668.jpg', // S-316
   cloudray: '/src/assets/images/sprite_cloud_ray_1797726443490.jpg',
   stormmech: '/src/assets/images/sprite_storm_mech_1797726560912.jpg',
+  missile: '/src/assets/images/sprite_missile_silo_1797795611966.jpg', // S-330
+  airship: '/src/assets/images/sprite_airship_1797795752833.jpg',
+  gundrone: '/src/assets/images/sprite_gun_drone_1797795899870.jpg', // the Hornet Drone
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
