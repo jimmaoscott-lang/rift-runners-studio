@@ -2988,6 +2988,13 @@ class SpeechVerifier {
             });
           }
         } catch {
+          // S-345: a request that fails or times out (Wi-Fi drop, scorer down) counts like a server error.
+          // Two in a row rest the scorer for 30 seconds, so the next words do not each wait on it.
+          this.azureFailures++;
+          if (this.azureFailures >= 2) {
+            this.azureCooldownUntil = performance.now() + 30000;
+            this.azureFailures = 0;
+          }
           if (chromeMatched && word.kind !== 'rune') {
             finish({ outcome: 'match', engine: 'chrome', heard: chromeHeard.join(', '), note: 'Chrome timeout backup' });
             return;

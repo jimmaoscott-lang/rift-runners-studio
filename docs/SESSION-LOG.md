@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-347): S-347: a line with no saved clip is looked up once (studio-code/S-347).
+
+## 2026-12-21 (S-346): S-346: the Forge closes the mic when the word changes or the battle ends (studio-code/S-346).
+
+## 2026-12-21 (S-345): S-345: a scorer that cannot be reached rests for 30 seconds (studio-code/S-345).
+
 ## 2026-12-21 (S-344): S-344: a battle error shows a message in place of a frozen board (studio-code/S-344).
 
 ## 2026-12-21 (S-343): S-343: battle art tries again when a picture fails to load (studio-code/S-343).

@@ -1250,20 +1250,30 @@ class SoundManager {
     }
   }
 
+  // S-347: remember the answer for each line, so a line with no saved clip is looked up once, not on every tap.
+  private staticTtsFound = new Map<string, string | null>();
+
   private async checkStaticTtsCache(id: string, voiceName: string): Promise<string | null> {
+    const key = `${voiceName}|${id}`;
+    if (this.staticTtsFound.has(key)) return this.staticTtsFound.get(key) ?? null;
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
     const base = assetUrl(`/assets/audio/tts-cache/${encodeURIComponent(voiceName)}_${encodeURIComponent(safeId)}`);
+    let requestFailed = false;
     for (const ext of ['mp3', 'wav']) {
       const staticPath = `${base}.${ext}`;
       try {
         const head = await fetch(staticPath, { method: 'HEAD' });
         if (head.ok && head.headers.get('content-type')?.includes('audio')) {
+          this.staticTtsFound.set(key, staticPath);
           return staticPath;
         }
       } catch {
         // try next extension
+        requestFailed = true;
       }
     }
+    // A request that failed (offline) is not remembered, so the line is looked up again next time.
+    if (!requestFailed) this.staticTtsFound.set(key, null);
     return null;
   }
 

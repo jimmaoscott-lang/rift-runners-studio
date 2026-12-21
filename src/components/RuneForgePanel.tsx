@@ -153,6 +153,20 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [showMeaning, setShowMeaning] = useState(false);
   const [blendTileIdx, setBlendTileIdx] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
+  // S-346: when the word changes or the Forge closes while the mic is open, the listen is cancelled
+  // and its result is dropped, so game sound comes back and the old word is never scored.
+  const curWordRef = useRef(cur.w);
+  curWordRef.current = cur.w;
+  const micOpenRef = useRef(false);
+  useEffect(() => {
+    return () => {
+      if (micOpenRef.current) {
+        micOpenRef.current = false;
+        speech.stop();
+        sound.duck(0);
+      }
+    };
+  }, [cur.w]);
   const [micReady, setMicReady] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [scoreDetail, setScoreDetail] = useState<string>('');
@@ -714,6 +728,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setMicLevel(0);
     setFeedbackTone('default');
     setFeedback('Opening mic...');
+    const startedWord = cur.w; // S-346
+    micOpenRef.current = true;
 
     const res = await speech.listen(
       { ...cur, pattern: pat },
@@ -731,6 +747,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setListening(false);
     setMicReady(false);
     setMicLevel(0);
+    micOpenRef.current = false;
+    // S-346: the word changed while the mic was open. Drop this result.
+    if (curWordRef.current !== startedWord) return;
     if (res.engine === 'azure' || res.engine === 'chrome') lastCheckerRef.current = res.engine; // S-217
 
     // A teacher turned Tap only mode on while the mic was open: drop the result, show the tap text.

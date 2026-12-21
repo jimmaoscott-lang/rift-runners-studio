@@ -238,6 +238,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - A microphone that has not opened 10 seconds after a speak press counts as unavailable for that try, and the student taps. A mic that arrives late is let go. Speech is never required. (Claude, Dec 20, S-342)
 - A battle picture that fails to load is tried two more times, and a failed load is not remembered, so the next battle tries again. (Claude, Dec 20, S-343)
 - If the battle loop fails, the game shows "Something went wrong in this battle. Press Stop, then start the level again." and keeps trying, so a student is never left on a frozen board with no message. (Claude, Dec 20, S-344)
+- A speech scorer request that fails or times out counts as a failure. Two in a row rest the scorer for 30 seconds and the student taps. (Claude, Dec 20, S-345)
+- The Forge cancels an open mic when its word changes or it closes, and drops that result. (Claude, Dec 20, S-346)
+- The game remembers whether a line has a saved clip, so it asks the server once per line, not on every tap. (Claude, Dec 20, S-347)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
