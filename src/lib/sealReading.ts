@@ -542,6 +542,12 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
   speech.stop();
   speech.releaseMicStream();
 
+  // S-342: an unanswered permission bubble must not leave "Opening microphone..." up. After 10 seconds
+  // the read ends as "no-mic" and the tap path shows. A mic that arrives late is stopped below (done is true).
+  window.setTimeout(() => {
+    if (!done && !stream) fail('no-mic');
+  }, 10000);
+
   navigator.mediaDevices
     .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } })
     .then((s) => {

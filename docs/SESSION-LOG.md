@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-342): S-342: the mic open gives up after 10 seconds so a student can tap (studio-code/S-342).
+
+## 2026-12-21 (S-341): S-341: Forge shows the sound choices when the mic cannot score the word (studio-code/S-341).
+
+## 2026-12-21 (S-340): S-340: Rift Scan word check shows tap choices after two tries with no usable answer (studio-code/S-340).
+
+## 2026-12-21 (S-339): S-339: Chrome backup checker is a teacher switch, off by default (studio-code/S-339).
+
+## 2026-12-21 (S-338): Cinzel and JetBrains Mono (SIL Open Font License 1.1, from the @fontsource packages) are now bundled in the build.
+
 ## 2026-12-21 (S-332): S-332: Storm Gantry battle orders and scout reports (studio-code/S-332).
 
 ## 2026-12-21 (S-331): S-331: Storm Gantry map, waves and health (studio-code/S-331).

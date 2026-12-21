@@ -111,6 +111,8 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
 
   // Word check state
   const [forceTapForWord, setForceTapForWord] = useState(false);
+  // S-340: how many times the mic gave no usable answer on this word. At 2 the tap choices show.
+  const againCountRef = useRef(0);
   const [selectedWordChoiceIdx, setSelectedWordChoiceIdx] = useState<number | null>(null);
   const [wordListening, setWordListening] = useState(false);
   const [wordMicLevel, setWordMicLevel] = useState(0);
@@ -181,6 +183,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   // Reset per-word UI state when advancing to a new word.
   useEffect(() => {
     setForceTapForWord(false);
+    againCountRef.current = 0;
     setSelectedWordChoiceIdx(null);
     setAgainNotice(false);
     setWordMicLevel(0);
@@ -334,7 +337,13 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
         });
       } else if (out === 'again') {
         sound.sfx('tap');
-        setAgainNotice(true);
+        againCountRef.current += 1;
+        if (againCountRef.current >= 2) {
+          // S-340: speech is never required. After two tries with no usable answer, show the tap choices.
+          setForceTapForWord(true);
+        } else {
+          setAgainNotice(true);
+        }
       } else {
         setForceTapForWord(true);
       }

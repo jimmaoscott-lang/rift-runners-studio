@@ -2240,7 +2240,15 @@ class SpeechVerifier {
   // S-147: room noise learned while the warm mic is idle between words
   private noiseFloor = new NoiseFloor();
 
+  // S-339: Chrome's own speech engine sends audio to Google. It runs only when a teacher turns it on.
+  private chromeBackupOn = false;
+
+  setChromeBackup(on: boolean): void {
+    this.chromeBackupOn = on;
+  }
+
   private getSpeechRecCtor(): any {
+    if (!this.chromeBackupOn) return null;
     if (typeof window === 'undefined') return null;
     return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
   }
@@ -2295,13 +2303,48 @@ class SpeechVerifier {
     // Disable browser WebRTC noiseSuppression and autoGainControl because they gate/attenuate
     // isolated initial plosives (/p/, /t/, /k/) and soft nasals (/m/) on short CVC words.
     // Our encodeWav RMS normalization + Azure's speech acoustic frontend handle gain cleanly.
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
+    // S-342: an unanswered permission bubble must not hold the word. After 10 seconds the open
+    // counts as failed, the listen ends as "down", and the student taps. A mic that arrives late is let go.
+    const stream = await new Promise<MediaStream>((resolve, reject) => {
+      let settled = false;
+      const openTimer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        const late = new Error('The microphone did not open in time');
+        late.name = 'MicOpenTimeout';
+        reject(late);
+      }, 10000);
+      navigator.mediaDevices
+        .getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        })
+        .then(
+          (s) => {
+            if (settled) {
+              s.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            settled = true;
+            window.clearTimeout(openTimer);
+            resolve(s);
+          },
+          (err) => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(openTimer);
+            reject(err);
+          }
+        );
     });
+    // S-342: a teacher turned Tap only mode on while the mic was opening. Let the mic go.
+    if (this.tapOnly) {
+      stream.getTracks().forEach((t) => t.stop());
+      throw new Error('Tap only mode');
+    }
 
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     const ctx = new AC();

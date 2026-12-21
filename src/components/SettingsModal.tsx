@@ -972,6 +972,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
+            {teacherMode && !tapOnlyMode && (
+              <div
+                data-testid="setting-chrome-backup"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-950/20 p-3"
+              >
+                <div className="min-w-0 max-w-xl">
+                  <div className="text-sm font-semibold text-white">Chrome backup checker</div>
+                  <div className="text-xs text-slate-300">
+                    On: if the speech scorer is busy or down, Chrome's own speech engine checks the word. Chrome sends that audio to Google. Off (the default): no audio goes to Google, and the student taps instead.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Chrome backup checker"
+                  onClick={() => {
+                    sound.sfx('select');
+                    update('chromeBackup', !(settings.chromeBackup === true));
+                  }}
+                  className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    settings.chromeBackup === true
+                      ? 'bg-cyan-500 text-slate-950'
+                      : 'border border-slate-700 bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  {settings.chromeBackup === true ? 'On' : 'Off'}
+                </button>
+              </div>
+            )}
+
             {teacherMode && (
               <div
                 data-testid="setting-seal-length"

@@ -877,6 +877,7 @@ export default function App() {
   useEffect(() => {
     sound.init();
     speech.setTapOnly(settings.tapOnlyMode === true);
+    speech.setChromeBackup(settings.chromeBackup === true);
     if (settings.tapOnlyMode === true) {
       setAzureStatus('off');
     } else {
@@ -902,6 +903,11 @@ export default function App() {
   }, []);
 
   // Tap only mode (Stage 1) turned on or off by the teacher while the game is open. No reload needed.
+  // S-339: follow the Chrome backup switch as soon as a teacher changes it
+  useEffect(() => {
+    speech.setChromeBackup(settings.chromeBackup === true);
+  }, [settings.chromeBackup]);
+
   const lastTapOnlyRef = useRef(settings.tapOnlyMode === true);
   useEffect(() => {
     const nowOn = settings.tapOnlyMode === true;

@@ -145,6 +145,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [shakeIdx, setShakeIdx] = useState<number | null>(null);
   const [tries, setTries] = useState(0);
   const [speakTries, setSpeakTries] = useState(0);
+  // S-341: spoken tries on this word that the checker could not score (nothing heard, or a checker error).
+  const noScoreRef = useRef(0);
   const [usedHelp, setUsedHelp] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [showTiles, setShowTiles] = useState(false);
@@ -230,6 +232,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setShakeIdx(null);
     setTries(0);
     setSpeakTries(0);
+    noScoreRef.current = 0;
     setUsedHelp(false);
     setRevealed(false);
     setShowTiles(false);
@@ -762,22 +765,35 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       return;
     }
 
+    // S-341: speech is never required. When the mic cannot score this word, the sound choices show.
     if (res.outcome === 'down') {
+      setSpeakTries(settings.speakFirst);
       setFeedback(res.reason || 'Microphone unavailable. Tap mode works for every word.');
       return;
     }
 
-    if (res.outcome === 'again' || res.outcome === 'switch') {
-      setFeedback(
-        res.outcome === 'again'
-          ? 'The checker missed that one. Press the mic and say it again.'
-          : 'Speak mode could not check this word right now. Use the sound choices below.'
-      );
+    if (res.outcome === 'switch') {
+      setSpeakTries(settings.speakFirst);
+      setFeedback('Speak mode could not check this word right now. Use the sound choices below.');
       return;
     }
 
-    if (res.outcome === 'nothing') {
-      setFeedback('The mic caught no word. Press SAY IT and read it clearly.');
+    if (res.outcome === 'again' || res.outcome === 'nothing') {
+      noScoreRef.current += 1;
+      if (noScoreRef.current >= 2) {
+        setSpeakTries(settings.speakFirst);
+        setFeedback(
+          res.outcome === 'again'
+            ? 'The checker missed that one again. Use the sound choices below, or press the mic to try again.'
+            : 'The mic caught no word. Use the sound choices below, or press SAY IT to try again.'
+        );
+        return;
+      }
+      setFeedback(
+        res.outcome === 'again'
+          ? 'The checker missed that one. Press the mic and say it again.'
+          : 'The mic caught no word. Press SAY IT and read it clearly.'
+      );
       return;
     }
 

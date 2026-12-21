@@ -231,6 +231,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - Storm Gantry (W6-L4) map, as sketched and painted (Mr. Scott, Dec 20): the top of a steel frame. Two roads from the two rifts walk the one cross beam in opposite directions, join at the foot, and run to the storm rod (the Rift Anchor). The three broken corners take no tower ("No tower can stand in open sky"). No bridges.
 - Storm Gantry health: Easy 0.22, Normal 0.36, Hard 0.34, Expert 0.29; 700 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. The Rift Anchor badge sits above the crystal. (Claude, Dec 20, smart plans on the traced map, S-331)
 - Storm Gantry cards call the Airship "the airship", the Hornet Drone "the hornet", the Missile Silo "the silo", the Rift Anchor "the storm rod" or "the rod", and the level "the gantry" or "the base". No card says gun, tower, mech or missile. (Claude, Dec 20, S-332)
+- Cinzel and JetBrains Mono are bundled with the game (@fontsource packages, OFL). The game loads no fonts from Google. Do not add a Google Fonts link back. (Claude, Dec 20, S-338)
+- Chrome's built-in speech engine is a teacher switch in Settings (Chrome backup checker), off by default. It sends audio to Google, so it stays off unless a teacher turns it on. (Mr. Scott, Dec 20, S-339)
+- In the Rift Scan word check, two mic tries on one word with no usable answer switch that word to the three tap choices. The next word starts on the mic again. Speech is never required. (Claude, Dec 20, S-340)
+- In the Forge, when the mic is down, cannot check the word, or gives two tries in a row with nothing to score, the sound choices show even if Speak First Tries is above 0. Speech is never required. (Claude, Dec 20, S-341)
+- A microphone that has not opened 10 seconds after a speak press counts as unavailable for that try, and the student taps. A mic that arrives late is let go. Speech is never required. (Claude, Dec 20, S-342)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
