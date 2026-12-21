@@ -3005,10 +3005,34 @@ export class BattleEngine {
     }
   }
 
+  // S-344: an error inside one frame must not freeze the battle with no message.
+  private loopErrorCount = 0;
+  private loopErrorToastAt = 0;
+
   private loop = (ts: number) => {
     if (this.disposed || this.loopFrozen) return;
     this.rafId = requestAnimationFrame(this.loop);
+    try {
+      this.loopStep(ts);
+      this.loopErrorCount = 0;
+    } catch (err) {
+      this.loopErrorCount += 1;
+      if (this.loopErrorCount === 1) console.error('Battle loop error', err);
+      // A throw in the middle of drawing leaves saved canvas state behind. Start the next frame clean.
+      try {
+        this.handleResize();
+      } catch {
+        // ignore
+      }
+      // About half a second of failed frames in a row: tell the student how to get out. Repeat while it lasts.
+      if (this.loopErrorCount >= 30 && ts - this.loopErrorToastAt > 5000) {
+        this.loopErrorToastAt = ts;
+        this.callbacks.onToast('Something went wrong in this battle. Press Stop, then start the level again.');
+      }
+    }
+  };
 
+  private loopStep = (ts: number) => {
     const rawDt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
     this.clock += rawDt;

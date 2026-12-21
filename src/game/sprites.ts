@@ -217,7 +217,7 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   warden: '/src/assets/images/sprite_rift_warden_1795459980237.jpg',
 };
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+function loadImageOnce(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -225,6 +225,16 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.onerror = (err) => reject(err);
     img.src = assetUrl(url);
   });
+}
+
+// S-343: a picture that fails to load (a dropped request on school Wi-Fi) is tried two more times.
+function loadImage(url: string): Promise<HTMLImageElement> {
+  const attempt = (left: number): Promise<HTMLImageElement> =>
+    loadImageOnce(url).catch((err) => {
+      if (left <= 0) throw err;
+      return new Promise<void>((r) => setTimeout(r, 700)).then(() => attempt(left - 1));
+    });
+  return attempt(2);
 }
 
 /**
@@ -438,6 +448,11 @@ export function loadGameSprites(): Promise<GameSpriteBank> {
       sprites,
     };
   })();
+  // S-343: a failed load is not remembered, so the next battle tries again.
+  const started = cachedPromise;
+  started.catch(() => {
+    if (cachedPromise === started) cachedPromise = null;
+  });
   return cachedPromise;
 }
 

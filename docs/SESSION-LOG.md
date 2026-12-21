@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-344): S-344: a battle error shows a message in place of a frozen board (studio-code/S-344).
+
+## 2026-12-21 (S-343): S-343: battle art tries again when a picture fails to load (studio-code/S-343).
+
 ## 2026-12-21 (S-342): S-342: the mic open gives up after 10 seconds so a student can tap (studio-code/S-342).
 
 ## 2026-12-21 (S-341): S-341: Forge shows the sound choices when the mic cannot score the word (studio-code/S-341).

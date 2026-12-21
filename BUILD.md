@@ -236,6 +236,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - In the Rift Scan word check, two mic tries on one word with no usable answer switch that word to the three tap choices. The next word starts on the mic again. Speech is never required. (Claude, Dec 20, S-340)
 - In the Forge, when the mic is down, cannot check the word, or gives two tries in a row with nothing to score, the sound choices show even if Speak First Tries is above 0. Speech is never required. (Claude, Dec 20, S-341)
 - A microphone that has not opened 10 seconds after a speak press counts as unavailable for that try, and the student taps. A mic that arrives late is let go. Speech is never required. (Claude, Dec 20, S-342)
+- A battle picture that fails to load is tried two more times, and a failed load is not remembered, so the next battle tries again. (Claude, Dec 20, S-343)
+- If the battle loop fails, the game shows "Something went wrong in this battle. Press Stop, then start the level again." and keeps trying, so a student is never left on a frozen board with no message. (Claude, Dec 20, S-344)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
