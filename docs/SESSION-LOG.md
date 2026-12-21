@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-353): S-353: re-recorded volcano, volpano, cruntifesp, prasident, hosfital and vaolin in words2 (anergy left on its previous clip; words2/sprite.mp3 is 3,653,421 bytes, 345 "en" clips, 456.60s; volcano heard vɑlˈkeɪnoʊ, volpano heard volpaino /vɒlˈpeɪnoʊ/, cruntifesp heard kɹʌnti fɛsp, prasident heard prazɪdənt /præzɪdənt/, hosfital heard hɑsfɪtəl, vaolin heard veialin /veɪəˈlɪn/).
+
 ## 2026-12-21 (S-334): S-334: Storm Gantry looks.
 
 ## 2026-12-21 (S-333): S-333: nine clips for the Storm Gantry cards (words2; words2/sprite.mp3 is 3,572,589 bytes).
