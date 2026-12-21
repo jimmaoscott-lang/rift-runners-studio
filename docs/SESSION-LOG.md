@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-337): S-337: words sound split into words and words2 (studio-code/S-337; words2/sprite.mp3 is 1,764,717 bytes).
+
 ## 2026-12-21 (S-352): S-352: send the screen a battle update only when a number changed (studio-code/S-352).
 
 ## 2026-12-21 (S-351): S-351: ask for the reduced-motion setting once (studio-code/S-351).

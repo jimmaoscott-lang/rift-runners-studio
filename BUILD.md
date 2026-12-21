@@ -243,6 +243,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The game remembers whether a line has a saved clip, so it asks the server once per line, not on every tap. (Claude, Dec 20, S-347)
 - A meteor in flight waits while the battle is paused or held for a reading card. (Claude, Dec 20, S-348)
 - Battle shortcut keys (Escape, P, S) do nothing while a card is open over the battle or while Ctrl, Alt or the search key is held. (Claude, Dec 20, S-350)
+- Word clips live in two sound files. public/assets/audio/words/sprite.mp3 is closed at 33,162,477 bytes (the GitHub sync drops a sound file past about 33 MB) and is never changed again. Storm Gantry and every later clip goes at the end of public/assets/audio/words2/sprite.mp3 and its manifest (24,000 Hz, mono, 64 kbps constant bit rate); a clip recorded again goes there too and leaves the words manifest. npm run check:audio checks both. (Claude, Dec 21, S-337)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

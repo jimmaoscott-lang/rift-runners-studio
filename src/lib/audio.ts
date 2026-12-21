@@ -1,6 +1,7 @@
 import { assetUrl, isStaticHosting } from './assetUrl';
 
-type ManifestEntry = string | [number, number];
+// S-337: a clip from a later words pack carries its own sound file as a third item.
+type ManifestEntry = string | [number, number] | [number, number, string];
 
 interface Manifest {
   sprite?: string;
@@ -69,6 +70,28 @@ export function mp3ClipRange(L: Mp3Layout, startSec: number, durSec: number) {
   const k0 = Math.max(0, Math.floor((startSec + L.delaySec) / L.frameSec) - 4);
   const k1 = Math.ceil((startSec + durSec + L.delaySec) / L.frameSec) + 2;
   return { from: L.dataStart + k0 * L.frameBytes, to: L.dataStart + k1 * L.frameBytes - 1, offsetSec: startSec + L.delaySec - k0 * L.frameSec };
+}
+
+// S-337: word clips live in more than one sound file ("packs"). The AI Studio sync stops carrying a sound
+// file past about 33 MB, so words/ is closed at 33,162,477 bytes and new clips go in the last pack listed here.
+// A key in a later pack wins, so a clip recorded again also goes in the newest pack. A missing pack is skipped.
+export const WORD_PACKS = ['words', 'words2'];
+
+/** Puts the later packs' clips into the first pack's manifest; each one keeps the sound file it lives in. */
+export function mergeWordPacks(base: Manifest, packs: Array<{ dir: string; manifest: Manifest | null }>): Manifest {
+  const out: Manifest = { ...base, en: { ...(base.en || {}) }, es: { ...(base.es || {}) } };
+  for (const { dir, manifest } of packs) {
+    if (!manifest) continue;
+    const sprite = manifest.sprite || `/assets/audio/${dir}/sprite.mp3`;
+    for (const lang of ['en', 'es'] as const) {
+      const into = out[lang] as Record<string, ManifestEntry>;
+      for (const [key, v] of Object.entries(manifest[lang] || {})) {
+        if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) into[key] = [v[0], v[1], sprite];
+        else if (typeof v === 'string') into[key] = `../${dir}/${v}`;
+      }
+    }
+  }
+  return out;
 }
 
 export interface AudioVolumes {
@@ -380,11 +403,17 @@ class SoundManager {
     if (this.initPromise) return this.initPromise;
     this.initPromise = (async () => {
       try {
-        const [wm, um] = await Promise.all([
+        const [wm, um, ...more] = await Promise.all([
           fetch(assetUrl('/assets/audio/words/manifest.json')).then((r) => (r.ok ? r.json() : { en: {}, es: {} })),
           fetch(assetUrl('/assets/audio/ui/manifest.json')).then((r) => (r.ok ? r.json() : { en: {}, es: {} })),
+          // S-337: the later words packs; one that cannot be read is skipped and the rest still play
+          ...WORD_PACKS.slice(1).map((dir) =>
+            fetch(assetUrl(`/assets/audio/${dir}/manifest.json`))
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          ),
         ]);
-        this.wordManifest = wm;
+        this.wordManifest = mergeWordPacks(wm, WORD_PACKS.slice(1).map((dir, i) => ({ dir, manifest: more[i] })));
         this.uiManifest = um;
         this.loaded = true;
       } catch {
@@ -636,7 +665,7 @@ class SoundManager {
     }
     const vol = this.voiceGain();
     if (vol <= 0.001) return true;
-    const spriteUrl = manifest.sprite;
+    const spriteUrl = entry[2] || manifest.sprite; // S-337: a later pack names its own sound file
     if (!spriteUrl) return false;
     const [startSec, durSec] = entry;
     // S-336: only the clip's own frames when the sprite allows it; the whole file only as a fallback.
