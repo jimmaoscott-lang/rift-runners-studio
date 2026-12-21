@@ -7429,6 +7429,8 @@ export class BattleEngine {
     // Meteor strikes
     for (let i = this.meteors.length - 1; i >= 0; i--) {
       const m = this.meteors[i];
+      // S-348: a meteor waits in the air while the battle is paused or held for a reading card.
+      if (this.paused || this.externalHold || this.tutorialFreeze) continue;
       m.age += dt;
       // Blazing comet trail particles as meteor streaks across the sky
       if (!m.impacted && !this.focusMode && Math.random() < dt * 75) {

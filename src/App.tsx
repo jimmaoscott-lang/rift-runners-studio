@@ -1445,6 +1445,9 @@ export default function App() {
         return;
       }
       if (tutorialIdx !== null) return;
+      // S-350: no battle shortcut with Ctrl, Alt or the search key held (Ctrl+S is the browser's), or behind a card.
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ellOpen || killCapTipOpen || activeOrder || activeScout) return;
       if (ev.key === 'Escape') {
         if (snap.buildSel || snap.selectedDef) {
           engineRef.current?.clearSelection();
@@ -1469,6 +1472,10 @@ export default function App() {
     intelOpen,
     closeIntelModal,
     tutorialIdx,
+    ellOpen,
+    killCapTipOpen,
+    activeOrder,
+    activeScout,
     snap.buildSel,
     snap.selectedDef,
     snap.paused,

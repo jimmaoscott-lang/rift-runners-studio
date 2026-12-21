@@ -318,8 +318,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
         {/* Optional Bonus Surge Summary */}
         {result.win &&
-          result.bonusTotal &&
-          result.bonusTotal > 0 &&
+          (result.bonusTotal ?? 0) > 0 &&
           ((result.bonusWavesCleared ?? 0) > 0 || result.bonusAnchorFell) && (
             <div
               className={`mt-4 rounded-xl border px-4 py-3 text-sm font-semibold ${

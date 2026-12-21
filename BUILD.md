@@ -241,6 +241,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - A speech scorer request that fails or times out counts as a failure. Two in a row rest the scorer for 30 seconds and the student taps. (Claude, Dec 20, S-345)
 - The Forge cancels an open mic when its word changes or it closes, and drops that result. (Claude, Dec 20, S-346)
 - The game remembers whether a line has a saved clip, so it asks the server once per line, not on every tap. (Claude, Dec 20, S-347)
+- A meteor in flight waits while the battle is paused or held for a reading card. (Claude, Dec 20, S-348)
+- Battle shortcut keys (Escape, P, S) do nothing while a card is open over the battle or while Ctrl, Alt or the search key is held. (Claude, Dec 20, S-350)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-350): S-350: battle shortcut keys stay quiet behind a card or with Ctrl held (studio-code/S-350).
+
+## 2026-12-21 (S-349): S-349: remove the stray 0 on the Basic Training results screen (studio-code/S-349).
+
+## 2026-12-21 (S-348): S-348: a meteor waits while the battle is paused (studio-code/S-348).
+
 ## 2026-12-21 (S-347): S-347: a line with no saved clip is looked up once (studio-code/S-347).
 
 ## 2026-12-21 (S-346): S-346: the Forge closes the mic when the word changes or the battle ends (studio-code/S-346).
