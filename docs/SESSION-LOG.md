@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-354): S-354: 4 clips in words2 for the swapped Storm Gantry words (onergy, crundofesp, crandofesp, crunlofesp); BUILD.md decision on word clip voices (words/sprite.mp3 closed at 33,162,477 bytes, 3,932 "en" clips; words2/sprite.mp3 is 3,711,981 bytes, 349 "en" clips, 463.92s; all 4 in Leda: onergy heard on-ner-gee /ˈɑnəɹdʒi/, crundofesp heard crundofesp /ˈkruːndəʊfɛsp/, crandofesp heard kræn doʊ fɛsp /kræn doʊ fɛsp/, crunlofesp heard Krunlofesp /ˈkɹʌnˌloʊˌfɛsp/).
+
 ## 2026-12-21 (S-353): S-353: re-recorded volcano, volpano, cruntifesp, prasident, hosfital and vaolin in words2 (anergy left on its previous clip; words2/sprite.mp3 is 3,653,421 bytes, 345 "en" clips, 456.60s; volcano heard vɑlˈkeɪnoʊ, volpano heard volpaino /vɒlˈpeɪnoʊ/, cruntifesp heard kɹʌnti fɛsp, prasident heard prazɪdənt /præzɪdənt/, hosfital heard hɑsfɪtəl, vaolin heard veialin /veɪəˈlɪn/).
 
 ## 2026-12-21 (S-334): S-334: Storm Gantry looks.
