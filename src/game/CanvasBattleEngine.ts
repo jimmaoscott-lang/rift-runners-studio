@@ -213,6 +213,8 @@ interface DefenderRuntime {
   radarLockTargetId?: string | null;
   /** S-320 look-only cooldown so an idle Tesla Spire shows a harmless visual spark reaching a nearby Storm Mech without changing cooldowns or targeting. */
   teslaVisStormCd?: number;
+  /** S-334 look-only timer: Missile Silo launch hatch opens briefly when it fires. */
+  siloHatchT?: number;
 }
 
 interface CreatureRuntime {
@@ -303,6 +305,8 @@ interface CreatureRuntime {
   zapSparkTimer?: number;
   zapSparkCd?: number;
   noEffectTextCd?: number;
+  /** S-334 look-only timer (~0.40s): Jet Troopers visibly drop out as the shot-down Airship breaks apart (gameplay timing/position untouched). */
+  airshipDropT?: number;
 }
 
 interface ProjectileRuntime {
@@ -514,7 +518,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug';
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam';
   // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
@@ -724,6 +728,7 @@ export class BattleEngine {
   private floatingTexts: FloatingText[] = [];
   private meteors: MeteorFX[] = [];
   private lightningArcs: LightningArcFX[] = [];
+  private airshipBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; bobY: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2678,6 +2683,7 @@ export class BattleEngine {
       if (cfg.splitsInto) {
         const childHpMult = Math.max(1, cr.maxHp / Math.max(1, cfg.hp));
         const count = cfg.splitsInto.count;
+        const isAirshipSplit = cr.type === 'airship';
         for (let i = 0; i < count; i++) {
           const offset = count === 1 ? 0 : (i === 0 ? -18 : 18);
           this.spawnCreature(
@@ -2688,19 +2694,51 @@ export class BattleEngine {
             true,
             cr.pathIdx
           );
+          if (isAirshipSplit && this.creatures.length > 0) {
+            this.creatures[this.creatures.length - 1].airshipDropT = 0.4;
+          }
         }
-        this.rings.push({
-          x: cr.x,
-          y: cr.y,
-          r0: 12,
-          r1: 72,
-          color: '#38e0ff',
-          lineWidth: 4,
-          age: 0,
-          life: 0.45,
-        });
-        this.spawnBurst(cr.x, cr.y - 16, '#e879f9', 12);
-        this.spawnFloatingText(cr.x, cr.y - 76, 'SPLIT!', '#38e0ff', 1.1);
+        if (isAirshipSplit) {
+          // S-334 look: Airship tips and breaks apart over ~0.4s around the 93px hull before the three Jet Troopers drop out (no flash)
+          const calm = this.isCalmMotion();
+          this.airshipBreakups.push({
+            x: cr.x,
+            y: cr.y,
+            facingLeft: cr.vx < -0.05,
+            age: 0,
+            life: 0.42,
+            bobY: -28,
+          });
+          this.rings.push({
+            x: cr.x,
+            y: cr.y - 68,
+            r0: calm ? 84 : 20,
+            r1: 84,
+            color: '#94a3b8',
+            lineWidth: 3.5,
+            age: 0,
+            life: 0.42,
+            fillAlpha: 0.1,
+            still: calm,
+          });
+          if (!calm) {
+            this.spawnBurst(cr.x, cr.y - 68, '#fb923c', 10);
+            this.spawnBurst(cr.x, cr.y - 64, '#64748b', 8);
+          }
+        } else {
+          this.rings.push({
+            x: cr.x,
+            y: cr.y,
+            r0: 12,
+            r1: 72,
+            color: '#38e0ff',
+            lineWidth: 4,
+            age: 0,
+            life: 0.45,
+          });
+          this.spawnBurst(cr.x, cr.y - 16, '#e879f9', 12);
+          this.spawnFloatingText(cr.x, cr.y - 76, 'SPLIT!', '#38e0ff', 1.1);
+        }
       }
 
       if (cfg.isBoss) {
@@ -3001,6 +3039,7 @@ export class BattleEngine {
     this.floatingTexts = [];
     this.meteors = [];
     this.lightningArcs = [];
+    this.airshipBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -3310,6 +3349,9 @@ export class BattleEngine {
       if ((cr.noEffectTextCd || 0) > 0) {
         cr.noEffectTextCd = Math.max(0, (cr.noEffectTextCd || 0) - dt);
       }
+      if ((cr.airshipDropT || 0) > 0) {
+        cr.airshipDropT = Math.max(0, (cr.airshipDropT || 0) - dt);
+      }
       // S-320 look-only: Cloud Ray fades in over ~0.3s when entering a Radar Tower or Sentinel Lens ring.
       if (cr.type === 'cloudray') {
         const targetAlpha = this.canTarget(cr) ? 1 : 0.35;
@@ -3514,17 +3556,31 @@ export class BattleEngine {
           if (best) {
             best.jamTimer = jam.seconds;
             cr.abilityCd = jam.every;
-            // S-330 look: AI Studio may restyle (a short pale yellow ring on the tower; no flashing)
+            // S-334 look: thin yellow line from Hornet Drone to jammed tower that fades in ~0.3s (no flashing)
+            const droneFaceLeft = cr.vx < -0.05;
+            this.lightningArcs.push({
+              points: [
+                { x: cr.x + (droneFaceLeft ? -14 : 14), y: cr.y - 36 },
+                { x: best.pad.x, y: best.pad.y - 44 },
+              ],
+              color: '#facc15',
+              coreColor: '#fef08a',
+              width: 2.2,
+              age: 0,
+              life: 0.3,
+              style: 'hornet_jam',
+            });
+            // Subtle non-flashing pale yellow ring on the tower
             this.rings.push({
               x: best.pad.x,
-              y: best.pad.y - 30,
-              r0: this.isCalmMotion() ? 40 : 8,
-              r1: 40,
+              y: best.pad.y - 34,
+              r0: this.isCalmMotion() ? 36 : 10,
+              r1: 36,
               color: '#fde047',
-              lineWidth: 3,
+              lineWidth: 2.4,
               age: 0,
-              life: 0.4,
-              fillAlpha: 0.12,
+              life: 0.32,
+              fillAlpha: 0.08,
               still: this.isCalmMotion(),
             });
           }
@@ -3933,6 +3989,7 @@ export class BattleEngine {
     for (const def of this.defenders) {
       def.pulsePhase += dt * 3;
       if (def.recoil > 0) def.recoil = Math.max(0, def.recoil - dt * 2.6);
+      if ((def.siloHatchT || 0) > 0) def.siloHatchT = Math.max(0, (def.siloHatchT || 0) - dt);
       if (def.type === 'drone') this.updateDroneSlots(def, dt);
 
       // S-152B Frost Breath: a frozen tower does nothing until it thaws.
@@ -4345,32 +4402,38 @@ export class BattleEngine {
           if (target) {
             def.cd = 1 / (st.rate || 0.6);
             def.recoil = 0.8;
+            if (def.type === 'missile') def.siloHatchT = 0.58;
             def.facingLeft = target.x < def.pad.x;
             rocketTargets.forEach((rt, ri) => {
+              const launchY = def.type === 'missile' ? def.pad.y - 68 : def.pad.y - 62;
               this.projectiles.push({
                 kind: 'rocket',
                 sourceDef: def,
                 sx: def.pad.x,
-                sy: def.pad.y - 62,
+                sy: launchY,
                 x: def.pad.x,
-                y: def.pad.y - 62,
+                y: launchY,
                 tx: rt.x,
                 ty: rt.y - 22,
                 target: rt,
                 progress: 0,
                 duration: Math.max(0.28, Math.min(0.58, Math.hypot(rt.x - def.pad.x, rt.y - def.pad.y) / 560)),
-                // S-248 look: AI Studio may restyle (the arc and the rocket color). S-296: swarm rockets arc a little apart.
+                // S-248 / S-334 look: Missile Silo rises out of its hatch before arcing high across the map.
                 arcHeight: def.type === 'missile'
-                  ? def.spec === 'b' ? 78 : 92
+                  ? def.spec === 'b' ? 84 : 98
                   : (def.spec === 'b' ? 38 : 48) + (rocketTargets.length > 1 ? (ri - (rocketTargets.length - 1) / 2) * 12 : 0),
                 dmg: st.dmg || 31.2,
                 splashRadius: (st.splash || 2.2) * this.RANGE_UNIT_PX,
                 armorShred: st.armorShred,
-                color: def.type === 'missile' ? (def.spec === 'b' ? '#dc2626' : '#e2e8f0') : def.spec === 'b' ? '#ea580c' : '#94a3b8',
+                color: def.type === 'missile' ? (def.spec === 'b' ? '#991b1b' : '#e2e8f0') : def.spec === 'b' ? '#ea580c' : '#94a3b8',
               });
             });
             if (!this.isCalmMotion()) {
-              this.spawnBurst(def.pad.x, def.pad.y - 62, def.spec === 'b' ? '#f97316' : '#fdba74', def.spec === 'b' ? 8 : 6);
+              if (def.type === 'missile') {
+                this.spawnBurst(def.pad.x, def.pad.y - 68, def.spec === 'b' ? '#ea580c' : '#cbd5e1', 5);
+              } else {
+                this.spawnBurst(def.pad.x, def.pad.y - 62, def.spec === 'b' ? '#f97316' : '#fdba74', def.spec === 'b' ? 8 : 6);
+              }
             }
             sound.sfx('cannonFire', 55);
           }
@@ -6707,50 +6770,158 @@ export class BattleEngine {
           const r = p.splashRadius || 0;
           const cx = p.tx;
           const cy = p.ty + 22;
-          // S-248 look: AI Studio may restyle (the burst: no flashing; no sparks in calm motion)
+          // S-248 / S-334 look: Missile Silo Cluster = three small bursts close together; Bunker = one heavy deep-orange blast; no flashing.
           const calm = this.isCalmMotion();
+          const isMissile = p.sourceDef?.type === 'missile';
           const isBunker = Boolean(p.armorShred) || p.sourceDef?.spec === 'b';
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: calm ? r : 10,
-            r1: r,
-            color: isBunker ? '#f97316' : '#fdba74',
-            lineWidth: isBunker ? 6.5 : 4.5,
-            age: 0,
-            life: isBunker ? 0.44 : 0.36,
-            fillAlpha: isBunker ? 0.24 : 0.18,
-            still: calm,
-          });
-          this.rings.push({
-            x: p.tx,
-            y: p.ty,
-            r0: calm ? r * (isBunker ? 0.64 : 0.56) : 6,
-            r1: r * (isBunker ? 0.64 : 0.56),
-            color: isBunker ? '#fb923c' : '#fbbf24',
-            lineWidth: isBunker ? 4 : 3,
-            age: 0,
-            life: 0.28,
-            fillAlpha: isBunker ? 0.28 : 0.2,
-            still: calm,
-          });
-          if (isBunker) {
+          const isClusterMissile = isMissile && p.sourceDef?.spec === 'a';
+          if (isClusterMissile) {
+            // Faint outer ring showing the wide splash zone + three small bursts close together
             this.rings.push({
               x: p.tx,
               y: p.ty,
-              r0: calm ? r * 0.88 : 14,
-              r1: r * 0.88,
-              color: '#44403c',
-              lineWidth: 3.2,
+              r0: calm ? r : r * 0.35,
+              r1: r,
+              color: '#fbbf24',
+              lineWidth: 2.5,
               age: 0,
-              life: 0.46,
+              life: 0.34,
+              fillAlpha: 0.08,
               still: calm,
             });
-          }
-          if (!calm) {
-            this.spawnBurst(p.tx, p.ty, isBunker ? '#f97316' : '#fdba74', isBunker ? 10 : 7);
+            const subR = Math.max(22, r * 0.42);
+            const clusterOffsets: Array<[number, number]> = [
+              [-r * 0.25, -r * 0.14],
+              [r * 0.27, -r * 0.08],
+              [-r * 0.02, r * 0.22],
+            ];
+            for (const [ox, oy] of clusterOffsets) {
+              const bx = p.tx + ox;
+              const by = p.ty + oy;
+              this.rings.push({
+                x: bx,
+                y: by,
+                r0: calm ? subR : 6,
+                r1: subR,
+                color: '#f97316',
+                lineWidth: 4,
+                age: 0,
+                life: 0.36,
+                fillAlpha: 0.22,
+                still: calm,
+              });
+              this.rings.push({
+                x: bx,
+                y: by,
+                r0: calm ? subR * 0.56 : 4,
+                r1: subR * 0.56,
+                color: '#fde047',
+                lineWidth: 2.6,
+                age: 0,
+                life: 0.28,
+                fillAlpha: 0.22,
+                still: calm,
+              });
+              if (!calm) {
+                this.spawnBurst(bx, by, '#fb923c', 5);
+              }
+            }
+          } else if (isMissile && isBunker) {
+            // Bunker Missiles: one heavy, deep orange blast
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r : 12,
+              r1: r,
+              color: '#c2410c',
+              lineWidth: 7.5,
+              age: 0,
+              life: 0.48,
+              fillAlpha: 0.28,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r * 0.66 : 8,
+              r1: r * 0.66,
+              color: '#ea580c',
+              lineWidth: 5,
+              age: 0,
+              life: 0.36,
+              fillAlpha: 0.32,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r * 0.36 : 5,
+              r1: r * 0.36,
+              color: '#9a3412',
+              lineWidth: 3.5,
+              age: 0,
+              life: 0.3,
+              fillAlpha: 0.34,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r * 0.92 : 16,
+              r1: r * 0.92,
+              color: '#292524',
+              lineWidth: 3.6,
+              age: 0,
+              life: 0.5,
+              still: calm,
+            });
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, '#ea580c', 12);
+              this.spawnBurst(p.tx, p.ty, '#44403c', 6);
+            }
+          } else {
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r : 10,
+              r1: r,
+              color: isBunker ? '#f97316' : isMissile ? '#fb923c' : '#fdba74',
+              lineWidth: isBunker ? 6.5 : isMissile ? 5.2 : 4.5,
+              age: 0,
+              life: isBunker ? 0.44 : isMissile ? 0.4 : 0.36,
+              fillAlpha: isBunker ? 0.24 : isMissile ? 0.22 : 0.18,
+              still: calm,
+            });
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r * (isBunker ? 0.64 : 0.56) : 6,
+              r1: r * (isBunker ? 0.64 : 0.56),
+              color: isBunker ? '#fb923c' : '#fbbf24',
+              lineWidth: isBunker ? 4 : 3,
+              age: 0,
+              life: 0.28,
+              fillAlpha: isBunker ? 0.28 : 0.2,
+              still: calm,
+            });
             if (isBunker) {
-              this.spawnBurst(p.tx, p.ty, '#78716c', 4);
+              this.rings.push({
+                x: p.tx,
+                y: p.ty,
+                r0: calm ? r * 0.88 : 14,
+                r1: r * 0.88,
+                color: '#44403c',
+                lineWidth: 3.2,
+                age: 0,
+                life: 0.46,
+                still: calm,
+              });
+            }
+            if (!calm) {
+              this.spawnBurst(p.tx, p.ty, isBunker ? '#f97316' : isMissile ? '#fb923c' : '#fdba74', isBunker ? 10 : isMissile ? 9 : 7);
+              if (isBunker) {
+                this.spawnBurst(p.tx, p.ty, '#78716c', 4);
+              }
             }
           }
           for (const cr of this.creatures) {
@@ -7250,8 +7421,16 @@ export class BattleEngine {
         this.projectiles.splice(i, 1);
       } else {
         const t = p.progress;
-        let px = p.sx + (p.tx - p.sx) * t;
-        let py = p.sy + (p.ty - p.sy) * t - Math.sin(t * Math.PI) * p.arcHeight;
+        let px: number;
+        let py: number;
+        if (p.kind === 'rocket' && p.sourceDef?.type === 'missile') {
+          const mp = this.computeMissilePos(p, t);
+          px = mp.x;
+          py = mp.y;
+        } else {
+          px = p.sx + (p.tx - p.sx) * t;
+          py = p.sy + (p.ty - p.sy) * t - Math.sin(t * Math.PI) * p.arcHeight;
+        }
         if (p.fanOffset) {
           const fdx = p.tx - p.sx;
           const fdy = p.ty - p.sy;
@@ -7585,6 +7764,14 @@ export class BattleEngine {
       arc.age += dt;
       if (arc.age >= arc.life) {
         this.lightningArcs.splice(i, 1);
+      }
+    }
+
+    for (let i = this.airshipBreakups.length - 1; i >= 0; i--) {
+      const fx = this.airshipBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.airshipBreakups.splice(i, 1);
       }
     }
 
@@ -8354,6 +8541,10 @@ export class BattleEngine {
       }
     }
 
+    for (const fx of this.airshipBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawAirshipBreakup(ctx, fx) });
+    }
+
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
       it.draw();
@@ -8449,27 +8640,43 @@ export class BattleEngine {
       }
       ctx.restore();
     }
-    // S-330 look: AI Studio may restyle (a jammed tower is dimmed and wears a small badge with the word "Jam"; no flashing)
+    // S-334 look: a jammed tower is dimmed (in drawDefenderSprite) and wears a clear light-yellow "Jam" badge with dark Lexend text (no flashing)
     for (const def of this.defenders) {
       if (!((def.jamTimer || 0) > 0)) continue;
       const x = def.pad.x;
       const y = def.pad.y;
+      const jamFrac = Math.max(0, Math.min(1, (def.jamTimer || 0) / 2));
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      // Subtle static amber interference ring around the jammed tower silhouette (never blinks/flashes)
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.ellipse(x, y - 40, 30, 46, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y - 40, 28, 38, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Soft dark drop shadow behind badge
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      this.roundRect(ctx, x - 24, y - 105, 48, 22, 6);
       ctx.fill();
-      ctx.fillStyle = '#facc15';
+      // High-contrast light yellow badge with dark border and dark Lexend "Jam" label
+      ctx.fillStyle = '#fef08a';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
-      this.roundRect(ctx, x - 22, y - 104, 44, 20, 6);
+      this.roundRect(ctx, x - 24, y - 107, 48, 22, 6);
       ctx.fill();
       ctx.stroke();
+      // Steady bottom timer strip inside badge
+      if (jamFrac > 0.02) {
+        ctx.fillStyle = '#ca8a04';
+        this.roundRect(ctx, x - 20, y - 89, 40 * jamFrac, 2.5, 1.2);
+        ctx.fill();
+      }
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 13px Lexend, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Jam', x, y - 94);
+      ctx.fillText('Jam', x, y - 97);
       ctx.restore();
     }
     for (const def of this.defenders) {
@@ -9145,13 +9352,78 @@ export class BattleEngine {
       } else {
         ctx.scale(recoilSquash, recoilStretch);
       }
+      const towerCanvas =
+        (def.jamTimer || 0) > 0
+          ? this.getTintedSprite(sprite.canvas, 'grayscale(0.55) brightness(0.68)')
+          : sprite.canvas;
       ctx.drawImage(
-        sprite.canvas,
+        towerCanvas,
         -drawW * 0.5,
         isFlatTrap ? -drawH * 0.68 : -drawH * 0.94,
         drawW,
         drawH
       );
+
+      // S-334 look: Missile Silo hatch opens briefly on fire + subtle Cluster/Bunker accent (steady in calm motion, no flashing)
+      if (def.type === 'missile') {
+        const calm = this.isCalmMotion();
+        const hatchT = def.siloHatchT || 0;
+        if (def.spec === 'b' && hatchT <= 0.02) {
+          // Bunker Missiles: dark red warhead tip visible in the silo
+          ctx.fillStyle = '#991b1b';
+          ctx.beginPath();
+          ctx.moveTo(0, -drawH * 0.91);
+          ctx.quadraticCurveTo(drawW * 0.08, -drawH * 0.78, drawW * 0.07, -drawH * 0.7);
+          ctx.lineTo(-drawW * 0.07, -drawH * 0.7);
+          ctx.quadraticCurveTo(-drawW * 0.08, -drawH * 0.78, 0, -drawH * 0.91);
+          ctx.closePath();
+          ctx.fill();
+        } else if (def.spec === 'a' && hatchT <= 0.02) {
+          // Cluster Missiles: three pale gold canister bands on the standing warhead
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(-drawW * 0.065, -drawH * 0.77, drawW * 0.13, 2.2);
+          ctx.fillRect(-drawW * 0.065, -drawH * 0.72, drawW * 0.13, 2.2);
+        }
+        if (hatchT > 0) {
+          const openFrac = calm ? 0.75 : Math.sin(Math.min(1, (0.58 - hatchT) / 0.58) * Math.PI);
+          const rimY = -drawH * 0.54;
+          // Open recessed silo launch mouth with warm non-flashing exhaust glow
+          ctx.save();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(0, rimY, drawW * 0.17, drawH * 0.055, 0, 0, Math.PI * 2);
+          ctx.fill();
+          const ventAlpha = (0.34 + 0.34 * openFrac).toFixed(2);
+          ctx.fillStyle = def.spec === 'b' ? `rgba(234, 88, 12, ${ventAlpha})` : `rgba(251, 191, 36, ${ventAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(0, rimY, drawW * 0.125, drawH * 0.036, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Twin hinged armored hatch leaves swinging open slightly wider
+          const swing = openFrac * 0.28;
+          for (const side of [-1, 1]) {
+            ctx.save();
+            ctx.translate(side * drawW * 0.2, rimY - 2);
+            ctx.rotate(side * (0.45 + swing));
+            ctx.fillStyle = '#64748b';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(side * 6, -12, 7.5, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          // Light exhaust wisp rising from the open hatch (off in calm motion)
+          if (!calm && openFrac > 0.2) {
+            ctx.fillStyle = `rgba(226, 232, 240, ${(0.32 * openFrac).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(-3, rimY - 8 - (1 - hatchT / 0.58) * 14, 5.5, 0, Math.PI * 2);
+            ctx.arc(4, rimY - 12 - (1 - hatchT / 0.58) * 18, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
 
       // S-245 look: Stone Golem tier & specialty body details (L2 faint rune, L3 glowing rune cracks, Mountain Golem stone plates & moss, Quake Golem amber fissures)
       if (def.type === 'golem' && (def.level >= 2 || def.spec)) {
@@ -9550,12 +9822,105 @@ export class BattleEngine {
     return tinted;
   }
 
+  // S-334 look: Missile Silo launches upward out of its hatch before arching over to the target (endpoints match sx/sy and tx/ty).
+  private computeMissilePos(p: ProjectileRuntime, t: number): { x: number; y: number } {
+    const tc = Math.max(0, Math.min(1, t));
+    const u = tc < 0.24 ? (tc / 0.24) * (tc / 0.24) * 0.08 : 0.08 + 0.92 * ((tc - 0.24) / 0.76);
+    const arc = p.arcHeight || 98;
+    const rise = Math.sin(Math.min(1, tc / 0.32) * Math.PI * 0.5) * 44 * (1 - tc);
+    return {
+      x: p.sx + (p.tx - p.sx) * u,
+      y: p.sy + (p.ty - p.sy) * u - Math.sin(tc * Math.PI) * arc - rise,
+    };
+  }
+
+  // S-334 look: Shot-down Airship tips and breaks apart over ~0.4s around the 93px hull before the three Jet Troopers drop out (no flash).
+  private drawAirshipBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number; bobY: number }
+  ) {
+    const sprite = this.sprites?.sprites['airship'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 93;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const alpha = Math.max(0, 1 - p * p);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y + fx.bobY + (calm ? 0 : p * 14));
+    ctx.globalAlpha = alpha;
+    if (!calm) {
+      ctx.rotate((fx.facingLeft ? -1 : 1) * p * 0.34);
+    }
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    const sep = calm ? 6 + p * 8 : p * 26;
+    const halfTilt = calm ? 0 : p * 0.18;
+
+    // Rear hull half drifting back and tipping down
+    ctx.save();
+    ctx.translate(-sep * 0.55, calm ? 0 : p * 6);
+    ctx.rotate(-halfTilt);
+    ctx.beginPath();
+    ctx.rect(-drawW * 0.55, -drawH, drawW * 0.55, drawH * 1.15);
+    ctx.clip();
+    ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+    ctx.restore();
+
+    // Forward hull half drifting forward and tipping nose-down
+    ctx.save();
+    ctx.translate(sep * 0.55, calm ? 0 : p * 9);
+    ctx.rotate(halfTilt * 1.15);
+    ctx.beginPath();
+    ctx.rect(0, -drawH, drawW * 0.55, drawH * 1.15);
+    ctx.clip();
+    ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+    ctx.restore();
+
+    // Hull debris shards & dark smoke puffs around the breaking hull (skipped in calm motion; zero flashing)
+    if (!calm) {
+      const smokeAlpha = Math.max(0, (1 - p) * 0.45);
+      ctx.fillStyle = `rgba(51, 65, 85, ${smokeAlpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(-8 - p * 16, -drawH * 0.46 - p * 10, 10 + p * 8, 0, Math.PI * 2);
+      ctx.arc(10 + p * 18, -drawH * 0.42 - p * 6, 9 + p * 7, 0, Math.PI * 2);
+      ctx.arc(0, -drawH * 0.52 - p * 14, 11 + p * 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      const shards: Array<[number, number, number, string]> = [
+        [-14, -drawH * 0.55, -0.8, '#475569'],
+        [16, -drawH * 0.5, 0.9, '#b45309'],
+        [-8, -drawH * 0.34, -0.5, '#64748b'],
+        [12, -drawH * 0.3, 0.6, '#334155'],
+      ];
+      for (const [sx, sy, rot, col] of shards) {
+        ctx.save();
+        ctx.translate(sx * (1 + p * 1.4), sy + p * 18);
+        ctx.rotate(rot * (1 + p * 1.8));
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-5, -2.5, 10, 5);
+        ctx.strokeRect(-5, -2.5, 10, 5);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
     const sprite = this.sprites?.sprites[key];
 
+    const dropRem = (cr.airshipDropT || 0) > 0 ? Math.min(1, (cr.airshipDropT || 0) / 0.4) : 0;
+    if (dropRem > 0.55) return;
+
     ctx.save();
+    if (dropRem > 0) {
+      ctx.globalAlpha *= 1 - dropRem / 0.55;
+    }
     let drawX = cr.x;
     let drawY = cr.y;
     if ((cr.knockVisT || 0) > 0 && !this.isCalmMotion()) {
@@ -9615,6 +9980,10 @@ export class BattleEngine {
         ? 32
         : cr.type === 'stormmech'
         ? 34
+        : cr.type === 'airship'
+        ? 42
+        : cr.type === 'gundrone'
+        ? 20
         : cr.type === 'cloudray'
         ? 25
         : cr.type === 'hoverbot'
@@ -9679,7 +10048,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -9766,13 +10135,23 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
-        ? -22
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone'
+        ? cr.type === 'airship'
+          ? -28
+          : -22
         : cr.type === 'weaver' || cr.type === 'galewraith' || cr.type === 'hoverbot'
         ? -14
         : cr.type === 'smokephantom'
         ? -9
         : 0
+      : cr.type === 'airship'
+      ? calmLocomotion
+        ? -28
+        : -28 + Math.sin(cr.animPhase * 0.42) * 3.4
+      : cr.type === 'gundrone'
+      ? calmLocomotion
+        ? -25
+        : -25 + Math.sin(cr.animPhase * 1.6) * 2.2
       : cr.type === 'hoverbot'
       ? calmLocomotion
         ? -14
@@ -9857,6 +10236,14 @@ export class BattleEngine {
 
     const tilt = isFrozen
       ? 0
+      : cr.type === 'airship'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.35) * 0.025
+      : cr.type === 'gundrone'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 1.1) * 0.035
       : cr.type === 'skyglider'
       ? calmLocomotion
         ? 0
@@ -10016,6 +10403,8 @@ export class BattleEngine {
         ? 86
         : cr.type === 'stormmech'
         ? 94
+        : cr.type === 'airship'
+        ? 93
         : cr.type === 'hoverbot'
         ? 74
         : 58;
@@ -10057,7 +10446,8 @@ export class BattleEngine {
           ctx.translate(0, emergeFrac * drawH * 0.72);
         }
       }
-      ctx.translate(0, bodyBobY);
+      // S-334 look: Jet Troopers visibly drop out from the breaking Airship hull (~0.4s, gameplay unchanged)
+      ctx.translate(0, bodyBobY - (!calmLocomotion && dropRem > 0 ? dropRem * 36 : 0));
       ctx.rotate(tilt);
 
       // S-281 look: soft flickering flame aura behind Fire Elemental (gentle warmth, steady in calm motion, no flashing)
@@ -10142,6 +10532,32 @@ export class BattleEngine {
       }
 
       ctx.drawImage(this.getTintedSprite(sprite.canvas, tintFilter), -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+
+      // S-334 look: small fast translucent fluttering wings on the Hornet Drone (zero wing motion in calm motion, no flashing)
+      if (cr.type === 'gundrone' && !calmLocomotion && !isFrozen) {
+        const flap = Math.sin(this.clock * 42 + cr.animPhase * 5);
+        const flap2 = Math.cos(this.clock * 42 + cr.animPhase * 5);
+        ctx.save();
+        ctx.translate(-drawW * 0.02, -drawH * 0.55);
+        const wings: Array<[number, number, number, number]> = [
+          [-0.65 + flap * 0.34, 15, 4.2, -13],
+          [-0.22 - flap2 * 0.28, 12, 3.4, -10],
+          [0.48 - flap * 0.3, 13, 3.6, 10],
+        ];
+        for (const [ang, rx, ry, ox] of wings) {
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.34)';
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.52)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(ox, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
       if ((cr.cooledTimer || 0) > 0) {
         // S-236 look: steady frosty crust sheen across the cooled Magma Slug (no flashing)
@@ -10391,6 +10807,8 @@ export class BattleEngine {
     // Crisp HP bar (elevated for flying creatures, wider & golden-rimmed for bosses)
     const barW = cfg.isBoss
       ? 84
+      : cr.type === 'airship'
+      ? 66
       : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
@@ -10403,7 +10821,7 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
         ? -12
@@ -10839,10 +11257,133 @@ export class BattleEngine {
       }
 
       if (p.kind === 'rocket') {
+        const calm = this.isCalmMotion();
+        const isMissile = p.sourceDef?.type === 'missile';
+        const isBunker = Boolean(p.armorShred) || p.sourceDef?.spec === 'b';
+        const isClusterMissile = isMissile && p.sourceDef?.spec === 'a';
+
+        if (isMissile) {
+          // S-334 look: Missile Silo launches a longer, paler missile rising before arcing over, with a thin smoke trail (off in calm motion).
+          // Bunker Missiles wear a dark red nose; Cluster Missiles wear subtle canister bands.
+          ctx.save();
+          if (!calm) {
+            // Thin pale smoke trail along the rising arc
+            const steps = 7;
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            for (let step = 1; step <= steps; step++) {
+              const tp = Math.max(0, p.progress - step * 0.032);
+              const pt = this.computeMissilePos(p, tp);
+              ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.stroke();
+            for (let step = 1; step <= 6; step++) {
+              const tp = Math.max(0, p.progress - step * 0.036);
+              const pt = this.computeMissilePos(p, tp);
+              const alpha = 0.32 - step * 0.045;
+              if (alpha <= 0.02) continue;
+              const rad = 2.2 + step * 0.34;
+              ctx.fillStyle =
+                step === 1
+                  ? `rgba(251, 146, 60, ${(alpha * 1.15).toFixed(2)})`
+                  : `rgba(203, 213, 225, ${alpha.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          const tPrev = Math.max(0, p.progress - 0.015);
+          const tNext = Math.min(1, p.progress + 0.015);
+          const p0 = this.computeMissilePos(p, tPrev);
+          const p1 = this.computeMissilePos(p, tNext);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(Math.atan2(p1.y - p0.y, p1.x - p0.x));
+
+          const bodyHalfW = isBunker ? 5.0 : 4.2;
+          // Slim non-flashing exhaust tail (off in calm motion)
+          if (!calm) {
+            ctx.fillStyle = isBunker ? '#ea580c' : '#fb923c';
+            ctx.beginPath();
+            ctx.moveTo(-14, -bodyHalfW * 0.65);
+            ctx.lineTo(-24, 0);
+            ctx.lineTo(-14, bodyHalfW * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(-14, -bodyHalfW * 0.32);
+            ctx.lineTo(-19, 0);
+            ctx.lineTo(-14, bodyHalfW * 0.32);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Swept pale-steel tail fins
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.4;
+          for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(-6, dir * bodyHalfW);
+            ctx.lineTo(-15, dir * (bodyHalfW + 4.4));
+            ctx.lineTo(-14, dir * (bodyHalfW - 0.6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          // Longer, paler steel fuselage
+          ctx.fillStyle = '#e2e8f0';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(20, 0);
+          ctx.lineTo(10, -bodyHalfW);
+          ctx.lineTo(-14, -bodyHalfW);
+          ctx.lineTo(-14, bodyHalfW);
+          ctx.lineTo(10, bodyHalfW);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Subtle lower shading strip for cylindrical depth
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(-13, 0.4, 22, bodyHalfW - 1.1);
+          // Nosecone: Bunker Missiles = dark red nose; Cluster = pale gold; Base = warm amber-slate
+          ctx.fillStyle = isBunker ? '#991b1b' : isClusterMissile ? '#f59e0b' : '#64748b';
+          ctx.beginPath();
+          ctx.moveTo(19, 0);
+          ctx.lineTo(9.5, -bodyHalfW + 0.6);
+          ctx.lineTo(9.5, bodyHalfW - 0.6);
+          ctx.closePath();
+          ctx.fill();
+          if (isBunker) {
+            // Darker crimson lower shade on Bunker nosecone
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.moveTo(19, 0);
+            ctx.lineTo(9.5, 0);
+            ctx.lineTo(9.5, bodyHalfW - 0.6);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Brass reinforcement bands (Cluster shows three crisp canister seams)
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(6.5, -bodyHalfW + 0.5, 2.4, (bodyHalfW - 0.5) * 2);
+          if (isBunker) {
+            ctx.fillRect(-3.5, -bodyHalfW + 0.5, 2.4, (bodyHalfW - 0.5) * 2);
+          } else if (isClusterMissile) {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(2.2, -bodyHalfW + 0.7, 1.3, (bodyHalfW - 0.7) * 2);
+            ctx.fillRect(-1.8, -bodyHalfW + 0.7, 1.3, (bodyHalfW - 0.7) * 2);
+            ctx.fillRect(-5.8, -bodyHalfW + 0.7, 1.3, (bodyHalfW - 0.7) * 2);
+          }
+          ctx.restore();
+          continue;
+        }
+
         // S-248 look: iron rocket with brass bands and red-orange warhead (Bunker Buster heavier);
         // no trails or flame tail in calm motion, no flashing.
-        const calm = this.isCalmMotion();
-        const isBunker = Boolean(p.armorShred) || p.sourceDef?.spec === 'b';
         const arc = p.arcHeight || 48;
         ctx.save();
         if (!calm) {
@@ -12182,6 +12723,36 @@ export class BattleEngine {
     for (const arc of this.lightningArcs) {
       if (arc.points.length < 2) continue;
       const alpha = Math.max(0, 1 - arc.age / arc.life);
+
+      if (arc.style === 'hornet_jam') {
+        // S-334 look: thin yellow line from Hornet Drone to jammed tower that fades cleanly in ~0.3s (no flashing)
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.fillStyle = arc.coreColor;
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
 
       if (arc.style === 'gravity_tug') {
         // S-245 look: Singularity Well visible violet tug line pulling a creature back toward the dark center
