@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-333): S-333: nine clips for the Storm Gantry cards (words2; words2/sprite.mp3 is 3,572,589 bytes).
+
 ## 2026-12-21 (S-329): S-329: Storm Gantry tap choice clips (words2; words2/sprite.mp3 is 3,484,461 bytes).
 
 ## 2026-12-21 (S-337): S-337: words sound split into words and words2 (studio-code/S-337; words2/sprite.mp3 is 1,764,717 bytes).
