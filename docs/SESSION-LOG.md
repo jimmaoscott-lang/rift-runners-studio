@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-356): S-356: rune crundofesp replaces cruntifesp, choice onergy replaces anergy (Storm Gantry), choice kagleb replaces kagdeb (Skyport Docks) (studio-code/S-356).
+
 ## 2026-12-21 (S-355): S-355: re-recorded rairm, plastic, ansect, ampact, jondig and alkitude in words2 (5 moved out of the words manifest) and recorded kagleb (Mr. Scott's full listening check); left out after 5 failed tries: sangstorm, chelter, collact, prottect, soalid, skyscroper (words/sprite.mp3 closed at 33,162,477 bytes, 3,927 "en" clips; words2/sprite.mp3 is 3,809,325 bytes, 355 "en" clips, 476.09s; all 7 packed in Leda Step 2: rairm heard rehr-m /rɛrm/ try 4, plastic heard plastik /plˈæstɪk/ try 1, ansect heard æn.sɛkt /ænsɛkt/ try 1, ampact heard ampak /æmˈpækt/ try 4, jondig heard jɒndɪɡ /ˈʤɒndɪɡ/ try 1, alkitude heard alkitude /ˈæl.kɪˌtud/ try 1, kagleb heard cag-leb /kæɡlɛb/ try 1).
 
 ## 2026-12-21: Added docs/VOICE-RECORDING.md with the reproducible S-354 voice recording, blind listening check, and words2 packing workflow.
