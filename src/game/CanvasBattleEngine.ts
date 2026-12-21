@@ -1501,13 +1501,14 @@ export class BattleEngine {
     this.reducedMotion = val;
   }
 
+  // S-351: ask the browser for the reduced-motion setting once. The answer object stays up to date by itself.
+  private calmMotionQuery: MediaQueryList | null =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+
   private isCalmMotion(): boolean {
-    return (
-      this.focusMode ||
-      this.reducedMotion ||
-      (typeof window !== 'undefined' &&
-        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
-    );
+    return this.focusMode || this.reducedMotion || Boolean(this.calmMotionQuery?.matches);
   }
 
   private getWordsPerWave(): number {
@@ -13924,7 +13925,8 @@ export class BattleEngine {
       };
     }
 
-    this.callbacks.onSnapshot({
+    // S-352: build the battle numbers first, and tell the screen only when one of them changed.
+    const nextSnapshot: BattleSnapshot = {
       phase: this.phase,
       crystals: this.crystals,
       anchor: this.anchor,
@@ -13959,8 +13961,14 @@ export class BattleEngine {
       difficulty: this.difficulty,
       cameraPreset: this.cameraPreset,
       labels: [], // Health bars are rendered crisply in-canvas for zero lag
-    });
+    };
+    const signature = JSON.stringify(nextSnapshot);
+    if (signature === this.lastSnapshotSignature) return;
+    this.lastSnapshotSignature = signature;
+    this.callbacks.onSnapshot(nextSnapshot);
   }
+
+  private lastSnapshotSignature = '';
 
   public dispose() {
     this.disposed = true;

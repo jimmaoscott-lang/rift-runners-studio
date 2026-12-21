@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-21 (S-352): S-352: send the screen a battle update only when a number changed (studio-code/S-352).
+
+## 2026-12-21 (S-351): S-351: ask for the reduced-motion setting once (studio-code/S-351).
+
 ## 2026-12-21 (S-350): S-350: battle shortcut keys stay quiet behind a card or with Ctrl held (studio-code/S-350).
 
 ## 2026-12-21 (S-349): S-349: remove the stray 0 on the Basic Training results screen (studio-code/S-349).
