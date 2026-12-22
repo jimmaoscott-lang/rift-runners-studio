@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (W7-L2 art): Art bank: added map_w7_l2_rune_hall_1797982119678.jpg (not wired in).
+
 ## 2026-12-22 (S-380): S-380: Vault Gate Expert gets harder (studio-code/S-380).
 
 ## 2026-12-22 (S-379): S-379: the Chrono Tower's specks drift slowly (studio-code/S-379).
