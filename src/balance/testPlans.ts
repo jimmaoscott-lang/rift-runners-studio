@@ -82,6 +82,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   sonic: 'b',
   radar: 'a',
   missile: 'a',
+  orbital: 'b',
   shocktrap: 'a',
 };
 
@@ -149,6 +150,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-330: the Airship's card says hit it far from the base (the Silo reaches far); the Hornet's says it can not jam a trap.
   airship: ['missile', 'rocket', 'drone'],
   gundrone: ['spike', 'fog', 'shocktrap'],
+  // S-362: the Gunship is a flier with a metal coat (the orders say a blast or a beam); the boss card names the beam only.
+  gunship: ['missile', 'rocket', 'orbital'],
+  overlord: [],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

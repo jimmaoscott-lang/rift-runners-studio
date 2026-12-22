@@ -1994,6 +1994,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-362 (Claude). New lines for the Spanish teacher review.
+  orbital: {
+    nameEs: 'Láser Orbital',
+    descEs: 'Un rayo desde lo alto. Puede golpear un blanco al otro extremo del mapa. Mantén el rayo en un blanco y quemará cada vez más. Apunta al más fuerte para golpear al jefe supremo.',
+    spec: {
+      a: {
+        nameEs: 'Órbita de Barrido',
+        descEs: 'El rayo puede saltar de un blanco al siguiente, tres seguidos.',
+      },
+      b: {
+        nameEs: 'Órbita Enfocada',
+        descEs: 'Un solo rayo fuerte. Puede derretir al jefe supremo.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

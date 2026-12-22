@@ -362,6 +362,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'Un pequeño robot que vuela rápido. Pica un cañón cerca del camino y lo bloquea un momento.',
     esBeats: 'No puede bloquear una trampa en el camino.',
   },
+  // S-362 (Claude, W6-L5 brief). New Spanish lines for the Spanish teacher review.
+  gunship: {
+    id: 'gunship',
+    does: 'A big ship that can fly. It has a metal coat. It will protect the overlord.',
+    beats: 'A blast or a beam will help.',
+    esDoes: 'Una nave grande que puede volar. Tiene una capa de metal. Protege al jefe supremo.',
+    esBeats: 'Una explosión o un rayo ayudan.',
+  },
+  overlord: {
+    id: 'overlord',
+    does: 'The robot in charge of the fortress. It is huge and slow, with a metal coat and a shell. Hurt it, and it will send an escort to fly next to it.',
+    beats: 'A beam can pass the shell. No one can hold it in place.',
+    esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
+    esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

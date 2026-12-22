@@ -142,7 +142,8 @@ export type DefenderType =
   | 'drone'
   | 'sonic'
   | 'radar'
-  | 'missile';
+  | 'missile'
+  | 'orbital';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -226,7 +227,9 @@ export type CreatureType =
   | 'cloudray'
   | 'stormmech'
   | 'airship'
-  | 'gundrone';
+  | 'gundrone'
+  | 'gunship'
+  | 'overlord';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2281,6 +2284,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-362: Orbital Laser (World 6 Level 5). A beam from the sky with whole-map reach (30), ground and air, laser damage
+  // (it passes a shell, S-255; a metal coat cuts it). It holds one creature and burns harder with each hit (beamRamp, up
+  // to 7 steps); a new target starts cold. It starts on "strong" so it aims at the boss. Sweeping Orbit's beam jumps to
+  // up to three creatures close together (chain, chainRange). Both specialties open with the tower. The planned numbers
+  // (Power Plan, locked Dec 9). The Balance Lab fights it as a Laser Turret (behavior 'tesla'). Do not change without Claude.
+  orbital: {
+    id: 'orbital',
+    name: 'Orbital Laser',
+    shortName: 'Orbital',
+    desc: 'A beam from up high. It can hit a target at the far end of the map. Keep the beam on one target, and it will burn more and more. Aim it at the strong one to hit the overlord.',
+    kind: 'tower',
+    cost: 230,
+    up: [155, 230],
+    behavior: 'tesla',
+    damageType: 'laser',
+    levels: [
+      { dmg: 11.9, range: 30.0, rate: 1.0, chain: 1, beamRamp: 0.5 },
+      { dmg: 17.1, range: 30.0, rate: 1.0, chain: 1, beamRamp: 0.5 },
+      { dmg: 23.7, range: 30.0, rate: 1.0, chain: 1, beamRamp: 0.5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Sweeping Orbit',
+        desc: 'The beam can jump from one target to the next, three in a row.',
+        cost: 300,
+        stats: { dmg: 23.7, range: 30.0, rate: 1.0, chain: 3, chainRange: 4.5, beamRamp: 0.5 },
+      },
+      b: {
+        id: 'b',
+        name: 'Focused Orbit',
+        desc: 'One strong beam. It can melt the overlord.',
+        cost: 300,
+        stats: { dmg: 31.6, range: 30.0, rate: 1.0, chain: 1, beamRamp: 0.8 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2401,6 +2441,20 @@ export const ERUPTION_RULES = {
   freezeSeconds: 2,
 } as const;
 
+// S-362 (Claude, W6-L5 brief; Mr. Scott, Dec 21): the Skyport Overlord's Escort Call. Under each of these shares of its
+// health it sends out callCount Escort Gunships beside it. The game engine and the Balance Lab both read this. Do not
+// change without Claude.
+export const OVERLORD_RULES = {
+  callAt: [0.66, 0.33],
+  callCount: 2,
+  callHp: 1,
+} as const;
+
+/** S-362: towers that start on "strong" (the biggest creature). Every other tower starts on "first". Game and Lab. */
+export function startTargetMode(type: string): 'strong' | 'first' {
+  return type === 'rail' || type === 'orbital' ? 'strong' : 'first';
+}
+
 // S-144 reward rule (Mr. Scott, Dec 9): each new tower's first specialty opens at Level 1 of the next world.
 // Where it is still locked, the specialty shows this label in place of its price and cannot be bought.
 export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
@@ -2450,6 +2504,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'sonic',
   'radar',
   'missile',
+  'orbital',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3144,6 +3199,38 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.0,
     flying: true,
     jam: { range: 3.5, every: 6, seconds: 2 },
+  },
+  // S-362: World 6 Level 5 creatures. The Escort Gunship flies and has a metal coat (40% off every hit), the planned
+  // numbers (Power Plan, locked Dec 9). The Skyport Overlord is the World 6 boss: a metal coat, a shell (shielded, the
+  // S-255 rule) and Escort Call (OVERLORD_RULES); no Golem or net can hold it. Health 3,600 from the smart plans (planned
+  // 6,200; Mr. Scott said yes Dec 21). Do not change without Claude.
+  gunship: {
+    id: 'gunship',
+    name: 'Escort Gunship',
+    hp: 600,
+    speed: 1.0,
+    anchor: 4,
+    shards: 14,
+    hit: 18,
+    size: 1.2,
+    flying: true,
+    armor: 0.4,
+  },
+  overlord: {
+    id: 'overlord',
+    name: 'The Skyport Overlord',
+    hp: 3600,
+    speed: 0.45,
+    anchor: 18,
+    shards: 130,
+    hit: 18,
+    size: 1.6,
+    isBoss: true,
+    slowResist: 0.6,
+    gravityResist: 0.95,
+    armor: 0.4,
+    shielded: true,
+    noHold: true,
   },
 };
 
@@ -12632,8 +12719,7 @@ export const W6_LEVEL4: LevelConfig = {
 // a word. Four locks by the split (lockGroups): two consonants in the middle (vccv, compound, vcccv); one consonant
 // (open, flex); consonant-le (cle); long words (multi3, v_v). Every word and rune comes from W6-L1 to W6-L4 with the
 // same tiles, tap choices, speech rule and clip, so they are picked from those banks by name (sky, fly, happy and heavy
-// are review and fill no lock). Do not add, drop or change a word without Claude. Until the World batch it borrows Storm
-// Gantry's map, towers, waves and health (stand-in, like S-276).
+// are review and fill no lock). Do not add, drop or change a word without Claude.
 // ---------------------------------------------------------------------------
 export const W6_L5_REAL_WORDS: WordEntry[] = pickWords(
   [...W6_L1_REAL_WORDS, ...W6_L2_REAL_WORDS, ...W6_L3_REAL_WORDS, ...W6_L4_REAL_WORDS],
@@ -12714,6 +12800,147 @@ export const W6_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-363 (Claude, Dec 22): Overlord Spire waves. No wave starts with the same creature as the wave before (the scout
+// question needs a fresh answer); the first Escort Gunship comes alone at the end of Wave 1. The Skyport Overlord comes
+// in the Final Wave only (finalOnly), fifth of six groups, with the Jet Troopers right behind it (Mr. Scott, Dec 21).
+// Easy has its own list: every count times 0.6, the lone scout kept. Source:
+// tools/power-plan/step9w6l5/waves_traced.json in the director's repo. Do not change without Claude.
+export const W6_L5_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 6, gap: 0.5 },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 2.2 },
+      { type: 'gunship', count: 1, gap: 1.6, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 4, gap: 0.6 },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 2.2 },
+      { type: 'gunship', count: 2, gap: 1.6, delay: 4.4 },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'stormmech', count: 3, gap: 1.4 },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 2.2 },
+      { type: 'gunship', count: 2, gap: 1.6, delay: 4.4 },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'cloudray', count: 4, gap: 0.7 },
+      { type: 'airship', count: 1, gap: 3, delay: 2.2 },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 4.4 },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gunship', count: 3, gap: 1.6 },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 2.2 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4 },
+      { type: 'skyglider', count: 7, gap: 0.5, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'airship', count: 2, gap: 3 },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 2.2 },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 4.4 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 6.6 },
+      { type: 'hoverbot', count: 4, gap: 1.1, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gunship', count: 3, gap: 1.6 },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 2.2 },
+      { type: 'airship', count: 1, gap: 3, delay: 4.4 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 6.6 },
+      { type: 'overlord', count: 1, gap: 1, delay: 10.8, finalOnly: true },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 12.8 },
+    ],
+  },
+];
+
+export const W6_L5_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'skyglider', count: 4, gap: 0.5 },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 2.2 },
+      { type: 'gunship', count: 1, gap: 1.6, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 3, gap: 0.6 },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 2.2 },
+      { type: 'gunship', count: 1, gap: 1.6, delay: 4.4 },
+      { type: 'cloudray', count: 2, gap: 0.7, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'stormmech', count: 2, gap: 1.4 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2 },
+      { type: 'gunship', count: 1, gap: 1.6, delay: 4.4 },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'cloudray', count: 3, gap: 0.7 },
+      { type: 'airship', count: 1, gap: 3, delay: 2.2 },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 4.4 },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gunship', count: 2, gap: 1.6 },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 4.4 },
+      { type: 'skyglider', count: 4, gap: 0.5, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'airship', count: 1, gap: 3 },
+      { type: 'cloudray', count: 3, gap: 0.7, delay: 2.2 },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 4.4 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 6.6 },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gunship', count: 2, gap: 1.6 },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'airship', count: 1, gap: 3, delay: 4.4 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 6.6 },
+      { type: 'overlord', count: 1, gap: 1, delay: 10.8, finalOnly: true },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 12.8 },
+    ],
+  },
+];
+
 export const W6_LEVEL5: LevelConfig = {
   ...W6_LEVEL4,
   id: 'w6-l5',
@@ -12731,6 +12958,75 @@ export const W6_LEVEL5: LevelConfig = {
   realWords: W6_L5_REAL_WORDS,
   runes: W6_L5_RUNES,
   cutscenes: W6_L5_CUTSCENES,
+  // S-363: the Overlord Spire map, traced from the painting (Dec 22). One road from the rift in the fortress gate, back
+  // and forth down four terraces to the signal lamp (the Rift Anchor). The open sky on both sides, the fortress, the
+  // rift, the lamp and the props are no-build. No bridges: a road trap may sit anywhere on the road. Do not change a
+  // point without Claude.
+  backdropImage: '/src/assets/images/map_w6_l5_overlord_spire_1797947591203.jpg',
+  pathUv: [
+    [0.5, 0.1125], [0.5, 0.1716], [0.4812, 0.1969], [0.425, 0.1969], [0.3757, 0.1969], [0.3195, 0.1969],
+    [0.3003, 0.2303], [0.299, 0.326], [0.3173, 0.3593], [0.3736, 0.3593], [0.6229, 0.3593], [0.6791, 0.3593],
+    [0.699, 0.3926], [0.7024, 0.4872], [0.6848, 0.5205], [0.6286, 0.5205], [0.375, 0.5205], [0.3188, 0.5205],
+    [0.2994, 0.5538], [0.2977, 0.6502], [0.3159, 0.6835], [0.3721, 0.6835], [0.5, 0.6835],
+  ],
+  extraPathsUv: [],
+  riftUv: [0.5, 0.1125],
+  extraRiftsUv: [],
+  campUv: [0.5, 0.6835],
+  wardenUv: [0.59, 0.77],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0, 0], [0.3129, 0], [0.3, 0.0256], [0.3214, 0.0486], [0.3443, 0.0614], [0.3343, 0.0793],
+        [0.35, 0.0972], [0.3229, 0.1176], [0.3036, 0.1304], [0.2871, 0.1637], [0.2643, 0.1739], [0.2486, 0.202],
+        [0.2386, 0.2199], [0.2371, 0.2558], [0.2329, 0.3197], [0.2229, 0.3785], [0.2129, 0.4156], [0.2071, 0.4476],
+        [0.2114, 0.4757], [0.2186, 0.4923], [0.2143, 0.5179], [0.2271, 0.5473], [0.2129, 0.5754], [0.1914, 0.5857],
+        [0.1843, 0.6074], [0.1743, 0.6138], [0.1729, 0.633], [0.1536, 0.7353], [0.14, 0.8338], [0, 0.8338],
+      ],
+    },
+    {
+      label: "No tower can stand in open sky",
+      points: [
+        [0.7143, 0], [1, 0], [1, 0.8363], [0.85, 0.8363], [0.8343, 0.7289], [0.8143, 0.6113],
+        [0.8057, 0.6113], [0.8014, 0.5818], [0.7929, 0.5499], [0.7871, 0.5115], [0.7843, 0.4668], [0.7814, 0.4348],
+        [0.7757, 0.3964], [0.7657, 0.3581], [0.7514, 0.3171], [0.7571, 0.2558], [0.75, 0.1982], [0.7357, 0.1471],
+        [0.7257, 0.0767],
+      ],
+    },
+    {
+      label: "The spire",
+      points: [
+        [0.3586, 0], [0.36, 0.1176], [0.4143, 0.1765], [0.4386, 0.1918], [0.4486, 0.1714], [0.5514, 0.1714],
+        [0.5614, 0.1918], [0.5857, 0.1816], [0.64, 0.1202], [0.6414, 0.0767], [0.6357, 0],
+      ],
+    },
+    {
+      label: "Signal beacon",
+      points: [
+        [0.4886, 0.6458], [0.5114, 0.6458], [0.5179, 0.6777], [0.5157, 0.7187], [0.5114, 0.7442], [0.5257, 0.7737],
+        [0.5257, 0.8056], [0.5129, 0.8286], [0.4871, 0.8286], [0.4743, 0.8056], [0.4743, 0.7737], [0.4886, 0.7442],
+        [0.4843, 0.7187], [0.4821, 0.6777],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 820,
+  defenders: [...W6_LEVEL4.defenders, 'orbital'],
+  // Drone Swarm still waits for World 7. Both Orbital Laser specialties open with the tower (W6-L5 brief).
+  lockedSpecs: { drone: 'a' },
+  waves: W6_L5_WAVES,
+  wavesByDifficulty: { easy: W6_L5_WAVES_EASY },
+  // S-363: health from the smart plans on the traced map (Dec 22; Expert judged with a 95% reader). Full trap power.
+  // Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.42, hard: 0.38, expert: 0.38 },
+  enemiesSummary: 'Escort Gunships with every World 6 machine, then the Skyport Overlord',
+  trapPower: undefined,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

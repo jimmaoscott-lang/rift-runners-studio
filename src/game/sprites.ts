@@ -38,6 +38,9 @@ export type SpriteKey =
   | 'missile'
   | 'airship'
   | 'gundrone'
+  | 'orbital'
+  | 'gunship'
+  | 'overlord'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -131,7 +134,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l2': '/src/assets/images/map_w6_l2_hangar_nine_1797714623253.jpg', // S-307
   'w6-l3': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-317
   'w6-l4': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-331
-  'w6-l5': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-359: stand-in until the World batch
+  'w6-l5': '/src/assets/images/map_w6_l5_overlord_spire_1797947591203.jpg', // S-363
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -170,6 +173,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   missile: '/src/assets/images/sprite_missile_silo_1797795611966.jpg', // S-330
   airship: '/src/assets/images/sprite_airship_1797795752833.jpg',
   gundrone: '/src/assets/images/sprite_gun_drone_1797795899870.jpg', // the Hornet Drone
+  orbital: '/src/assets/images/sprite_orbital_laser_1797947532316.jpg', // S-362
+  gunship: '/src/assets/images/sprite_escort_gunship_1797947531530.jpg',
+  overlord: '/src/assets/images/sprite_skyport_overlord_1797947532384.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
@@ -247,6 +253,8 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  *  Each point is [across, down] as a share of the picture, inside the gap. */
 const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   ashtitan: [[0.4004, 0.543]],
+  // S-362: the six gaps between the Orbital Laser's struts.
+  orbital: [[0.4372, 0.2274], [0.5612, 0.2275], [0.3359, 0.2783], [0.6622, 0.2781], [0.4149, 0.5303], [0.5832, 0.5342]],
 };
 
 function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {

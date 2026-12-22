@@ -27,6 +27,8 @@ import {
   HERO_POWER_ORDER,
   LEVIATHAN_RULES,
   ERUPTION_RULES,
+  OVERLORD_RULES,
+  startTargetMode,
   HERO_POWERS,
   HeroPowerId,
   LevelConfig,
@@ -1637,8 +1639,8 @@ class HeadlessBattleSim {
       pad,
       level: 1,
       spec: null,
-      // S-209: aim like the game (CanvasBattleEngine): only the Rail Turret starts on Strongest. The Harpoon Gun shares the rail behavior but starts on First.
-      targetMode: targetMode ?? (type === 'rail' ? 'strong' : 'first'),
+      // S-209: aim like the game (CanvasBattleEngine): the Rail Turret and the Orbital Laser (S-362) start on Strongest. The Harpoon Gun shares the rail behavior but starts on First.
+      targetMode: targetMode ?? startTargetMode(type),
       spent: cfg.cost,
       cd: 0,
       freezeCd: 4,
@@ -2450,6 +2452,16 @@ class HeadlessBattleSim {
             }
           }
         }
+      } else if (cr.type === 'overlord') {
+        // S-362 Escort Call (as in the game): under each share in OVERLORD_RULES.callAt it sends out Escort Gunships.
+        const frac = cr.hp / Math.max(1, cr.maxHp);
+        const k = cr.summonsUsed / Math.max(1, OVERLORD_RULES.callCount);
+        if (k < OVERLORD_RULES.callAt.length && frac < OVERLORD_RULES.callAt[k]) {
+          cr.summonsUsed += OVERLORD_RULES.callCount;
+          for (let j = 0; j < OVERLORD_RULES.callCount; j++) {
+            this.spawnCreature('gunship', OVERLORD_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 0.5) * 22);
+          }
+        }
       } else if (cr.type === 'ironwarden') {
         // Iron Warden boss: Iron Aegis shield slam + Cinder Imp summons (lines 2238-2278)
         cr.abilityCd -= dt;
@@ -2781,8 +2793,9 @@ class HeadlessBattleSim {
               def.cd = 1 / (st.rate || 1.5);
               def.facingLeft = target.x < def.pad.x;
               // S-258: Twin Laser's second beam (as in the game): the next creature in range takes 86%.
+              // S-362: Sweeping Orbit has its own hops (below), so it takes no Twin Laser beam.
               const twinSecond =
-                isLaser && def.spec === 'a'
+                isLaser && def.type !== 'orbital' && def.spec === 'a'
                   ? this.sortTargetsByPriority(
                       this.creatures.filter(
                         (cr) =>
@@ -2800,6 +2813,29 @@ class HeadlessBattleSim {
                 armorPierce: this.powerPlanRules && def.type === 'tesla',
               });
               if (twinSecond) this.damageCreature(twinSecond, Math.round(hitDmg * 0.86), { damageType: 'electric' });
+              // S-362 Sweeping Orbit (as in the game): the beam jumps to the closest creature within chainRange, up to
+              // chain creatures, each hop 86% of the one before.
+              if (def.type === 'orbital' && (st.chain || 1) > 1) {
+                const struck: CreatureRuntime[] = [target];
+                while (struck.length < (st.chain || 1)) {
+                  const prev = struck[struck.length - 1];
+                  let next: CreatureRuntime | null = null;
+                  let best = (st.chainRange || 4.5) * RANGE_UNIT_PX;
+                  for (const cand of this.creatures) {
+                    if (!cand.alive || struck.includes(cand) || !this.canTarget(cand) || laserCannotHurt(cand.cfg)) continue;
+                    const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
+                    if (d <= best) {
+                      best = d;
+                      next = cand;
+                    }
+                  }
+                  if (!next) break;
+                  struck.push(next);
+                }
+                struck.slice(1).forEach((cr, i) => {
+                  this.damageCreature(cr, Math.round(hitDmg * Math.max(0.55, Math.pow(0.86, i + 1))), { damageType: 'electric' });
+                });
+              }
             } else {
               def.beamTargetId = null;
               def.beamStacks = 0;

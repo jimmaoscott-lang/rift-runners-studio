@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-364): S-364: Overlord Spire scout reports (studio-code/S-364).
+
+## 2026-12-22 (S-363): S-363: Overlord Spire map, waves and health (studio-code/S-363).
+
+## 2026-12-22 (S-362): S-362: Orbital Laser, Escort Gunship and the Skyport Overlord (studio-code/S-362).
+
 ## 2026-12-22 (S-361): S-361: recorded alone, behind, escort, overlord and zigzag in words2 (Overlord Spire cards) (words/sprite.mp3 closed at 33,162,477 bytes, 3,927 "en" clips; words2/sprite.mp3 is 3,910,509 bytes, 364 "en" clips, 488.74s; all 5 in Leda try 1: alone heard alone /əˈloʊn/ second syllable, behind heard behind /bɪˈhaɪnd/ second syllable, escort heard escort /ˈɛskɔːrt/ first syllable, overlord heard Overlord /ˈoʊvərˌlɔrd/ first syllable, zigzag heard zigzag /ˈzɪɡˌzæg/ first syllable).
 
 ## 2026-12-22 (S-360): S-360: Overlord Spire battle orders and Rift Seal (studio-code/S-360).
