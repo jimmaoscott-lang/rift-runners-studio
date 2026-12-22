@@ -13533,8 +13533,10 @@ export const W7_LEVEL1: LevelConfig = {
   waves: W7_L1_WAVES,
   wavesByDifficulty: { easy: W7_L1_WAVES_EASY },
   // S-374: health from the smart plans on the traced map (Dec 22; Expert judged with a 95% reader). Full trap power.
+  // S-380: Expert is Mr. Scott's own dials (Dec 22): 120% health (0.32 to 0.384) and 110% creatures.
   // Do not change without Claude.
-  balance: { easy: 0.2, normal: 0.3, hard: 0.36, expert: 0.32 },
+  countScale: { expert: 1.1 },
+  balance: { easy: 0.2, normal: 0.3, hard: 0.36, expert: 0.384 },
   enemiesSummary: 'Vault Guardians of stone and the Tomb Swarm, with World 6 machines',
   trapPower: undefined,
 };

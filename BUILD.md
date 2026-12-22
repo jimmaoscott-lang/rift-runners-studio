@@ -267,6 +267,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 7 scout reports ask about cause and effect: why something happens, what will happen, which creature does it, and what the reader must use. No kind comes twice in a row. Hide the report for a bonus works as in World 6. (Claude, Dec 22, S-375)
 - Vault Gate's made-up words zumps, clugs, spoited, blapping and zocking replace jomps, zunds, frinted, thopping and plending, and six tap choices changed, because the voice could not say the old ones. (Claude, Dec 22, S-378)
 - Specks and flecks around a creature in the Chrono Tower's ring drift slowly: each takes about 2 seconds to fall, at any battle speed, and calm motion shows none. (Claude, Dec 22, S-379)
+- Vault Gate Expert is harder: health 0.384 (was 0.32) and 10% more creatures, the numbers Mr. Scott played with his dials. Easy 0.20, Normal 0.30 and Hard 0.36 stay. This replaces the Expert number in the S-374 line. (Mr. Scott, Dec 22, S-380)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
