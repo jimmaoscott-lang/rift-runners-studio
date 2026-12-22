@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-366): S-366: punctuation stays with its word on the Seal, order and scout cards.
+
+## 2026-12-22 (S-365): S-365: Overlord Spire looks.
+
 ## 2026-12-22 (S-364): S-364: Overlord Spire scout reports (studio-code/S-364).
 
 ## 2026-12-22 (S-363): S-363: Overlord Spire map, waves and health (studio-code/S-363).

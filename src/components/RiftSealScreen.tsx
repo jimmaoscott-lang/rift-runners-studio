@@ -76,6 +76,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function splitTrailingMarks(text: string): { marks: string; rest: string } | null {
+  if (!text || /^[\s0-9]/.test(text)) return null;
+  const spaceIdx = text.search(/\s/);
+  if (spaceIdx === -1) return { marks: text, rest: '' };
+  return { marks: text.slice(0, spaceIdx), rest: text.slice(spaceIdx) };
+}
+
 function fallbackLines(why: SealReadFailure): { en: string; es: string; allowRetryAloud: boolean } | null {
   if (why === 'mic-blocked' || why === 'no-mic') {
     return {
@@ -466,6 +473,10 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                   >
                     {toks.map((tok, tIdx) => {
                       if (tok.word === null) {
+                        const prevTok = tIdx > 0 ? toks[tIdx - 1] : null;
+                        if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                          return null;
+                        }
                         return <span key={tIdx}>{tok.text}</span>;
                       }
 
@@ -474,18 +485,14 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                       const isMissed = stage === 'aloud-result' && showAloudScore && wordMark && !wordMark.ok;
                       const key = `${sIdx}-${tIdx}`;
                       const isSpeaking = speakingWordKey === key;
+                      const nextTok = toks[tIdx + 1];
+                      const trailing =
+                        nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
 
-                      if (isRecordingMic) {
-                        return (
-                          <span key={tIdx} className="inline px-0.5">
-                            {tok.text}
-                          </span>
-                        );
-                      }
-
-                      return (
+                      const wordNode = isRecordingMic ? (
+                        <span className="inline px-0.5">{tok.text}</span>
+                      ) : (
                         <button
-                          key={tIdx}
                           type="button"
                           onClick={() => handleTapWord(tok.word!, key)}
                           className={`inline rounded-md px-1 py-0.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
@@ -499,6 +506,20 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                           {tok.text}
                         </button>
                       );
+
+                      if (trailing) {
+                        return (
+                          <React.Fragment key={tIdx}>
+                            <span className="whitespace-nowrap">
+                              {wordNode}
+                              {trailing.marks}
+                            </span>
+                            {trailing.rest ? <span>{trailing.rest}</span> : null}
+                          </React.Fragment>
+                        );
+                      }
+
+                      return <React.Fragment key={tIdx}>{wordNode}</React.Fragment>;
                     })}
                   </p>
                 );
@@ -532,12 +553,21 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                 >
                   {checkSentenceTokens.map((tok, tIdx) => {
                     if (tok.word === null) {
+                      const prevTok = tIdx > 0 ? checkSentenceTokens[tIdx - 1] : null;
+                      if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                        return null;
+                      }
                       return <span key={tIdx}>{tok.text}</span>;
                     }
+
+                    const nextTok = checkSentenceTokens[tIdx + 1];
+                    const trailing =
+                      nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+
+                    let wordNode: React.ReactNode;
                     if (stage === 'tap-check' && tapCheck.picked === null && tok.hidden) {
-                      return (
+                      wordNode = (
                         <span
-                          key={tIdx}
                           data-testid="rift-seal-blank"
                           aria-label="missing word"
                           className="mx-1 inline-flex min-w-[5.5rem] items-center justify-center rounded-lg border-2 border-dashed border-amber-300 bg-amber-400/15 px-3 py-0.5 align-baseline text-amber-200 tracking-widest"
@@ -545,12 +575,10 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                           _____
                         </span>
                       );
-                    }
-                    if (tok.hidden && tapCheck.picked !== null) {
+                    } else if (tok.hidden && tapCheck.picked !== null) {
                       const pickedRight = tapCheck.picked === currentTapCheck.key;
-                      return (
+                      wordNode = (
                         <button
-                          key={tIdx}
                           type="button"
                           data-testid="rift-seal-filled-word"
                           onClick={() => handleTapWord(tok.word!, `check-${tIdx}`)}
@@ -569,23 +597,37 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                           <span>{tok.text}</span>
                         </button>
                       );
+                    } else {
+                      const key = `check-${tIdx}`;
+                      const isSpeaking = speakingWordKey === key;
+                      wordNode = (
+                        <button
+                          type="button"
+                          onClick={() => handleTapWord(tok.word!, key)}
+                          className={`inline rounded-md px-1 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                            isSpeaking
+                              ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
+                              : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
+                          }`}
+                        >
+                          {tok.text}
+                        </button>
+                      );
                     }
-                    const key = `check-${tIdx}`;
-                    const isSpeaking = speakingWordKey === key;
-                    return (
-                      <button
-                        key={tIdx}
-                        type="button"
-                        onClick={() => handleTapWord(tok.word!, key)}
-                        className={`inline rounded-md px-1 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
-                          isSpeaking
-                            ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
-                            : 'text-white hover:bg-cyan-400/20 hover:text-cyan-100'
-                        }`}
-                      >
-                        {tok.text}
-                      </button>
-                    );
+
+                    if (trailing) {
+                      return (
+                        <React.Fragment key={tIdx}>
+                          <span className="whitespace-nowrap">
+                            {wordNode}
+                            {trailing.marks}
+                          </span>
+                          {trailing.rest ? <span>{trailing.rest}</span> : null}
+                        </React.Fragment>
+                      );
+                    }
+
+                    return <React.Fragment key={tIdx}>{wordNode}</React.Fragment>;
                   })}
                 </p>
               </div>

@@ -49,6 +49,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function splitTrailingMarks(text: string): { marks: string; rest: string } | null {
+  if (!text || /^[\s0-9]/.test(text)) return null;
+  const spaceIdx = text.search(/\s/);
+  if (spaceIdx === -1) return { marks: text, rest: '' };
+  return { marks: text.slice(0, spaceIdx), rest: text.slice(spaceIdx) };
+}
+
 export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   level,
   report,
@@ -81,6 +88,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   const closeTimerRef = useRef<number | null>(null);
 
   const tokens = useMemo(() => scoutTokens(report.text), [report.text]);
+  const dareTokens = useMemo(() => scoutTokens(SCOUT_BONUS_TEXT.dare), []);
   // S-292: a report may carry its own question (World 6 on). Every word of it can be tapped to hear it.
   const questionText = report.question ?? SCOUT_QUESTION;
   const questionTokens = useMemo(() => scoutTokens(questionText), [questionText]);
@@ -403,12 +411,18 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           <p className={`font-reading font-bold break-words ${bonus.lookBack ? 'text-amber-50' : 'text-white'} ${reportTextSize}`}>
             {tokens.map((tok, idx) => {
               if (tok.word === null) {
+                const prevTok = idx > 0 ? tokens[idx - 1] : null;
+                if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                  return null;
+                }
                 return <span key={idx}>{tok.text}</span>;
               }
               const isActive = activeTokenIdx === idx;
-              return (
+              const nextTok = tokens[idx + 1];
+              const trailing =
+                nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+              const wordNode = (
                 <button
-                  key={idx}
                   type="button"
                   onClick={() => handleTapWord(tok.word!, idx)}
                   className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 ${
@@ -424,6 +438,18 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                   {tok.text}
                 </button>
               );
+              if (trailing) {
+                return (
+                  <React.Fragment key={idx}>
+                    <span className="whitespace-nowrap">
+                      {wordNode}
+                      {trailing.marks}
+                    </span>
+                    {trailing.rest ? <span>{trailing.rest}</span> : null}
+                  </React.Fragment>
+                );
+              }
+              return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
             })}
           </p>
 
@@ -479,20 +505,39 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                   <Volume2 className="h-4 w-4" />
                 </button>
                 <div data-testid="scout-report-dare" className="font-reading text-amber-50/95">
-                  {scoutTokens(SCOUT_BONUS_TEXT.dare).map((tok, idx) =>
-                    tok.word === null ? (
-                      <span key={idx}>{tok.text}</span>
-                    ) : (
+                  {dareTokens.map((tok, idx) => {
+                    if (tok.word === null) {
+                      const prevTok = idx > 0 ? dareTokens[idx - 1] : null;
+                      if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                        return null;
+                      }
+                      return <span key={idx}>{tok.text}</span>;
+                    }
+                    const nextTok = dareTokens[idx + 1];
+                    const trailing =
+                      nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+                    const wordNode = (
                       <button
-                        key={idx}
                         type="button"
                         onClick={() => handleTapWord(tok.word!, null)}
                         className="inline rounded-md px-0.5 transition-colors cursor-pointer hover:bg-amber-400/20 hover:text-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
                       >
                         {tok.text}
                       </button>
-                    )
-                  )}
+                    );
+                    if (trailing) {
+                      return (
+                        <React.Fragment key={idx}>
+                          <span className="whitespace-nowrap">
+                            {wordNode}
+                            {trailing.marks}
+                          </span>
+                          {trailing.rest ? <span>{trailing.rest}</span> : null}
+                        </React.Fragment>
+                      );
+                    }
+                    return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
+                  })}
                   {spanishCaptions && (
                     <div className="mt-1 text-xs font-medium text-cyan-200/90">{SCOUT_BONUS_TEXT.dareEs}</div>
                   )}
@@ -549,20 +594,39 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             }`}
           >
             <div className="font-reading" data-testid="scout-report-question">
-              {questionTokens.map((tok, idx) =>
-                tok.word === null ? (
-                  <span key={idx}>{tok.text}</span>
-                ) : (
+              {questionTokens.map((tok, idx) => {
+                if (tok.word === null) {
+                  const prevTok = idx > 0 ? questionTokens[idx - 1] : null;
+                  if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                    return null;
+                  }
+                  return <span key={idx}>{tok.text}</span>;
+                }
+                const nextTok = questionTokens[idx + 1];
+                const trailing =
+                  nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+                const wordNode = (
                   <button
-                    key={idx}
                     type="button"
                     onClick={() => handleTapWord(tok.word!, null)}
                     className="inline rounded-md px-0.5 transition-colors cursor-pointer hover:bg-teal-400/20 hover:text-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300"
                   >
                     {tok.text}
                   </button>
-                )
-              )}
+                );
+                if (trailing) {
+                  return (
+                    <React.Fragment key={idx}>
+                      <span className="whitespace-nowrap">
+                        {wordNode}
+                        {trailing.marks}
+                      </span>
+                      {trailing.rest ? <span>{trailing.rest}</span> : null}
+                    </React.Fragment>
+                  );
+                }
+                return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
+              })}
             </div>
             {spanishCaptions && (
               <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">

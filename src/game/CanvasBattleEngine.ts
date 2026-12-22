@@ -311,6 +311,11 @@ interface CreatureRuntime {
   noEffectTextCd?: number;
   /** S-334 look-only timer (~0.40s): Jet Troopers visibly drop out as the shot-down Airship breaks apart (gameplay timing/position untouched). */
   airshipDropT?: number;
+  /** S-365 look-only Escort Call fly-out offset (~0.6s; shrinks smoothly to zero; real x/y/s/speed untouched). */
+  escortLaunchT?: number;
+  escortLaunchOx?: number;
+  escortLaunchOy?: number;
+  escortLaunchArcX?: number;
 }
 
 interface ProjectileRuntime {
@@ -733,6 +738,7 @@ export class BattleEngine {
   private meteors: MeteorFX[] = [];
   private lightningArcs: LightningArcFX[] = [];
   private airshipBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; bobY: number }> = [];
+  private overlordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2542,9 +2548,16 @@ export class BattleEngine {
     // and true damage. Damage over time is not a blast. The Balance Lab does the same.
     const blast = !opts?.isDot && Boolean((DEFENDERS as Record<string, any>)[hitBy]?.levels?.[2]?.splash);
     const shieldHit = Boolean(cfg.shielded) && dType !== 'electric' && dType !== 'laser' && dType !== 'true' && !blast;
-    if (shieldHit && !this.isCalmMotion()) {
-      // S-255 look: glassy shimmer on the Obsidian Knight when its shield halves a hit (off in calm motion)
-      cr.shieldShimmerTimer = 0.36;
+    if (shieldHit) {
+      if (cr.type === 'overlord') {
+        // S-365 look: soften and brighten the Overlord's shell ring for ~0.3s; never restart until the last brightening ends.
+        if ((cr.shieldShimmerTimer || 0) <= 0) {
+          cr.shieldShimmerTimer = 0.3;
+        }
+      } else if (!this.isCalmMotion()) {
+        // S-255 look: glassy shimmer on the Obsidian Knight when its shield halves a hit (off in calm motion)
+        cr.shieldShimmerTimer = 0.36;
+      }
     }
     // S-279: a Fire Elemental takes double from frost. The Balance Lab does the same.
     const frostWeak = dType === 'frost' && cfg.frostWeak ? cfg.frostWeak : 1;
@@ -2680,8 +2693,10 @@ export class BattleEngine {
           ? '#c084fc'
           : cr.type === 'cragtroll'
           ? '#84cc16'
+          : cr.type === 'overlord' || cr.type === 'gunship'
+          ? '#93c5fd'
           : '#a3e635';
-      this.spawnBurst(cr.x, cr.y - 12, burstCol, cfg.isBoss ? 36 : 14);
+      this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
 
       if (cfg.splitsInto) {
@@ -2758,29 +2773,58 @@ export class BattleEngine {
             : cr.type === 'overlord'
             ? 'THE OVERLORD FALLS!'
             : 'THORNKING FALLS!';
-        this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
-        this.rings.push({
-          x: cr.x,
-          y: cr.y,
-          r0: 20,
-          r1: 255,
-          color: '#fbbf24',
-          lineWidth: 9,
-          age: 0,
-          life: 0.78,
-          fillAlpha: 0.24,
-        });
-        this.rings.push({
-          x: cr.x,
-          y: cr.y,
-          r0: 12,
-          r1: 195,
-          color: '#e879f9',
-          lineWidth: 6,
-          age: 0,
-          life: 0.62,
-        });
-        this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
+        if (cr.type === 'overlord') {
+          // S-365 look: the Overlord drops to one knee and breaks apart over ~1s with a soft blue glow (no white screen, no flash).
+          const calm = this.isCalmMotion();
+          this.overlordBreakups.push({
+            x: cr.x,
+            y: cr.y,
+            facingLeft: cr.vx < -0.05,
+            age: 0,
+            life: 1.05,
+          });
+          this.rings.push({
+            x: cr.x,
+            y: cr.y - 24,
+            r0: calm ? 132 : 26,
+            r1: 142,
+            color: '#60a5fa',
+            lineWidth: 4.5,
+            age: 0,
+            life: 0.96,
+            fillAlpha: 0.14,
+            still: calm,
+          });
+          if (!calm) {
+            this.spawnBurst(cr.x, cr.y - 54, '#93c5fd', 12);
+            this.spawnBurst(cr.x, cr.y - 44, '#64748b', 10);
+          }
+          this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
+        } else {
+          this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
+          this.rings.push({
+            x: cr.x,
+            y: cr.y,
+            r0: 20,
+            r1: 255,
+            color: '#fbbf24',
+            lineWidth: 9,
+            age: 0,
+            life: 0.78,
+            fillAlpha: 0.24,
+          });
+          this.rings.push({
+            x: cr.x,
+            y: cr.y,
+            r0: 12,
+            r1: 195,
+            color: '#e879f9',
+            lineWidth: 6,
+            age: 0,
+            life: 0.62,
+          });
+          this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
+        }
       } else {
         this.spawnExplosion(cr.x, cr.y - 14, 34, cr.type === 'cinderimp' ? 'fire' : 'plasma', {
           shake: 0,
@@ -3046,6 +3090,7 @@ export class BattleEngine {
     this.meteors = [];
     this.lightningArcs = [];
     this.airshipBreakups = [];
+    this.overlordBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -3358,6 +3403,14 @@ export class BattleEngine {
       if ((cr.airshipDropT || 0) > 0) {
         cr.airshipDropT = Math.max(0, (cr.airshipDropT || 0) - dt);
       }
+      if ((cr.escortLaunchT || 0) > 0) {
+        cr.escortLaunchT = Math.max(0, (cr.escortLaunchT || 0) - dt);
+        if (cr.escortLaunchT === 0) {
+          cr.escortLaunchOx = 0;
+          cr.escortLaunchOy = 0;
+          cr.escortLaunchArcX = 0;
+        }
+      }
       // S-320 look-only: Cloud Ray fades in over ~0.3s when entering a Radar Tower or Sentinel Lens ring.
       if (cr.type === 'cloudray') {
         const targetAlpha = this.canTarget(cr) ? 1 : 0.35;
@@ -3668,12 +3721,26 @@ export class BattleEngine {
         const frac = cr.hp / Math.max(1, cr.maxHp);
         const k = cr.summonsUsed / Math.max(1, OVERLORD_RULES.callCount);
         if (k < OVERLORD_RULES.callAt.length && frac < OVERLORD_RULES.callAt[k]) {
+          const calm = this.isCalmMotion();
           cr.summonsUsed += OVERLORD_RULES.callCount;
           for (let j = 0; j < OVERLORD_RULES.callCount; j++) {
             this.spawnCreature('gunship', OVERLORD_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 0.5) * 22, false, cr.pathIdx);
+            const gs = this.creatures[this.creatures.length - 1];
+            if (gs && gs.type === 'gunship' && !calm) {
+              // S-365 look: Escort Gunships fly out from behind the Overlord's back, one to each side, over ~0.6s (drawing offset only).
+              const side = j === 0 ? -1 : 1;
+              const backX = cr.x + (cr.vx < -0.05 ? 10 : -10);
+              const backY = cr.y - 46;
+              gs.escortLaunchT = 0.6;
+              gs.escortLaunchOx = backX - gs.x;
+              gs.escortLaunchOy = backY - gs.y;
+              gs.escortLaunchArcX = side * 34;
+            }
           }
-          // S-362 look: AI Studio may restyle (no flashing)
-          this.spawnBurst(cr.x, cr.y - 60, '#93c5fd', 14);
+          // S-365 look (was S-362 look): keep "ESCORT CALL!" above the boss (no flashing; gentle particles off in calm motion)
+          if (!calm) {
+            this.spawnBurst(cr.x, cr.y - 60, '#93c5fd', 10);
+          }
           this.spawnFloatingText(cr.x, cr.y - 124, 'ESCORT CALL!', '#bfdbfe', 1.1);
         }
       } else if (cr.type === 'ashtitan') {
@@ -7850,6 +7917,14 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.overlordBreakups.length - 1; i >= 0; i--) {
+      const fx = this.overlordBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.overlordBreakups.splice(i, 1);
+      }
+    }
+
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.age += dt;
@@ -8612,13 +8687,18 @@ export class BattleEngine {
         if (!overFogCreatures) overFogCreatures = [];
         overFogCreatures.push({ cr, hopFrac });
       } else {
-        const sortY = !calm && hopFrac > 0 ? this.hopSortYTmp : cr.y;
+        const launchingBehind = !calm && (cr.escortLaunchT || 0) > 0.42;
+        const sortY = !calm && hopFrac > 0 ? this.hopSortYTmp : launchingBehind ? cr.y - 2 : cr.y;
         items.push({ y: sortY, draw: () => this.drawCreatureSprite(ctx, cr, hopFrac) });
       }
     }
 
     for (const fx of this.airshipBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawAirshipBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.overlordBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawOverlordBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -9440,6 +9520,40 @@ export class BattleEngine {
         drawH
       );
 
+      // S-365 look: Orbital Laser dish glows softly in the same steady blue while its beam is on (no blink, no shadowBlur).
+      if (def.type === 'orbital' && this.isOrbitalBeamOn(def)) {
+        const dishY = -drawH * 0.53;
+        const rx = drawW * 0.4;
+        const ry = drawH * 0.14;
+        ctx.save();
+        ctx.translate(0, dishY);
+        ctx.scale(1, ry / Math.max(1, rx));
+        const dishGlow = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+        dishGlow.addColorStop(0, 'rgba(224, 242, 254, 0.78)');
+        dishGlow.addColorStop(0.42, 'rgba(96, 165, 250, 0.48)');
+        dishGlow.addColorStop(0.78, 'rgba(59, 130, 246, 0.18)');
+        dishGlow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = dishGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Soft blue glow in the upper focal lens ring
+        ctx.save();
+        const lensY = -drawH * 0.69;
+        const lensR = drawW * 0.13;
+        const lensGlow = ctx.createRadialGradient(0, lensY, 1, 0, lensY, lensR);
+        lensGlow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        lensGlow.addColorStop(0.5, 'rgba(147, 197, 253, 0.44)');
+        lensGlow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = lensGlow;
+        ctx.beginPath();
+        ctx.arc(0, lensY, lensR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // S-334 look: Missile Silo hatch opens briefly on fire + subtle Cluster/Bunker accent (steady in calm motion, no flashing)
       if (def.type === 'missile') {
         const calm = this.isCalmMotion();
@@ -9985,6 +10099,147 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-365 look-only helper: true while an Orbital Laser is actively holding at least one live creature.
+  private isOrbitalBeamOn(def: DefenderRuntime): boolean {
+    if (def.type !== 'orbital' || !def.skyBeamIds?.length) return false;
+    if ((def.frozenTimer || 0) > 0 || (def.jamTimer || 0) > 0) return false;
+    return def.skyBeamIds.some((id) => this.creatures.some((c) => c.id === id && c.alive));
+  }
+
+  // S-365 look-only helper: visual draw offset for Escort Call fly-out (~0.6s) and knock-back slide (real x/y untouched).
+  private getCreatureVisualOffset(cr: CreatureRuntime): { ox: number; oy: number; launchScale: number } {
+    let ox = 0;
+    let oy = 0;
+    let launchScale = 1;
+    if (this.isCalmMotion()) return { ox, oy, launchScale };
+    if ((cr.knockVisT || 0) > 0) {
+      const frac = Math.max(0, Math.min(1, (cr.knockVisT || 0) / (cr.knockVisDur || 0.2)));
+      const ease = frac * frac;
+      ox += (cr.knockVisOx || 0) * ease;
+      oy += (cr.knockVisOy || 0) * ease;
+    }
+    if ((cr.escortLaunchT || 0) > 0) {
+      const rem = Math.max(0, Math.min(1, (cr.escortLaunchT || 0) / 0.6));
+      const t = 1 - rem;
+      const easeRem = rem * rem;
+      const arcSin = Math.sin(t * Math.PI);
+      ox += (cr.escortLaunchOx || 0) * easeRem + (cr.escortLaunchArcX || 0) * arcSin;
+      oy += (cr.escortLaunchOy || 0) * easeRem - arcSin * 14;
+      launchScale = 0.62 + 0.38 * (1 - easeRem);
+    }
+    return { ox, oy, launchScale };
+  }
+
+  // S-365 look: when the Skyport Overlord falls, it drops to one knee and breaks apart over ~1s with a soft blue glow (no white screen, no flash).
+  private drawOverlordBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['overlord'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 150;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+
+    // Phase 1 (0..0.42): drops heavily to one knee. Phase 2 (0.42..1): breaks apart and fades with soft blue glow.
+    const kneelT = Math.min(1, p / 0.42);
+    const easeKneel = 1 - Math.pow(1 - kneelT, 2);
+    const breakT = Math.max(0, (p - 0.42) / 0.58);
+    const easeBreak = breakT * breakT;
+    const alpha = Math.max(0, 1 - easeBreak);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Soft blue core glow (no white flash, no shadowBlur)
+    const glowAlpha = Math.sin(Math.min(1, p) * Math.PI) * 0.44;
+    if (glowAlpha > 0.01) {
+      const glowR = drawH * (0.42 + p * 0.24);
+      const glowY = -drawH * 0.42 + easeKneel * 20;
+      const g = ctx.createRadialGradient(0, glowY, 6, 0, glowY, glowR);
+      g.addColorStop(0, `rgba(186, 230, 253, ${(glowAlpha * 1.1).toFixed(3)})`);
+      g.addColorStop(0.45, `rgba(96, 165, 250, ${(glowAlpha * 0.72).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, glowY, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ground shadow softening as the boss breaks apart
+    ctx.fillStyle = `rgba(15, 10, 24, ${(0.52 * alpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 52 * (1 + easeKneel * 0.1), 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = alpha;
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      // Calm motion: settles gently down and fades out inside the steady soft blue glow
+      ctx.translate(0, easeKneel * 14);
+      ctx.scale(1, 1 - easeKneel * 0.1);
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+
+    // Drop to one knee transform
+    ctx.translate(0, easeKneel * 24);
+    ctx.scale(1 + easeKneel * 0.05, 1 - easeKneel * 0.15);
+    ctx.rotate(easeKneel * 0.14);
+
+    if (breakT <= 0.001) {
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+    } else {
+      // Break apart into 3 clean armor segments (upper helm/shoulders, armored torso, lower greaves/cape)
+      const pieces: Array<{
+        clipY0: number;
+        clipY1: number;
+        dx: number;
+        dy: number;
+        rot: number;
+      }> = [
+        { clipY0: -drawH * 0.94, clipY1: -drawH * 0.56, dx: -16 * easeBreak, dy: -14 * easeBreak, rot: -0.22 * easeBreak },
+        { clipY0: -drawH * 0.56, clipY1: -drawH * 0.24, dx: 18 * easeBreak, dy: 4 * easeBreak, rot: 0.18 * easeBreak },
+        { clipY0: -drawH * 0.24, clipY1: drawH * 0.14, dx: -6 * easeBreak, dy: 14 * easeBreak, rot: -0.08 * easeBreak },
+      ];
+      for (const pc of pieces) {
+        ctx.save();
+        ctx.translate(pc.dx, pc.dy);
+        ctx.rotate(pc.rot);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.58, pc.clipY0, drawW * 1.16, pc.clipY1 - pc.clipY0);
+        ctx.clip();
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+
+      // Soft blue energy seams & dark-steel armor plates drifting outward
+      const shards: Array<[number, number, number, string]> = [
+        [-22, -drawH * 0.62, -0.7, '#475569'],
+        [24, -drawH * 0.55, 0.85, '#b45309'],
+        [-18, -drawH * 0.36, -0.5, '#581c87'],
+        [20, -drawH * 0.3, 0.6, '#334155'],
+        [0, -drawH * 0.48, 0.3, '#93c5fd'],
+      ];
+      for (const [sx, sy, rot, col] of shards) {
+        ctx.save();
+        ctx.translate(sx * (1 + easeBreak * 1.65), sy + easeBreak * 22);
+        ctx.rotate(rot * (1 + breakT * 2.1));
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-6, -3, 12, 6);
+        ctx.strokeRect(-6, -3, 12, 6);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -9997,15 +10252,13 @@ export class BattleEngine {
     if (dropRem > 0) {
       ctx.globalAlpha *= 1 - dropRem / 0.55;
     }
-    let drawX = cr.x;
-    let drawY = cr.y;
-    if ((cr.knockVisT || 0) > 0 && !this.isCalmMotion()) {
-      const frac = Math.max(0, Math.min(1, (cr.knockVisT || 0) / (cr.knockVisDur || 0.2)));
-      const ease = frac * frac;
-      drawX += (cr.knockVisOx || 0) * ease;
-      drawY += (cr.knockVisOy || 0) * ease;
-    }
+    const visOff = this.getCreatureVisualOffset(cr);
+    const drawX = cr.x + visOff.ox;
+    const drawY = cr.y + visOff.oy;
     ctx.translate(drawX, drawY);
+    if (visOff.launchScale !== 1) {
+      ctx.scale(visOff.launchScale, visOff.launchScale);
+    }
     // S-134 / S-320 look: Hidden (camo) creatures outside every Lens/Radar ring are drawn faint.
     // Cloud Ray fades in smoothly over ~0.3s on Normal and up, and is plainly visible on Easy.
     if (cr.type === 'cloudray') {
@@ -10231,11 +10484,11 @@ export class BattleEngine {
       : cr.type === 'gunship'
       ? calmLocomotion
         ? -26
-        : -26 + Math.sin(cr.animPhase * 0.6) * 2.6
+        : -26 + Math.sin(this.clock * 2.8 + cr.animPhase * 0.5) * 3.2
       : cr.type === 'overlord'
       ? calmLocomotion
         ? 0
-        : -Math.abs(Math.sin(cr.animPhase * 0.55)) * 4.2
+        : -Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.72) * 3.4
       : cr.type === 'gundrone'
       ? calmLocomotion
         ? -25
@@ -10328,10 +10581,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.35) * 0.025
-      : cr.type === 'gunship' || cr.type === 'overlord'
+      : cr.type === 'gunship'
       ? calmLocomotion
         ? 0
-        : Math.sin(cr.animPhase * 0.5) * 0.025
+        : Math.sin(this.clock * 2.2 + cr.animPhase * 0.4) * 0.024
+      : cr.type === 'overlord'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.42) * 0.028
       : cr.type === 'gundrone'
       ? calmLocomotion
         ? 0
@@ -10625,7 +10882,88 @@ export class BattleEngine {
         tintFilter = 'brightness(1.28) saturate(1.35)';
       }
 
-      ctx.drawImage(this.getTintedSprite(sprite.canvas, tintFilter), -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      const tintedCanvas = this.getTintedSprite(sprite.canvas, tintFilter);
+      if (cr.type === 'overlord' && !calmLocomotion && !isFrozen) {
+        // S-365 look: Skyport Overlord's flowing back cape sways gently anchored at the shoulder (no cape sway in calm motion).
+        const seamX = -drawW * 0.275;
+        const shoulderY = -drawH * 0.61;
+        const capeSway = Math.sin(this.clock * 2.0 + cr.animPhase * 0.5) * 0.058;
+
+        ctx.save();
+        ctx.translate(seamX, shoulderY);
+        ctx.rotate(capeSway);
+        ctx.translate(-seamX, -shoulderY);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.58, shoulderY, seamX + drawW * 0.66, drawH * 0.76);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.58, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.58, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.58, drawH * 0.16);
+        ctx.lineTo(seamX, drawH * 0.16);
+        ctx.lineTo(seamX, shoulderY);
+        ctx.lineTo(-drawW * 0.58, shoulderY);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+
+      // S-365 look: Escort Gunship's two turbine intakes spin smoothly (zero turbine spin in calm motion or while frozen).
+      if (cr.type === 'gunship' && !calmLocomotion && !isFrozen) {
+        const spin = this.clock * 11.5 + cr.animPhase * 2.2;
+        const turbines: Array<[number, number, number, number, number]> = [
+          [-drawW * 0.119, -drawH * 0.097, drawW * 0.068, drawH * 0.11, 0.28],
+          [drawW * 0.389, -drawH * 0.536, drawW * 0.054, drawH * 0.092, 0.25],
+        ];
+        ctx.save();
+        for (const [tx, ty, rx, ry, tiltAng] of turbines) {
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(tiltAng);
+          ctx.scale(rx, ry);
+          // Subtle intake swirl backdrop
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.96, 0, Math.PI * 2);
+          ctx.fill();
+          // Six spinning turbine blades
+          ctx.lineCap = 'round';
+          for (let b = 0; b < 6; b++) {
+            const ang = spin + (b * Math.PI) / 3;
+            const c = Math.cos(ang);
+            const s = Math.sin(ang);
+            ctx.strokeStyle = b % 2 === 0 ? 'rgba(226, 232, 240, 0.76)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.lineWidth = 0.22;
+            ctx.beginPath();
+            ctx.moveTo(c * 0.22, s * 0.22);
+            ctx.lineTo(c * 0.88, s * 0.88);
+            ctx.stroke();
+          }
+          // Rim glint & central nose cone
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+          ctx.lineWidth = 0.12;
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(-0.07, -0.07, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
       // S-334 look: small fast translucent fluttering wings on the Hornet Drone (zero wing motion in calm motion, no flashing)
       if (cr.type === 'gundrone' && !calmLocomotion && !isFrozen) {
@@ -10676,10 +11014,46 @@ export class BattleEngine {
         ctx.restore();
       }
 
-      if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion) {
+      // S-365 look: thin blue shell ring around the Skyport Overlord's body so a student sees its shell;
+      // softens and brightens smoothly for ~0.3s when a hit is cut by the shell (never flashes, no shadowBlur).
+      if (cr.type === 'overlord') {
+        const sx = 0;
+        const sy = -drawH * 0.47;
+        const srX = drawW * 0.45;
+        const srY = drawH * 0.46;
+        const shRem = Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.3));
+        const brighten = shRem > 0 ? Math.sin((1 - shRem) * Math.PI) : 0;
+
+        ctx.save();
+        // Faint translucent blue dome tint
+        ctx.fillStyle = `rgba(96, 165, 250, ${(0.045 + brighten * 0.085).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, srX, srY, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft outer blue halo around the shell ring
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.24 + brighten * 0.28).toFixed(3)})`;
+        ctx.lineWidth = 4.4 + brighten * 2.2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, srX, srY, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp thin blue shell ring (brightens softly toward pale ice-blue when cutting a hit)
+        ctx.strokeStyle =
+          brighten > 0.05
+            ? `rgba(224, 242, 254, ${(0.66 + brighten * 0.3).toFixed(3)})`
+            : 'rgba(147, 197, 253, 0.74)';
+        ctx.lineWidth = 1.9 + brighten * 1.1;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, srX, srY, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion && cr.type !== 'overlord') {
         const progress = 1 - Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.36));
         const fade = Math.sin(progress * Math.PI);
-        if (cr.type === 'hoverbot' || cr.type === 'riotmech' || cr.type === 'overlord') {
+        if (cr.type === 'hoverbot' || cr.type === 'riotmech') {
           // S-294 / S-310 look: quick pale blue shimmer sweeping across the Hover Bot / Riot Mech energy shell when it halves a hit (no flashing; off in calm motion)
           const sx = 0;
           const sy = -drawH * 0.46;
@@ -12810,41 +13184,110 @@ export class BattleEngine {
   }
 
   /**
-   * S-362 look: AI Studio may restyle. The Orbital Laser's beam comes straight down from the top of the screen onto each
-   * creature it holds, and it follows the creature. It gets wider as the beam holds one target (one width in calm
-   * motion). It is drawn steady: no flashing and no fading in and out.
+   * S-365 look (was S-362 look): The Orbital Laser's steady sky beam comes straight down from the top of the screen
+   * onto each held creature and follows it. Width grows with def.beamStacks (one width in calm motion), staying thin
+   * enough to see the creature underneath. Sweeping Orbit hops 1 and 2 stay thinner than hop 0. A thin, faint steady
+   * blue uplink line runs straight up from the firing dish to the top of the screen so ownership is clear. No blinking,
+   * no fading in and out, no blur filters, and no shadowBlur.
    */
   private drawSkyBeams(ctx: CanvasRenderingContext2D) {
     const calm = this.isCalmMotion();
     for (const def of this.defenders) {
-      if (def.type !== 'orbital' || !def.skyBeamIds?.length) continue;
-      if ((def.frozenTimer || 0) > 0 || (def.jamTimer || 0) > 0) continue;
+      if (!this.isOrbitalBeamOn(def) || !def.skyBeamIds?.length) continue;
+
+      // Thin, faint steady blue line from this tower's dish straight up to the top of the screen
+      const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+      const dishY = def.pad.y + 6 - 106 * tierScale * 0.54;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3b82f6';
+      ctx.globalAlpha = 0.14;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(def.pad.x, dishY);
+      ctx.lineTo(def.pad.x, -20);
+      ctx.stroke();
+      ctx.strokeStyle = '#93c5fd';
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(def.pad.x, dishY);
+      ctx.lineTo(def.pad.x, -20);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.globalAlpha = 0.46;
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(def.pad.x, dishY);
+      ctx.lineTo(def.pad.x, -20);
+      ctx.stroke();
+      ctx.restore();
+
       const stacks = def.beamStacks || 0;
+      const mainW = calm ? 6.5 : 4.2 + stacks * 0.75;
       def.skyBeamIds.forEach((id, hop) => {
         const cr = this.creatures.find((c) => c.id === id && c.alive);
         if (!cr) return;
-        const w = Math.max(3, (calm ? 7 : 4 + stacks * 0.9) - hop * 1.6);
-        const ty = cr.y - (this.isFlying(cr) ? 34 : 18);
+        const w = hop === 0 ? mainW : Math.max(2.2, mainW * (hop === 1 ? 0.62 : 0.45));
+        const visOff = this.getCreatureVisualOffset(cr);
+        const bx = cr.x + visOff.ox;
+        const ty = cr.y + visOff.oy - (this.isFlying(cr) ? 36 : 20);
+
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.shadowBlur = 0;
         const line = (color: string, width: number, alpha: number) => {
           ctx.globalAlpha = alpha;
           ctx.strokeStyle = color;
           ctx.lineWidth = width;
           ctx.beginPath();
-          ctx.moveTo(cr.x, -20);
-          ctx.lineTo(cr.x, ty);
+          ctx.moveTo(bx, -20);
+          ctx.lineTo(bx, ty);
           ctx.stroke();
         };
-        line('#3b82f6', w * 2.6, 0.26);
-        line('#93c5fd', w, 0.8);
-        line('#ffffff', Math.max(1.5, w * 0.42), 0.95);
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = '#bfdbfe';
+        // Steady layered blue-and-white beam with soft glow (no blink, no shadowBlur)
+        line('#2563eb', w * 3.1, 0.15);
+        line('#3b82f6', w * 1.85, 0.34);
+        line('#7dd3fc', w, 0.85);
+        line('#ffffff', Math.max(1.4, w * 0.4), 0.96);
+
+        // Soft radial light pool where the beam lands
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.translate(bx, ty);
+        ctx.scale(1, 0.46);
+        const glowR = w * 2.55;
+        const landGlow = ctx.createRadialGradient(0, 0, w * 0.25, 0, 0, glowR);
+        landGlow.addColorStop(0, 'rgba(224, 242, 254, 0.56)');
+        landGlow.addColorStop(0.45, 'rgba(56, 189, 248, 0.28)');
+        landGlow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = landGlow;
         ctx.beginPath();
-        ctx.ellipse(cr.x, ty, w * 2.1, w * 0.95, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        // Crisp small ring of light at the impact spot
+        ctx.globalAlpha = 0.46;
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(bx, ty, w * 1.78, w * 0.8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(bx, ty, w * 1.66, w * 0.74, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Steady pale core dot where the beam meets the target
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(bx, ty, Math.max(2, w * 0.65), Math.max(1.1, w * 0.32), 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.restore();
       });
     }

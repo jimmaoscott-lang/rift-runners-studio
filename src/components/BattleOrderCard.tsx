@@ -33,6 +33,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function splitTrailingMarks(text: string): { marks: string; rest: string } | null {
+  if (!text || /^[\s0-9]/.test(text)) return null;
+  const spaceIdx = text.search(/\s/);
+  if (spaceIdx === -1) return { marks: text, rest: '' };
+  return { marks: text.slice(0, spaceIdx), rest: text.slice(spaceIdx) };
+}
+
 export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
   level,
   order,
@@ -226,13 +233,21 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
         <p className={`font-reading font-bold text-white break-words ${orderTextSize}`}>
           {tokens.map((tok, idx) => {
             if (tok.word === null) {
+              const prevTok = idx > 0 ? tokens[idx - 1] : null;
+              if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                return null;
+              }
               return <span key={idx}>{tok.text}</span>;
             }
 
+            const nextTok = tokens[idx + 1];
+            const trailing =
+              nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+
+            let wordNode: React.ReactNode;
             if (step === 'check' && tok.hidden) {
-              return (
+              wordNode = (
                 <span
-                  key={idx}
                   data-testid="battle-order-blank"
                   aria-label="missing word"
                   className="mx-0.5 inline-flex min-w-[4.5rem] items-center justify-center rounded-lg border-2 border-dashed border-amber-300 bg-amber-400/15 px-2 py-0.5 align-baseline text-amber-200 tracking-widest"
@@ -240,13 +255,10 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
                   _____
                 </span>
               );
-            }
-
-            if (step === 'done' && tok.hidden) {
+            } else if (step === 'done' && tok.hidden) {
               const hit = outcome && outcome.kind !== 'miss';
-              return (
+              wordNode = (
                 <button
-                  key={idx}
                   type="button"
                   onClick={() => handleTapWord(tok.word!, idx)}
                   className={`mx-0.5 inline rounded-lg border-2 px-1.5 py-0.5 transition-colors cursor-pointer ${
@@ -258,23 +270,36 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
                   {tok.text}
                 </button>
               );
+            } else {
+              const isActive = activeTokenIdx === idx;
+              wordNode = (
+                <button
+                  type="button"
+                  onClick={() => handleTapWord(tok.word!, idx)}
+                  className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
+                    isActive
+                      ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
+                      : 'hover:bg-cyan-400/20 hover:text-cyan-100'
+                  }`}
+                >
+                  {tok.text}
+                </button>
+              );
             }
 
-            const isActive = activeTokenIdx === idx;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleTapWord(tok.word!, idx)}
-                className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
-                  isActive
-                    ? 'bg-cyan-400/35 text-cyan-100 ring-1 ring-cyan-300'
-                    : 'hover:bg-cyan-400/20 hover:text-cyan-100'
-                }`}
-              >
-                {tok.text}
-              </button>
-            );
+            if (trailing) {
+              return (
+                <React.Fragment key={idx}>
+                  <span className="whitespace-nowrap">
+                    {wordNode}
+                    {trailing.marks}
+                  </span>
+                  {trailing.rest ? <span>{trailing.rest}</span> : null}
+                </React.Fragment>
+              );
+            }
+
+            return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
           })}
         </p>
 
