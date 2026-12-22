@@ -220,6 +220,9 @@ interface DefenderRuntime {
   teslaVisStormCd?: number;
   /** S-334 look-only timer: Missile Silo launch hatch opens briefly when it fires. */
   siloHatchT?: number;
+  /** S-376 look-only Chrono Tower hand angle (radians, 12s per turn) and Time Lock pause timer. */
+  chronoHandAngle?: number;
+  chronoHandHoldTimer?: number;
 }
 
 interface CreatureRuntime {
@@ -292,6 +295,15 @@ interface CreatureRuntime {
   timeLocked?: boolean;
   /** S-373: seconds left of the Chrono Tower's pale tint. */
   chronoTimer?: number;
+  /** S-376 look-only timer: seconds left of Decay Field rust-orange flecks on this creature. */
+  chronoDecayTimer?: number;
+  /** S-376 look-only timestamp (this.clock) of the last grey stone chip bounce on Vault Guardian (at most every 0.5s). */
+  stoneChipAt?: number;
+  /** S-376 look-only step counter for Vault Guardian footfall stone dust. */
+  lastStepIdx?: number;
+  /** S-376 look-only phase/rate offsets so each Tomb Swarm bug scuttles slightly out of step. */
+  scuttleRate?: number;
+  scuttleOffset?: number;
   /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
   shieldShimmerTimer?: number;
   /** S-367 look only: when the Overlord's shell ring last brightened (this.clock, real seconds at any battle speed). */
@@ -2450,6 +2462,8 @@ export class BattleEngine {
       attackCd: 0.8,
       hitFlash: 0,
       animPhase: Math.random() * Math.PI * 2,
+      scuttleRate: type === 'tombswarm' ? 0.88 + Math.random() * 0.26 : undefined,
+      scuttleOffset: type === 'tombswarm' ? Math.random() * Math.PI * 2 : undefined,
       supportTrackedBy: new Set<DefenderType>(),
       supportTrackedByDefIds: new Set<string>(),
       foamSourceDef: null,
@@ -2508,6 +2522,36 @@ export class BattleEngine {
       (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg)) ||
       (dType === 'rail' && railCannotHurt(cfg))
     ) {
+      // S-376 look: grey stone chips bounce off a Vault Guardian when an arrow or Rail shot does nothing (at most every 0.5s per giant, off in calm motion).
+      if (
+        cr.type === 'vaultguardian' &&
+        ((dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg)) ||
+          (dType === 'rail' && railCannotHurt(cfg))) &&
+        !this.isCalmMotion() &&
+        this.clock - (cr.stoneChipAt ?? -9) >= 0.5
+      ) {
+        cr.stoneChipAt = this.clock;
+        const chipColors = ['#cbd5e1', '#94a3b8', '#64748b', '#e2e8f0'];
+        for (let i = 0; i < 5; i++) {
+          const ang = -Math.PI * 0.88 + Math.random() * Math.PI * 0.76;
+          const spd = 48 + Math.random() * 64;
+          this.pushParticle({
+            x: cr.x + (Math.random() - 0.5) * 22,
+            y: cr.y - 36 + (Math.random() - 0.5) * 18,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 22,
+            r: 2.2 + Math.random() * 1.5,
+            color: chipColors[i % chipColors.length],
+            age: 0,
+            life: 0.36 + Math.random() * 0.16,
+            kind: 'shard',
+            gravity: 340,
+            drag: 0.97,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 14,
+          });
+        }
+      }
       // S-236 look: AI Studio may restyle (a small gray "no harm" puff and the words NO HARM, at most every 1.6 s)
       if (cr.resistTextCd <= 0) {
         cr.resistTextCd = 1.6;
@@ -3198,7 +3242,13 @@ export class BattleEngine {
   private stepSimulation(dt: number) {
     if (this.rallyTimer > 0) this.rallyTimer = Math.max(0, this.rallyTimer - dt);
     if (this.freezeTimer > 0) this.freezeTimer = Math.max(0, this.freezeTimer - dt);
-    for (const cr of this.creatures) if (cr.chronoTimer) cr.chronoTimer = Math.max(0, cr.chronoTimer - dt);
+    for (const cr of this.creatures) {
+      if (cr.chronoTimer) cr.chronoTimer = Math.max(0, cr.chronoTimer - dt);
+      if (cr.chronoDecayTimer) cr.chronoDecayTimer = Math.max(0, cr.chronoDecayTimer - dt);
+    }
+    for (const def of this.defenders) {
+      if (def.chronoHandHoldTimer) def.chronoHandHoldTimer = Math.max(0, def.chronoHandHoldTimer - dt);
+    }
     if (this.wardenCastTimer > 0) this.wardenCastTimer = Math.max(0, this.wardenCastTimer - dt);
 
     if (this.phase === 'between' && this.autoWaveTimer > 0 && this.freezeTimer <= 0) {
@@ -4023,6 +4073,30 @@ export class BattleEngine {
           cr.glideTilt *= Math.max(0, 1 - dt * 6);
           if (Math.abs(cr.glideTilt) < 0.002) cr.glideTilt = 0;
         }
+      }
+
+      // S-376 look: Vault Guardian kicks up a little stone dust at its feet on each heavy step (off in calm motion).
+      if (cr.type === 'vaultguardian' && !this.isCalmMotion() && !this.focusMode && cr.freezeTimer <= 0 && !cr.heldBy) {
+        const stepIdx = Math.floor((cr.animPhase * 0.42) / Math.PI);
+        if (cr.lastStepIdx !== undefined && stepIdx !== cr.lastStepIdx) {
+          const footOx = stepIdx % 2 === 0 ? -10 : 10;
+          const dustColors = ['#a8a29e', '#94a3b8', '#d6d3d1'];
+          for (let d = 0; d < 3; d++) {
+            this.pushParticle({
+              x: cr.x + footOx + (Math.random() - 0.5) * 10,
+              y: cr.y + 2 + (Math.random() - 0.5) * 4,
+              vx: (Math.random() - 0.5) * 34,
+              vy: -6 - Math.random() * 14,
+              r: 2.6 + Math.random() * 1.8,
+              color: dustColors[d % dustColors.length],
+              age: 0,
+              life: 0.36 + Math.random() * 0.16,
+              kind: 'smoke',
+              drag: 0.92,
+            });
+          }
+        }
+        cr.lastStepIdx = stepIdx;
       }
 
       // Subtle arcane/ember spark trail behind ethereal, fiery, flying, splitting, weaver, and boss creatures
@@ -6439,9 +6513,11 @@ export class BattleEngine {
             if (mult < cr.slowMult) cr.slowMult = mult;
             cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
             cr.chronoTimer = 0.45;
+            if (def.spec === 'b') cr.chronoDecayTimer = 0.45;
             if (mult < 1) this.recordSupportEffect(cr, def.type, def);
           }
           if (st.dps) {
+            if (def.spec === 'b') cr.chronoDecayTimer = 0.45;
             this.damageCreature(cr, st.dps * rateBoost * dt, {
               damageType: 'physical',
               isDot: true,
@@ -6456,6 +6532,7 @@ export class BattleEngine {
             const victims = inRing.filter((c) => c.alive && !CREATURES[c.type].frostproof);
             if (victims.length > 0) {
               def.freezeCd = st.freezeEvery;
+              let maxLockDur = 0;
               for (const v of victims) {
                 const vCfg = CREATURES[v.type];
                 const slowRes = vCfg.slowResist || 0;
@@ -6467,8 +6544,12 @@ export class BattleEngine {
                   v.stasisLocked = false;
                   v.shockStunned = false;
                   v.timeLocked = true;
+                  if (dur > maxLockDur) maxLockDur = dur;
                   this.recordSupportEffect(v, def.type, def);
                 }
+              }
+              if (maxLockDur > 0) {
+                def.chronoHandHoldTimer = Math.max(def.chronoHandHoldTimer || 0, maxLockDur);
               }
             }
           }
@@ -8016,6 +8097,20 @@ export class BattleEngine {
         ft.vy *= 0.96;
       }
     }
+
+    // S-376 look: advance each Chrono Tower's slow hand (12 seconds per full turn), resting smoothly while Time Lock holds.
+    if (!this.paused && !this.externalHold && !this.tutorialFreeze) {
+      const stepRad = (dt * Math.PI * 2) / 12;
+      for (const def of this.defenders) {
+        if (def.type !== 'chrono') continue;
+        if (def.chronoHandAngle === undefined) {
+          def.chronoHandAngle = (this.clock * Math.PI * 2) / 12 - Math.PI / 2;
+        }
+        if ((def.chronoHandHoldTimer || 0) <= 0 && (def.frozenTimer || 0) <= 0 && (def.jamTimer || 0) <= 0) {
+          def.chronoHandAngle += stepRad;
+        }
+      }
+    }
   }
 
   private beginVictoryHold(target: 'milestone' | 'ready') {
@@ -9298,41 +9393,83 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // S-373 look: the Chrono Tower's ring: a faint clock face on the ground with one slow hand (12 seconds a turn). Calm
-    // motion: a plain ring. No flashing. AI Studio may restyle.
+    // S-376 look (replaces S-373 look): Chrono Tower's old-gold (or Decay Field rust-orange) antique clock face drawn once to an
+    // offscreen canvas, with one slow hand (12s/turn) and soft light trail. Calm motion: plain still ring only. Zero flashing.
     if (def.type === 'chrono') {
       const chronoR = (this.getDefenderStats(def).range || 9) * this.RANGE_UNIT_PX;
       const decay = def.spec === 'b';
-      const ink = (a: number) => (decay ? `rgba(251, 146, 60, ${a})` : `rgba(253, 230, 138, ${a})`);
+      const calm = this.isCalmMotion();
       ctx.save();
-      const face = ctx.createRadialGradient(0, 0, chronoR * 0.3, 0, 0, chronoR);
-      face.addColorStop(0, ink(0));
-      face.addColorStop(1, ink(0.09));
-      ctx.fillStyle = face;
-      ctx.beginPath();
-      ctx.arc(0, 0, chronoR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = ink(0.38);
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-      if (!this.isCalmMotion()) {
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = ink(0.32);
-        for (let h = 0; h < 12; h++) {
-          const a = (h * Math.PI) / 6;
-          ctx.lineWidth = h % 3 === 0 ? 4 : 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * chronoR * (h % 3 === 0 ? 0.9 : 0.94), Math.sin(a) * chronoR * (h % 3 === 0 ? 0.9 : 0.94));
-          ctx.lineTo(Math.cos(a) * chronoR * 0.98, Math.sin(a) * chronoR * 0.98);
-          ctx.stroke();
-        }
-        const hand = (this.clock * Math.PI * 2) / 12 - Math.PI / 2;
-        ctx.strokeStyle = ink(0.4);
-        ctx.lineWidth = 3;
+      if (calm) {
+        // Calm motion: plain still ring (no hand, no trail, no gears)
+        const rimColor = decay ? 'rgba(224, 114, 42, 0.42)' : 'rgba(218, 178, 92, 0.40)';
+        const washEdge = decay ? 'rgba(224, 114, 42, 0.08)' : 'rgba(218, 178, 92, 0.075)';
+        const face = ctx.createRadialGradient(0, 0, chronoR * 0.55, 0, 0, chronoR);
+        face.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        face.addColorStop(1, washEdge);
+        ctx.fillStyle = face;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(hand) * 34, Math.sin(hand) * 34);
-        ctx.lineTo(Math.cos(hand) * chronoR * 0.88, Math.sin(hand) * chronoR * 0.88);
+        ctx.arc(0, 0, chronoR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
+      } else {
+        // Draw cached offscreen antique clock face (rim, 12 hour marks, translucent central gear pattern)
+        const faceCanvas = this.getChronoClockFace(chronoR, decay);
+        ctx.drawImage(faceCanvas, -faceCanvas.width * 0.5, -faceCanvas.height * 0.5);
+
+        const hand = def.chronoHandAngle ?? ((this.clock * Math.PI * 2) / 12 - Math.PI / 2);
+        const trailSpan = 0.42;
+        const trailSlices = 6;
+        const innerR = 26;
+        const outerR = chronoR * 0.87;
+
+        // Soft trail of light behind the slow hand (steady layered slices, no shadowBlur, no flashing)
+        for (let s = 0; s < trailSlices; s++) {
+          const frac0 = s / trailSlices;
+          const frac1 = (s + 1) / trailSlices;
+          const a0 = hand - trailSpan * (1 - frac0);
+          const a1 = hand - trailSpan * (1 - frac1);
+          const alpha = 0.015 + frac1 * frac1 * 0.085;
+          ctx.fillStyle = decay
+            ? `rgba(244, 140, 66, ${alpha.toFixed(3)})`
+            : `rgba(248, 224, 150, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, outerR, a0, a1);
+          ctx.arc(0, 0, innerR, a1, a0, true);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Antique tapered clock hand with delicate open ring accent
+        ctx.save();
+        ctx.rotate(hand);
+        const handFill = decay ? 'rgba(244, 146, 72, 0.54)' : 'rgba(246, 218, 136, 0.52)';
+        const handEdge = decay ? 'rgba(138, 52, 16, 0.34)' : 'rgba(126, 92, 32, 0.30)';
+        const eyeX = chronoR * 0.67;
+        ctx.fillStyle = handFill;
+        ctx.strokeStyle = handEdge;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(innerR, -2.5);
+        ctx.lineTo(eyeX - 7, -2.1);
+        ctx.lineTo(eyeX + 7, -1.7);
+        ctx.lineTo(outerR, 0);
+        ctx.lineTo(eyeX + 7, 1.7);
+        ctx.lineTo(eyeX - 7, 2.1);
+        ctx.lineTo(innerR, 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Small ornamental circular eye along the hand
+        ctx.strokeStyle = handFill;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(eyeX, 0, 5.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -10132,6 +10269,138 @@ export class BattleEngine {
     return tinted;
   }
 
+  // S-376 look: draw each Chrono Tower antique clock face once to an offscreen canvas and reuse it every frame.
+  private chronoFaceCache = new Map<string, HTMLCanvasElement>();
+  private getChronoClockFace(radiusPx: number, decay: boolean): HTMLCanvasElement {
+    const r = Math.max(40, Math.round(radiusPx));
+    const key = `${r}:${decay ? 'b' : 'a'}`;
+    const cached = this.chronoFaceCache.get(key);
+    if (cached) return cached;
+
+    const pad = 10;
+    const size = r * 2 + pad * 2;
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+
+    const col = (a: number) => (decay ? `rgba(224, 114, 42, ${a})` : `rgba(218, 178, 92, ${a})`);
+    const hi = (a: number) => (decay ? `rgba(246, 166, 98, ${a})` : `rgba(248, 224, 150, ${a})`);
+    const dark = (a: number) => (decay ? `rgba(138, 52, 16, ${a})` : `rgba(130, 96, 36, ${a})`);
+
+    // Very light edge wash so road, creatures, health bars, and overlapping rings stay clear
+    const wash = c.createRadialGradient(cx, cy, r * 0.52, cx, cy, r);
+    wash.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    wash.addColorStop(0.76, col(0.035));
+    wash.addColorStop(1, col(0.095));
+    c.fillStyle = wash;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fill();
+
+    // Thin outer old-gold (or rust-orange) rim + antique inner bezel & dial track
+    c.strokeStyle = dark(0.24);
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = col(0.46);
+    c.lineWidth = 1.9;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = hi(0.24);
+    c.lineWidth = 1.0;
+    c.beginPath();
+    c.arc(cx, cy, r * 0.962, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = col(0.16);
+    c.lineWidth = 1.0;
+    c.beginPath();
+    c.arc(cx, cy, r * 0.855, 0, Math.PI * 2);
+    c.stroke();
+
+    // Twelve antique hour marks (cardinal marks slightly bolder with small diamond accents)
+    c.lineCap = 'round';
+    for (let h = 0; h < 12; h++) {
+      const ang = (h * Math.PI) / 6 - Math.PI / 2;
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const cardinal = h % 3 === 0;
+      const r0 = r * (cardinal ? 0.855 : 0.892);
+      const r1 = r * 0.954;
+      c.strokeStyle = cardinal ? hi(0.44) : col(0.32);
+      c.lineWidth = cardinal ? 3.0 : 1.7;
+      c.beginPath();
+      c.moveTo(cx + cos * r0, cy + sin * r0);
+      c.lineTo(cx + cos * r1, cy + sin * r1);
+      c.stroke();
+      if (cardinal) {
+        const dx = cx + cos * (r * 0.822);
+        const dy = cy + sin * (r * 0.822);
+        c.fillStyle = hi(0.34);
+        c.beginPath();
+        c.arc(dx, dy, 2.2, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Translucent small gear pattern near the middle (fine strokes so stone floor & creatures remain clearly visible)
+    const drawGear = (gx: number, gy: number, innerRad: number, outerRad: number, teeth: number, spokes: number, alpha: number) => {
+      c.save();
+      c.translate(gx, gy);
+      c.strokeStyle = col(alpha);
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.arc(0, 0, innerRad, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, outerRad, 0, Math.PI * 2);
+      c.stroke();
+
+      // Squared teeth around outer ring
+      const toothR = outerRad + Math.max(3.5, outerRad * 0.12);
+      const step = (Math.PI * 2) / teeth;
+      c.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step - step * 0.18;
+        const a1 = i * step + step * 0.18;
+        c.moveTo(Math.cos(a0) * outerRad, Math.sin(a0) * outerRad);
+        c.lineTo(Math.cos(a0) * toothR, Math.sin(a0) * toothR);
+        c.lineTo(Math.cos(a1) * toothR, Math.sin(a1) * toothR);
+        c.lineTo(Math.cos(a1) * outerRad, Math.sin(a1) * outerRad);
+      }
+      c.stroke();
+
+      // Thin spokes
+      if (spokes > 0) {
+        c.strokeStyle = col(alpha * 0.8);
+        c.lineWidth = 1.05;
+        c.beginPath();
+        for (let s = 0; s < spokes; s++) {
+          const sa = (s * Math.PI * 2) / spokes;
+          c.moveTo(Math.cos(sa) * (innerRad * 0.56), Math.sin(sa) * (innerRad * 0.56));
+          c.lineTo(Math.cos(sa) * innerRad, Math.sin(sa) * innerRad);
+        }
+        c.stroke();
+      }
+      c.restore();
+    };
+
+    const mainGearR = Math.min(54, r * 0.25);
+    drawGear(cx, cy, mainGearR * 0.84, mainGearR, 12, 6, 0.22);
+    drawGear(cx + mainGearR * 0.72, cy - mainGearR * 0.62, mainGearR * 0.22, mainGearR * 0.34, 8, 4, 0.16);
+    drawGear(cx - mainGearR * 0.68, cy + mainGearR * 0.58, mainGearR * 0.18, mainGearR * 0.28, 8, 4, 0.15);
+
+    this.chronoFaceCache.set(key, off);
+    return off;
+  }
+
   // S-334 look: Missile Silo launches upward out of its hatch before arching over to the target (endpoints match sx/sy and tx/ty).
   private computeMissilePos(p: ProjectileRuntime, t: number): { x: number; y: number } {
     const tc = Math.max(0, Math.min(1, t));
@@ -10649,18 +10918,26 @@ export class BattleEngine {
       ? calmLocomotion
         ? -24
         : -26 + Math.sin(cr.animPhase * 1.15) * 6.5
-      : cr.type === 'cinderswarm' || cr.type === 'tombswarm'
+      : cr.type === 'cinderswarm'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 1.65)) * 3.5
+      : cr.type === 'tombswarm'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * (cr.scuttleRate || 1) * 2.35 + (cr.scuttleOffset || 0))) * 2.1
       : cr.type === 'smokephantom'
       ? calmLocomotion
         ? -9
         : -10 + Math.sin(cr.animPhase * 1.05) * 4.5
-      : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
+      : cr.type === 'obsidianknight'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
+      : cr.type === 'vaultguardian'
+      ? calmLocomotion
+        ? 0
+        : 2.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.65) * 3.8
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -10747,18 +11024,26 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.85) * 0.06
-      : cr.type === 'cinderswarm' || cr.type === 'tombswarm'
+      : cr.type === 'cinderswarm'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 1.65) * 0.06
+      : cr.type === 'tombswarm'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * (cr.scuttleRate || 1) * 2.35 + (cr.scuttleOffset || 0)) * 0.085
       : cr.type === 'smokephantom'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.7) * 0.05
-      : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
+      : cr.type === 'obsidianknight'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
+      : cr.type === 'vaultguardian'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.42) * 0.034
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -10993,8 +11278,8 @@ export class BattleEngine {
       if (cr.hitFlash > 0) {
         tintFilter = 'brightness(1.85) saturate(1.4)';
       } else if (isFrozen && cr.timeLocked) {
-        // S-373 look: a still, pale figure while time is stopped (no ice, no flash). AI Studio may restyle.
-        tintFilter = 'grayscale(0.75) sepia(0.3) brightness(1.3)';
+        // S-376 look (replaces S-373 look): still pale-gold figure while Time Locked (no ice, no blue, no flash).
+        tintFilter = 'grayscale(0.32) sepia(0.68) saturate(1.08) brightness(1.22)';
       } else if (isFrozen && !cr.shockStunned) {
         tintFilter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
       } else if ((cr.cooledTimer || 0) > 0) {
@@ -11004,8 +11289,8 @@ export class BattleEngine {
       } else if (cr.corrodeTimer > 0) {
         tintFilter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
       } else if ((cr.chronoTimer || 0) > 0) {
-        // S-373 look: a pale old-gold tint in the Chrono ring. AI Studio may restyle.
-        tintFilter = 'sepia(0.45) brightness(1.12)';
+        // S-376 look (replaces S-373 look): soft pale-gold tint on creatures slowed by the Chrono Tower.
+        tintFilter = 'sepia(0.55) saturate(1.15) hue-rotate(6deg) brightness(1.14)';
       } else if (isSlowed && !cfg.frostproof) {
         tintFilter = 'hue-rotate(115deg) brightness(1.12)';
       } else if (cr.type === 'galewraith' && cr.dashTimer > 0) {
@@ -14902,13 +15187,27 @@ export class BattleEngine {
         }
         ctx.restore();
       } else if (cr.freezeTimer > 0 && cr.timeLocked) {
-        // S-373 look: a still, thin ring at the feet of a creature stopped in time. AI Studio may restyle (no flashing).
+        // S-376 look (replaces S-373 look): still, thin antique-gold ring at the feet of a Time Locked creature (no ice, no blue, no flashing).
+        const rx = 22 * scale;
+        const ry = 8 * scale;
         ctx.save();
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.8)';
+        ctx.strokeStyle = 'rgba(245, 208, 108, 0.85)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(cr.x, cr.y + 3, 22 * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(cr.x, cr.y + 3, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cr.x, cr.y + 3, rx * 0.82, ry * 0.82, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.arc(cr.x + Math.cos(a) * rx, cr.y + 3 + Math.sin(a) * ry, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       } else if (cr.freezeTimer > 0) {
         // Glacier Totem (S-244): translucent faceted ice block encasing frozen creatures that visibly melts away
@@ -14964,6 +15263,41 @@ export class BattleEngine {
           ctx.arc(-bw * 0.55, -bh * 0.5 + dropT * bh * 0.5, 2.2, 0, Math.PI * 2);
           ctx.arc(bw * 0.48, -bh * 0.65 + ((dropT + 0.5) % 1) * bh * 0.65, 2.0, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // S-376 look: drifting pale-gold specks on Chrono-slowed creatures, and small rust-orange flecks on creatures inside Decay Field (off in calm motion and while Time Locked).
+      if (!calm && !(cr.freezeTimer > 0 && cr.timeLocked) && ((cr.chronoDecayTimer || 0) > 0 || (cr.chronoTimer || 0) > 0)) {
+        const isDecay = (cr.chronoDecayTimer || 0) > 0;
+        const hSpan = (isBoss ? 56 : 34) * scale;
+        const wSpan = (isBoss ? 22 : 14) * scale;
+        const baseTop = cr.y - hSpan - 6;
+        ctx.save();
+        for (let i = 0; i < 3; i++) {
+          const t = (this.clock * (isDecay ? 0.56 : 0.42) + cr.animPhase * 0.37 + i * 0.333) % 1;
+          const alpha = Math.sin(t * Math.PI) * (isDecay ? 0.82 : 0.78);
+          if (alpha <= 0.04) continue;
+          const side = i === 0 ? -0.85 : i === 1 ? 0.85 : 0.1;
+          const driftX = isDecay ? side * (wSpan * (0.65 + t * 0.55)) : side * wSpan + Math.sin(t * Math.PI * 2 + i) * 2.2;
+          const px = cr.x + driftX;
+          const py = baseTop + t * (hSpan + 6);
+          ctx.globalAlpha = alpha;
+          if (isDecay) {
+            ctx.fillStyle = i === 0 ? '#ea580c' : i === 1 ? '#c2410c' : '#fb923c';
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(t * 2.4 + i * 1.3);
+            const sz = (i === 1 ? 2.4 : 3.0) * Math.min(1.25, scale);
+            ctx.fillRect(-sz * 0.5, -sz * 0.4, sz, sz * 0.75);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = i === 0 ? '#fef08a' : i === 1 ? '#fde68a' : '#f5d06c';
+            const rad = (i === 2 ? 1.6 : 2.1) * Math.min(1.25, scale);
+            ctx.beginPath();
+            ctx.arc(px, py, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-376): S-376: Vault Gate looks.
+
 ## 2026-12-22 (S-375): S-375: Vault Gate scout reports (studio-code/S-375).
 
 ## 2026-12-22 (S-374): S-374: Vault Gate map, waves and health (studio-code/S-374).
