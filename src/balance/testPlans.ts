@@ -83,6 +83,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   radar: 'a',
   missile: 'a',
   orbital: 'b',
+  chrono: 'b',
   shocktrap: 'a',
 };
 
@@ -153,6 +154,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-362: the Gunship is a flier with a metal coat (the orders say a blast or a beam); the boss card names the beam only.
   gunship: ['missile', 'rocket', 'orbital'],
   overlord: [],
+  // S-373: the Guardian's card says light, flames or a zap; the Swarm's says slow them down, then blast them.
+  vaultguardian: ['prism', 'laser', 'tesla', 'flame'],
+  tombswarm: ['chrono', 'rocket', 'mortar'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */
@@ -543,11 +547,22 @@ export function plansFor(
     w.groups.some((g) => Boolean(getCr(g.type)?.flying))
   );
 
+  // S-373: on a level with the Chrono Tower, the plans that only list damage towers also buy what the cards ask for: a
+  // Chrono second, and a Sentinel Lens fourth when a hidden creature comes. Same number of towers. Older levels: no change.
+  const hidden = getLevelWaves(L, difficulty).some((w) => w.groups.some((g) => Boolean(getCr(g.type)?.camo)));
+  const helped = (wants: PlanWant[]): PlanWant[] => {
+    if (!has('chrono') || wants.length < 5) return wants;
+    const out = [...wants];
+    out.splice(1, 0, { type: 'chrono', at: wants[0].at });
+    if (hidden && has('lens')) out.splice(3, 0, { type: 'lens', at: wants[0].at });
+    return out.slice(0, wants.length);
+  };
+
   return [
     {
       num: 1,
       name: 'Kill box',
-      wants: has('golem') && aoe.length ? [{ type: 'golem', at: 'choke' }, ...cyc(aoe, 13, 'choke')] : null,
+      wants: has('golem') && aoe.length ? helped([{ type: 'golem', at: 'choke' }, ...cyc(aoe, 13, 'choke')]) : null,
       wantSpec: 'W W W -',
       noUp: false,
     },
@@ -555,7 +570,7 @@ export function plansFor(
       num: 2,
       name: 'Golem trap',
       wants: has('golem', 'gravity', 'spike')
-        ? [...cyc(['golem', 'golem', 'gravity', 'spike', 'spike'], 5, 'choke'), ...cyc(dmg, 9, 'choke')]
+        ? helped([...cyc(['golem', 'golem', 'gravity', 'spike', 'spike'], 5, 'choke'), ...cyc(dmg, 9, 'choke')])
         : null,
       wantSpec: 'W W W C',
       noUp: false,
@@ -563,14 +578,14 @@ export function plansFor(
     {
       num: 3,
       name: 'Frost ambush',
-      wants: has('frost') ? [{ type: 'frost', at: 'rift' }, ...cyc(dmg, 13, 'rift')] : null,
+      wants: has('frost') ? helped([{ type: 'frost', at: 'rift' }, ...cyc(dmg, 13, 'rift')]) : null,
       wantSpec: 'W W W C',
       noUp: false,
     },
     {
       num: 4,
       name: 'Gravity cluster',
-      wants: has('gravity') ? [{ type: 'gravity', at: 'mid' }, ...cyc(dmg, 13, 'mid')] : null,
+      wants: has('gravity') ? helped([{ type: 'gravity', at: 'mid' }, ...cyc(dmg, 13, 'mid')]) : null,
       wantSpec: 'W W C -',
       noUp: false,
     },
@@ -589,14 +604,14 @@ export function plansFor(
     {
       num: 6,
       name: 'Two lines',
-      wants: [...cyc(dmg, 7, 'rift'), ...cyc(dmg, 7, 'anchor')],
+      wants: helped([...cyc(dmg, 7, 'rift'), ...cyc(dmg, 7, 'anchor')]),
       wantSpec: '- - B B',
       noUp: false,
     },
     {
       num: 7,
       name: 'Last stand',
-      wants: cyc(dmg, 14, 'anchor'),
+      wants: helped(cyc(dmg, 14, 'anchor')),
       wantSpec: '- - - L',
       noUp: false,
     },

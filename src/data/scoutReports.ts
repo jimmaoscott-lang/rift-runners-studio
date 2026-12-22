@@ -56,6 +56,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-364: World 6 Level 5.
   escort: 'gunship',
   overlord: 'overlord',
+  // S-375: World 7 Level 1.
+  giant: 'vaultguardian',
+  swarm: 'tombswarm',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -323,5 +326,34 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'brute', others: ['escort', 'hornet'],
       text: 'The escort will fly out to start this wave, and the storm brute will march in next. Then come the airship and the hornet. The overlord will rise up, and the jet will zoom in right behind it.',
       named: ['gunship', 'stormmech', 'airship', 'gundrone', 'overlord', 'jettrooper'] },
+  ],
+  // S-375 (Claude, Dec 22): Vault Gate. Text source: docs/W7-L1-ORDERS.md. World 7 reports give a reason, and the question
+  // asks for the cause or the effect (docs/DESIGN.md section 32), so an answer can be a word for how or what, and not only a
+  // creature. A question that ends in "is" or "are" is finished by the answer. True on every difficulty.
+  'w7-l1': [
+    { id: 'w7a02', wave: 2, question: 'Why can the swarm pass the giants? The swarm is ...', questionEs: '¿Por qué puede «the swarm» pasar a «the giants»?',
+      answer: 'fast', others: ['slow', 'strong'],
+      text: 'The storm brute pack will march out to start this wave, and hornets will buzz in next. A stone giant or two will come after them. A little swarm will rush down the east road at the end. The swarm is fast, so it can pass the giants.',
+      named: ['stormmech', 'gundrone', 'vaultguardian', 'tombswarm'] },
+    { id: 'w7a03', wave: 3, question: 'What will the swarm do at the fork?', questionEs: '¿Qué hará «the swarm» en «the fork», donde el camino se divide?',
+      answer: 'split', others: ['stop', 'jam'],
+      text: 'A big swarm will lead this wave. The road splits at the fork, so the swarm will split in two and take each road. A stone giant or two will march in next. Rays will drift in, and a tank or two will close it out.',
+      named: ['tombswarm', 'vaultguardian', 'cloudray', 'riotmech'] },
+    { id: 'w7a04', wave: 4, question: 'What will hurt a stone giant?', questionEs: '¿Qué le hará daño a «a stone giant»?',
+      answer: 'light', others: ['bows', 'jets'],
+      text: 'Stone giants will lead, so this wave starts slow. Jets will zoom over them. Then a swarm will rush in, and the storm brute pack will be at the back. A bow can not hurt stone, so use light on the giants.',
+      named: ['vaultguardian', 'jettrooper', 'tombswarm', 'stormmech'] },
+    { id: 'w7a05', wave: 5, question: 'What can jam the clock?', questionEs: '¿Qué puede trabar «the clock»?',
+      answer: 'hornets', others: ['tanks', 'giants'],
+      text: 'Hornets will buzz in to start this wave. A hornet can jam a cannon, so keep the clock back from the road. A big swarm will rush in next, and more stone giants will march in after it. Tanks will be at the end.',
+      named: ['gundrone', 'tombswarm', 'vaultguardian', 'riotmech'] },
+    { id: 'w7a06', wave: 6, question: 'What will a ray do when no light shines on it?', questionEs: '¿Qué hará «a ray» si ninguna luz la alumbra?',
+      answer: 'hide', others: ['jam', 'split'],
+      text: 'Rays will drift in to start this wave. A ray hides until light shines on it, so keep a ring of light on the road. Stone giants, a swarm and the storm brute pack will come next. Jets will close it out.',
+      named: ['cloudray', 'vaultguardian', 'tombswarm', 'stormmech', 'jettrooper'] },
+    { id: 'w7a07', wave: 7, question: 'Why will the jets pass the giants? The giants are ...', questionEs: '¿Por qué «the jets» van a pasar a «the giants»?',
+      answer: 'slow', others: ['fast', 'weak'],
+      text: 'A huge swarm will lead this wave. A line of stone giants will march behind it. Hornets, tanks and rays will come next. Jets will come at the end, but the giants are slow, so the jets will pass them.',
+      named: ['tombswarm', 'vaultguardian', 'gundrone', 'riotmech', 'cloudray', 'jettrooper'] },
   ],
 };

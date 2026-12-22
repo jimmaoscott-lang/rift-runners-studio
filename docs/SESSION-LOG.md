@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-375): S-375: Vault Gate scout reports (studio-code/S-375).
+
+## 2026-12-22 (S-374): S-374: Vault Gate map, waves and health (studio-code/S-374).
+
+## 2026-12-22 (S-373): S-373: Chrono Tower, Vault Guardian and Tomb Swarm (studio-code/S-373).
+
 ## 2026-12-22 (S-372): S-372: Vault Gate card word clips (words2) (all 36 of 36 keys packed in Leda via gemini-4-live after TTS daily limit; check:audio: words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 549 "en" clips, 740.40s, 5923821 bytes; 0 new key fails; 15 pre-existing S-370/S-371 left-out keys remain missing; needed >2 tries: bow [3]).
 
 ## 2026-12-22 (S-371): S-371: Vault Gate tap choice clips (words2) (75 of 87 keys packed in Leda; check:audio: words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 513 "en" clips, 693.10s, 5545389 bytes; left out after 5 failed blind-check tries: stoniz, stoped, droped, finishid, attackid, stoping, jomp, zands, frint, thapping, thop, plend; needed >2 tries: thingiz [3], planetiz [3], jumpid [3], hopped [4], flotch [5], vemped [3], vumpid [3], vump [3], planding [3]).

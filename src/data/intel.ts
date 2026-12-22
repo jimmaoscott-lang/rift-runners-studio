@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-373 (Claude, W7-L1 brief). New Spanish lines for the Spanish teacher review.
+  vaultguardian: {
+    id: 'vaultguardian',
+    does: 'A giant made of stone. It is slow and strong. A shot from a bow or a rail just bounces off it.',
+    beats: 'Use light, flames or a zap.',
+    esDoes: 'Un gigante de piedra. Es lento y fuerte. Los disparos de arco o de riel rebotan en él.',
+    esBeats: 'Usa luz, llamas o una descarga eléctrica.',
+  },
+  tombswarm: {
+    id: 'tombswarm',
+    does: 'A swarm of little, fast bugs from the vault. Each bug is weak, but lots of them come at once.',
+    beats: 'Slow them down, then blast them.',
+    esDoes: 'Un enjambre de bichos pequeños y rápidos de la bóveda. Cada uno es débil, pero llegan muchos a la vez.',
+    esBeats: 'Hazlos ir más lento y luego usa una explosión.',
+  },
   // S-236 (Claude, W5-L1 brief). From World 5 the cards have no audio, so the words stay easy to read.
   // New Spanish lines for the Spanish teacher review.
   magmaslug: {

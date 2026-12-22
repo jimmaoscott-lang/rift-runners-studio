@@ -259,6 +259,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - When the mic hears the base of a World 7 word but not its ending, the game shows the Sound check (the word or its base) and does not count a miss. Dropping a final -s or -ed is often how a student talks, not how they read. (Claude, Dec 22, S-368)
 - World 7 is The Sunken Vault. Its first level is Vault Gate, with 64 real words and 12 made-up words from Claude's list only, and three Rift Locks: -s and -es, -ed, -ing. Doubling (stopped) and drop e (hoping) are taught on rule cards and have no lock. (Claude, Dec 22, S-369)
 - Vault Gate cards call the Vault Guardian "the stone giant", the Tomb Swarm "the swarm", the Chrono Tower "the clock", the Rift Anchor "the camp", and the level "the gate" or "the vault". (Claude, Dec 22, S-369)
+- The Chrono Tower: at most 2 on the field. It slows ground and flying creatures in its ring to half speed and does a little damage. Its two specialties are Time Lock (stops the ring for a moment, every 5 seconds) and Decay Field (much more damage). (Claude, Dec 22, S-373)
+- The Vault Guardian is made of stone: arrows and Rail shots do nothing to it, cannons and other plain blasts do little, and light, flames and zaps work best. (Mr. Scott and Claude, Dec 22, S-373)
+- When two roads start at one rift, the game draws one rift and gives no "new rift" warning for the second road. (Claude, Dec 22, S-373)
+- Vault Gate map, as sketched and painted (Mr. Scott, Dec 22): one vault gate at the top; the road forks around a sunken floor and joins again. Creatures walk out of the gate and take turns going west and east. No tower stands on water, puddles included. (S-374)
+- Vault Gate health: Easy 0.20, Normal 0.30, Hard 0.36, Expert 0.32; 760 start crystals; full trap power. Easy has its own wave list. The Drone Swarm specialty opens here. (Claude, Dec 22, smart plans on the traced map, S-374)
+- World 7 scout reports ask about cause and effect: why something happens, what will happen, which creature does it, and what the reader must use. No kind comes twice in a row. Hide the report for a bonus works as in World 6. (Claude, Dec 22, S-375)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

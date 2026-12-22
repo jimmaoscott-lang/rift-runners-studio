@@ -2100,6 +2100,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-373 (Claude). New lines for the Spanish teacher review.
+  chrono: {
+    nameEs: 'Torre del Tiempo',
+    descEs: 'Hace que el tiempo vaya más lento dentro del anillo. Las bestias del camino y del aire van más despacio. Hace poco daño, así que pon cañones a su lado.',
+    spec: {
+      a: {
+        nameEs: 'Bloqueo de Tiempo',
+        descEs: 'Detiene el tiempo. Cada bestia del anillo se queda quieta un momento.',
+      },
+      b: {
+        nameEs: 'Campo de Deterioro',
+        descEs: 'El tiempo corre más rápido para las bestias del anillo. Se oxidan y se agrietan.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {

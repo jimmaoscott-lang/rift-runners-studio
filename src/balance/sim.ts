@@ -22,6 +22,7 @@ import {
   zapCannotHurt,
   fireCannotHurt,
   arrowCannotHurt,
+  railCannotHurt,
   CHARGE_RULES,
   MAGMA_RULES,
   HERO_POWER_ORDER,
@@ -84,6 +85,7 @@ export interface SimExtraCreatureDef extends Omit<CreatureDef, 'id' | 'splitsInt
   splitsInto?: { type: string; count: number };
   laserResist?: number;
   physResist?: number;
+  railProof?: boolean;
   frostWeak?: number;
   healer?: number;
   camo?: boolean;
@@ -118,6 +120,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   net: 2,
   // S-306: Sonic Cannon, at most 2 (the game reads this list too).
   sonic: 2,
+  // S-373: Chrono Tower, at most 2 (the game reads this list too). Three or four held Expert with only road traps.
+  chrono: 2,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';
@@ -1963,6 +1967,9 @@ class HeadlessBattleSim {
       cr.corrodeTimer = Math.max(cr.corrodeTimer, 1.0);
       cr.armorShredTimer = Math.max(cr.armorShredTimer, 1.0);
     }
+
+    // S-373: a Rail slug does nothing to stone (railCannotHurt), as in the game.
+    if (dType === 'rail' && railCannotHurt(cfg)) return;
 
     let typeResist = 0;
     if (dType === 'fire') {

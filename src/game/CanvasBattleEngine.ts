@@ -27,6 +27,7 @@ import {
   zapCannotHurt,
   fireCannotHurt,
   arrowCannotHurt,
+  railCannotHurt,
   CHARGE_RULES,
   MAGMA_RULES,
   WaveDef,
@@ -287,6 +288,10 @@ interface CreatureRuntime {
   stasisLocked?: boolean;
   /** S-275 look-only flag: true when current freezeTimer comes from a Shock Trap (electric sparks vs Glacier ice block). */
   shockStunned?: boolean;
+  /** S-373 Time Lock: this freeze is a stop in time (drawn as a still, pale figure, no ice). */
+  timeLocked?: boolean;
+  /** S-373: seconds left of the Chrono Tower's pale tint. */
+  chronoTimer?: number;
   /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
   shieldShimmerTimer?: number;
   /** S-367 look only: when the Overlord's shell ring last brightened (this.clock, real seconds at any battle speed). */
@@ -807,7 +812,8 @@ export class BattleEngine {
         return { x: r[0] * MAP_W, y: r[1] * MAP_H };
       }),
     ];
-    this.riftOpened = this.paths.map((_p, k) => k === 0);
+    // S-373: a road that starts at the first rift (Vault Gate) is open from the start: no second swirl, burst or warning.
+    this.riftOpened = this.paths.map((_p, k) => k === 0 || this.sharesFirstRift(k));
     this.riftOpenLineAt = 0;
     this.campPos = { x: level.campUv[0] * MAP_W, y: level.campUv[1] * MAP_H };
     this.wardenPos = { x: level.wardenUv[0] * MAP_W, y: level.wardenUv[1] * MAP_H };
@@ -2364,6 +2370,12 @@ export class BattleEngine {
     return best;
   }
 
+  // S-373: road k comes out of the first rift (one gate, two roads).
+  private sharesFirstRift(k: number): boolean {
+    const rp = this.riftsPos[k];
+    return Boolean(rp) && Math.hypot(rp.x - this.riftPos.x, rp.y - this.riftPos.y) < 40;
+  }
+
   // S-161: a rift opening for the first time. S-161 look: AI Studio may restyle.
   private flashRift(k: number) {
     const rp = this.riftsPos[k];
@@ -2490,7 +2502,12 @@ export class BattleEngine {
     // S-236: fire does nothing to a fireproof creature: no damage, no burn (fireCannotHurt).
     // S-255: and arrows do nothing to a knight (a Harpoon is not an arrow).
     const hitBy: string = opts?.sourceDef?.type ?? opts?.source ?? '';
-    if ((dType === 'fire' && fireCannotHurt(cfg)) || (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg))) {
+    // S-373: and a Rail slug does nothing to stone.
+    if (
+      (dType === 'fire' && fireCannotHurt(cfg)) ||
+      (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg)) ||
+      (dType === 'rail' && railCannotHurt(cfg))
+    ) {
       // S-236 look: AI Studio may restyle (a small gray "no harm" puff and the words NO HARM, at most every 1.6 s)
       if (cr.resistTextCd <= 0) {
         cr.resistTextCd = 1.6;
@@ -2536,6 +2553,10 @@ export class BattleEngine {
       typeResist = cfg.laserResist || 0;
       resistLabel = 'LASER RESIST';
       if (laserCannotHurt(cfg)) return;
+    } else if (dType === 'physical' || dType === 'rail') {
+      // S-373: stone shrugs off part of a plain hit (physResist), as in the Balance Lab.
+      typeResist = cfg.physResist || 0;
+      resistLabel = 'TOUGH STONE';
     }
     // S-198: zap does nothing to a Jelly Drifter (a Tesla never aims or chains to it anyway).
     if (dType === 'electric' && zapCannotHurt(cfg)) {
@@ -2582,7 +2603,8 @@ export class BattleEngine {
       if (cr.dotAccum >= 6) {
         const shown = Math.round(cr.dotAccum);
         cr.dotAccum = 0;
-        cr.hitFlash = Math.max(cr.hitFlash, 0.08);
+        // S-373: no blink from the Chrono ring (Decay Field would blink about five times a second).
+        if (hitBy !== 'chrono') cr.hitFlash = Math.max(cr.hitFlash, 0.08);
         const dmgColor = heavilyResisted
           ? '#94a3b8'
           : dType === 'frost'
@@ -3176,6 +3198,7 @@ export class BattleEngine {
   private stepSimulation(dt: number) {
     if (this.rallyTimer > 0) this.rallyTimer = Math.max(0, this.rallyTimer - dt);
     if (this.freezeTimer > 0) this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+    for (const cr of this.creatures) if (cr.chronoTimer) cr.chronoTimer = Math.max(0, cr.chronoTimer - dt);
     if (this.wardenCastTimer > 0) this.wardenCastTimer = Math.max(0, this.wardenCastTimer - dt);
 
     if (this.phase === 'between' && this.autoWaveTimer > 0 && this.freezeTimer <= 0) {
@@ -3516,7 +3539,10 @@ export class BattleEngine {
 
       if (cr.freezeTimer > 0) {
         cr.freezeTimer = Math.max(0, cr.freezeTimer - dt);
-        if (cr.freezeTimer <= 0) cr.shockStunned = false;
+        if (cr.freezeTimer <= 0) {
+          cr.shockStunned = false;
+          cr.timeLocked = false;
+        }
         continue;
       }
 
@@ -6397,6 +6423,56 @@ export class BattleEngine {
             life: 0.55,
           });
         }
+      } else if (def.type === 'chrono') {
+        // S-373 Chrono Tower: slows every creature in the ring, ground and air, and wears it down a little. Time Lock stops
+        // them for freezeTime once every freezeEvery seconds (a boss for less time). The Balance Lab fights the same way
+        // (sim.ts, behavior 'frost').
+        const rangePx = (st.range || 9) * this.RANGE_UNIT_PX;
+        const inRing = this.creatures.filter(
+          (cr) => cr.alive && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+        );
+        for (const cr of inRing) {
+          const crCfg = CREATURES[cr.type];
+          if (!crCfg.frostproof) {
+            const resist = crCfg.slowResist || 0;
+            const mult = 1 - (st.slow || 0.5) * (1 - resist);
+            if (mult < cr.slowMult) cr.slowMult = mult;
+            cr.slowTimer = Math.max(cr.slowTimer, 0.45 * (1 - resist * 0.5));
+            cr.chronoTimer = 0.45;
+            if (mult < 1) this.recordSupportEffect(cr, def.type, def);
+          }
+          if (st.dps) {
+            this.damageCreature(cr, st.dps * rateBoost * dt, {
+              damageType: 'physical',
+              isDot: true,
+              source: def.type,
+              sourceDef: def,
+            });
+          }
+        }
+        if (st.freezeEvery) {
+          def.freezeCd -= dt * rateBoost;
+          if (def.freezeCd <= 0) {
+            const victims = inRing.filter((c) => c.alive && !CREATURES[c.type].frostproof);
+            if (victims.length > 0) {
+              def.freezeCd = st.freezeEvery;
+              for (const v of victims) {
+                const vCfg = CREATURES[v.type];
+                const slowRes = vCfg.slowResist || 0;
+                if (slowRes >= 0.75 || v.freezeImmuneTimer > 0) continue;
+                const dur = (st.freezeTime || 1.6) * (1 - slowRes * 0.65) * (vCfg.isBoss ? 0.45 : 1);
+                if (dur >= 0.25) {
+                  v.freezeTimer = Math.max(v.freezeTimer, dur);
+                  v.freezeImmuneTimer = dur + 3.5;
+                  v.stasisLocked = false;
+                  v.shockStunned = false;
+                  v.timeLocked = true;
+                  this.recordSupportEffect(v, def.type, def);
+                }
+              }
+            }
+          }
+        }
       } else if (def.type === 'frost') {
         const rangePx = (st.range || 3.8) * this.RANGE_UNIT_PX;
         let slowedAny = false;
@@ -6471,6 +6547,7 @@ export class BattleEngine {
                   v.freezeImmuneTimer = dur + 3.5;
                   v.stasisLocked = false;
                   v.shockStunned = false;
+                  v.timeLocked = false;
                   this.recordSupportEffect(v, def.type, def);
                 }
               }
@@ -8052,7 +8129,7 @@ export class BattleEngine {
     this.drawRiftPortal(ctx);
     // S-161: a second rift shows once it has opened. S-161 look: AI Studio may restyle.
     for (let k = 1; k < this.riftsPos.length; k++) {
-      if (this.riftOpened[k]) this.drawRiftPortal(ctx, this.riftsPos[k]);
+      if (this.riftOpened[k] && !this.sharesFirstRift(k)) this.drawRiftPortal(ctx, this.riftsPos[k]);
     }
 
     // 4. Warm golden Anchor Sanctuary rune pad
@@ -8380,7 +8457,7 @@ export class BattleEngine {
       if (ghostSprite) {
         const isFlatTrap = this.buildSel === 'spike' || this.buildSel === 'gravity' || this.buildSel === 'fog' || this.buildSel === 'shocktrap';
         const targetH =
-          this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital'
+          this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital' || this.buildSel === 'chrono'
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
             ? 104
@@ -9221,6 +9298,45 @@ export class BattleEngine {
       ctx.restore();
     }
 
+    // S-373 look: the Chrono Tower's ring: a faint clock face on the ground with one slow hand (12 seconds a turn). Calm
+    // motion: a plain ring. No flashing. AI Studio may restyle.
+    if (def.type === 'chrono') {
+      const chronoR = (this.getDefenderStats(def).range || 9) * this.RANGE_UNIT_PX;
+      const decay = def.spec === 'b';
+      const ink = (a: number) => (decay ? `rgba(251, 146, 60, ${a})` : `rgba(253, 230, 138, ${a})`);
+      ctx.save();
+      const face = ctx.createRadialGradient(0, 0, chronoR * 0.3, 0, 0, chronoR);
+      face.addColorStop(0, ink(0));
+      face.addColorStop(1, ink(0.09));
+      ctx.fillStyle = face;
+      ctx.beginPath();
+      ctx.arc(0, 0, chronoR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ink(0.38);
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      if (!this.isCalmMotion()) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = ink(0.32);
+        for (let h = 0; h < 12; h++) {
+          const a = (h * Math.PI) / 6;
+          ctx.lineWidth = h % 3 === 0 ? 4 : 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * chronoR * (h % 3 === 0 ? 0.9 : 0.94), Math.sin(a) * chronoR * (h % 3 === 0 ? 0.9 : 0.94));
+          ctx.lineTo(Math.cos(a) * chronoR * 0.98, Math.sin(a) * chronoR * 0.98);
+          ctx.stroke();
+        }
+        const hand = (this.clock * Math.PI * 2) / 12 - Math.PI / 2;
+        ctx.strokeStyle = ink(0.4);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(hand) * 34, Math.sin(hand) * 34);
+        ctx.lineTo(Math.cos(hand) * chronoR * 0.88, Math.sin(hand) * chronoR * 0.88);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // S-244 look: Frost Totem ground rings (L2 subtle, L3 frost ring, Glacier ice rim, Blizzard swirling snow & wind; kept faint so they never overpower the map)
     if (def.type === 'frost' && (def.level >= 2 || def.spec)) {
       const frostR = (this.getDefenderStats(def).range || 3.8) * this.RANGE_UNIT_PX;
@@ -9451,7 +9567,7 @@ export class BattleEngine {
         : 0;
 
     const targetH =
-      def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital'
+      def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital' || def.type === 'chrono'
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
         ? 104
@@ -10315,8 +10431,10 @@ export class BattleEngine {
         ? 34
         : cr.type === 'airship'
         ? 42
-        : cr.type === 'gunship'
+        : cr.type === 'gunship' || cr.type === 'vaultguardian'
         ? 34
+        : cr.type === 'tombswarm'
+        ? 15
         : cr.type === 'gundrone'
         ? 20
         : cr.type === 'cloudray'
@@ -10393,7 +10511,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -10531,7 +10649,7 @@ export class BattleEngine {
       ? calmLocomotion
         ? -24
         : -26 + Math.sin(cr.animPhase * 1.15) * 6.5
-      : cr.type === 'cinderswarm'
+      : cr.type === 'cinderswarm' || cr.type === 'tombswarm'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 1.65)) * 3.5
@@ -10539,7 +10657,7 @@ export class BattleEngine {
       ? calmLocomotion
         ? -9
         : -10 + Math.sin(cr.animPhase * 1.05) * 4.5
-      : cr.type === 'obsidianknight'
+      : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
@@ -10629,7 +10747,7 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.85) * 0.06
-      : cr.type === 'cinderswarm'
+      : cr.type === 'cinderswarm' || cr.type === 'tombswarm'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 1.65) * 0.06
@@ -10637,7 +10755,7 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.7) * 0.05
-      : cr.type === 'obsidianknight'
+      : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
@@ -10704,7 +10822,7 @@ export class BattleEngine {
         ? 66
         : cr.type === 'cinderimp' || cr.type === 'ashimp'
         ? 64
-        : cr.type === 'obsidianknight'
+        : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
         ? 102
         : cr.type === 'rockcharger'
         ? 96
@@ -10714,6 +10832,8 @@ export class BattleEngine {
         ? 82
         : cr.type === 'cinderswarm'
         ? 48
+        : cr.type === 'tombswarm'
+        ? 42
         : cr.type === 'lavadrake'
         ? 108
         : cr.type === 'magmaslug'
@@ -10872,6 +10992,9 @@ export class BattleEngine {
       let tintFilter = '';
       if (cr.hitFlash > 0) {
         tintFilter = 'brightness(1.85) saturate(1.4)';
+      } else if (isFrozen && cr.timeLocked) {
+        // S-373 look: a still, pale figure while time is stopped (no ice, no flash). AI Studio may restyle.
+        tintFilter = 'grayscale(0.75) sepia(0.3) brightness(1.3)';
       } else if (isFrozen && !cr.shockStunned) {
         tintFilter = 'hue-rotate(155deg) brightness(1.35) saturate(1.5)';
       } else if ((cr.cooledTimer || 0) > 0) {
@@ -10880,6 +11003,9 @@ export class BattleEngine {
         tintFilter = 'grayscale(0.95) sepia(0.35) hue-rotate(178deg) saturate(1.45) brightness(0.56) contrast(1.12)';
       } else if (cr.corrodeTimer > 0) {
         tintFilter = 'sepia(0.35) hue-rotate(65deg) saturate(1.75) brightness(1.08)';
+      } else if ((cr.chronoTimer || 0) > 0) {
+        // S-373 look: a pale old-gold tint in the Chrono ring. AI Studio may restyle.
+        tintFilter = 'sepia(0.45) brightness(1.12)';
       } else if (isSlowed && !cfg.frostproof) {
         tintFilter = 'hue-rotate(115deg) brightness(1.12)';
       } else if (cr.type === 'galewraith' && cr.dashTimer > 0) {
@@ -11178,7 +11304,7 @@ export class BattleEngine {
     }
 
     // Crisp frozen crystal diamond sheath (skipped for Shock Trap stuns, which draw electric sparks instead)
-    if (isFrozen && !cr.shockStunned) {
+    if (isFrozen && !cr.shockStunned && !cr.timeLocked) {
       const sheathW = cfg.isBoss ? 36 : 24;
       ctx.strokeStyle = '#bae6fd';
       ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
@@ -14774,6 +14900,15 @@ export class BattleEngine {
           }
           ctx.stroke();
         }
+        ctx.restore();
+      } else if (cr.freezeTimer > 0 && cr.timeLocked) {
+        // S-373 look: a still, thin ring at the feet of a creature stopped in time. AI Studio may restyle (no flashing).
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cr.x, cr.y + 3, 22 * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
       } else if (cr.freezeTimer > 0) {
         // Glacier Totem (S-244): translucent faceted ice block encasing frozen creatures that visibly melts away

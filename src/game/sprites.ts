@@ -41,6 +41,9 @@ export type SpriteKey =
   | 'orbital'
   | 'gunship'
   | 'overlord'
+  | 'chrono'
+  | 'vaultguardian'
+  | 'tombswarm'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -135,7 +138,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l3': '/src/assets/images/map_w6_l3_cloud_deck_1797725024372.jpg', // S-317
   'w6-l4': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-331
   'w6-l5': '/src/assets/images/map_w6_l5_overlord_spire_1797947591203.jpg', // S-363
-  'w7-l1': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-369: stand-in until the World batch
+  'w7-l1': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-374
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -177,6 +180,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   orbital: '/src/assets/images/sprite_orbital_laser_1797947532316.jpg', // S-362
   gunship: '/src/assets/images/sprite_escort_gunship_1797947531530.jpg',
   overlord: '/src/assets/images/sprite_skyport_overlord_1797947532384.jpg',
+  chrono: '/src/assets/images/sprite_chrono_tower_1797956967631.jpg', // S-373
+  vaultguardian: '/src/assets/images/sprite_vault_guardian_1797956975732.jpg',
+  tombswarm: '/src/assets/images/sprite_tomb_swarm_1797956969337.jpg',
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
@@ -256,6 +262,8 @@ const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   ashtitan: [[0.4004, 0.543]],
   // S-362: the six gaps between the Orbital Laser's struts.
   orbital: [[0.4372, 0.2274], [0.5612, 0.2275], [0.3359, 0.2783], [0.6622, 0.2781], [0.4149, 0.5303], [0.5832, 0.5342]],
+  // S-373: the ten gaps in the Chrono Tower's gears and beside its hourglass.
+  chrono: [[0.4577, 0.2006], [0.5423, 0.2006], [0.3417, 0.3542], [0.6834, 0.3762], [0.3041, 0.3856], [0.6928, 0.4201], [0.2978, 0.4263], [0.7085, 0.5078], [0.3103, 0.558], [0.6771, 0.5674]],
 };
 
 function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {

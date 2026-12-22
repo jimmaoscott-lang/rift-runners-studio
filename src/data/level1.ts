@@ -143,7 +143,8 @@ export type DefenderType =
   | 'sonic'
   | 'radar'
   | 'missile'
-  | 'orbital';
+  | 'orbital'
+  | 'chrono';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -229,7 +230,9 @@ export type CreatureType =
   | 'airship'
   | 'gundrone'
   | 'gunship'
-  | 'overlord';
+  | 'overlord'
+  | 'vaultguardian'
+  | 'tombswarm';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -263,6 +266,10 @@ export interface CreatureDef {
   // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
   camoEasyVisible?: boolean;
   arrowResist?: number;
+  /** S-373: stone. A Rail slug does nothing to it (railCannotHurt), the way arrows do nothing at arrowResist 1. */
+  railProof?: boolean;
+  /** S-373: share of plain damage it shrugs off: blasts, fists, spikes, the Chrono ring (the Vault Guardian). */
+  physResist?: number;
   /** S-279: frost damage is multiplied by this (the Fire Elemental takes double). */
   frostWeak?: number;
   /** S-255: a shield halves every hit except zaps, beams of light, blasts and true damage. */
@@ -2362,6 +2369,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-373: Chrono Tower (World 7 Level 1). Slows everything in its ring to half speed, ground and air, and wears it down a
+  // little (plain damage, dps). Time Lock stops every creature in the ring for freezeTime, once every freezeEvery seconds.
+  // Decay Field slows less and hurts more. At most 2 on the field (DEFENDER_FIELD_LIMITS). Both specialties open with the
+  // tower. The planned cost, reach and damage (Power Plan, locked Dec 9); the slow is 50, 55 and 45% (planned 55, 60 and
+  // 50; W7-L1 brief, stage 1b). The Balance Lab fights it as a Frost Totem (behavior 'frost'). Do not change without Claude.
+  chrono: {
+    id: 'chrono',
+    name: 'Chrono Tower',
+    shortName: 'Chrono',
+    desc: 'It slows time inside the ring. Beasts on the road and in the air all slow down. It does little harm, so set cannons next to it.',
+    kind: 'tower',
+    cost: 150,
+    up: [100, 150],
+    behavior: 'frost',
+    damageType: 'physical',
+    levels: [
+      { range: 9.0, slow: 0.5, dps: 6.0 },
+      { range: 9.0, slow: 0.5, dps: 8.64 },
+      { range: 9.0, slow: 0.5, dps: 12 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Time Lock',
+        desc: 'It stops time. Each beast in the ring is frozen for a moment.',
+        cost: 215,
+        stats: { range: 9.5, slow: 0.55, dps: 12, freezeEvery: 5, freezeTime: 1.6 },
+      },
+      b: {
+        id: 'b',
+        name: 'Decay Field',
+        desc: 'Time speeds up for the beasts in the ring. They rust and crack.',
+        cost: 215,
+        stats: { range: 9.5, slow: 0.45, dps: 30 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2387,6 +2431,13 @@ export function zapCannotHurt(c: { electricResist?: number } | undefined): boole
 // engine and the Balance Lab both follow this. Do not change without Claude.
 export function arrowCannotHurt(c: { arrowResist?: number } | undefined): boolean {
   return (c?.arrowResist || 0) >= 1;
+}
+
+// S-373 (Claude, W7-L1 brief; Mr. Scott, Dec 22): the stone rule. A Rail slug does nothing to a creature with railProof
+// (the Vault Guardian). Rail Turrets still shoot it, so the student sees NO HARM and picks another tower. The game engine
+// and the Balance Lab both follow this. Do not change without Claude.
+export function railCannotHurt(c: { railProof?: boolean } | undefined): boolean {
+  return Boolean(c?.railProof);
 }
 
 // S-268 (Claude, W5-L4 brief section 8): the charge. The first SHOT that hurts a creature with charges set makes it lower
@@ -2546,6 +2597,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'radar',
   'missile',
   'orbital',
+  'chrono',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3272,6 +3324,32 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     armor: 0.4,
     shielded: true,
     noHold: true,
+  },
+  // S-373: World 7 Level 1 creatures, the planned numbers (Power Plan, locked Dec 9). The Vault Guardian is stone: arrows
+  // and Rail slugs do nothing to it, and it shrugs off 60% of plain damage. Do not change without Claude.
+  vaultguardian: {
+    id: 'vaultguardian',
+    name: 'Vault Guardian',
+    hp: 620,
+    speed: 0.9,
+    anchor: 4,
+    shards: 13,
+    hit: 18,
+    size: 1.2,
+    armor: 0.3,
+    arrowResist: 1,
+    railProof: true,
+    physResist: 0.6,
+  },
+  tombswarm: {
+    id: 'tombswarm',
+    name: 'Tomb Swarm',
+    hp: 80,
+    speed: 2.2,
+    anchor: 1,
+    shards: 1,
+    hit: 10,
+    size: 1.0,
   },
 };
 
@@ -13218,6 +13296,146 @@ export const W7_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-374 (Claude, Dec 22): Vault Gate waves. path 'both' sends a group down the west and the east road in turn. The first
+// Vault Guardian comes alone at the end of Wave 1 on the west road, the first Tomb Swarm alone at the end of Wave 2 on the
+// east road. Easy has its own list: about 0.6 of the counts, the first ones kept. Source:
+// tools/power-plan/step9w7l1/waves_traced.json in the director's repo. Do not change without Claude.
+export const W7_L1_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'hoverbot', count: 7, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'stormmech', count: 3, gap: 1.4, path: 'both' },
+      { type: 'gundrone', count: 6, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 4.4, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'tombswarm', count: 15, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 4, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'vaultguardian', count: 3, gap: 1.8, path: 'both' },
+      { type: 'jettrooper', count: 8, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'tombswarm', count: 18, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gundrone', count: 7, gap: 0.7, path: 'both' },
+      { type: 'tombswarm', count: 22, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 3, gap: 1.8, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'cloudray', count: 7, gap: 0.7, path: 'both' },
+      { type: 'vaultguardian', count: 4, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'tombswarm', count: 24, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 8, gap: 0.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'tombswarm', count: 29, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 6, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 8, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 3, gap: 1.6, delay: 6.6, path: 'both' },
+      { type: 'cloudray', count: 6, gap: 0.7, delay: 8.8, path: 'both' },
+      { type: 'jettrooper', count: 7, gap: 0.6, delay: 11, path: 'both' },
+    ],
+  },
+];
+
+export const W7_L1_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'hoverbot', count: 4, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'stormmech', count: 2, gap: 1.4, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 4.4, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'tombswarm', count: 9, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'cloudray', count: 3, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 1, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'vaultguardian', count: 2, gap: 1.8, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'tombswarm', count: 11, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gundrone', count: 4, gap: 0.7, path: 'both' },
+      { type: 'tombswarm', count: 13, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'cloudray', count: 4, gap: 0.7, path: 'both' },
+      { type: 'vaultguardian', count: 3, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'tombswarm', count: 15, gap: 0.4, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'tombswarm', count: 17, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 3, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'riotmech', count: 2, gap: 1.6, delay: 6.6, path: 'both' },
+      { type: 'cloudray', count: 3, gap: 0.7, delay: 8.8, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 11, path: 'both' },
+    ],
+  },
+];
+
 export const W7_LEVEL1: LevelConfig = {
   ...W6_LEVEL4,
   id: 'w7-l1',
@@ -13236,6 +13454,89 @@ export const W7_LEVEL1: LevelConfig = {
   realWords: W7_L1_REAL_WORDS,
   runes: W7_L1_RUNES,
   cutscenes: W7_L1_CUTSCENES,
+  // S-374: the Vault Gate map, traced from the painting (Dec 22). One rift in the vault gate; the road splits at the fork,
+  // goes round the flooded court on the west and the east, joins again south of it, and winds to the lighthouse (the Rift
+  // Anchor). Creatures take the west road (pathUv) and the east road (extraPathsUv) in turn. The pools, the wall, the gate,
+  // the lighthouse and the props are no-build. No bridges: a road trap may sit anywhere on the road. Do not change a point
+  // without Claude.
+  backdropImage: '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg',
+  pathUv: [
+    [0.5007, 0.1317], [0.5005, 0.2237], [0.4816, 0.257], [0.4254, 0.257], [0.2954, 0.257], [0.2391, 0.257],
+    [0.2204, 0.2904], [0.2204, 0.3904], [0.2204, 0.469], [0.2204, 0.569], [0.2391, 0.6023], [0.2954, 0.6023],
+    [0.4254, 0.6023], [0.4816, 0.6023], [0.5004, 0.6356], [0.5004, 0.6898], [0.5191, 0.7231], [0.5754, 0.7231],
+    [0.685, 0.7231], [0.7412, 0.7231], [0.76, 0.7565], [0.76, 0.8298], [0.7412, 0.8632], [0.685, 0.8632],
+    [0.5007, 0.8632],
+  ],
+  extraPathsUv: [
+    [
+      [0.5007, 0.1317], [0.5005, 0.2237], [0.5191, 0.2571], [0.5754, 0.2574], [0.7054, 0.258], [0.7616, 0.2582],
+      [0.7804, 0.2916], [0.7804, 0.3916], [0.7804, 0.4671], [0.7804, 0.5671], [0.7616, 0.6004], [0.7054, 0.6006],
+      [0.5754, 0.6009], [0.5191, 0.601], [0.5004, 0.6344], [0.5004, 0.6898], [0.5191, 0.7231], [0.5754, 0.7231],
+      [0.685, 0.7231], [0.7412, 0.7231], [0.76, 0.7565], [0.76, 0.8298], [0.7412, 0.8632], [0.685, 0.8632],
+      [0.5007, 0.8632],
+    ],
+  ],
+  riftUv: [0.5007, 0.1317],
+  extraRiftsUv: [],
+  campUv: [0.5007, 0.8632],
+  wardenUv: [0.42, 0.9],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0.2629, 0.3478], [0.3, 0.3453], [0.3714, 0.3453], [0.4286, 0.3465], [0.5, 0.3478], [0.5643, 0.3453],
+        [0.5964, 0.3478], [0.6464, 0.3402], [0.6714, 0.3427], [0.7, 0.3478], [0.7257, 0.3427], [0.73, 0.3836],
+        [0.7329, 0.422], [0.73, 0.4604], [0.7357, 0.5013], [0.7343, 0.5153], [0.7071, 0.5153], [0.6914, 0.5332],
+        [0.675, 0.5141], [0.6214, 0.5128], [0.55, 0.5128], [0.5271, 0.5345], [0.4929, 0.5422], [0.4679, 0.5371],
+        [0.4543, 0.5166], [0.4214, 0.5141], [0.4, 0.5192], [0.3679, 0.5345], [0.3429, 0.5217], [0.3071, 0.5141],
+        [0.2729, 0.5128], [0.2743, 0.4757], [0.2671, 0.4348], [0.2721, 0.4066], [0.2714, 0.3645],
+      ],
+    },
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0, 0.8005], [0.0429, 0.8107], [0.0929, 0.8031], [0.1786, 0.8031], [0.1871, 0.8184], [0.2143, 0.8184],
+        [0.2157, 0.8005], [0.2464, 0.8005], [0.3143, 0.798], [0.3257, 0.8082], [0.3386, 0.8338], [0.3386, 0.8951],
+        [0.3343, 0.9463], [0.3329, 1], [0, 1],
+      ],
+    },
+    {
+      label: "The gate wall",
+      points: [
+        [0, 0], [0.4229, 0], [0.4229, 0.1982], [0, 0.1982],
+      ],
+    },
+    {
+      label: "The gate wall",
+      points: [
+        [0.58, 0], [1, 0], [1, 0.1982], [0.58, 0.1982],
+      ],
+    },
+    {
+      label: "The vault gate",
+      points: [
+        [0.4229, 0], [0.58, 0], [0.58, 0.2199], [0.5536, 0.2199], [0.55, 0.2123], [0.53, 0.2123],
+        [0.53, 0.1918], [0.4714, 0.1918], [0.4714, 0.2123], [0.45, 0.2136], [0.4464, 0.2199], [0.4229, 0.2199],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  separateRoads: false,
+  minWaves: 7,
+  startCrystals: 760,
+  defenders: [...W6_LEVEL5.defenders, 'chrono'],
+  // World 7 opens Drone Swarm (S-144 reward rule). Both Chrono Tower specialties open with the tower (W7-L1 brief).
+  lockedSpecs: {},
+  waves: W7_L1_WAVES,
+  wavesByDifficulty: { easy: W7_L1_WAVES_EASY },
+  // S-374: health from the smart plans on the traced map (Dec 22; Expert judged with a 95% reader). Full trap power.
+  // Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.3, hard: 0.36, expert: 0.32 },
+  enemiesSummary: 'Vault Guardians of stone and the Tomb Swarm, with World 6 machines',
+  trapPower: undefined,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
