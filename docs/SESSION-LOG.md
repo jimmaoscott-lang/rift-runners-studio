@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-358): S-358: tap choices sankstorm, shelper, colluct (Skyport Docks) and sohlid (Hangar Nine) replace sangstorm, chelter, collact and soalid (studio-code/S-358).
+
 ## 2026-12-22 (S-357): S-357: recorded sankstorm, shelper, colluct and sohlid in words2 (new tap choices for S-358) (words/sprite.mp3 closed at 33,162,477 bytes, 3,927 "en" clips; words2/sprite.mp3 is 3,858,285 bytes, 359 "en" clips, 482.21s; all 4 in Leda Step 2: sankstorm heard sæŋk - stɔɹm /ˈsæŋk stɔɹm/ try 2, shelper heard shelper /ˈʃɛlpər/ try 1, colluct heard kuh-luct /kʌˈlʌkt/ try 1, sohlid heard soul lid /soʊ lɪd/ try 5).
 
 ## 2026-12-21 (S-356): S-356: rune crundofesp replaces cruntifesp, choice onergy replaces anergy (Storm Gantry), choice kagleb replaces kagdeb (Skyport Docks) (studio-code/S-356).
