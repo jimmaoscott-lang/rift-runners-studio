@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (W6-L5 art): Banked Overlord Spire map and three sprites from docs/ART-LIST-W6.md (`map_w6_l5_overlord_spire_1797947591203.jpg` 1400x782 156 KB, `sprite_orbital_laser_1797947532316.jpg` 512x512 27 KB, `sprite_escort_gunship_1797947531530.jpg` 512x512 44 KB, `sprite_skyport_overlord_1797947532384.jpg` 512x512 45 KB).
+
 ## 2026-12-22 (S-358): S-358: tap choices sankstorm, shelper, colluct (Skyport Docks) and sohlid (Hangar Nine) replace sangstorm, chelter, collact and soalid (studio-code/S-358).
 
 ## 2026-12-22 (S-357): S-357: recorded sankstorm, shelper, colluct and sohlid in words2 (new tap choices for S-358) (words/sprite.mp3 closed at 33,162,477 bytes, 3,927 "en" clips; words2/sprite.mp3 is 3,858,285 bytes, 359 "en" clips, 482.21s; all 4 in Leda Step 2: sankstorm heard sæŋk - stɔɹm /ˈsæŋk stɔɹm/ try 2, shelper heard shelper /ˈʃɛlpər/ try 1, colluct heard kuh-luct /kʌˈlʌkt/ try 1, sohlid heard soul lid /soʊ lɪd/ try 5).
