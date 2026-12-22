@@ -15275,7 +15275,8 @@ export class BattleEngine {
         const baseTop = cr.y - hSpan - 6;
         ctx.save();
         for (let i = 0; i < 3; i++) {
-          const t = (this.clock * (isDecay ? 0.56 : 0.42) + cr.animPhase * 0.37 + i * 0.333) % 1;
+          // S-379: a fixed offset for each creature. (animPhase moves 8.5 a second, so the specks raced and flickered.)
+          const t = (this.clock * (isDecay ? 0.56 : 0.42) + (parseInt(cr.id.slice(3), 10) || 0) * 0.37 + i * 0.333) % 1;
           const alpha = Math.sin(t * Math.PI) * (isDecay ? 0.82 : 0.78);
           if (alpha <= 0.04) continue;
           const side = i === 0 ? -0.85 : i === 1 ? 0.85 : 0.1;
