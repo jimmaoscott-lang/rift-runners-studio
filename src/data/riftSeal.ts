@@ -185,11 +185,67 @@ const THE_FORGE_WENT_DARK: RiftSealPassage = {
   },
 };
 
+// S-360 (Claude, Dec 22): the World 6 Seal. Text source: docs/W6-L5-ORDERS-AND-SEAL.md section 4.
+const THE_FORTRESS_WENT_DARK: RiftSealPassage = {
+  id: 'w6-seal-fortress-dark',
+  title: 'The Fortress Went Dark',
+  sentences: {
+    short: [
+      'The overlord came out of the fortress.',
+      'An escort flew next to it, and a swarm came behind it.',
+      'The sky beam hit the shell, and the shell broke.',
+      'The overlord fell, and the rift shut.',
+      'The fortress went dark.',
+    ],
+    normal: [
+      'The last wave came down the road.',
+      'Then the overlord came out of the gate, huge and slow.',
+      'It had a shell, but the sky beam cut through it.',
+      'The overlord was hurt, and it sent an escort at us.',
+      'We held the beacon at the foot of the fortress.',
+      'The silo and the beam hit the overlord, and it fell.',
+      'The rift shook, then shut with a crack.',
+      'The fortress went dark, and the sun came out.',
+    ],
+    long: [
+      'The last wave came down the road from the fortress.',
+      'Then the overlord came out of the gate, huge and slow, with a coat of metal.',
+      'A swarm came right behind it.',
+      'It had a shell, but the sky beam cut through it.',
+      'The overlord was hurt, and it sent an escort at us, then one more.',
+      'The hornet came to jam a cannon, but we kept the silo far back.',
+      'We held the beacon at the foot of the fortress.',
+      'The silo and the beam hit the overlord, and it fell.',
+      'The rift shook, then shut with a crack.',
+      'The fortress went dark, and the sky was quiet at last.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 1, key: 'escort', others: ['hornet', 'airship'] },
+      { sentence: 2, key: 'shell', others: ['gate', 'road'] },
+      { sentence: 4, key: 'dark', others: ['still', 'quiet'] },
+    ],
+    normal: [
+      { sentence: 1, key: 'gate', others: ['road', 'foot'] },
+      { sentence: 2, key: 'beam', others: ['silo', 'hornet'] },
+      { sentence: 4, key: 'beacon', others: ['gate', 'silo'] },
+    ],
+    long: [
+      { sentence: 1, key: 'metal', others: ['steel', 'stone'] },
+      { sentence: 5, key: 'far', others: ['close', 'high'] },
+      { sentence: 6, key: 'foot', others: ['top', 'gate'] },
+      { sentence: 9, key: 'quiet', others: ['cold', 'clear'] },
+    ],
+  },
+};
+
 /** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
 export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w3-l6': THE_RIFT_FROZE,
   'w4-l5': THE_DEEP_WENT_STILL,
   'w5-l5': THE_FORGE_WENT_DARK,
+  'w6-l5': THE_FORTRESS_WENT_DARK,
 };
 
 export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {

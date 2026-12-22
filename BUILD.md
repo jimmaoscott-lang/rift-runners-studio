@@ -246,6 +246,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Word clips live in two sound files. public/assets/audio/words/sprite.mp3 is closed at 33,162,477 bytes (the GitHub sync drops a sound file past about 33 MB) and is never changed again. Storm Gantry and every later clip goes at the end of public/assets/audio/words2/sprite.mp3 and its manifest (24,000 Hz, mono, 64 kbps constant bit rate); a clip recorded again goes there too and leaves the words manifest. npm run check:audio checks both. (Claude, Dec 21, S-337)
 - The Airship is drawn 60% bigger: height 93 in drawCreatureSprite (was the default 58). Size on screen only. (Mr. Scott, Dec 21, S-334)
 - Word clip voices (Mr. Scott, Dec 21; S-353): a word clip may use a voice other than Leda if it sounds good and is easy to understand. Claude's rule for reading: on one word card, the word and its tap choices use the same voice, so a student cannot pick the answer by the voice. A re-take of one choice therefore uses the voice of the word beside it (Leda for every clip recorded so far).
+- World 6 Level 5 is Overlord Spire, the World 6 boss. It reviews every way to split a word. Its 64 words and 12 runes all come from W6-L1 to W6-L4, from Claude's list only. Four Rift Locks: VC/CV (with compounds and VCCCV words), open (with the flex), c + le, and long word (with V/V). (Claude, Dec 22, S-359)
+- Overlord Spire cards call the Skyport Overlord "the overlord", the Escort Gunship "the escort", the Orbital Laser "the sky beam" or "the beam", the Rift Anchor "the beacon", and the level "the fortress". No card says gun, tower, mech, missile, drone or orbital. The World 6 Rift Seal is "The Fortress Went Dark". (Claude, Dec 22, S-360)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

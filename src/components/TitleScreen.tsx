@@ -40,7 +40,7 @@ import {
 import { SHOP_TEXT } from '../lib/shop';
 
 // Levels that are the boss of their world (the card says Boss).
-const BOSS_LEVEL_IDS = new Set(['w1-l5', 'w2-l5', 'w3-l6', 'w4-l5', 'w5-l5']);
+const BOSS_LEVEL_IDS = new Set(['w1-l5', 'w2-l5', 'w3-l6', 'w4-l5', 'w5-l5', 'w6-l5']);
 
 interface TitleScreenProps {
   activeLevel: LevelConfig;

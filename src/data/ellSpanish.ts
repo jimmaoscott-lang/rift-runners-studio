@@ -2377,6 +2377,16 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   'w6-l04-def-v1-1': [
     'Las criaturas del rift tomaron la grúa. Reagrúpate e inténtalo de nuevo.',
   ],
+  // S-359 (Claude). New lines for the Spanish teacher review.
+  'w6-l05-open-v1-1': [
+    'La Torre del Supremo. El robot que manda en la fortaleza del cielo espera detrás de la puerta. Usa todas las formas que conoces de separar una palabra y defiende el faro.',
+  ],
+  'w6-l05-vic-v1-1': [
+    'La fortaleza quedó a oscuras. El puerto aéreo está a salvo.',
+  ],
+  'w6-l05-def-v1-1': [
+    'Las criaturas del rift tomaron el faro. Reagrúpate e inténtalo de nuevo.',
+  ],
   'w5-l04-def-v1-1': [
     'Las criaturas del rift tomaron la cresta. Reagrúpate e inténtalo de nuevo.',
   ],

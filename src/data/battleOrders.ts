@@ -856,6 +856,61 @@ export const W6_L4_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w6d48', text: "Watch the video of the last wave. Then fix the plan.", key: 'video', others: ['radio', 'idea'] },
 ];
 
+// S-360 (Claude, Dec 22): Overlord Spire battle orders, from docs/W6-L5-ORDERS-AND-SEAL.md (48, checked decodable for
+// W6-L5 with tools/word_plan/check_passages.py; keys from tools/battle-orders/w6l5_orders.py). The Skyport Overlord is
+// "the overlord", the Escort Gunship "the escort", the Orbital Laser "the sky beam", the Rift Anchor "the beacon",
+// the level "the fortress". Do not change an order, key or choice without Claude.
+export const W6_L5_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w6e01', text: "Defend the beacon. The overlord is near.", key: 'beacon', others: ['basket', 'hornet'] },
+  { id: 'w6e02', text: "The overlord is huge and slow, but it can take a lot of harm.", key: 'huge', others: ['hug', 'cage'] },
+  { id: 'w6e03', text: "The overlord has a metal coat and a shell.", key: 'metal', others: ['magnet', 'level'] },
+  { id: 'w6e04', text: "A beam can pass the shell. Use the sky beam on the overlord.", key: 'shell', others: ['shed', 'smell'] },
+  { id: 'w6e05', text: "The sky beam will shine from up high. It can hit a target at the far end of the map.", key: 'target', others: ['magnet', 'basket'] },
+  { id: 'w6e06', text: "Keep the beam on one target, and it will burn more and more.", key: 'burn', others: ['turn', 'born'] },
+  { id: 'w6e07', text: "Hurt the overlord, and it will send an escort to fly next to it.", key: 'escort', others: ['airship', 'hornet'] },
+  { id: 'w6e08', text: "The escort is a big ship that can fly. It will protect the overlord.", key: 'protect', others: ['program', 'pilot'] },
+  { id: 'w6e09', text: "No one can hold the overlord in place. It is too big.", key: 'hold', others: ['cold', 'gold'] },
+  { id: 'w6e10', text: "The overlord will come out of the fortress in the final wave.", key: 'fortress', others: ['monster', 'hundred'] },
+  { id: 'w6e11', text: "The overlord will not come alone. A swarm of jet and wing will be right behind it.", key: 'swarm', others: ['storm', 'sharp'] },
+  { id: 'w6e12', text: "Save a strong beam for the final wave.", key: 'strong', others: ['string', 'song'] },
+  { id: 'w6e13', text: "The road will zigzag down the fortress. Watch each turn.", key: 'zigzag', others: ['zero', 'signal'] },
+  { id: 'w6e14', text: "A cannon at a turn can hit the road twice.", key: 'twice', others: ['price', 'wait'] },
+  { id: 'w6e15', text: "The hornet will jam a cannon that is near the road. Step back.", key: 'cannon', others: ['cabin', 'helmet'] },
+  { id: 'w6e16', text: "Set the silo far from the road. No hornet can reach it.", key: 'silo', others: ['zero', 'hero'] },
+  { id: 'w6e17', text: "The ray can hide in the storm. The radar will find it.", key: 'radar', others: ['radio', 'robot'] },
+  { id: 'w6e18', text: "A zap will not harm the storm brute. Use the sky beam.", key: 'brute', others: ['flute', 'blue'] },
+  { id: 'w6e19', text: "The tank has a shell. A big blast will crack it.", key: 'crack', others: ['black', 'crash'] },
+  { id: 'w6e20', text: "Shoot the airship down, and each jet in it will drop out.", key: 'airship', others: ['spaceship', 'takeoff'] },
+  { id: 'w6e21', text: "Hit the airship far from the beacon.", key: 'far', others: ['fur', 'farm'] },
+  { id: 'w6e22', text: "The wing is fast. Do not let it slip past.", key: 'slip', others: ['slap', 'skip'] },
+  { id: 'w6e23', text: "The bot will float just off the road.", key: 'float', others: ['flat', 'boat'] },
+  { id: 'w6e24', text: "Every robot of the sky is in this battle.", key: 'robot', others: ['radar', 'zero'] },
+  { id: 'w6e25', text: "It is the final battle. Remember what you know.", key: 'remember', others: ['understand', 'important'] },
+  { id: 'w6e26', text: "It is important to share the work. Do not use just one kind.", key: 'share', others: ['shore', 'sharp'] },
+  { id: 'w6e27', text: "Short on cash? Read a rune.", key: 'cash', others: ['cast', 'crash'] },
+  { id: 'w6e28', text: "Keep a spare stash for the final wave.", key: 'spare', others: ['spark', 'space'] },
+  { id: 'w6e29', text: "Read the scout report, then make a plan.", key: 'scout', others: ['shout', 'south'] },
+  { id: 'w6e30', text: "A giant storm is on the way. Stand firm.", key: 'giant', others: ['lion', 'quiet'] },
+  { id: 'w6e31', text: "The fortress is a skyscraper of steel and glass.", key: 'skyscraper', others: ['helicopter', 'satellite'] },
+  { id: 'w6e32', text: "The overlord is the robot in charge of the fortress.", key: 'charge', others: ['chart', 'chance'] },
+  { id: 'w6e33', text: "The enemy will not stop. Hold the line.", key: 'enemy', others: ['energy', 'animal'] },
+  { id: 'w6e34', text: "A propeller will spin and lift the escort.", key: 'propeller', others: ['helicopter', 'gigantic'] },
+  { id: 'w6e35', text: "The beacon is the last hope. Keep it safe.", key: 'hope', others: ['hop', 'home'] },
+  { id: 'w6e36', text: "Stay sharp. The final wave is next.", key: 'sharp', others: ['shark', 'share'] },
+  { id: 'w6e37', text: "The overlord is hurt. Do not stop now!", key: 'hurt', others: ['hunt', 'hot'] },
+  { id: 'w6e38', text: "Be brave like a lion.", key: 'brave', others: ['grave', 'brain'] },
+  { id: 'w6e39', text: "The sky is quiet. That will not last.", key: 'quiet', others: ['quick', 'giant'] },
+  { id: 'w6e40', text: "Each escort has a metal coat. A blast or a beam will help.", key: 'coat', others: ['coast', 'cost'] },
+  { id: 'w6e41', text: "A strong beam can melt the shell.", key: 'melt', others: ['belt', 'met'] },
+  { id: 'w6e42', text: "Protect the beacon until the rift will shut.", key: 'rift', others: ['lift', 'raft'] },
+  { id: 'w6e43', text: "The first wave is here. Get set!", key: 'wave', others: ['cave', 'save'] },
+  { id: 'w6e44', text: "It is a duel: the sky beam and the overlord.", key: 'duel', others: ['fuel', 'cruel'] },
+  { id: 'w6e45', text: "That was a fantastic shot!", key: 'fantastic', others: ['gigantic', 'magnetic'] },
+  { id: 'w6e46', text: "The escort is near the beacon. Stop it!", key: 'near', others: ['next', 'clear'] },
+  { id: 'w6e47', text: "Good work! You are close to the end.", key: 'end', others: ['and', 'send'] },
+  { id: 'w6e48', text: "The rift will shut if you hold out. You can do it!", key: 'shut', others: ['shot', 'hut'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -873,6 +928,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w6-l2': W6_L2_BATTLE_ORDERS,
   'w6-l3': W6_L3_BATTLE_ORDERS,
   'w6-l4': W6_L4_BATTLE_ORDERS,
+  'w6-l5': W6_L5_BATTLE_ORDERS,
 };
 
 /**

@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -10797,7 +10797,7 @@ export const W5_LEVEL4: LevelConfig = {
 function pickWords(pool: WordEntry[], names: string[]): WordEntry[] {
   return names.map((n) => {
     const e = pool.find((x) => x.w === n);
-    if (!e) throw new Error('W5-L5 word is not in an earlier bank: ' + n);
+    if (!e) throw new Error('Boss level word is not in an earlier bank: ' + n);
     return e;
   });
 }
@@ -12548,7 +12548,7 @@ export const W6_LEVEL4: LevelConfig = {
     'The top of a steel frame in a storm, with one cross beam both roads must walk. Hold the storm rod while you read long words.',
   wordsSummary: 'long words in three or four parts (fan|tas|tic) and two vowels that split (li|on), plus runes',
   rewardSummary: 'Storm Gantry held',
-  nextLevelId: undefined,
+  nextLevelId: 'w6-l5', // S-359
   vowels: ['multi3', 'v_v'],
   runeRate: 0.15,
   realWords: W6_L4_REAL_WORDS,
@@ -12627,6 +12627,112 @@ export const W6_LEVEL4: LevelConfig = {
   trapPower: undefined,
 };
 
+// ---------------------------------------------------------------------------
+// S-359 (Claude, Dec 22): World 6 · Level 5, Overlord Spire, the World 6 boss level. The boss review: every way to split
+// a word. Four locks by the split (lockGroups): two consonants in the middle (vccv, compound, vcccv); one consonant
+// (open, flex); consonant-le (cle); long words (multi3, v_v). Every word and rune comes from W6-L1 to W6-L4 with the
+// same tiles, tap choices, speech rule and clip, so they are picked from those banks by name (sky, fly, happy and heavy
+// are review and fill no lock). Do not add, drop or change a word without Claude. Until the World batch it borrows Storm
+// Gantry's map, towers, waves and health (stand-in, like S-276).
+// ---------------------------------------------------------------------------
+export const W6_L5_REAL_WORDS: WordEntry[] = pickWords(
+  [...W6_L1_REAL_WORDS, ...W6_L2_REAL_WORDS, ...W6_L3_REAL_WORDS, ...W6_L4_REAL_WORDS],
+  [
+  'target', 'signal', 'magnet', 'helmet', 'cannon', 'rescue', 'attack', 'impact', 'airship', 'lookout', 'takeoff', 'spaceship',
+  'monster', 'fortress', 'explode', 'hundred', 'robot', 'pilot', 'hero', 'zero', 'final', 'secret', 'broken', 'bonus',
+  'radar', 'program', 'protect', 'planet', 'comet', 'metal', 'level', 'finish', 'battle', 'puzzle', 'simple', 'single',
+  'handle', 'temple', 'jungle', 'struggle', 'shuttle', 'throttle', 'table', 'cable', 'noble', 'eagle', 'fantastic', 'gigantic',
+  'magnetic', 'electric', 'satellite', 'helicopter', 'altitude', 'hurricane', 'volcano', 'enemy', 'giant', 'lion', 'riot', 'fuel',
+  'sky', 'fly', 'happy', 'heavy',
+  ]
+);
+
+export const W6_L5_RUNES: WordEntry[] = pickWords(
+  [...W6_L1_RUNES, ...W6_L2_RUNES, ...W6_L3_RUNES, ...W6_L4_RUNES],
+  [
+  'hupjen', 'vumfom', 'natfop', 'prufeg', 'smojod', 'frodib', 'blupple', 'pruggle', 'fluddle', 'blinfatep', 'zinkodeb', 'voem',
+  ]
+);
+
+export const W6_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Overlord Spire',
+    subtitle: 'World 6 · Level 5 Opening',
+    beats: [
+      {
+        id: 'w6-l05-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Overlord Spire. The robot in charge of the sky fortress waits behind the gate. Use every way you know to split a word, and hold the beacon.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'The Fortress Went Dark',
+    subtitle: 'World 6 · Level 5 Victory',
+    beats: [
+      {
+        id: 'w6-l05-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The fortress went dark. The skyport is safe.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Beacon Fell',
+    subtitle: 'World 6 · Level 5 Defeat',
+    beats: [
+      {
+        id: 'w6-l05-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the beacon. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W6_LEVEL5: LevelConfig = {
+  ...W6_LEVEL4,
+  id: 'w6-l5',
+  num: 5,
+  name: 'Overlord Spire',
+  headline: 'Hold Overlord Spire',
+  description:
+    'A fortress high in the sky, with one road down four terraces from the gate. Hold the beacon while you read words split every way you know.',
+  wordsSummary: 'every way to split a word: tar|get, ro|bot, met|al, bat|tle, fan|tas|tic, li|on, plus review words and runes',
+  rewardSummary: 'The fortress went dark. World 6 complete',
+  nextLevelId: undefined,
+  vowels: ['vccv', 'open', 'cle', 'multi3'],
+  lockGroups: { compound: 'vccv', vcccv: 'vccv', flex: 'open', v_v: 'multi3' },
+  runeRate: 0.15,
+  realWords: W6_L5_REAL_WORDS,
+  runes: W6_L5_RUNES,
+  cutscenes: W6_L5_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -12691,6 +12797,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w6-l2': W6_LEVEL2,
   'w6-l3': W6_LEVEL3,
   'w6-l4': W6_LEVEL4,
+  'w6-l5': W6_LEVEL5,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -12724,6 +12831,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w6-l2',
   'w6-l3',
   'w6-l4',
+  'w6-l5',
 ];
 
 export interface WorldDef {
@@ -12776,7 +12884,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 6,
     name: 'World 6: Skyport Zero',
     subtitle: 'Words in Two Parts (compound words, VC/CV and more) · Open Sky',
-    levelIds: ['w6-l1', 'w6-l2', 'w6-l3', 'w6-l4'],
+    levelIds: ['w6-l1', 'w6-l2', 'w6-l3', 'w6-l4', 'w6-l5'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];

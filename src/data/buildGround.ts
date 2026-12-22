@@ -2885,6 +2885,9 @@ BUILD_GROUND['w6-l4'] = [
     [],
   ];
 
+// S-359: Overlord Spire (W6-L5) stands in on Storm Gantry's map until the World batch, so it shares that ground.
+BUILD_GROUND['w6-l5'] = BUILD_GROUND['w6-l4'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

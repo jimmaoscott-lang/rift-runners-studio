@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-361): S-361: recorded alone, behind, escort, overlord and zigzag in words2 (Overlord Spire cards) (words/sprite.mp3 closed at 33,162,477 bytes, 3,927 "en" clips; words2/sprite.mp3 is 3,910,509 bytes, 364 "en" clips, 488.74s; all 5 in Leda try 1: alone heard alone /əˈloʊn/ second syllable, behind heard behind /bɪˈhaɪnd/ second syllable, escort heard escort /ˈɛskɔːrt/ first syllable, overlord heard Overlord /ˈoʊvərˌlɔrd/ first syllable, zigzag heard zigzag /ˈzɪɡˌzæg/ first syllable).
+
+## 2026-12-22 (S-360): S-360: Overlord Spire battle orders and Rift Seal (studio-code/S-360).
+
+## 2026-12-22 (S-359): S-359: Overlord Spire words and locks (studio-code/S-359).
+
 ## 2026-12-22 (W6-L5 art): Banked Overlord Spire map and three sprites from docs/ART-LIST-W6.md (`map_w6_l5_overlord_spire_1797947591203.jpg` 1400x782 156 KB, `sprite_orbital_laser_1797947532316.jpg` 512x512 27 KB, `sprite_escort_gunship_1797947531530.jpg` 512x512 44 KB, `sprite_skyport_overlord_1797947532384.jpg` 512x512 45 KB).
 
 ## 2026-12-22 (S-358): S-358: tap choices sankstorm, shelper, colluct (Skyport Docks) and sohlid (Hangar Nine) replace sangstorm, chelter, collact and soalid (studio-code/S-358).
