@@ -1,6 +1,7 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
-import { decideTapCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
+import { decideTapCheck, decideEndingCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
+import { endingOf, isEndingPattern, EndingWord } from '../data/endingWords'; // S-368
 import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
@@ -15,7 +16,7 @@ export interface ObservedPhoneme {
 }
 
 export interface SpeechDiagnostic {
-  kind: 'pass' | 'quiet' | 'vowel_swap' | 'digraph_swap' | 'borderline' | 'consonant' | 'unclear';
+  kind: 'pass' | 'quiet' | 'vowel_swap' | 'digraph_swap' | 'borderline' | 'consonant' | 'unclear' | 'ending'; // S-368: base heard, ending not
   expected?: string;
   heard?: string;
   score?: number;
@@ -644,7 +645,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit)) return Array.from(keys);
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit)) return Array.from(keys); // S-368
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -989,6 +990,65 @@ const BLEND_LEAD_NEAR_SWAPS: Record<string, string[]> = {
   b: ['p', 'd'], p: ['b'], d: ['b', 't'], t: ['d'], k: ['g'], g: ['k'], f: ['v', 'θ'], s: ['ʃ', 'z'],
 };
 
+// S-368 (Claude, Dec 22): Vault Gate. A word with an ending (jumped, boxes, hoping) is scored in two pieces. The base's
+// sounds go through the base word's own rule from its earlier level, so hoped and hopped are told apart by the vowel. The
+// ending is one sound (s, z, t, d) or a beat (iz, id, ing). It counts as heard when it scores, or when the checker's first
+// guess is its twin (t and d, s and z sound alike at the end of a word). In a beat, either sound is enough, so "runnin'"
+// passes. A clear base with no ending heard is a miss of the kind 'ending', which the Forge turns into a Sound check: a
+// quiet or dropped ending is often how a student talks, and the mic alone cannot call it a reading miss.
+const ENDING_TAILS: Record<string, string[][]> = {
+  s: [['s', 'z']],
+  z: [['z', 's']],
+  t: [['t', 'd']],
+  d: [['d', 't']],
+  iz: [['ɪ', 'ə', 'ɨ', 'ɛ'], ['z', 's']],
+  id: [['ɪ', 'ə', 'ɨ', 'ɛ'], ['d', 't']],
+  ing: [['ɪ', 'i', 'ə', 'ɨ'], ['ŋ', 'n']],
+};
+const ENDING_BEAT_ONE_SOUND = 60;
+
+function scoreEndingWord(
+  res: any,
+  target: string,
+  isRune: boolean,
+  info: EndingWord,
+  endMin: number,
+  wordMin: number,
+  graceActive: boolean,
+  profile: PatternVoiceProfile | null,
+  spanishL1?: boolean
+): ReturnType<typeof scoreAzureWord> | null {
+  const w = res.word;
+  const raw: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = w.phonemes || [];
+  const tail = ENDING_TAILS[info.end];
+  const cut = raw.length - tail.length;
+  if (cut < 2 || !tail.every((oks, i) => oks.includes(raw[cut + i].p))) return null; // the checker split the word another way
+  const acc = Math.round(w.accuracy || 0);
+  const end = raw.slice(cut);
+  const avg = end.reduce((a, q) => a + (q.score || 0), 0) / end.length;
+  const twin = tail.length === 1 && Boolean(end[0].best?.[0] && tail[0].includes(end[0].best[0].p));
+  const endHeard = avg >= endMin || twin || (tail.length === 2 && end.some((q) => (q.score || 0) >= ENDING_BEAT_ONE_SOUND));
+  // "hopping" heard for hoping is "hop" for hope: the base check already knows that slip.
+  const suffix = target.toLowerCase().endsWith('ing') ? 'ing' : 'ed';
+  const short = info.rule === 'drop_e' ? info.base.slice(0, -1) : '';
+  const heard = short
+    ? normTokens(res.heard || '').map((t) => (t === short + short.slice(-1) + suffix ? short : t)).join(' ')
+    : '';
+  const base = scoreAzureWord(
+    { ...res, heard, word: { ...w, phonemes: raw.slice(0, cut) } },
+    info.base,
+    isRune,
+    { pattern: info.basePattern, vowelSound: info.baseSound, spanishL1, ...(graceActive ? { grace: true } : {}), ...(profile ? { profile } : {}) }
+  );
+  const note = `base ${info.base} [${base.note}], ending ${info.end} ${end.map((q) => Math.round(q.score || 0)).join('/')}${endHeard ? '' : ' (ending not heard)'}, word ${acc}`;
+  if (base.outcome !== 'match') return { ...base, note };
+  if (!endHeard) {
+    return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'ending', expected: target, heard: info.base, score: Math.round(avg) } };
+  }
+  if (acc < wordMin) return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'unclear', score: acc } };
+  return { ...base, note };
+}
+
 export function scoreAzureWord(
   res: any,
   target: string,
@@ -1085,6 +1145,12 @@ export function scoreAzureWord(
     ? Math.max(32, s.wordMin - 8)
     : s.wordMin;
 
+  // S-368: a word with an ending: its base by the base's own rule, then the ending.
+  if (isEndingPattern(explicitKey)) {
+    const info = endingOf(target);
+    const scored = info ? scoreEndingWord(res, target, isRune, info, consAvgMin, wordMin, graceActive, activeProfile, opts?.spanishL1) : null;
+    return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile));
+  }
   // S-326: long words and two vowels that split are checked part by part.
   if (MULTI_PART_KEYS.includes(explicitKey)) {
     const splitVowel = explicitKey === 'v_v' && !ONE_BEAT_OK_WORDS.includes(String(target || '').toLowerCase());
@@ -2862,16 +2928,26 @@ class SpeechVerifier {
             scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound }).outcome !==
               'match';
           // S-128: tap check (Spanish voice fit on, Forge only).
+          // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
+          const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
+          const endingR = ending && ['er', 'ir', 'ur', 'w_rule'].includes(String(ending.basePattern)) ? ending : null;
+          const endingMissed = scored.outcome === 'miss' && scored.diagnostic.kind === 'ending' && Boolean(ending);
+          const endingConfirmed = endingMissed && chromeMatched && word.kind !== 'rune';
+          const endingCheck =
+            endingMissed && ending && !endingConfirmed && Array.isArray(options?.taughtPatterns)
+              ? decideEndingCheck(word.w, ending.base, chromeHeard)
+              : null;
           const tapCheck =
-            Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()
+            endingCheck ||
+            (Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()
               ? decideTapCheck({
                   target: word.w,
                   isRune: word.kind === 'rune',
-                  pattern: word.pattern,
+                  pattern: endingR ? endingR.basePattern : word.pattern, // S-368: turned is checked like turn
                   // S-246: the word's own ar or or choice, for er, ir and ur words.
                   // S-253: a w-rule word's partner is its first choice (the plain vowel: want, pant).
                   // S-266: an air, are, ear or eer word's partner is the word that shows the other sound (AIR_EAR_PARTNERS).
-                  partner: AIR_EAR_PARTNERS[word.w] || (word.pattern === 'w_rule' ? word.options?.[0] : word.options?.find((o) => /ar|or/.test(o))),
+                  partner: endingR?.base || AIR_EAR_PARTNERS[word.w] || (word.pattern === 'w_rule' ? word.options?.[0] : word.options?.find((o) => /ar|or/.test(o))),
                   taughtPatterns: options?.taughtPatterns,
                   spanishL1: true,
                   fitScore: scored,
@@ -2880,7 +2956,7 @@ class SpeechVerifier {
                       ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound })
                       : null,
                 })
-              : null;
+              : null);
           if (scored.outcome === 'match' && tapCheck) {
             this.azureFailures = 0;
             finish({
@@ -2942,7 +3018,7 @@ class SpeechVerifier {
           } else if (
             chromeMatched &&
             word.kind !== 'rune' &&
-            (scored.alignmentDrop || scored.nasalSchwa)
+            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed)
           ) {
             this.azureFailures = 0;
             finish({

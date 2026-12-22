@@ -1,7 +1,7 @@
-export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6';
+export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -1146,6 +1146,47 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'lion',
     ruleAudioId: 'rule.v_v.v1',
     ruleLine: 'Two vowels side by side that are not a team? Split between them. The first vowel is long: li, on, lion. In a long word, i before a vowel can say ee: ra, di, o, radio.',
+  },
+  // S-368 (Claude, Dec 22): Vault Gate. Endings -s and -es, -ed, -ing, and the two spelling changes (cards only, no lock).
+  s_es: {
+    label: '-s and -es endings',
+    shortLabel: '-s, -es',
+    show: 'box | es',
+    word: 'boxes',
+    ruleAudioId: 'rule.s_es.v1',
+    ruleLine: 'Add -s for more than one, or for what he or she does: plan, plans. If the base ends in s, x, z, ch or sh, add -es. It adds a beat: box, boxes.',
+  },
+  ed: {
+    label: '-ed ending',
+    shortLabel: '-ed',
+    show: 'jump | ed',
+    word: 'jumped',
+    ruleAudioId: 'rule.ed.v1',
+    ruleLine: 'The ending -ed means it has happened. It has three sounds. After t or d it says /id/ and adds a beat: landed. After a quiet sound like p, k, s, ch, sh or x it says /t/: jumped. After the rest it says /d/: played.',
+  },
+  ing: {
+    label: '-ing ending',
+    shortLabel: '-ing',
+    show: 'jump | ing',
+    word: 'jumping',
+    ruleAudioId: 'rule.ing.v1',
+    ruleLine: 'The ending -ing means it is going on now. It adds a beat: jumping.',
+  },
+  dbl: {
+    label: 'Double the last letter',
+    shortLabel: 'double',
+    show: 'stopp | ed',
+    word: 'stopped',
+    ruleAudioId: 'rule.dbl.v1',
+    ruleLine: 'One beat, one short vowel, one last letter: double that letter, then add -ed or -ing. Stop, stopped, stopping. The twin letters keep the vowel short.',
+  },
+  drop_e: {
+    label: 'Drop the silent e',
+    shortLabel: 'drop e',
+    show: 'hop | ing',
+    word: 'hoping',
+    ruleAudioId: 'rule.drop_e.v1',
+    ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
   },
   br: {
     label: 'br blend',
@@ -12951,7 +12992,7 @@ export const W6_LEVEL5: LevelConfig = {
     'A fortress high in the sky, with one road down four terraces from the gate. Hold the beacon while you read words split every way you know.',
   wordsSummary: 'every way to split a word: tar|get, ro|bot, met|al, bat|tle, fan|tas|tic, li|on, plus review words and runes',
   rewardSummary: 'The fortress went dark. World 6 complete',
-  nextLevelId: undefined,
+  nextLevelId: 'w7-l1', // S-369
   vowels: ['vccv', 'open', 'cle', 'multi3'],
   lockGroups: { compound: 'vccv', vcccv: 'vccv', flex: 'open', v_v: 'multi3' },
   runeRate: 0.15,
@@ -13029,6 +13070,174 @@ export const W6_LEVEL5: LevelConfig = {
   trapPower: undefined,
 };
 
+// ---------------------------------------------------------------------------
+// S-369 (Claude, Dec 22): World 7 · Level 1, Vault Gate. The first words with endings: -s and -es, -ed, -ing (S-368). The
+// tiles are the base and the ending (jump | s, stopp | ed, hop | ing); the sounds come from src/data/endingWords.ts. Runes
+// are tap only (noSpeak). Rows written by tools/studio-tests/w7l1_list.py in the director's repo: do not add, drop or
+// change a row without Claude. Until the World batch it borrows Storm Gantry's map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W7_L1_REAL_WORDS: WordEntry[] = [
+  { w: 'days', kind: 'real', pattern: 's_es', tiles: ['day', 's'], targetTileIdx: 1, options: ['day', 'dayiz'], es: 'días' },
+  { w: 'things', kind: 'real', pattern: 's_es', tiles: ['thing', 's'], targetTileIdx: 1, options: ['thing', 'thingiz'], es: 'cosas' },
+  { w: 'hands', kind: 'real', pattern: 's_es', tiles: ['hand', 's'], targetTileIdx: 1, options: ['hand', 'handed'], es: 'manos' },
+  { w: 'points', kind: 'real', pattern: 's_es', tiles: ['point', 's'], targetTileIdx: 1, options: ['point', 'pointed'], es: 'puntos', cognate: true },
+  { w: 'plans', kind: 'real', pattern: 's_es', tiles: ['plan', 's'], targetTileIdx: 1, options: ['plan', 'planned'], es: 'planes', cognate: true },
+  { w: 'rules', kind: 'real', pattern: 's_es', tiles: ['rule', 's'], targetTileIdx: 1, options: ['rule', 'ruled'], es: 'reglas' },
+  { w: 'steps', kind: 'real', pattern: 's_es', tiles: ['step', 's'], targetTileIdx: 1, options: ['step', 'stepped'], es: 'pasos o escalones' },
+  { w: 'stones', kind: 'real', pattern: 's_es', tiles: ['stone', 's'], targetTileIdx: 1, options: ['stone', 'stoniz'], es: 'piedras' },
+  { w: 'locks', kind: 'real', pattern: 's_es', tiles: ['lock', 's'], targetTileIdx: 1, options: ['lock', 'locked'], es: 'cerraduras' },
+  { w: 'boxes', kind: 'real', pattern: 's_es', tiles: ['box', 'es'], targetTileIdx: 1, options: ['box', 'boxing'], es: 'cajas' },
+  { w: 'classes', kind: 'real', pattern: 's_es', tiles: ['class', 'es'], targetTileIdx: 1, options: ['class', 'classed'], es: 'clases', cognate: true },
+  { w: 'wishes', kind: 'real', pattern: 's_es', tiles: ['wish', 'es'], targetTileIdx: 1, options: ['wish', 'wished'], es: 'deseos' },
+  { w: 'matches', kind: 'real', pattern: 's_es', tiles: ['match', 'es'], targetTileIdx: 1, options: ['match', 'matched'], es: 'fósforos o partidos' },
+  { w: 'branches', kind: 'real', pattern: 's_es', tiles: ['branch', 'es'], targetTileIdx: 1, options: ['branch', 'branched'], es: 'ramas' },
+  { w: 'torches', kind: 'real', pattern: 's_es', tiles: ['torch', 'es'], targetTileIdx: 1, options: ['torch', 'torched'], es: 'antorchas' },
+  { w: 'flashes', kind: 'real', pattern: 's_es', tiles: ['flash', 'es'], targetTileIdx: 1, options: ['flash', 'flashed'], es: 'destellos' },
+  { w: 'planets', kind: 'real', pattern: 's_es', tiles: ['planet', 's'], targetTileIdx: 1, options: ['planet', 'planetiz'], es: 'planetas', cognate: true },
+  { w: 'limits', kind: 'real', pattern: 's_es', tiles: ['limit', 's'], targetTileIdx: 1, options: ['limit', 'limited'], es: 'límites', cognate: true },
+  { w: 'signals', kind: 'real', pattern: 's_es', tiles: ['signal', 's'], targetTileIdx: 1, options: ['signal', 'signaled'], es: 'señales', cognate: true },
+  { w: 'establishes', kind: 'real', pattern: 's_es', tiles: ['establish', 'es'], targetTileIdx: 1, options: ['establish', 'established'], es: 'establece', cognate: true },
+  { w: 'started', kind: 'real', pattern: 'ed', tiles: ['start', 'ed'], targetTileIdx: 1, options: ['start', 'starting'], es: 'empezó' },
+  { w: 'wanted', kind: 'real', pattern: 'ed', tiles: ['want', 'ed'], targetTileIdx: 1, options: ['want', 'wanting'], es: 'quería' },
+  { w: 'landed', kind: 'real', pattern: 'ed', tiles: ['land', 'ed'], targetTileIdx: 1, options: ['land', 'landing'], es: 'aterrizó' },
+  { w: 'melted', kind: 'real', pattern: 'ed', tiles: ['melt', 'ed'], targetTileIdx: 1, options: ['melt', 'melting'], es: 'se derritió' },
+  { w: 'collected', kind: 'real', pattern: 'ed', tiles: ['collect', 'ed'], targetTileIdx: 1, options: ['collect', 'collecting'], es: 'recogió o coleccionó', cognate: true },
+  { w: 'invented', kind: 'real', pattern: 'ed', tiles: ['invent', 'ed'], targetTileIdx: 1, options: ['invent', 'inventing'], es: 'inventó', cognate: true },
+  { w: 'protected', kind: 'real', pattern: 'ed', tiles: ['protect', 'ed'], targetTileIdx: 1, options: ['protect', 'protecting'], es: 'protegió', cognate: true },
+  { w: 'helped', kind: 'real', pattern: 'ed', tiles: ['help', 'ed'], targetTileIdx: 1, options: ['helpid', 'helping'], es: 'ayudó' },
+  { w: 'jumped', kind: 'real', pattern: 'ed', tiles: ['jump', 'ed'], targetTileIdx: 1, options: ['jumpid', 'jumping'], es: 'saltó' },
+  { w: 'stopped', kind: 'real', pattern: 'ed', tiles: ['stopp', 'ed'], targetTileIdx: 1, options: ['stoped', 'stopping'], es: 'paró' },
+  { w: 'dropped', kind: 'real', pattern: 'ed', tiles: ['dropp', 'ed'], targetTileIdx: 1, options: ['droped', 'dropping'], es: 'dejó caer' },
+  { w: 'hoped', kind: 'real', pattern: 'ed', tiles: ['hop', 'ed'], targetTileIdx: 1, options: ['hopped', 'hoping'], es: 'esperaba' },
+  { w: 'marched', kind: 'real', pattern: 'ed', tiles: ['march', 'ed'], targetTileIdx: 1, options: ['marchid', 'marching'], es: 'marchó', cognate: true },
+  { w: 'finished', kind: 'real', pattern: 'ed', tiles: ['finish', 'ed'], targetTileIdx: 1, options: ['finishid', 'finishing'], es: 'terminó' },
+  { w: 'locked', kind: 'real', pattern: 'ed', tiles: ['lock', 'ed'], targetTileIdx: 1, options: ['lockid', 'locking'], es: 'cerró con llave' },
+  { w: 'attacked', kind: 'real', pattern: 'ed', tiles: ['attack', 'ed'], targetTileIdx: 1, options: ['attackid', 'attacking'], es: 'atacó', cognate: true },
+  { w: 'played', kind: 'real', pattern: 'ed', tiles: ['play', 'ed'], targetTileIdx: 1, options: ['playid', 'playing'], es: 'jugó' },
+  { w: 'turned', kind: 'real', pattern: 'ed', tiles: ['turn', 'ed'], targetTileIdx: 1, options: ['turnid', 'turning'], es: 'giró' },
+  { w: 'named', kind: 'real', pattern: 'ed', tiles: ['nam', 'ed'], targetTileIdx: 1, options: ['nameid', 'naming'], es: 'nombró' },
+  { w: 'planned', kind: 'real', pattern: 'ed', tiles: ['plann', 'ed'], targetTileIdx: 1, options: ['planed', 'planning'], es: 'planeó', cognate: true },
+  { w: 'saved', kind: 'real', pattern: 'ed', tiles: ['sav', 'ed'], targetTileIdx: 1, options: ['saveid', 'saving'], es: 'salvó o guardó' },
+  { w: 'opened', kind: 'real', pattern: 'ed', tiles: ['open', 'ed'], targetTileIdx: 1, options: ['openid', 'opening'], es: 'abrió' },
+  { w: 'making', kind: 'real', pattern: 'ing', tiles: ['mak', 'ing'], targetTileIdx: 1, options: ['make', 'makes'], es: 'haciendo' },
+  { w: 'taking', kind: 'real', pattern: 'ing', tiles: ['tak', 'ing'], targetTileIdx: 1, options: ['take', 'takes'], es: 'tomando o llevando' },
+  { w: 'using', kind: 'real', pattern: 'ing', tiles: ['us', 'ing'], targetTileIdx: 1, options: ['use', 'used'], es: 'usando', cognate: true },
+  { w: 'writing', kind: 'real', pattern: 'ing', tiles: ['writ', 'ing'], targetTileIdx: 1, options: ['write', 'writes'], es: 'escribiendo' },
+  { w: 'getting', kind: 'real', pattern: 'ing', tiles: ['gett', 'ing'], targetTileIdx: 1, options: ['get', 'gets'], es: 'obteniendo' },
+  { w: 'running', kind: 'real', pattern: 'ing', tiles: ['runn', 'ing'], targetTileIdx: 1, options: ['run', 'runs'], es: 'corriendo' },
+  { w: 'stopping', kind: 'real', pattern: 'ing', tiles: ['stopp', 'ing'], targetTileIdx: 1, options: ['stoping', 'stopped'], es: 'parando' },
+  { w: 'hoping', kind: 'real', pattern: 'ing', tiles: ['hop', 'ing'], targetTileIdx: 1, options: ['hopping', 'hoped'], es: 'esperando' },
+  { w: 'playing', kind: 'real', pattern: 'ing', tiles: ['play', 'ing'], targetTileIdx: 1, options: ['play', 'played'], es: 'jugando' },
+  { w: 'sleeping', kind: 'real', pattern: 'ing', tiles: ['sleep', 'ing'], targetTileIdx: 1, options: ['sleep', 'sleeps'], es: 'durmiendo' },
+  { w: 'thinking', kind: 'real', pattern: 'ing', tiles: ['think', 'ing'], targetTileIdx: 1, options: ['think', 'thinks'], es: 'pensando' },
+  { w: 'standing', kind: 'real', pattern: 'ing', tiles: ['stand', 'ing'], targetTileIdx: 1, options: ['stand', 'stands'], es: 'de pie' },
+  { w: 'saving', kind: 'real', pattern: 'ing', tiles: ['sav', 'ing'], targetTileIdx: 1, options: ['save', 'saved'], es: 'salvando o guardando' },
+  { w: 'driving', kind: 'real', pattern: 'ing', tiles: ['driv', 'ing'], targetTileIdx: 1, options: ['drive', 'drives'], es: 'conduciendo' },
+  { w: 'planning', kind: 'real', pattern: 'ing', tiles: ['plann', 'ing'], targetTileIdx: 1, options: ['planing', 'planned'], es: 'planeando', cognate: true },
+  { w: 'marching', kind: 'real', pattern: 'ing', tiles: ['march', 'ing'], targetTileIdx: 1, options: ['march', 'marched'], es: 'marchando', cognate: true },
+  { w: 'attacking', kind: 'real', pattern: 'ing', tiles: ['attack', 'ing'], targetTileIdx: 1, options: ['attack', 'attacked'], es: 'atacando', cognate: true },
+  { w: 'jumping', kind: 'real', pattern: 'ing', tiles: ['jump', 'ing'], targetTileIdx: 1, options: ['jump', 'jumped'], es: 'saltando' },
+  { w: 'expanding', kind: 'real', pattern: 'ing', tiles: ['expand', 'ing'], targetTileIdx: 1, options: ['expand', 'expanded'], es: 'expandiendo', cognate: true },
+  { w: 'finishing', kind: 'real', pattern: 'ing', tiles: ['finish', 'ing'], targetTileIdx: 1, options: ['finish', 'finished'], es: 'terminando' },
+  { w: 'connecting', kind: 'real', pattern: 'ing', tiles: ['connect', 'ing'], targetTileIdx: 1, options: ['connect', 'connected'], es: 'conectando', cognate: true },
+  { w: 'exploding', kind: 'real', pattern: 'ing', tiles: ['explod', 'ing'], targetTileIdx: 1, options: ['explode', 'exploded'], es: 'explotando', cognate: true },
+];
+
+export const W7_L1_RUNES: WordEntry[] = [
+  { w: 'jomps', kind: 'rune', pattern: 's_es', tiles: ['jomp', 's'], targetTileIdx: 1, options: ['jamps', 'jomp'], azureRef: 'jomps', noSpeak: true },
+  { w: 'zunds', kind: 'rune', pattern: 's_es', tiles: ['zund', 's'], targetTileIdx: 1, options: ['zands', 'zund'], azureRef: 'zunds', noSpeak: true },
+  { w: 'plishes', kind: 'rune', pattern: 's_es', tiles: ['plish', 'es'], targetTileIdx: 1, options: ['plashes', 'plish'], azureRef: 'plishes', noSpeak: true },
+  { w: 'flotches', kind: 'rune', pattern: 's_es', tiles: ['flotch', 'es'], targetTileIdx: 1, options: ['flatches', 'flotch'], azureRef: 'flotches', noSpeak: true },
+  { w: 'vumped', kind: 'rune', pattern: 'ed', tiles: ['vump', 'ed'], targetTileIdx: 1, options: ['vemped', 'vumpid'], azureRef: 'vumped', noSpeak: true },
+  { w: 'jeshed', kind: 'rune', pattern: 'ed', tiles: ['jesh', 'ed'], targetTileIdx: 1, options: ['jashed', 'jeshid'], azureRef: 'jeshed', noSpeak: true },
+  { w: 'chibbed', kind: 'rune', pattern: 'ed', tiles: ['chibb', 'ed'], targetTileIdx: 1, options: ['chabbed', 'chibid'], azureRef: 'chibbed', noSpeak: true },
+  { w: 'frinted', kind: 'rune', pattern: 'ed', tiles: ['frint', 'ed'], targetTileIdx: 1, options: ['franted', 'frint'], azureRef: 'frinted', noSpeak: true },
+  { w: 'shogging', kind: 'rune', pattern: 'ing', tiles: ['shogg', 'ing'], targetTileIdx: 1, options: ['shugging', 'shog'], azureRef: 'shogging', noSpeak: true },
+  { w: 'thopping', kind: 'rune', pattern: 'ing', tiles: ['thopp', 'ing'], targetTileIdx: 1, options: ['thapping', 'thop'], azureRef: 'thopping', noSpeak: true },
+  { w: 'flimping', kind: 'rune', pattern: 'ing', tiles: ['flimp', 'ing'], targetTileIdx: 1, options: ['flumping', 'flimp'], azureRef: 'flimping', noSpeak: true },
+  { w: 'plending', kind: 'rune', pattern: 'ing', tiles: ['plend', 'ing'], targetTileIdx: 1, options: ['planding', 'plend'], azureRef: 'plending', noSpeak: true },
+];
+
+export const W7_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Vault Gate',
+    subtitle: 'World 7 · Level 1 Opening',
+    beats: [
+      {
+        id: 'w7-l01-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The vault gate has opened, and stone giants are marching out. Now words have endings: -s, -ed and -ing. Read the base word, then its ending, and hold the camp.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Vault Gate Held',
+    subtitle: 'World 7 · Level 1 Victory',
+    beats: [
+      {
+        id: 'w7-l01-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The gate is held. The camp is safe.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 7 · Level 1 Defeat',
+    beats: [
+      {
+        id: 'w7-l01-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W7_LEVEL1: LevelConfig = {
+  ...W6_LEVEL4,
+  id: 'w7-l1',
+  worldId: 'w7',
+  num: 1,
+  worldName: 'World 7: The Sunken Vault',
+  name: 'Vault Gate',
+  headline: 'Hold Vault Gate',
+  description:
+    'An ancient gate has opened, and its road splits around a sunken floor. Hold the camp while you read words with endings.',
+  wordsSummary: 'base words with endings: plan|s, box|es, jump|ed, hop|ing, plus runes',
+  rewardSummary: 'Vault Gate held',
+  nextLevelId: undefined,
+  vowels: ['s_es', 'ed', 'ing'],
+  runeRate: 0.15,
+  realWords: W7_L1_REAL_WORDS,
+  runes: W7_L1_RUNES,
+  cutscenes: W7_L1_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -13094,6 +13303,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w6-l3': W6_LEVEL3,
   'w6-l4': W6_LEVEL4,
   'w6-l5': W6_LEVEL5,
+  'w7-l1': W7_LEVEL1,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -13128,6 +13338,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w6-l3',
   'w6-l4',
   'w6-l5',
+  'w7-l1',
 ];
 
 export interface WorldDef {
@@ -13182,5 +13393,13 @@ export const WORLDS: Record<string, WorldDef> = {
     subtitle: 'Words in Two Parts (compound words, VC/CV and more) · Open Sky',
     levelIds: ['w6-l1', 'w6-l2', 'w6-l3', 'w6-l4', 'w6-l5'],
   },
+  // S-369: World 7. More levels join levelIds as they are built.
+  w7: {
+    id: 'w7',
+    num: 7,
+    name: 'World 7: The Sunken Vault',
+    subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
+    levelIds: ['w7-l1'],
+  },
 };
-export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];
+export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];

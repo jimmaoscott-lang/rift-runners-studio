@@ -10,9 +10,11 @@
 //      or short i for short e (or e for i). Never before m or n (pin and pen sound alike).
 //   3. S-246: er, ir and ur words: Azure heard a clear vowel (the way Spanish says e, i or u before a tapped r).
 //      The student taps the word or its ar or or choice. It is never a plain miss.
+//   4. S-368, for every student (Spanish voice fit on or off): a word with an ending (jumped) whose base was clear but
+//      whose ending was not heard. The student taps the word or its base (jump).
 // Outside these cases the fit works as before.
 
-export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e' | 'r_vowel';
+export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e' | 'r_vowel' | 'ending';
 
 export interface TapCheck {
   target: string;
@@ -181,6 +183,20 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
   return null;
 }
 
+// S-368 (Claude, Dec 22): the base was heard and the ending was not. When the browser clearly wrote the same base with a
+// different ending (jumping for jumped), that is a reading miss, so there is no Sound check.
+export function decideEndingCheck(target: string, base: string, heard: string[]): TapCheck | null {
+  const t = String(target || '').toLowerCase();
+  const b = String(base || '').toLowerCase();
+  if (!t || !b || t === b) return null;
+  const stems = [b, b + b.slice(-1), b.endsWith('e') ? b.slice(0, -1) : b];
+  const forms = new Set(stems.flatMap((s) => ['s', 'es', 'd', 'ed', 'ing'].map((e) => s + e)));
+  forms.delete(t);
+  const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (words.some((x) => forms.has(x))) return null;
+  return { target, partner: base, reason: 'ending', expected: t, heard: b };
+}
+
 // Partner words Claude checked for this use (Dec 7, levels W1-L1 to W3-L6): each has a Leda clip,
 // is classroom safe, does not sound like its word, and is never a pin and pen pair.
 // Only Claude adds to this list, when a new level's words are checked.
@@ -268,6 +284,7 @@ export function tapCheckChoices(
   wordOptions: [string, string],
   hasClip: (word: string) => boolean
 ): string[] {
-  if (PARTNER_SET.has(tc.partner) && hasClip(tc.partner)) return [tc.target, tc.partner];
+  // S-368: the base of an ending word is always one of Claude's checked words.
+  if ((tc.reason === 'ending' || PARTNER_SET.has(tc.partner)) && hasClip(tc.partner)) return [tc.target, tc.partner];
   return [tc.target, wordOptions[0], wordOptions[1]];
 }

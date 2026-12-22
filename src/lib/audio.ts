@@ -1,4 +1,5 @@
 import { assetUrl, isStaticHosting } from './assetUrl';
+import { endingOf, endingSoundKey, isEndingPattern } from '../data/endingWords';
 
 // S-337: a clip from a later words pack carries its own sound file as a third item.
 type ManifestEntry = string | [number, number] | [number, number, string];
@@ -150,7 +151,9 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // two vowels that split (li | on). Each part plays its own syl: clip, read as spelled, with the parts in
 // PART_SOUNDS said the way they sound in the word: a vowel alone in the middle is soft and quick (the i in animal),
 // and i before a vowel says ee (the di in radio).
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v'];
+// S-368 (Claude, Dec 22): Vault Gate adds endings. The tiles are the base and the ending (jump | s, stopp | ed, hop | ing).
+// The base tile plays the base word (base:hope for hoping, the word's own clip); the ending tile plays its sound in that word.
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e'];
 /** S-326: patterns with a split mark before every part after the first. */
 export const MULTI_PART_PATTERNS = ['multi3', 'v_v'];
 export function isMultiPartPattern(pattern?: string): boolean {
@@ -181,7 +184,7 @@ export function isSyllablePattern(pattern?: string): boolean {
 }
 
 export function isSyllableSoundKey(key?: string): boolean {
-  return /^(syl|part):/.test(String(key || ''));
+  return /^(syl|part|base):/.test(String(key || '')); // S-368: base
 }
 
 export function tileSoundKey(
@@ -198,6 +201,9 @@ export function tileSoundKey(
 
   // S-287: a syllable tile plays the whole syllable.
   if (isSyllablePattern(pat)) {
+    // S-368: base | ending.
+    const ending = isEndingPattern(pat) ? endingOf(tiles.join('')) : null;
+    if (ending) return idx === 0 ? `base:${ending.base}` : endingSoundKey(ending.end);
     // S-326: a part said the way it sounds in the word (an | i | mal plays syl:i_soft).
     const said = isMultiPartPattern(pat) ? PART_SOUNDS[tiles.join('').toLowerCase()]?.[idx] : undefined;
     if (said) return `syl:${said}`;
@@ -1079,9 +1085,10 @@ class SoundManager {
   // recorded, else the word clip <x>. Undefined when there is no clip (the computer voice then says the part).
   private syllableClip(key: string): ManifestEntry | undefined {
     const k = String(key || '').toLowerCase();
-    const m = /^(syl|part):(.+)$/.exec(k);
+    const m = /^(syl|part|base):(.+)$/.exec(k);
     if (!m) return undefined;
     const map = this.wordManifest.en || {};
+    if (m[1] === 'base') return map[m[2]]; // S-368: the base word's own clip, never a syl: clip
     return map[`syl:${m[2]}`] || (m[1] === 'part' ? map[m[2]] : undefined);
   }
 
@@ -1096,7 +1103,7 @@ class SoundManager {
       await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
       return;
     }
-    const text = String(key).replace(/^(syl|part):/, '');
+    const text = String(key).replace(/^(syl|part|base):/, '');
     await this.playNeuralOrFallback(
       `syl-${text.replace(/[^a-z0-9_-]/g, '-')}`,
       text,

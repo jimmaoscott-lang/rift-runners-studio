@@ -24,6 +24,7 @@ import { ComebackQueue, focusCandidates, lockKeyFor, usesComeback } from '../lib
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
+import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
 import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
@@ -104,6 +105,7 @@ function hintSoundName(entry: WordEntry, pat: string): string {
 }
 
 function hintSoundPhrase(entry: WordEntry, pat: string): string {
+  if (isEndingPattern(pat)) return 'base word and its ending'; // S-368
   if (isSyllablePattern(pat)) return 'split between the parts'; // S-287
   if (pat === 'soft_c') return 'soft c';
   if (pat === 'soft_g') return 'soft g';
@@ -618,7 +620,10 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   };
 
   const openRuleForCurrent = (forceFull = false) => {
-    const p = getWordPattern(cur, level.vowels[0]);
+    const lockPat = getWordPattern(cur, level.vowels[0]);
+    // S-368: the ending's own card first. Once that has been seen, a word that doubles a letter or drops an e shows that card.
+    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : undefined;
+    const p: PatternKey = spelling && ruleSeenRef.current[lockPat] ? spelling : lockPat;
     const isFull = forceFull || !ruleSeenRef.current[p];
     ruleSeenRef.current[p] = true;
     onRuleHold(true);

@@ -911,6 +911,61 @@ export const W6_L5_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w6e48', text: "The rift will shut if you hold out. You can do it!", key: 'shut', others: ['shot', 'hut'] },
 ];
 
+// S-369 (Claude, Dec 22): Vault Gate battle orders, from docs/W7-L1-ORDERS.md (48, checked decodable for W7-L1 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l1_orders.py). The Vault Guardian is "the stone
+// giant", the Tomb Swarm "the swarm", the Chrono Tower "the clock", the Rift Anchor "the camp". Do not change an
+// order, key or choice without Claude.
+export const W7_L1_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w7a01', text: "The vault gate has opened. Hold the camp.", key: 'opened', others: ['locked', 'landed'] },
+  { id: 'w7a02', text: "The stone giants marched out of the gate.", key: 'marched', others: ['jumped', 'melted'] },
+  { id: 'w7a03', text: "A shot from a bow just bounces off a stone giant.", key: 'bounces', others: ['branches', 'matches'] },
+  { id: 'w7a04', text: "Beams of light can crack the stone giants.", key: 'beams', others: ['boxes', 'stones'] },
+  { id: 'w7a05', text: "The swarm is running fast.", key: 'running', others: ['standing', 'sleeping'] },
+  { id: 'w7a06', text: "The swarm splits in two at the fork.", key: 'splits', others: ['steps', 'stops'] },
+  { id: 'w7a07', text: "The road forks at the sunken floor.", key: 'forks', others: ['locks', 'flashes'] },
+  { id: 'w7a08', text: "Part of the swarm takes the west road.", key: 'takes', others: ['makes', 'saves'] },
+  { id: 'w7a09', text: "The clock slows time inside the ring.", key: 'slows', others: ['stops', 'saves'] },
+  { id: 'w7a10', text: "The clock slowed the swarm. Now blast it.", key: 'slowed', others: ['saved', 'stopped'] },
+  { id: 'w7a11', text: "Time has stopped inside the ring.", key: 'stopped', others: ['started', 'dropped'] },
+  { id: 'w7a12', text: "Set the clock where the two roads join.", key: 'roads', others: ['rules', 'rings'] },
+  { id: 'w7a13', text: "The clock is ticking. The swarm is near.", key: 'ticking', others: ['taking', 'thinking'] },
+  { id: 'w7a14', text: "No cannon can stand on the sunken floor.", key: 'sunken', others: ['silver', 'sister'] },
+  { id: 'w7a15', text: "Torches burn by the vault gate.", key: 'torches', others: ['matches', 'branches'] },
+  { id: 'w7a16', text: "The stones of the gate shake and crack.", key: 'stones', others: ['steps', 'plans'] },
+  { id: 'w7a17', text: "The swarm rushes past the pool.", key: 'rushes', others: ['wishes', 'flashes'] },
+  { id: 'w7a18', text: "A stone giant will not stop marching.", key: 'marching', others: ['making', 'jumping'] },
+  { id: 'w7a19', text: "A hornet jammed the cannon by the fork.", key: 'jammed', others: ['jumped', 'planned'] },
+  { id: 'w7a20', text: "We planned for this. Hold the fork.", key: 'planned', others: ['finished', 'played'] },
+  { id: 'w7a21', text: "You saved the camp. Good job.", key: 'saved', others: ['named', 'started'] },
+  { id: 'w7a22', text: "The swarm is getting past the traps.", key: 'getting', others: ['standing', 'running'] },
+  { id: 'w7a23', text: "Each rune you read helps the camp.", key: 'helps', others: ['hands', 'steps'] },
+  { id: 'w7a24', text: "Three giants are standing at the fork.", key: 'standing', others: ['landing', 'planning'] },
+  { id: 'w7a25', text: "A bad wind is driving the swarm at us.", key: 'driving', others: ['saving', 'hoping'] },
+  { id: 'w7a26', text: "A jet dropped low over the east road.", key: 'dropped', others: ['stopped', 'jumped'] },
+  { id: 'w7a27', text: "The giants turned east at the fork.", key: 'turned', others: ['played', 'named'] },
+  { id: 'w7a28', text: "The swarm is jumping past the slow giants.", key: 'jumping', others: ['landing', 'planning'] },
+  { id: 'w7a29', text: "The camp wanted a clock. Now it has one.", key: 'wanted', others: ['landed', 'melted'] },
+  { id: 'w7a30', text: "The blast melted the swarm.", key: 'melted', others: ['planned', 'invented'] },
+  { id: 'w7a31', text: "The vault was locked for a long, long time.", key: 'locked', others: ['hoped', 'helped'] },
+  { id: 'w7a32', text: "The locks on the gate did not hold.", key: 'locks', others: ['boxes', 'plans'] },
+  { id: 'w7a33', text: "Good plans win. Read, then set a trap.", key: 'plans', others: ['hands', 'points'] },
+  { id: 'w7a34', text: "The rules of time bend inside the ring.", key: 'rules', others: ['plans', 'days'] },
+  { id: 'w7a35', text: "It will take days to cross the vault.", key: 'days', others: ['boxes', 'steps'] },
+  { id: 'w7a36', text: "Strange things wake up in the vault.", key: 'things', others: ['plans', 'rings'] },
+  { id: 'w7a37', text: "Two roads need two sets of traps.", key: 'traps', others: ['steps', 'classes'] },
+  { id: 'w7a38', text: "Watch the fork. The swarm uses each road.", key: 'uses', others: ['boxes', 'wishes'] },
+  { id: 'w7a39', text: "The giants started slow, and they will stay slow.", key: 'started', others: ['wanted', 'opened'] },
+  { id: 'w7a40', text: "Boxes of runes sit by the camp.", key: 'boxes', others: ['torches', 'classes'] },
+  { id: 'w7a41', text: "The swarm attacked the camp from the east.", key: 'attacked', others: ['helped', 'collected'] },
+  { id: 'w7a42', text: "Try blasting the swarm when it is slow.", key: 'blasting', others: ['landing', 'writing'] },
+  { id: 'w7a43', text: "The giants are attacking the west road.", key: 'attacking', others: ['marching', 'sleeping'] },
+  { id: 'w7a44', text: "Stop hoping and start planning.", key: 'planning', others: ['playing', 'standing'] },
+  { id: 'w7a45', text: "The stone giant is sleeping no more.", key: 'sleeping', others: ['thinking', 'standing'] },
+  { id: 'w7a46', text: "Who was writing on the vault wall?", key: 'writing', others: ['taking', 'using'] },
+  { id: 'w7a47', text: "The crew finished the cannon. It can shoot.", key: 'finished', others: ['jumped', 'marched'] },
+  { id: 'w7a48', text: "Flashes of light hit the stone giants.", key: 'flashes', others: ['branches', 'classes'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -929,6 +984,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w6-l3': W6_L3_BATTLE_ORDERS,
   'w6-l4': W6_L4_BATTLE_ORDERS,
   'w6-l5': W6_L5_BATTLE_ORDERS,
+  'w7-l1': W7_L1_BATTLE_ORDERS,
 };
 
 /**

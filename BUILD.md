@@ -255,6 +255,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - Overlord Spire health: Easy 0.20, Normal 0.42, Hard 0.38, Expert 0.38; 820 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. The Rift Anchor badge sits below the lamp and the Rift label sits to the right of the gate. (Claude, Dec 22, smart plans on the traced map, S-363)
 - Overlord Spire scout reports use the World 6 question kinds. Wave 7 has two texts (with the overlord when the locks are full, without it when they are not) that share one question and one answer. (Claude, Dec 22, S-364)
 - The Overlord's shell ring brightens softly at most once a second of real time, at any battle speed, and stays steady in calm motion. (Claude, Dec 22, S-367)
+- World 7 words are split into a base and an ending (jump | ing). The base tile plays the base word (hope for hoping). The ending tile plays the ending as it sounds in that word: -ed is /t/, /d/ or /id/, and -s and -es are /s/, /z/ or /iz/. A doubled letter stays with the base (stopp | ed). (Claude, Dec 22, S-368)
+- When the mic hears the base of a World 7 word but not its ending, the game shows the Sound check (the word or its base) and does not count a miss. Dropping a final -s or -ed is often how a student talks, not how they read. (Claude, Dec 22, S-368)
+- World 7 is The Sunken Vault. Its first level is Vault Gate, with 64 real words and 12 made-up words from Claude's list only, and three Rift Locks: -s and -es, -ed, -ing. Doubling (stopped) and drop e (hoping) are taught on rule cards and have no lock. (Claude, Dec 22, S-369)
+- Vault Gate cards call the Vault Guardian "the stone giant", the Tomb Swarm "the swarm", the Chrono Tower "the clock", the Rift Anchor "the camp", and the level "the gate" or "the vault". (Claude, Dec 22, S-369)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-370): S-370: Vault Gate word and rune clips (words2) and five rule lines (74 of 77 words2 keys packed in Leda + 5 ui rule lines rule.s_es.v1, rule.ed.v1, rule.ing.v1, rule.dbl.v1, rule.drop_e.v1 in ui/sprite.mp3 10,005,165 bytes; check:audio: words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 438 "en" clips, 590.74s, 4726509 bytes; left out after 5 failed blind-check tries: jomps [heard jumps], zunds [heard zones/zanz], thopping [heard stopping/fopping]; keys needing >2 tries [real words switched to gemini-4-live after TTS throttling]: torches [5], hoped [5], planned [4], saved [4], getting [4], running [4], saving [4], frinted [4], shogging [4], flimping [4], limits [3], signals [3], establishes [3], started [3], wanted [3], landed [3], melted [3], collected [3], invented [3], protected [3], helped [3], jumped [3], dropped [3], marched [3], finished [3], locked [3], attacked [3], played [3], turned [3], named [3], opened [3], making [3], taking [3], using [3], writing [3], stopping [3], driving [3], planning [3], marching [3], attacking [3], expanding [3], finishing [3], exploding [3], vumped [3], jeshed [3]).
+
+## 2026-12-22 (S-369): S-369: Vault Gate words, locks and battle orders (studio-code/S-369).
+
+## 2026-12-22 (S-368): S-368: ending tiles, ending rule cards and the ending Sound check (studio-code/S-368).
+
 ## 2026-12-22 (W7-L1 art): Art bank: added map_w7_l1_vault_gate_1797957830090.jpg (not wired in).
 
 ## 2026-12-22 (W7-L1 art): Art bank: added map_w7_l1_vault_gate_1797956966590.jpg, sprite_chrono_tower_1797956967631.jpg, sprite_vault_guardian_1797956975732.jpg, sprite_tomb_swarm_1797956969337.jpg (not wired in).
