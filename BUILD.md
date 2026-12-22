@@ -254,6 +254,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Overlord comes near the end of the Final Wave, fifth of six groups, with Jet Troopers right behind it. (Mr. Scott, Dec 21, S-363)
 - Overlord Spire health: Easy 0.20, Normal 0.42, Hard 0.38, Expert 0.38; 820 start crystals; full trap power. Easy has its own wave list at 0.6 of every count. The Rift Anchor badge sits below the lamp and the Rift label sits to the right of the gate. (Claude, Dec 22, smart plans on the traced map, S-363)
 - Overlord Spire scout reports use the World 6 question kinds. Wave 7 has two texts (with the overlord when the locks are full, without it when they are not) that share one question and one answer. (Claude, Dec 22, S-364)
+- The Overlord's shell ring brightens softly at most once a second of real time, at any battle speed, and stays steady in calm motion. (Claude, Dec 22, S-367)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

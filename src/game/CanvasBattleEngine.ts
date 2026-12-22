@@ -289,6 +289,8 @@ interface CreatureRuntime {
   shockStunned?: boolean;
   /** S-255 look-only timer: brief volcanic-glass shield shimmer when an Obsidian Knight's shield halves a hit (skipped in calm motion). */
   shieldShimmerTimer?: number;
+  /** S-367 look only: when the Overlord's shell ring last brightened (this.clock, real seconds at any battle speed). */
+  shellRingAt?: number;
   /** S-268 Rock Charger: seconds of sprint left (CHARGE_RULES), and seconds of rest before a hit can start another. */
   chargeT?: number;
   chargeRest?: number;
@@ -2550,8 +2552,10 @@ export class BattleEngine {
     const shieldHit = Boolean(cfg.shielded) && dType !== 'electric' && dType !== 'laser' && dType !== 'true' && !blast;
     if (shieldHit) {
       if (cr.type === 'overlord') {
-        // S-365 look: soften and brighten the Overlord's shell ring for ~0.3s; never restart until the last brightening ends.
-        if ((cr.shieldShimmerTimer || 0) <= 0) {
+        // S-365 and S-367 look: brighten the Overlord's shell ring softly for ~0.3s, at most once a second of real time at
+        // any battle speed, however many towers hit it. In calm motion the ring stays steady.
+        if (!this.isCalmMotion() && this.clock - (cr.shellRingAt ?? -9) >= 1) {
+          cr.shellRingAt = this.clock;
           cr.shieldShimmerTimer = 0.3;
         }
       } else if (!this.isCalmMotion()) {

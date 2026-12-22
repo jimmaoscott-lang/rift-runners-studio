@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-367): S-367: the Overlord's shell ring brightens at most once a second (studio-code/S-367).
+
 ## 2026-12-22 (S-366): S-366: punctuation stays with its word on the Seal, order and scout cards.
 
 ## 2026-12-22 (S-365): S-365: Overlord Spire looks.
