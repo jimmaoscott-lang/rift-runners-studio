@@ -265,6 +265,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Vault Gate map, as sketched and painted (Mr. Scott, Dec 22): one vault gate at the top; the road forks around a sunken floor and joins again. Creatures walk out of the gate and take turns going west and east. No tower stands on water, puddles included. (S-374)
 - Vault Gate health: Easy 0.20, Normal 0.30, Hard 0.36, Expert 0.32; 760 start crystals; full trap power. Easy has its own wave list. The Drone Swarm specialty opens here. (Claude, Dec 22, smart plans on the traced map, S-374)
 - World 7 scout reports ask about cause and effect: why something happens, what will happen, which creature does it, and what the reader must use. No kind comes twice in a row. Hide the report for a bonus works as in World 6. (Claude, Dec 22, S-375)
+- Vault Gate's made-up words zumps, clugs, spoited, blapping and zocking replace jomps, zunds, frinted, thopping and plending, and six tap choices changed, because the voice could not say the old ones. (Claude, Dec 22, S-378)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

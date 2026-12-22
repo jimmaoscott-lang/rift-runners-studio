@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (S-378): S-378: five made-up words and six tap choices swapped in Vault Gate (studio-code/S-378).
+
 ## 2026-12-22 (S-377): S-377: recorded 11 Vault Gate clips in words2 (zumps, zamps, clugs, clogs, spoited, spouted, blapping, blopping, zocking, zacking, stains) (all 11 packed in Leda via gemini-4-live; check:audio: Checked 4487 "en" clips in 2 words packs; words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 560 "en" clips, 755.21s, 6042285 bytes; 0 new key fails, 0 missing; blind check heard: zumps heard Zumps /zʌmps/ [try 1], zamps heard Zamps /zæmps/ [try 1], clugs heard clugs /klʌɡz/ [try 1], clogs heard clogs /klɑgz/ [try 1], spoited heard spoided /spɔɪdɪd/ [try 1], spouted heard spouded /ˈspaʊdɪd/ [try 1], blapping heard blapping /ˈblæpɪŋ/ [try 2], blopping heard blopping /ˈblɑpɪŋ/ [try 1], zocking heard zocking /ˈzɑkɪŋ/ [try 1], zacking heard Zacking /ˈzækɪŋ/ [try 1], stains heard stains /steɪnz/ [try 1]).
 
 ## 2026-12-22 (S-376): S-376: Vault Gate looks.

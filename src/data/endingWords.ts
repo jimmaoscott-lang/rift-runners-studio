@@ -83,18 +83,18 @@ export const ENDING_WORDS: Record<string, EndingWord> = {
   finishing: { base: 'finish', end: 'ing', basePattern: 'flex' },
   connecting: { base: 'connect', end: 'ing', basePattern: 'vccv' },
   exploding: { base: 'explode', end: 'ing', basePattern: 'vcccv', rule: 'drop_e' },
-  jomps: { base: 'jomp', end: 's' },
-  zunds: { base: 'zund', end: 'z' },
+  zumps: { base: 'zump', end: 's' },
+  clugs: { base: 'clug', end: 'z' },
   plishes: { base: 'plish', end: 'iz' },
   flotches: { base: 'flotch', end: 'iz' },
   vumped: { base: 'vump', end: 't' },
   jeshed: { base: 'jesh', end: 't' },
   chibbed: { base: 'chib', end: 'd', rule: 'dbl' },
-  frinted: { base: 'frint', end: 'id' },
+  spoited: { base: 'spoit', end: 'id' },
   shogging: { base: 'shog', end: 'ing', rule: 'dbl' },
-  thopping: { base: 'thop', end: 'ing', rule: 'dbl' },
+  blapping: { base: 'blap', end: 'ing', rule: 'dbl' },
   flimping: { base: 'flimp', end: 'ing' },
-  plending: { base: 'plend', end: 'ing' },
+  zocking: { base: 'zock', end: 'ing' },
 };
 
 export function endingOf(word?: string): EndingWord | null {
