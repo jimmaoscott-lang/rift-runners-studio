@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-22 (W7-L1 art): Art bank: added map_w7_l1_vault_gate_1797957830090.jpg (not wired in).
+
+## 2026-12-22 (W7-L1 art): Art bank: added map_w7_l1_vault_gate_1797956966590.jpg, sprite_chrono_tower_1797956967631.jpg, sprite_vault_guardian_1797956975732.jpg, sprite_tomb_swarm_1797956969337.jpg (not wired in).
+
 ## 2026-12-22 (S-367): S-367: the Overlord's shell ring brightens at most once a second (studio-code/S-367).
 
 ## 2026-12-22 (S-366): S-366: punctuation stays with its word on the Seal, order and scout cards.
