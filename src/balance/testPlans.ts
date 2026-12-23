@@ -85,6 +85,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   orbital: 'b',
   chrono: 'b',
   arclance: 'b',
+  gammaray: 'b',
   shocktrap: 'a',
 };
 
@@ -161,6 +162,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-386: the Golem's card says a zap cracks its shell; the Wisp's says a ring of light.
   runegolem: ['arclance', 'tesla', 'shocktrap'],
   glyphwisp: ['lens', 'radar', 'tesla'],
+  // S-400: the Beetle's card says the ray goes past its coat; the Spider's says light does nothing and it splits.
+  gildedbeetle: ['gammaray', 'acid', 'fog'],
+  crystalspider: ['rocket', 'mortar', 'gammaray'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

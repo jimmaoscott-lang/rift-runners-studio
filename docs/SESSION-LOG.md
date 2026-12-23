@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-402): S-402: Gilded Crypt scout reports (studio-code/S-402).
+
+## 2026-12-23 (S-401): S-401: Gilded Crypt map, three rifts, waves and health (studio-code/S-401).
+
+## 2026-12-23 (S-400): S-400: Gamma Ray, Gilded Beetle and Crystal Spider (studio-code/S-400).
+
+## 2026-12-23 (S-396): S-396: Gilded Crypt words, locks and battle orders (studio-code/S-396).
+
+## 2026-12-23 (S-395): S-395: prefix tiles and five rule cards (studio-code/S-395).
+
 ## 2026-12-23 (W7-L3 art): Art bank: added sprite_crystal_spider_1798048180983.jpg (not wired in).
 
 ## 2026-12-23 (W7-L3 art): Art bank: added sprite_gilded_beetle_1798048031098.jpg (not wired in).

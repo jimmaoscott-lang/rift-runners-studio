@@ -47,6 +47,9 @@ export type SpriteKey =
   | 'arclance'
   | 'runegolem'
   | 'glyphwisp'
+  | 'gammaray'
+  | 'gildedbeetle'
+  | 'crystalspider'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -143,6 +146,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l5': '/src/assets/images/map_w6_l5_overlord_spire_1797947591203.jpg', // S-363
   'w7-l1': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-374
   'w7-l2': '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg', // S-387
+  'w7-l3': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-401
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -190,6 +194,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   arclance: '/src/assets/images/sprite_arc_lance_1798032594380.jpg', // S-386
   runegolem: '/src/assets/images/sprite_rune_golem_1798032839329.jpg', // S-386
   glyphwisp: '/src/assets/images/sprite_glyph_wisp_1798033017423.jpg', // S-386
+  gammaray: '/src/assets/images/sprite_gamma_ray_1798047890041.jpg', // S-400
+  gildedbeetle: '/src/assets/images/sprite_gilded_beetle_1798048031098.jpg', // S-400
+  crystalspider: '/src/assets/images/sprite_crystal_spider_1798048180983.jpg', // S-400
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

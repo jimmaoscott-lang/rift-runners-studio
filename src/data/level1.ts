@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -102,6 +102,9 @@ export interface DefenderLevelStats {
   maxHits?: number;
   foam?: number;
   burnDps?: number;
+  // S-400: Gamma Ray. A creature it hits glows: it loses glowDps health a second for glowSec seconds, wherever it walks.
+  glowDps?: number;
+  glowSec?: number;
   // S-205: Net Boat. Grounding Nets pull a flier to the ground for groundsAir seconds, at most once every groundEvery seconds per flier.
   groundsAir?: number;
   groundEvery?: number;
@@ -145,7 +148,8 @@ export type DefenderType =
   | 'missile'
   | 'orbital'
   | 'chrono'
-  | 'arclance';
+  | 'arclance'
+  | 'gammaray';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -235,7 +239,9 @@ export type CreatureType =
   | 'vaultguardian'
   | 'tombswarm'
   | 'runegolem'
-  | 'glyphwisp';
+  | 'glyphwisp'
+  | 'gildedbeetle'
+  | 'crystalspider';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -302,8 +308,9 @@ export interface WaveGroup {
   // S-152B: this group comes only when the wave is the Final Wave (the boss). Never in an extra or bonus wave.
   finalOnly?: boolean;
   // S-161: which rift the group comes from on a level with two roads: 0 (the first rift, the default), 1 (the
-  // second rift, extraPathsUv[0]) or 'both' (one from each in turn: 0, 1, 0, 1 ...). One-road levels ignore it.
-  path?: 0 | 1 | 'both';
+  // second rift, extraPathsUv[0]), 2 (the third rift, S-401) or 'both' (0 and 1 in turn: 0, 1, 0, 1 ...). One-road levels
+  // ignore it.
+  path?: 0 | 1 | 2 | 'both';
 }
 
 export interface WaveDef {
@@ -390,7 +397,7 @@ export interface LevelConfig {
   // Per-level creature count scale for one difficulty. 1.0 = no change. Bosses are never scaled.
   countScale?: Partial<Record<DifficultyId, number>>;
   // S-284: road trap power on this level. Multiplies the damage over time of a road trap (Spike Pit, Poison Fog, Shock
-  // Trap) on this level only. The game and the Balance Lab both read it through trapPowerFor. Missing = 1 (no change).
+  // Trap) on this level only. S-400: a 'chrono' row does the same to the Chrono Tower's harm; its slow never changes. The game and the Balance Lab both read it through trapPowerFor. Missing = 1 (no change).
   // Claude sets it from the ground-hold check (docs/LEVEL-WORKFLOW.md). Do not change without Claude.
   trapPower?: Partial<Record<DefenderType, number>>;
   // Optional wave list for one difficulty. Uses only creature types already in waves. Missing = use waves.
@@ -1199,6 +1206,47 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'hoping',
     ruleAudioId: 'rule.drop_e.v1',
     ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
+  },
+  // S-395 (Claude, Dec 23): Gilded Crypt. Prefixes, and one card that says what a prefix is (card only, no lock).
+  prefix: {
+    label: 'What a prefix is',
+    shortLabel: 'prefix',
+    show: 'pre | fix',
+    word: 'prefix',
+    ruleAudioId: 'rule.prefix.v1',
+    ruleLine: 'A prefix is a word part that goes first. Read the prefix, read the base, then put them together.',
+  },
+  un: {
+    label: 'un- prefix',
+    shortLabel: 'un-',
+    show: 'un | lock',
+    word: 'unlock',
+    ruleAudioId: 'rule.un.v1',
+    ruleLine: 'The prefix un- means not, or the other way: fair, unfair. Lock, unlock.',
+  },
+  re: {
+    label: 're- prefix',
+    shortLabel: 're-',
+    show: 're | start',
+    word: 'restart',
+    ruleAudioId: 'rule.re.v1',
+    ruleLine: 'The prefix re- means again or back: start, restart. Turn, return.',
+  },
+  pre: {
+    label: 'pre- prefix',
+    shortLabel: 'pre-',
+    show: 'pre | paid',
+    word: 'prepaid',
+    ruleAudioId: 'rule.pre.v1',
+    ruleLine: 'The prefix pre- means before: paid, prepaid. In some words the base is not a word you know: prevent.',
+  },
+  dis_mis: {
+    label: 'dis- and mis- prefixes',
+    shortLabel: 'dis-, mis-',
+    show: 'dis | agree',
+    word: 'disagree',
+    ruleAudioId: 'rule.dis_mis.v1',
+    ruleLine: 'The prefix dis- means not or apart: agree, disagree. The prefix mis- means wrong: spell, misspell.',
   },
   // S-381 (Claude, Dec 23): Rune Hall. Endings that build longer words, and three spelling cards (cards only, no lock).
   er_est: {
@@ -2505,6 +2553,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-400: Gamma Ray (World 7 Level 3), in the place of the planned Nanite Hive (Mr. Scott, Dec 12 and 23). One straight
+  // ray at one creature, ground or air. The hit and the glow both pass armor in full; the ray strips no armor. The glow
+  // hurts the creature for glowSec seconds wherever it walks. A second ray does not stack: the strongest glow and the
+  // longest time count. The ray aims first at a creature that is not glowing. Gamma Burst is locked on Gilded Crypt
+  // (lockedSpecs) and opens in World 8. The Balance Lab fights it as behavior 'acid' with a glow. Do not change without Claude.
+  gammaray: {
+    id: 'gammaray',
+    name: 'Gamma Ray',
+    shortName: 'Gamma',
+    desc: 'It shoots a ray that no coat can stop. A beast it hits keeps glowing, and the glow keeps hurting the beast while it runs on. A second ray will not make the glow stronger. It can hit a jet, too.',
+    kind: 'tower',
+    cost: 180,
+    up: [120, 180],
+    behavior: 'acid',
+    damageType: 'acid',
+    levels: [
+      { dmg: 16, range: 8.0, rate: 1.0, glowDps: 14, glowSec: 5, hitsAir: true },
+      { dmg: 23, range: 8.0, rate: 1.0, glowDps: 20, glowSec: 5, hitsAir: true },
+      { dmg: 32, range: 8.0, rate: 1.0, glowDps: 28, glowSec: 5, hitsAir: true },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Gamma Burst',
+        desc: 'The ray bursts. Each beast near the hit starts glowing, too.',
+        cost: 250,
+        stats: { dmg: 32, range: 8.5, rate: 1.0, splash: 2.5, glowDps: 28, glowSec: 5, hitsAir: true },
+      },
+      b: {
+        id: 'b',
+        name: 'Core Ray',
+        desc: 'A much stronger ray. The glow lasts longer.',
+        cost: 250,
+        stats: { dmg: 52, range: 8.5, rate: 1.0, glowDps: 42, glowSec: 6, hitsAir: true },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2545,6 +2630,10 @@ export function railCannotHurt(c: { railProof?: boolean } | undefined): boolean 
 // sprint at once and starts the rest. Damage over time (Shock Trap field, Poison Fog, Spike Pit, burn, Frost Totem) never
 // starts a sprint. The game engine and the Balance Lab both follow this. Do not change without Claude.
 export const CHARGE_RULES = { sprintSeconds: 2, speedMult: 2, restSeconds: 3 };
+
+// S-400 (Claude, W7-L3 brief): the Gamma Ray aims first at a creature whose glow has this many seconds or less left. The game
+// engine and the Balance Lab both read this. Do not change without Claude.
+export const GLOW_RULES = { aimAgainSeconds: 0.5 } as const;
 
 // S-386 (Claude, W7-L2 brief; Mr. Scott, Dec 22: only a zap breaks it): the rune shell of a creature with runeShield (the
 // Rune Golem). While the shell is up, every hit that is not a zap does passShare of its harm, light and blasts too. A zap
@@ -2666,6 +2755,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   plasma: 'World 6',
   drone: 'World 7',
   arclance: 'World 8', // S-386
+  gammaray: 'World 8', // S-400
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2705,6 +2795,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'orbital',
   'chrono',
   'arclance',
+  'gammaray',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3484,6 +3575,32 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.0,
     camo: true,
     camoEasyVisible: true,
+  },
+  // S-400: World 7 Level 3 creatures, the planned numbers (Power Plan, locked Dec 9). The Gilded Beetle's coat of gold is
+  // plain armor, the most the game allows. The Crystal Spider is glass: light does nothing to it, and it splits into three
+  // Tomb Swarm. Do not change without Claude.
+  gildedbeetle: {
+    id: 'gildedbeetle',
+    name: 'Gilded Beetle',
+    hp: 560,
+    speed: 0.9,
+    anchor: 4,
+    shards: 12,
+    hit: 18,
+    size: 1.2,
+    armor: 0.65,
+  },
+  crystalspider: {
+    id: 'crystalspider',
+    name: 'Crystal Spider',
+    hp: 260,
+    speed: 1.6,
+    anchor: 2,
+    shards: 6,
+    hit: 18,
+    size: 1.2,
+    laserResist: 1.0,
+    splitsInto: { type: 'tombswarm', count: 3 },
   },
 };
 
@@ -13976,7 +14093,7 @@ export const W7_LEVEL2: LevelConfig = {
     'Two doors stand open in a hall of carved rune stones, and their roads cross. Hold the camp while you read longer words, built from a base and an ending.',
   wordsSummary: 'base words with endings: fast|er, quick|ly, care|less, dark|ness, plus runes',
   rewardSummary: 'Rune Hall held',
-  nextLevelId: undefined,
+  nextLevelId: 'w7-l3', // S-396
   vowels: ['er_est', 'ly', 'ful_less', 'ness_ment'],
   runeRate: 0.15,
   realWords: W7_L2_REAL_WORDS,
@@ -14101,6 +14218,522 @@ export const W7_LEVEL2: LevelConfig = {
   enemiesSummary: 'Rune Golems and hidden Glyph Wisps',
 };
 
+// ---------------------------------------------------------------------------
+// S-396 (Claude, Dec 23): World 7 · Level 3, Gilded Crypt. Prefixes: un-, re-, pre-, dis- and mis- (S-395). The first tile is
+// the prefix; the base is one tile (un | lock) or its beats (un | ex | pect | ed). The sounds come from src/data/prefixWords.ts.
+// Runes are tap only (noSpeak). Rows written by tools/studio-tests/w7l3_list.py in the director's repo: do not add, drop or
+// change a row without Claude. Until the World batch it borrows Rune Hall's map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W7_L3_REAL_WORDS: WordEntry[] = [
+  { w: 'unlock', kind: 'real', pattern: 'un', tiles: ['un', 'lock'], targetTileIdx: 1, options: ['lock', 'unpack'], es: 'abrir con llave' },
+  { w: 'unfair', kind: 'real', pattern: 'un', tiles: ['un', 'fair'], targetTileIdx: 1, options: ['fair', 'unfold'], es: 'injusto' },
+  { w: 'unsafe', kind: 'real', pattern: 'un', tiles: ['un', 'safe'], targetTileIdx: 1, options: ['safe', 'unseen'], es: 'peligroso' },
+  { w: 'unclear', kind: 'real', pattern: 'un', tiles: ['un', 'clear'], targetTileIdx: 1, options: ['clear', 'uncommon'], es: 'confuso o poco claro' },
+  { w: 'unseen', kind: 'real', pattern: 'un', tiles: ['un', 'seen'], targetTileIdx: 1, options: ['seen', 'unsafe'], es: 'sin ser visto' },
+  { w: 'unpack', kind: 'real', pattern: 'un', tiles: ['un', 'pack'], targetTileIdx: 1, options: ['repack', 'unlock'], es: 'desempacar' },
+  { w: 'unfold', kind: 'real', pattern: 'un', tiles: ['un', 'fold'], targetTileIdx: 1, options: ['fold', 'unfair'], es: 'desdoblar' },
+  { w: 'unhappy', kind: 'real', pattern: 'un', tiles: ['un', 'hap', 'py'], targetTileIdx: 1, options: ['happy', 'uneven'], es: 'infeliz' },
+  { w: 'uncommon', kind: 'real', pattern: 'un', tiles: ['un', 'com', 'mon'], targetTileIdx: 1, options: ['common', 'unclear'], es: 'poco común' },
+  { w: 'unexpected', kind: 'real', pattern: 'un', tiles: ['un', 'ex', 'pect', 'ed'], targetTileIdx: 1, options: ['expected', 'unprotected'], es: 'inesperado' },
+  { w: 'unfinished', kind: 'real', pattern: 'un', tiles: ['un', 'fin', 'ish', 'ed'], targetTileIdx: 1, options: ['finished', 'unlimited'], es: 'sin terminar' },
+  { w: 'unprotected', kind: 'real', pattern: 'un', tiles: ['un', 'pro', 'tect', 'ed'], targetTileIdx: 1, options: ['protected', 'unexpected'], es: 'sin protección' },
+  { w: 'unlimited', kind: 'real', pattern: 'un', tiles: ['un', 'lim', 'it', 'ed'], targetTileIdx: 1, options: ['limited', 'unfinished'], es: 'ilimitado' },
+  { w: 'unstable', kind: 'real', pattern: 'un', tiles: ['un', 'sta', 'ble'], targetTileIdx: 1, options: ['stable', 'unbroken'], es: 'inestable', cognate: true },
+  { w: 'unbroken', kind: 'real', pattern: 'un', tiles: ['un', 'bro', 'ken'], targetTileIdx: 1, options: ['broken', 'unstable'], es: 'intacto o sin interrupción' },
+  { w: 'uneven', kind: 'real', pattern: 'un', tiles: ['un', 'e', 'ven'], targetTileIdx: 1, options: ['even', 'unhappy'], es: 'desigual' },
+  { w: 'restart', kind: 'real', pattern: 're', tiles: ['re', 'start'], targetTileIdx: 1, options: ['start', 'restore'], es: 'empezar de nuevo' },
+  { w: 'refill', kind: 'real', pattern: 're', tiles: ['re', 'fill'], targetTileIdx: 1, options: ['fill', 'replay'], es: 'volver a llenar' },
+  { w: 'rewrite', kind: 'real', pattern: 're', tiles: ['re', 'write'], targetTileIdx: 1, options: ['write', 'reuse'], es: 'volver a escribir' },
+  { w: 'replay', kind: 'real', pattern: 're', tiles: ['re', 'play'], targetTileIdx: 1, options: ['play', 'replace'], es: 'volver a jugar o ver' },
+  { w: 'reuse', kind: 'real', pattern: 're', tiles: ['re', 'use'], targetTileIdx: 1, options: ['misuse', 'rewrite'], es: 'volver a usar' },
+  { w: 'repay', kind: 'real', pattern: 're', tiles: ['re', 'pay'], targetTileIdx: 1, options: ['prepay', 'replay'], es: 'devolver dinero' },
+  { w: 'return', kind: 'real', pattern: 're', tiles: ['re', 'turn'], targetTileIdx: 1, options: ['turn', 'rejoin'], es: 'regresar o devolver' },
+  { w: 'rejoin', kind: 'real', pattern: 're', tiles: ['re', 'join'], targetTileIdx: 1, options: ['join', 'return'], es: 'volver a unirse' },
+  { w: 'replace', kind: 'real', pattern: 're', tiles: ['re', 'place'], targetTileIdx: 1, options: ['misplace', 'replay'], es: 'reemplazar' },
+  { w: 'recharge', kind: 'real', pattern: 're', tiles: ['re', 'charge'], targetTileIdx: 1, options: ['charge', 'reconnect'], es: 'recargar' },
+  { w: 'reconnect', kind: 'real', pattern: 're', tiles: ['re', 'con', 'nect'], targetTileIdx: 1, options: ['disconnect', 'reconsider'], es: 'volver a conectar' },
+  { w: 'reconsider', kind: 'real', pattern: 're', tiles: ['re', 'con', 'sid', 'er'], targetTileIdx: 1, options: ['consider', 'reconstruct'], es: 'reconsiderar', cognate: true },
+  { w: 'reconstruct', kind: 'real', pattern: 're', tiles: ['re', 'con', 'struct'], targetTileIdx: 1, options: ['construct', 'reconnect'], es: 'reconstruir', cognate: true },
+  { w: 'reinvent', kind: 'real', pattern: 're', tiles: ['re', 'in', 'vent'], targetTileIdx: 1, options: ['invent', 'reappear'], es: 'reinventar', cognate: true },
+  { w: 'reappear', kind: 'real', pattern: 're', tiles: ['re', 'ap', 'pear'], targetTileIdx: 1, options: ['disappear', 'reinvent'], es: 'reaparecer', cognate: true },
+  { w: 'restore', kind: 'real', pattern: 're', tiles: ['re', 'store'], targetTileIdx: 1, options: ['store', 'restart'], es: 'restaurar', cognate: true },
+  { w: 'preset', kind: 'real', pattern: 'pre', tiles: ['pre', 'set'], targetTileIdx: 1, options: ['reset', 'prepaid'], es: 'programar de antemano' },
+  { w: 'prepaid', kind: 'real', pattern: 'pre', tiles: ['pre', 'paid'], targetTileIdx: 1, options: ['repaid', 'prepay'], es: 'pagado por adelantado' },
+  { w: 'preteen', kind: 'real', pattern: 'pre', tiles: ['pre', 'teen'], targetTileIdx: 1, options: ['teen', 'predate'], es: 'preadolescente' },
+  { w: 'precook', kind: 'real', pattern: 'pre', tiles: ['pre', 'cook'], targetTileIdx: 1, options: ['cook', 'prepay'], es: 'cocinar de antemano' },
+  { w: 'predate', kind: 'real', pattern: 'pre', tiles: ['pre', 'date'], targetTileIdx: 1, options: ['date', 'preteen'], es: 'ser anterior a' },
+  { w: 'prepay', kind: 'real', pattern: 'pre', tiles: ['pre', 'pay'], targetTileIdx: 1, options: ['repay', 'prepaid'], es: 'pagar por adelantado' },
+  { w: 'predawn', kind: 'real', pattern: 'pre', tiles: ['pre', 'dawn'], targetTileIdx: 1, options: ['dawn', 'predate'], es: 'antes del amanecer' },
+  { w: 'presale', kind: 'real', pattern: 'pre', tiles: ['pre', 'sale'], targetTileIdx: 1, options: ['sale', 'preset'], es: 'preventa' },
+  { w: 'prewar', kind: 'real', pattern: 'pre', tiles: ['pre', 'war'], targetTileIdx: 1, options: ['war', 'precook'], es: 'de antes de la guerra' },
+  { w: 'preseason', kind: 'real', pattern: 'pre', tiles: ['pre', 'sea', 'son'], targetTileIdx: 1, options: ['season', 'prehistoric'], es: 'pretemporada' },
+  { w: 'prefix', kind: 'real', pattern: 'pre', tiles: ['pre', 'fix'], targetTileIdx: 1, options: ['fix', 'prevent'], es: 'prefijo', cognate: true },
+  { w: 'prevent', kind: 'real', pattern: 'pre', tiles: ['pre', 'vent'], targetTileIdx: 1, options: ['invent', 'prepare'], es: 'prevenir', cognate: true },
+  { w: 'prepare', kind: 'real', pattern: 'pre', tiles: ['pre', 'pare'], targetTileIdx: 1, options: ['repair', 'prevent'], es: 'preparar', cognate: true },
+  { w: 'prejudge', kind: 'real', pattern: 'pre', tiles: ['pre', 'judge'], targetTileIdx: 1, options: ['misjudge', 'precook'], es: 'juzgar de antemano' },
+  { w: 'prehistoric', kind: 'real', pattern: 'pre', tiles: ['pre', 'his', 'tor', 'ic'], targetTileIdx: 1, options: ['historic', 'preseason'], es: 'prehistórico', cognate: true },
+  { w: 'prepayment', kind: 'real', pattern: 'pre', tiles: ['pre', 'pay', 'ment'], targetTileIdx: 1, options: ['payment', 'prepaid'], es: 'pago por adelantado' },
+  { w: 'dislike', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'like'], targetTileIdx: 1, options: ['unlike', 'distrust'], es: 'no gustar' },
+  { w: 'disagree', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'a', 'gree'], targetTileIdx: 1, options: ['agree', 'disappear'], es: 'no estar de acuerdo' },
+  { w: 'distrust', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'trust'], targetTileIdx: 1, options: ['mistrust', 'dislike'], es: 'desconfiar' },
+  { w: 'disarm', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'arm'], targetTileIdx: 1, options: ['arm', 'disorder'], es: 'desarmar', cognate: true },
+  { w: 'disorder', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'or', 'der'], targetTileIdx: 1, options: ['order', 'disarm'], es: 'desorden', cognate: true },
+  { w: 'disconnect', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'con', 'nect'], targetTileIdx: 1, options: ['reconnect', 'disrespect'], es: 'desconectar', cognate: true },
+  { w: 'disappear', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 'ap', 'pear'], targetTileIdx: 1, options: ['reappear', 'disagree'], es: 'desaparecer', cognate: true },
+  { w: 'disrespect', kind: 'real', pattern: 'dis_mis', tiles: ['dis', 're', 'spect'], targetTileIdx: 1, options: ['respect', 'disconnect'], es: 'falta de respeto' },
+  { w: 'mistake', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'take'], targetTileIdx: 1, options: ['retake', 'misplace'], es: 'error' },
+  { w: 'misplace', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'place'], targetTileIdx: 1, options: ['replace', 'mistake'], es: 'extraviar' },
+  { w: 'misspell', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'spell'], targetTileIdx: 1, options: ['spell', 'mislead'], es: 'escribir mal' },
+  { w: 'mislead', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'lead'], targetTileIdx: 1, options: ['lead', 'mistreat'], es: 'engañar' },
+  { w: 'misjudge', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'judge'], targetTileIdx: 1, options: ['prejudge', 'misspell'], es: 'juzgar mal' },
+  { w: 'mistreat', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'treat'], targetTileIdx: 1, options: ['treat', 'mislead'], es: 'maltratar' },
+  { w: 'misinform', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'in', 'form'], targetTileIdx: 1, options: ['inform', 'misunderstand'], es: 'dar información falsa' },
+  { w: 'misunderstand', kind: 'real', pattern: 'dis_mis', tiles: ['mis', 'un', 'der', 'stand'], targetTileIdx: 1, options: ['understand', 'misinform'], es: 'entender mal' },
+];
+
+export const W7_L3_RUNES: WordEntry[] = [
+  { w: 'unzump', kind: 'rune', pattern: 'un', tiles: ['un', 'zump'], targetTileIdx: 1, options: ['rezump', 'unshog'], azureRef: 'unzump', noSpeak: true },
+  { w: 'unshog', kind: 'rune', pattern: 'un', tiles: ['un', 'shog'], targetTileIdx: 1, options: ['reshog', 'unblap'], azureRef: 'unshog', noSpeak: true },
+  { w: 'unblap', kind: 'rune', pattern: 'un', tiles: ['un', 'blap'], targetTileIdx: 1, options: ['preblap', 'unzump'], azureRef: 'unblap', noSpeak: true },
+  { w: 'reflimp', kind: 'rune', pattern: 're', tiles: ['re', 'flimp'], targetTileIdx: 1, options: ['unflimp', 'rezock'], azureRef: 'reflimp', noSpeak: true },
+  { w: 'rezock', kind: 'rune', pattern: 're', tiles: ['re', 'zock'], targetTileIdx: 1, options: ['prezock', 'rechib'], azureRef: 'rezock', noSpeak: true },
+  { w: 'rechib', kind: 'rune', pattern: 're', tiles: ['re', 'chib'], targetTileIdx: 1, options: ['unchib', 'reflimp'], azureRef: 'rechib', noSpeak: true },
+  { w: 'prevump', kind: 'rune', pattern: 'pre', tiles: ['pre', 'vump'], targetTileIdx: 1, options: ['disvump', 'precraim'], azureRef: 'prevump', noSpeak: true },
+  { w: 'precraim', kind: 'rune', pattern: 'pre', tiles: ['pre', 'craim'], targetTileIdx: 1, options: ['recraim', 'preploon'], azureRef: 'precraim', noSpeak: true },
+  { w: 'preploon', kind: 'rune', pattern: 'pre', tiles: ['pre', 'ploon'], targetTileIdx: 1, options: ['unploon', 'prevump'], azureRef: 'preploon', noSpeak: true },
+  { w: 'disclug', kind: 'rune', pattern: 'dis_mis', tiles: ['dis', 'clug'], targetTileIdx: 1, options: ['misclug', 'disflotch'], azureRef: 'disclug', noSpeak: true },
+  { w: 'misplish', kind: 'rune', pattern: 'dis_mis', tiles: ['mis', 'plish'], targetTileIdx: 1, options: ['displish', 'misclug'], azureRef: 'misplish', noSpeak: true },
+  { w: 'disflotch', kind: 'rune', pattern: 'dis_mis', tiles: ['dis', 'flotch'], targetTileIdx: 1, options: ['misflotch', 'disclug'], azureRef: 'disflotch', noSpeak: true },
+];
+
+export const W7_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Gilded Crypt',
+    subtitle: 'World 7 · Level 3 Opening',
+    beats: [
+      {
+        id: 'w7-l03-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Under the vault is a hall of gold, and three doors stand open. Now a word part goes first: un-, re-, pre-, dis- or mis-. Read the prefix, then the base, and hold the camp.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Gilded Crypt Held',
+    subtitle: 'World 7 · Level 3 Victory',
+    beats: [
+      {
+        id: 'w7-l03-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'All three doors are shut, and the hall of gold is quiet. The camp is safe.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 7 · Level 3 Defeat',
+    beats: [
+      {
+        id: 'w7-l03-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+// S-401 (Claude, Dec 23): Gilded Crypt waves. path 0 is the west door, path 1 the north door, path 2 the east door. The first
+// Gilded Beetle comes alone at the end of Wave 1 from the west; the first Crystal Spiders alone at the end of Wave 2, when the
+// east door opens. Easy has its own list: half the counts, the first ones kept. Source:
+// tools/power-plan/step9w7l3/waves_traced.json in the director's repo. Do not change without Claude.
+export const W7_L3_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 4, gap: 0.8, path: 0 },
+      { type: 'tombswarm', count: 4, gap: 0.8, delay: 0.4, path: 1 },
+      { type: 'jettrooper', count: 3, gap: 1.2, delay: 2.2, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 1.2, delay: 2.8, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'vaultguardian', count: 1, gap: 3.6, path: 0 },
+      { type: 'gundrone', count: 3, gap: 1.4, delay: 2.2, path: 1 },
+      { type: 'gundrone', count: 2, gap: 1.4, delay: 2.9, path: 0 },
+      { type: 'glyphwisp', count: 2, gap: 1, delay: 4.4, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1, delay: 4.9, path: 1 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 12.6, path: 2 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 5.7, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 1.9, path: 0 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 2.2, path: 0 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 3.1, path: 1 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 4, path: 2 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 4.4, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 6.6, path: 2 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 7.2, path: 0 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 7.8, path: 1 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'crystalspider', count: 2, gap: 2.7, path: 0 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 0.9, path: 1 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 1.8, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 2.2, path: 1 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 4.1, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 6, path: 0 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 4.4, path: 2 },
+      { type: 'gundrone', count: 3, gap: 2.1, delay: 6.6, path: 0 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 7.3, path: 1 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 8, path: 2 },
+      { type: 'glyphwisp', count: 2, gap: 1.5, delay: 8.8, path: 1 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 9.3, path: 2 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 9.8, path: 0 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 5.7, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 1.9, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 3.8, path: 1 },
+      { type: 'tombswarm', count: 4, gap: 1.2, delay: 2.2, path: 0 },
+      { type: 'tombswarm', count: 3, gap: 1.2, delay: 2.6, path: 1 },
+      { type: 'tombswarm', count: 3, gap: 1.2, delay: 3, path: 2 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 4.4, path: 1 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 5.3, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 6.2, path: 0 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 6.6, path: 2 },
+      { type: 'jettrooper', count: 3, gap: 1.8, delay: 8.8, path: 0 },
+      { type: 'jettrooper', count: 3, gap: 1.8, delay: 9.4, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 10, path: 2 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'crystalspider', count: 3, gap: 2.7, path: 1 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 0.9, path: 2 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 1.8, path: 0 },
+      { type: 'gildedbeetle', count: 2, gap: 5.7, delay: 2.2, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 4.1, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 6, path: 1 },
+      { type: 'glyphwisp', count: 2, gap: 1.5, delay: 4.4, path: 0 },
+      { type: 'glyphwisp', count: 2, gap: 1.5, delay: 4.9, path: 1 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 5.4, path: 2 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 6.6, path: 1 },
+      { type: 'gundrone', count: 4, gap: 2.1, delay: 8.8, path: 2 },
+      { type: 'gundrone', count: 4, gap: 2.1, delay: 9.5, path: 0 },
+      { type: 'gundrone', count: 3, gap: 2.1, delay: 10.2, path: 1 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gildedbeetle', count: 2, gap: 5.7, path: 0 },
+      { type: 'gildedbeetle', count: 2, gap: 5.7, delay: 1.9, path: 1 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 3.8, path: 2 },
+      { type: 'crystalspider', count: 3, gap: 2.7, delay: 2.2, path: 1 },
+      { type: 'crystalspider', count: 3, gap: 2.7, delay: 3.1, path: 2 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 4, path: 0 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 4.4, path: 2 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 6.4, path: 0 },
+      { type: 'jettrooper', count: 3, gap: 1.8, delay: 6.6, path: 0 },
+      { type: 'jettrooper', count: 3, gap: 1.8, delay: 7.2, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 7.8, path: 2 },
+      { type: 'gundrone', count: 3, gap: 2.1, delay: 8.8, path: 1 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 9.5, path: 2 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 10.2, path: 0 },
+      { type: 'glyphwisp', count: 2, gap: 1.5, delay: 11, path: 2 },
+      { type: 'glyphwisp', count: 2, gap: 1.5, delay: 11.5, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 12, path: 1 },
+      { type: 'tombswarm', count: 4, gap: 1.2, delay: 13.2, path: 0 },
+      { type: 'tombswarm', count: 3, gap: 1.2, delay: 13.6, path: 1 },
+      { type: 'tombswarm', count: 3, gap: 1.2, delay: 14, path: 2 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 15.4, path: 1 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 17.2, path: 2 },
+    ],
+  },
+];
+
+export const W7_L3_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 2, gap: 0.8, path: 0 },
+      { type: 'tombswarm', count: 2, gap: 0.8, delay: 0.4, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 1.2, delay: 2.2, path: 1 },
+      { type: 'jettrooper', count: 1, gap: 1.2, delay: 2.8, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'vaultguardian', count: 1, gap: 3.6, path: 0 },
+      { type: 'gundrone', count: 2, gap: 1.4, delay: 2.2, path: 1 },
+      { type: 'gundrone', count: 1, gap: 1.4, delay: 2.9, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1, delay: 4.4, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1, delay: 4.9, path: 1 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 12.6, path: 2 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 5.7, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 2.2, path: 0 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 3.1, path: 1 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 4.4, path: 1 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 6.6, path: 2 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 7.2, path: 0 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 7.8, path: 1 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'crystalspider', count: 1, gap: 2.7, path: 0 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 0.9, path: 1 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 2.2, path: 1 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 4.4, path: 2 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 6.6, path: 0 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 7.3, path: 1 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 8, path: 2 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 8.8, path: 1 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 9.3, path: 2 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 5.7, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 1.9, path: 0 },
+      { type: 'tombswarm', count: 2, gap: 1.2, delay: 2.2, path: 0 },
+      { type: 'tombswarm', count: 2, gap: 1.2, delay: 2.6, path: 1 },
+      { type: 'tombswarm', count: 1, gap: 1.2, delay: 3, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 4.4, path: 1 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 5.3, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 6.2, path: 0 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 6.6, path: 2 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 8.8, path: 0 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 9.4, path: 1 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 10, path: 2 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'crystalspider', count: 1, gap: 2.7, path: 1 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 0.9, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 1.8, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 2.2, path: 2 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 4.1, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 4.4, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 4.9, path: 1 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 5.4, path: 2 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 6.6, path: 1 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 8.8, path: 2 },
+      { type: 'gundrone', count: 2, gap: 2.1, delay: 9.5, path: 0 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 10.2, path: 1 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 5.7, path: 0 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 1.9, path: 1 },
+      { type: 'gildedbeetle', count: 1, gap: 5.7, delay: 3.8, path: 2 },
+      { type: 'crystalspider', count: 2, gap: 2.7, delay: 2.2, path: 1 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 3.1, path: 2 },
+      { type: 'crystalspider', count: 1, gap: 2.7, delay: 4, path: 0 },
+      { type: 'runegolem', count: 1, gap: 6, delay: 4.4, path: 2 },
+      { type: 'jettrooper', count: 2, gap: 1.8, delay: 6.6, path: 0 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 7.2, path: 1 },
+      { type: 'jettrooper', count: 1, gap: 1.8, delay: 7.8, path: 2 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 8.8, path: 1 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 9.5, path: 2 },
+      { type: 'gundrone', count: 1, gap: 2.1, delay: 10.2, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 11, path: 2 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 11.5, path: 0 },
+      { type: 'glyphwisp', count: 1, gap: 1.5, delay: 12, path: 1 },
+      { type: 'tombswarm', count: 2, gap: 1.2, delay: 13.2, path: 0 },
+      { type: 'tombswarm', count: 2, gap: 1.2, delay: 13.6, path: 1 },
+      { type: 'tombswarm', count: 1, gap: 1.2, delay: 14, path: 2 },
+      { type: 'vaultguardian', count: 1, gap: 5.4, delay: 15.4, path: 1 },
+    ],
+  },
+];
+
+export const W7_LEVEL3: LevelConfig = {
+  ...W7_LEVEL2,
+  id: 'w7-l3',
+  num: 3,
+  name: 'Gilded Crypt',
+  headline: 'Hold Gilded Crypt',
+  description:
+    'Three doors stand open in a hall of gold statues, and three roads run to the camp. Hold it while you read words that start with a prefix.',
+  wordsSummary: 'words with a prefix: un|lock, re|start, pre|paid, dis|agree, mis|take, plus runes',
+  rewardSummary: 'Gilded Crypt held',
+  nextLevelId: undefined,
+  vowels: ['un', 're', 'pre', 'dis_mis'],
+  runeRate: 0.15,
+  realWords: W7_L3_REAL_WORDS,
+  runes: W7_L3_RUNES,
+  cutscenes: W7_L3_CUTSCENES,
+  // S-401: the Gilded Crypt map, traced from the painting (Dec 23). Three rifts: the west door (riftUv, path 0), the north door
+  // (extraRiftsUv[0], path 1) and the east door (extraRiftsUv[1], path 2). The west and north roads join in the middle; the
+  // east road joins them late, and one last road runs to the camp (the Rift Anchor). The sunken floor, the five gold statues,
+  // the north wall and the three doors are no-build. No bridges. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg',
+  pathUv: [
+    [0.03, 0.3012], [0.1412, 0.3012], [0.16, 0.2678], [0.16, 0.1932], [0.1788, 0.1598], [0.3012, 0.1598],
+    [0.32, 0.1932], [0.32, 0.4078], [0.3012, 0.4412], [0.2188, 0.4412], [0.2, 0.4745], [0.2, 0.5677],
+    [0.2188, 0.601], [0.275, 0.601], [0.365, 0.601], [0.4212, 0.601], [0.44, 0.6344], [0.44, 0.7084],
+    [0.4588, 0.7417], [0.515, 0.7417], [0.705, 0.7417], [0.7612, 0.7417], [0.78, 0.775], [0.78, 0.849],
+    [0.7612, 0.8824], [0.6021, 0.8824],
+  ],
+  extraPathsUv: [
+    [
+      [0.48, 0.0793], [0.48, 0.287], [0.4988, 0.3203], [0.5812, 0.3203], [0.6, 0.3537], [0.6, 0.4277],
+      [0.5812, 0.461], [0.4588, 0.461], [0.44, 0.4943], [0.44, 0.7084], [0.4588, 0.7417], [0.515, 0.7417],
+      [0.705, 0.7417], [0.7612, 0.7417], [0.78, 0.775], [0.78, 0.849], [0.7612, 0.8824], [0.6021, 0.8824],
+    ],
+    [
+      [0.97, 0.3005], [0.8588, 0.3005], [0.84, 0.2672], [0.84, 0.1932], [0.8212, 0.1598], [0.7188, 0.1598],
+      [0.7, 0.1932], [0.7, 0.4277], [0.7188, 0.461], [0.7812, 0.461], [0.8, 0.4943], [0.8, 0.5677],
+      [0.7812, 0.601], [0.6587, 0.601], [0.64, 0.6344], [0.64, 0.7084], [0.6587, 0.7417], [0.7612, 0.7417],
+      [0.78, 0.775], [0.78, 0.849], [0.7612, 0.8824], [0.6021, 0.8824],
+    ],
+  ],
+  riftUv: [0.03, 0.3012],
+  extraRiftsUv: [[0.48, 0.0793], [0.97, 0.3005]],
+  campUv: [0.6021, 0.8824],
+  wardenUv: [0.52, 0.93],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0, 0.8082], [0.0371, 0.8082], [0.04, 0.8005], [0.0929, 0.8031], [0.12, 0.8056], [0.1229, 0.7826],
+        [0.1429, 0.7545], [0.1571, 0.7634], [0.1786, 0.7391], [0.1871, 0.7519], [0.22, 0.7187], [0.2236, 0.6905],
+        [0.2436, 0.6726], [0.2486, 0.6918], [0.2564, 0.7187], [0.275, 0.6905], [0.29, 0.679], [0.3029, 0.6982],
+        [0.305, 0.7251], [0.3143, 0.7366], [0.3357, 0.7327], [0.3421, 0.7212], [0.35, 0.7391], [0.3679, 0.7494],
+        [0.3779, 0.743], [0.3729, 0.7737], [0.3707, 0.7992], [0.3771, 0.8082], [0.3736, 0.8274], [0.3771, 0.844],
+        [0.365, 0.8798], [0.3629, 0.913], [0.355, 0.9233], [0.3536, 1], [0, 1],
+      ],
+    },
+    {
+      label: "No tower can stand on a gold statue",
+      points: [
+        [0.2407, 0.1867], [0.2857, 0.1867], [0.2857, 0.3529], [0.2407, 0.3529],
+      ],
+    },
+    {
+      label: "No tower can stand on a gold statue",
+      points: [
+        [0.0971, 0.4668], [0.1429, 0.4668], [0.1429, 0.6317], [0.0971, 0.6317],
+      ],
+    },
+    {
+      label: "No tower can stand on a gold statue",
+      points: [
+        [0.5193, 0.5243], [0.565, 0.5243], [0.565, 0.6893], [0.5193, 0.6893],
+      ],
+    },
+    {
+      label: "No tower can stand on a gold statue",
+      points: [
+        [0.7393, 0.1931], [0.785, 0.1931], [0.785, 0.3581], [0.7393, 0.3581],
+      ],
+    },
+    {
+      label: "No tower can stand on a gold statue",
+      points: [
+        [0.8793, 0.5332], [0.9257, 0.5332], [0.9257, 0.6982], [0.8793, 0.6982],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0, 0], [0.4357, 0], [0.4357, 0.0844], [0, 0.0844],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0.5393, 0], [1, 0], [1, 0.0844], [0.5393, 0.0844],
+      ],
+    },
+    {
+      label: "The north door",
+      points: [
+        [0.4357, 0], [0.5393, 0], [0.5393, 0.1547], [0.4357, 0.1547],
+      ],
+    },
+    {
+      label: "The west door",
+      points: [
+        [0, 0.2468], [0.0357, 0.2481], [0.0443, 0.2685], [0.0536, 0.3734], [0.0457, 0.4118], [0.0357, 0.4118],
+        [0.03, 0.5064], [0.0271, 0.5627], [0, 0.5627],
+      ],
+    },
+    {
+      label: "The east door",
+      points: [
+        [1, 0.2468], [0.9657, 0.2481], [0.955, 0.2685], [0.9464, 0.3734], [0.955, 0.4118], [0.9643, 0.4118],
+        [0.9714, 0.5064], [0.9729, 0.5627], [1, 0.5627],
+      ],
+    },
+  ],
+  startCrystals: 760,
+  defenders: [...W7_LEVEL2.defenders, 'gammaray'],
+  // The first specialty of the Arc Lance and of the Gamma Ray opens in World 8 (S-144 reward rule).
+  lockedSpecs: { arclance: 'a', gammaray: 'a' },
+  // The Chrono Tower does two fifths of its harm here (ground-hold check, Dec 23: two of them in one bunch won Expert alone).
+  // Its slow is unchanged.
+  trapPower: { chrono: 0.4 },
+  waves: W7_L3_WAVES,
+  wavesByDifficulty: { easy: W7_L3_WAVES_EASY },
+  // S-401: health from the smart plans on the traced map (Dec 23; Expert judged with a 95% reader), and 10% more creatures
+  // on Expert (Mr. Scott's rule for World 7). Do not change without Claude.
+  balance: { easy: 0.14, normal: 0.28, hard: 0.3, expert: 0.38 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Gilded Beetles in gold armor and Crystal Spiders that split',
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -14168,6 +14801,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w6-l5': W6_LEVEL5,
   'w7-l1': W7_LEVEL1,
   'w7-l2': W7_LEVEL2,
+  'w7-l3': W7_LEVEL3,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -14204,6 +14838,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w6-l5',
   'w7-l1',
   'w7-l2',
+  'w7-l3',
 ];
 
 export interface WorldDef {
@@ -14264,7 +14899,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 7,
     name: 'World 7: The Sunken Vault',
     subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
-    levelIds: ['w7-l1', 'w7-l2'],
+    levelIds: ['w7-l1', 'w7-l2', 'w7-l3'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];

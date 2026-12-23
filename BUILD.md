@@ -285,6 +285,18 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rune Hall scout reports ask about cause and effect, as at Vault Gate: why a wisp cannot be seen, what a zap does to the rune shell, what keeps the shell down, which beast a zap will not hurt. (Claude, Dec 23, S-388)
 - Rune Hall's made-up words craimly, snoadless and ploonment replace plishly, jeshless and flotchment, and zockly has the choice zocking, because the voice could not say the old ones. (Claude, Dec 23, S-392)
 - The Rift Anchor badge must never sit under the Rift Locks bar. Rune Hall: left of the lamp post. World 3 Level 2, World 5 Level 2 and Vault Gate: above the crystal. (Mr. Scott found it, Claude, Dec 23, S-393)
+- Gilded Crypt (W7-L3) has three doors (west, north, east), two joins and one last road. The new tower is named the Gamma Ray. The Crystal Spider is a clear crystal spider. The gold statues are old vault keepers, with nothing grim anywhere: no bones, skulls or coffins. (Mr. Scott, Dec 23)
+- World 7 words may start with a prefix: un-, re-, pre-, dis- or mis-. The prefix is always its own tile and plays the prefix. A base of one beat is one tile and plays the base word; a longer base is split into its beats (un, ex, pect, ed). (Claude, Dec 23, S-395)
+- Five new rule cards: what a prefix is, un-, re-, pre-, and dis- with mis-. The first one shows once, before the first prefix card. (Claude, Dec 23, S-395)
+- World 7 Level 3 is Gilded Crypt, with 64 real words and 12 made-up words from Claude's list only, and four Rift Locks: un-, re-, pre-, and dis- with mis-. (Claude, Dec 23, S-396)
+- Gilded Crypt cards call the Gamma Ray "the ray", its lasting harm "the glow", the Gilded Beetle "the gold beetle", its armor "the coat of gold", the Crystal Spider "the glass spider", and the level "the vault". (Claude, Dec 23, S-396)
+- The Gamma Ray shoots one ray a second at one creature, on the ground or in the air. No coat stops it. The creature glows a steady yellow-green for 5 seconds, and the glow keeps hurting it wherever it walks. A second ray does not make the glow stronger. The glow never blinks. (Mr. Scott and Claude, Dec 23, S-400)
+- The Gamma Ray's Core Ray specialty is open now; Gamma Burst opens in World 8. (Claude, Dec 23, S-400)
+- The Gilded Beetle's coat of gold stops most of each hit. Light (Laser Turret, Prism Tower, Orbital Laser) does nothing to a Crystal Spider, and a beaten spider leaves three Tomb Swarm. (Claude, Dec 23, S-400)
+- Gilded Crypt has three rifts, the first level with more than two. The east door opens at the end of Wave 2. No tower stands on the five gold statues or the sunken floor. (Claude, Dec 23, S-401)
+- Gilded Crypt health: Easy 0.14, Normal 0.28, Hard 0.30, Expert 0.38 with 10% more creatures; 760 start crystals. Easy has its own wave list. The Chrono Tower does two fifths of its harm on this level only; its slow is unchanged. (Claude, Dec 23, smart plans on the traced map, S-401)
+- On Gilded Crypt the Rift Anchor badge sits to the left of the lamp post, as on Rune Hall. (Claude, Dec 23, S-401)
+- Gilded Crypt scout reports ask about cause and effect, as at Rune Hall: why light does not hurt a glass spider, what passes the coat of gold, what the glow does, why rays go apart. (Claude, Dec 23, S-402)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

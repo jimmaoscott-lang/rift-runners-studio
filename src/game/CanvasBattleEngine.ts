@@ -29,6 +29,7 @@ import {
   arrowCannotHurt,
   railCannotHurt,
   RUNE_RULES,
+  GLOW_RULES,
   CHARGE_RULES,
   MAGMA_RULES,
   WaveDef,
@@ -294,6 +295,10 @@ interface CreatureRuntime {
   shockStunned?: boolean;
   /** S-373 Time Lock: this freeze is a stop in time (drawn as a still, pale figure, no ice). */
   timeLocked?: boolean;
+  /** S-400 Gamma Ray: seconds of glow left, its harm a second, and the tower that made it. */
+  glowT?: number;
+  glowDps?: number;
+  glowSource?: DefenderRuntime | null;
   /** S-386: seconds the Rune Golem's shell stays broken (0 or none = the shell is up). */
   runeDown?: number;
   /** S-386 / S-389 look: how clearly the shell is drawn (0 to 1), glint state, break drift timer, and Glyph Wisp trail. */
@@ -556,7 +561,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance';
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance' | 'gammaray';
   // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
@@ -2686,7 +2691,8 @@ export class BattleEngine {
         const shown = Math.round(cr.dotAccum);
         cr.dotAccum = 0;
         // S-373: no blink from the Chrono ring (Decay Field would blink about five times a second).
-        if (hitBy !== 'chrono') cr.hitFlash = Math.max(cr.hitFlash, 0.08);
+        // S-400: nor from the Gamma Ray's glow (it would blink up to seven times a second).
+        if (hitBy !== 'chrono' && hitBy !== 'gammaray') cr.hitFlash = Math.max(cr.hitFlash, 0.08);
         const dmgColor = heavilyResisted
           ? '#94a3b8'
           : dType === 'frost'
@@ -2812,7 +2818,7 @@ export class BattleEngine {
         const count = cfg.splitsInto.count;
         const isAirshipSplit = cr.type === 'airship';
         for (let i = 0; i < count; i++) {
-          const offset = count === 1 ? 0 : (i === 0 ? -18 : 18);
+          const offset = cr.type === 'crystalspider' ? (i - 1) * 18 : count === 1 ? 0 : (i === 0 ? -18 : 18); // S-400: left, middle, right
           this.spawnCreature(
             cfg.splitsInto.type,
             childHpMult,
@@ -3441,6 +3447,12 @@ export class BattleEngine {
       }
       if (cr.burnTimer > 0) {
         cr.burnTimer = Math.max(0, cr.burnTimer - dt);
+      }
+      // S-400: the Gamma Ray's glow goes on hurting a creature wherever it walks. No armor stops it. The Lab does the same.
+      if ((cr.glowT || 0) > 0) {
+        cr.glowT = Math.max(0, (cr.glowT || 0) - dt);
+        this.damageCreature(cr, (cr.glowDps || 0) * dt, { damageType: 'true', isDot: true, source: 'gammaray', sourceDef: cr.glowSource || undefined });
+        if (!cr.alive) continue;
       }
       // S-236: a cooled Magma Slug cannot heal.
       if ((cr.cooledTimer || 0) > 0) {
@@ -5863,6 +5875,60 @@ export class BattleEngine {
             sound.sfx('rail', 70);
           }
         }
+      } else if (def.type === 'gammaray') {
+        // S-400 Gamma Ray: one ray at one creature, ground or air, aimed first at one that is not glowing. The hit passes armor
+        // and strips none. Then the creature glows (glowDps for glowSec seconds). One glow at a time: the strongest harm and
+        // the longest time count. Gamma Burst does the same to every creature near the hit. The Balance Lab fights the same
+        // way (behavior 'acid' with glowDps). Change no number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 8) * this.RANGE_UNIT_PX;
+          const inRange = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) => cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode
+          );
+          const target = inRange.find((c) => (c.glowT || 0) <= GLOW_RULES.aimAgainSeconds) || inRange[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 1);
+            def.recoil = 0.4;
+            def.facingLeft = target.x < def.pad.x;
+            const aimY = (c: CreatureRuntime) => c.y - (this.isFlying(c) ? 34 : 24);
+            const splashPx = st.splash ? st.splash * this.RANGE_UNIT_PX : 0;
+            const hits = splashPx
+              ? this.creatures.filter((c) => c.alive && Math.hypot(c.x - target.x, c.y - (target.y - 16)) <= splashPx)
+              : [target];
+
+            // S-400 look: AI Studio may restyle. A thin yellow-green ray from the lamp to the creature; no screen flash.
+            this.lightningArcs.push({
+              points: [
+                { x: def.pad.x + (def.facingLeft ? -30 : 30), y: def.pad.y - 82 },
+                { x: target.x, y: aimY(target) },
+              ],
+              color: '#bef264',
+              coreColor: '#f7fee7',
+              width: def.spec === 'b' ? 3 : 1.8 + def.level * 0.25,
+              age: 0,
+              life: 0.3,
+              style: 'gammaray',
+            });
+            if (splashPx) {
+              this.rings.push({ x: target.x, y: target.y - 16, r0: splashPx * 0.45, r1: splashPx, color: '#bef264', lineWidth: 2.4, age: 0, life: 0.45, fillAlpha: 0.12, still: this.isCalmMotion() });
+            }
+            for (const cr of hits) {
+              this.damageCreature(cr, st.dmg || 16, { damageType: 'acid', source: def.type, sourceDef: def });
+              if (!cr.alive) continue;
+              const stronger = !((cr.glowT || 0) > 0) || (st.glowDps || 0) >= (cr.glowDps || 0);
+              if (stronger) {
+                cr.glowDps = st.glowDps || 14;
+                cr.glowSource = def;
+              }
+              cr.glowT = Math.max(cr.glowT || 0, st.glowSec || 5);
+            }
+            sound.sfx('zap', 90);
+          }
+        }
       } else if (def.type === 'arclance') {
         // S-386 Arc Lance: one straight bolt of zap at one creature, ground or air (Arc Spear: up to pierceCount in a line).
         // The same shot as the Rail Turret with zap damage, so it breaks a rune shell and does nothing to a Storm Mech. The
@@ -6762,7 +6828,8 @@ export class BattleEngine {
               }
             }
             if (st.dps) {
-              this.damageCreature(cr, st.dps * rateBoost * dt, {
+              // S-400: a level may weaken the Chrono Tower's harm (trapPower.chrono). Its slow stays.
+              this.damageCreature(cr, st.dps * trapPowerFor(this.level, def.type) * rateBoost * dt, {
                 damageType: 'frost',
                 isDot: true,
                 source: def.type,
@@ -8739,7 +8806,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital' || this.buildSel === 'chrono'
             ? 106
-            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray'
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
@@ -9891,7 +9958,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital' || def.type === 'chrono'
         ? 106
-        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance'
+        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray'
         ? 104
         : def.type === 'tesla' || def.type === 'prism'
         ? 108
@@ -9943,7 +10010,7 @@ export class BattleEngine {
         ctx.rotate(boatTilt);
       }
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'foam' || def.type === 'net')) ||
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'foam' || def.type === 'net')) ||
         (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
@@ -10933,8 +11000,10 @@ export class BattleEngine {
         ? 34
         : cr.type === 'airship'
         ? 42
-        : cr.type === 'gunship' || cr.type === 'vaultguardian' || cr.type === 'runegolem'
+        : cr.type === 'gunship' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 34
+        : cr.type === 'crystalspider'
+        ? 28
         : cr.type === 'glyphwisp'
         ? 15
         : cr.type === 'tombswarm'
@@ -11015,7 +11084,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian' || cr.type === 'runegolem'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -11173,6 +11242,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? -9
         : -9 + Math.sin(cr.animPhase * 0.48) * 3.0
+      : cr.type === 'crystalspider'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 1.5)) * 2.4
+      : cr.type === 'gildedbeetle'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 0.7)) * 2.2
       : cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
@@ -11287,6 +11364,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.035
+      : cr.type === 'crystalspider'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 1.5) * 0.045
+      : cr.type === 'gildedbeetle'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.7) * 0.03
       : cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
@@ -11362,6 +11447,10 @@ export class BattleEngine {
         ? 102
         : cr.type === 'runegolem'
         ? 106
+        : cr.type === 'gildedbeetle'
+        ? 86
+        : cr.type === 'crystalspider'
+        ? 72
         : cr.type === 'glyphwisp'
         ? 54
         : cr.type === 'rockcharger'
@@ -11599,6 +11688,17 @@ export class BattleEngine {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
         ctx.restore();
       } else {
+        // S-400 look: a creature hit by the Gamma Ray has a soft, steady yellow-green outline. It never blinks; it only fades
+        // in the last second. AI Studio may restyle.
+        if ((cr.glowT || 0) > 0) {
+          const rim = this.getTintedSprite(sprite.canvas, 'brightness(0) invert(0.86) sepia(1) saturate(7) hue-rotate(28deg)');
+          const baseAlpha = ctx.globalAlpha;
+          ctx.globalAlpha = baseAlpha * 0.62 * Math.min(1, cr.glowT || 0);
+          for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) {
+            ctx.drawImage(rim, -drawW * 0.5 + ox, -drawH * 0.9 + oy, drawW, drawH);
+          }
+          ctx.globalAlpha = baseAlpha;
+        }
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
 
@@ -12033,7 +12133,7 @@ export class BattleEngine {
       ? 84
       : cr.type === 'airship' || cr.type === 'gunship'
       ? 66
-      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'runegolem'
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
@@ -14088,7 +14188,7 @@ export class BattleEngine {
         continue;
       }
 
-      if (arc.style === 'arclance') {
+      if (arc.style === 'arclance' || arc.style === 'gammaray') {
         // S-389 look: thin soft-edged blue-white Arc Lance bolt with no shadowBlur and no white screen flash.
         ctx.save();
         ctx.shadowBlur = 0;
@@ -14100,9 +14200,9 @@ export class BattleEngine {
           }
           ctx.stroke();
         };
-        // Soft blue outer edge
+        // Soft blue outer edge (yellow-green for the Gamma Ray, S-400)
         ctx.globalAlpha = alpha * 0.24;
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = arc.style === 'gammaray' ? '#84cc16' : '#38bdf8';
         ctx.lineWidth = arc.width * 3.1;
         traceBolt();
         // Electric sky-blue body
@@ -15862,12 +15962,13 @@ export class BattleEngine {
     // S-393: on Rune Hall the Rift Locks bar is right under the lantern, so the badge sits to the left of the lamp post,
     // on open floor, clear of the bar, the crystal, the keeper and both roads. Three older levels had the same trouble in a
     // short browser window (650 or 500 px tall): World 3 Level 2, World 5 Level 2 and Vault Gate now use the spot above.
-    const anchorBesideLamp = this.level.id === 'w7-l2';
+    // S-401: Gilded Crypt has the same lantern; its road runs closer above, so the badge sits a little lower beside the post.
+    const anchorBesideLamp = this.level.id === 'w7-l2' || this.level.id === 'w7-l3';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
       anchorBesideLamp ? this.campPos.x - 140 : this.campPos.x,
-      anchorBesideLamp ? this.campPos.y - 92 : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l3' ? 66 : 92) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

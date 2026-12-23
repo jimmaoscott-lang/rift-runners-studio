@@ -1229,6 +1229,8 @@ function towerPowerPerCrystal(t: DefenderType, pack: boolean): number {
   if (st.dps) dps = st.dps * (def.kind === 'trail' ? 0.5 : 1);
   else if (st.dmg && st.rate) dps = st.dmg * st.rate;
   if (st.burnDps) dps += st.burnDps * 0.5;
+  // S-400: the Gamma Ray's glow, worth more against a pack (it marks one creature after another).
+  if (st.glowDps) dps += st.glowDps * (st.glowSec || 5) * (st.rate || 1) * (pack ? 0.4 : 0.3);
   let area = 1;
   if (pack) {
     if (st.chain && st.chain > 1) area = 1 + (st.chain - 1) * 0.35;

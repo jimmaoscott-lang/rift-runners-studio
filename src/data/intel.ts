@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-400 (Claude, W7-L3 brief). New Spanish lines for the Spanish teacher review.
+  gildedbeetle: {
+    id: 'gildedbeetle',
+    does: 'A big, slow beetle in a thick coat of gold. The coat stops most of each hit.',
+    beats: 'The ray goes right past the coat.',
+    esDoes: 'Un escarabajo grande y lento con una gruesa capa de oro. La capa detiene casi todo cada golpe.',
+    esBeats: 'El rayo gamma atraviesa la capa.',
+  },
+  crystalspider: {
+    id: 'crystalspider',
+    does: 'A fast spider made of glass. A beam of light bounces off it and does no harm.',
+    beats: 'When it breaks, it splits into three little beasts.',
+    esDoes: 'Una araña rápida hecha de cristal. Los rayos de luz rebotan en ella y no le hacen daño.',
+    esBeats: 'Cuando se rompe, se divide en tres bestias pequeñas.',
+  },
   // S-386 (Claude, W7-L2 brief). New Spanish lines for the Spanish teacher review.
   runegolem: {
     id: 'runegolem',

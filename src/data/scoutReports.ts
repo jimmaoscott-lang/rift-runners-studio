@@ -62,6 +62,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-388: World 7 Level 2.
   golem: 'runegolem',
   wisp: 'glyphwisp',
+  // S-402: World 7 Level 3.
+  beetle: 'gildedbeetle',
+  spider: 'crystalspider',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -386,5 +389,33 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'strongest', others: ['weakest', 'fastest'],
       text: 'Jets will lead the last wave. A line of rune golems will march in behind them. The golems are the strongest beasts in this wave, so they will take the longest to stop. Wisps, the storm brute pack, hornets, stone giants and a swarm will come next.',
       named: ['jettrooper', 'runegolem', 'glyphwisp', 'stormmech', 'gundrone', 'vaultguardian', 'tombswarm'] },
+  ],
+  // S-402 (Claude, Dec 23): Gilded Crypt. Text source: docs/W7-L3-ORDERS.md. Cause and effect, as at Rune Hall. True on every
+  // difficulty.
+  'w7-l3': [
+    { id: 'w7c02', wave: 2, question: 'Why will a beam of light not hurt a glass spider? The light ...', questionEs: '¿Por qué un rayo de luz no le hace daño a «a glass spider»?',
+      answer: 'bounces', others: ['burns', 'sticks'],
+      text: 'A stone giant will lead this wave, with hornets and wisps after it. The east door will open at the end, and glass spiders will come in. Light bounces off a glass spider, so a beam of light does no harm. When a spider breaks, a little swarm spills out.',
+      named: ['vaultguardian', 'gundrone', 'glyphwisp', 'crystalspider'] },
+    { id: 'w7c03', wave: 3, question: 'Which cannon goes right past the coat of gold?', questionEs: '¿Qué cañón atraviesa «the coat of gold»?',
+      answer: 'ray', others: ['bow', 'lance'],
+      text: 'A gold beetle or two will lead this wave. A thick coat of gold is on each beetle, so most hits do little harm. The ray goes right past the coat. Spiders, a rune golem and jets will come next.',
+      named: ['gildedbeetle', 'crystalspider', 'runegolem', 'jettrooper'] },
+    { id: 'w7c04', wave: 4, question: 'What will happen to a glowing beast after it leaves the ray behind? It is still ...', questionEs: '¿Qué le pasa a una bestia que brilla después de alejarse de «the ray»?',
+      answer: 'hurt', others: ['healed', 'hidden'],
+      text: 'Spiders will lead this wave, and one or more gold beetles will march in behind them. A stone giant, hornets and wisps will come next. A beast that the ray hits keeps glowing, so it is still hurt after it leaves the ray behind.',
+      named: ['crystalspider', 'gildedbeetle', 'vaultguardian', 'gundrone', 'glyphwisp'] },
+    { id: 'w7c05', wave: 5, question: 'Why must you set your rays apart? A second ray will not make the glow ...', questionEs: '¿Por qué debes separar tus «rays»?',
+      answer: 'stronger', others: ['weaker', 'darker'],
+      text: 'Gold beetles will lead this wave, and a swarm will rush in behind them. Spiders, a rune golem and jets will come next. A second ray will not make the glow stronger, so set your rays apart.',
+      named: ['gildedbeetle', 'tombswarm', 'crystalspider', 'runegolem', 'jettrooper'] },
+    { id: 'w7c06', wave: 6, question: 'What must you keep on the gold beetles?', questionEs: '¿Qué debes mantener sobre «the gold beetles»?',
+      answer: 'ray', others: ['bow', 'net'],
+      text: 'Spiders will lead this wave. Gold beetles will march in behind them. The coat of gold is thick, so keep the ray on them. Wisps, a stone giant and a pack of hornets will come next.',
+      named: ['crystalspider', 'gildedbeetle', 'glyphwisp', 'vaultguardian', 'gundrone'] },
+    { id: 'w7c07', wave: 7, question: 'Which beast splits when it breaks?', questionEs: '¿Qué bestia se divide cuando se rompe?',
+      answer: 'spiders', others: ['beetles', 'golems'],
+      text: 'Gold beetles will lead the last wave, with spiders behind them. Each spider splits into a little swarm when it breaks, so plan for more beasts than you see. A rune golem or two, jets, hornets, wisps, a swarm and a stone giant or two will come next.',
+      named: ['gildedbeetle', 'crystalspider', 'runegolem', 'jettrooper', 'gundrone', 'glyphwisp', 'tombswarm', 'vaultguardian'] },
   ],
 };

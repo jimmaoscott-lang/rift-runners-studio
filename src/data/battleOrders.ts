@@ -1021,6 +1021,61 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-396 (Claude, Dec 23): Gilded Crypt battle orders, from docs/W7-L3-ORDERS.md (48, checked decodable for W7-L3 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l3_orders.py). The Gamma Ray is "the ray" and what it
+// leaves "the glow", the Gilded Beetle "the gold beetle", the Crystal Spider "the glass spider", the Rift Anchor "the
+// camp". Do not change an order, key or choice without Claude.
+export const W7_L3_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w7c01', text: "Unlock the vault with each rune you read.", key: 'unlock', others: ['unpack', 'unfold'] },
+  { id: 'w7c02', text: "The road from the east door is unsafe.", key: 'unsafe', others: ['unfair', 'unseen'] },
+  { id: 'w7c03', text: "It is unclear which door will open next.", key: 'unclear', others: ['uneven', 'unhappy'] },
+  { id: 'w7c04', text: "An unseen wisp can slip past the camp.", key: 'unseen', others: ['unsafe', 'unfair'] },
+  { id: 'w7c05', text: "Unpack the new ray and set it by the road.", key: 'unpack', others: ['unlock', 'unfold'] },
+  { id: 'w7c06', text: "Three doors in one vault is uncommon.", key: 'uncommon', others: ['unbroken', 'unstable'] },
+  { id: 'w7c07', text: "The spiders made an unexpected rush from the east.", key: 'unexpected', others: ['unprotected', 'unlimited'] },
+  { id: 'w7c08', text: "The job is unfinished until the last wave is stopped.", key: 'unfinished', others: ['unlimited', 'unexpected'] },
+  { id: 'w7c09', text: "Do not leave the east road unprotected.", key: 'unprotected', others: ['unexpected', 'unfinished'] },
+  { id: 'w7c10', text: "The glow is not unlimited. It fades in a moment.", key: 'unlimited', others: ['unfinished', 'unprotected'] },
+  { id: 'w7c11', text: "The beetles march in an unbroken line.", key: 'unbroken', others: ['uncommon', 'uneven'] },
+  { id: 'w7c12', text: "A plan with no blast is unstable when spiders split.", key: 'unstable', others: ['unclear', 'unbroken'] },
+  { id: 'w7c13', text: "If the camp is lost, restart and plan again.", key: 'restart', others: ['refill', 'return'] },
+  { id: 'w7c14', text: "Read more runes to refill the camp chest.", key: 'refill', others: ['repay', 'replay'] },
+  { id: 'w7c15', text: "Rewrite your plan when a new door opens.", key: 'rewrite', others: ['reuse', 'return'] },
+  { id: 'w7c16', text: "Replay the last wave in your mind. Which road was weak?", key: 'replay', others: ['repay', 'replace'] },
+  { id: 'w7c17', text: "The swarm will return in the next wave.", key: 'return', others: ['restart', 'rejoin'] },
+  { id: 'w7c18', text: "Rejoin the fight. The next wave is near.", key: 'rejoin', others: ['refill', 'reuse'] },
+  { id: 'w7c19', text: "No trick can replace a good plan.", key: 'replace', others: ['recharge', 'restore'] },
+  { id: 'w7c20', text: "The ray must recharge after each shot.", key: 'recharge', others: ['reconnect', 'replace'] },
+  { id: 'w7c21', text: "Reconsider your plan if the spiders get past.", key: 'reconsider', others: ['reconstruct', 'reconnect'] },
+  { id: 'w7c22', text: "The crew will reconstruct the broken wall.", key: 'reconstruct', others: ['reconsider', 'reinvent'] },
+  { id: 'w7c23', text: "The wisps hide, then reappear near the camp.", key: 'reappear', others: ['reinvent', 'restore'] },
+  { id: 'w7c24', text: "A win will restore the vault.", key: 'restore', others: ['restart', 'reappear'] },
+  { id: 'w7c25', text: "Preset your cannons before the first wave.", key: 'preset', others: ['prepaid', 'presale'] },
+  { id: 'w7c26', text: "A preteen scout drew this map of the vault.", key: 'preteen', others: ['prewar', 'prepaid'] },
+  { id: 'w7c27', text: "These gold beetles predate the vault.", key: 'predate', others: ['precook', 'prepare'] },
+  { id: 'w7c28', text: "The scouts left in the predawn mist.", key: 'predawn', others: ['presale', 'preseason'] },
+  { id: 'w7c29', text: "The vault holds prewar gold.", key: 'prewar', others: ['preteen', 'preset'] },
+  { id: 'w7c30', text: "Wave 1 is just the preseason.", key: 'preseason', others: ['prepayment', 'prehistoric'] },
+  { id: 'w7c31', text: "A prefix is a word part that goes first.", key: 'prefix', others: ['prevent', 'precook'] },
+  { id: 'w7c32', text: "The ray can prevent a beetle from reaching the camp.", key: 'prevent', others: ['prepare', 'prefix'] },
+  { id: 'w7c33', text: "Prepare for spiders with a blast.", key: 'prepare', others: ['prevent', 'predate'] },
+  { id: 'w7c34', text: "Do not prejudge a little spider. It splits in three.", key: 'prejudge', others: ['prepay', 'predawn'] },
+  { id: 'w7c35', text: "The gold beetles look prehistoric.", key: 'prehistoric', others: ['preseason', 'prepayment'] },
+  { id: 'w7c36', text: "You can not prepay for a cannon. Read first.", key: 'prepay', others: ['prejudge', 'preset'] },
+  { id: 'w7c37', text: "I dislike the look of that east door.", key: 'dislike', others: ['distrust', 'disarm'] },
+  { id: 'w7c38', text: "The scouts disagree on which door will open first.", key: 'disagree', others: ['disappear', 'disarm'] },
+  { id: 'w7c39', text: "Distrust a quiet door.", key: 'distrust', others: ['dislike', 'disorder'] },
+  { id: 'w7c40', text: "Three doors mean disorder if you have no plan.", key: 'disorder', others: ['disconnect', 'disagree'] },
+  { id: 'w7c41', text: "The wisps disappear in the darkness.", key: 'disappear', others: ['disagree', 'disrespect'] },
+  { id: 'w7c42', text: "Never disrespect a slow beetle. The coat is thick.", key: 'disrespect', others: ['disconnect', 'disorder'] },
+  { id: 'w7c43', text: "It is a mistake to aim light at a glass spider.", key: 'mistake', others: ['misplace', 'mistreat'] },
+  { id: 'w7c44', text: "Do not misplace the ray. Set it where the roads join.", key: 'misplace', others: ['mistake', 'misspell'] },
+  { id: 'w7c45', text: "A quiet east door can mislead you.", key: 'mislead', others: ['misjudge', 'misspell'] },
+  { id: 'w7c46', text: "Do not misjudge the glow. It keeps hurting the beast.", key: 'misjudge', others: ['mislead', 'mistreat'] },
+  { id: 'w7c47', text: "A bad map will misinform the crew.", key: 'misinform', others: ['misunderstand', 'mislead'] },
+  { id: 'w7c48', text: "Do not misunderstand the gold coat. The ray goes right past it.", key: 'misunderstand', others: ['misinform', 'mistake'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -1041,6 +1096,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w6-l5': W6_L5_BATTLE_ORDERS,
   'w7-l1': W7_L1_BATTLE_ORDERS,
   'w7-l2': W7_L2_BATTLE_ORDERS,
+  'w7-l3': W7_L3_BATTLE_ORDERS,
 };
 
 /**

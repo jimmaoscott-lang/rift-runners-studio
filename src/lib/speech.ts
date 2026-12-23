@@ -2,6 +2,7 @@ import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
 import { decideTapCheck, decideEndingCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
 import { endingOf, isEndingPattern, EndingWord, BEAT_ENDINGS } from '../data/endingWords'; // S-368
+import { isPrefixPattern } from '../data/prefixWords'; // S-395
 import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
@@ -645,7 +646,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit)) return Array.from(keys); // S-368
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit)) return Array.from(keys); // S-368, S-395
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -878,10 +879,12 @@ export function scoreMultiPartWord(
   graceActive: boolean,
   usedProfile: boolean,
   splitVowelHeard = false,
-  spanishL1 = false
+  spanishL1 = false,
+  rVowels = false // S-395: a vowel with its r in one sound (clear, fair) makes a beat too. Prefix words only.
 ): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
   const acc = Math.round(w.accuracy || 0);
-  const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
+  const isBeat = (p: string) => VOWELS.includes(p) || (rVowels && p.length > 1 && p.endsWith('ɹ'));
+  const vi = ph.map((q, i) => (isBeat(q.p) ? i : -1)).filter((i) => i >= 0);
   const tag = usedProfile ? ' [adapted]' : graceActive ? ' [grace]' : '';
   const avg = (xs: Array<{ score: number }>) => (xs.length ? xs.reduce((a, q) => a + (q.score || 0), 0) / xs.length : 100);
   const cuts: number[] = [];
@@ -890,7 +893,7 @@ export function scoreMultiPartWord(
   const parts: number[] = [];
   for (let k = 0; k + 1 < bounds.length; k++) {
     const seg = ph.slice(bounds[k], bounds[k + 1]);
-    const cons = seg.filter((q) => !VOWELS.includes(q.p));
+    const cons = seg.filter((q) => !isBeat(q.p));
     let score = Math.round(cons.length ? avg(cons) : avg(seg));
     // Two vowels that split: the part that starts with the second vowel needs that vowel heard.
     if (splitVowelHeard && k > 0 && vi[k] === vi[k - 1] + 1 && bounds[k] === vi[k]) {
@@ -899,7 +902,7 @@ export function scoreMultiPartWord(
     parts.push(score);
   }
   const tail = ph[ph.length - 1];
-  if (parts.length > 1 && tail && VOWELS.includes(tail.p) && tail.p !== 'ə') {
+  if (parts.length > 1 && tail && isBeat(tail.p) && tail.p !== 'ə') {
     parts[parts.length - 1] = Math.min(parts[parts.length - 1], Math.round(tail.score || 0));
   }
   const missing = parts.findIndex((p) => p < consAvgMin);
@@ -1330,10 +1333,10 @@ export function scoreAzureWord(
     const scored = info ? scoreEndingWord(res, target, isRune, info, consAvgMin, wordMin, graceActive, activeProfile, opts?.spanishL1) : null;
     return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, opts?.spanishL1 ?? getSpanishL1Mode());
   }
-  // S-326: long words and two vowels that split are checked part by part.
-  if (MULTI_PART_KEYS.includes(explicitKey)) {
+  // S-326: long words and two vowels that split are checked part by part. S-395: a word with a prefix too.
+  if (MULTI_PART_KEYS.includes(explicitKey) || isPrefixPattern(explicitKey)) {
     const splitVowel = explicitKey === 'v_v' && !ONE_BEAT_OK_WORDS.includes(String(target || '').toLowerCase());
-    return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel, opts?.spanishL1 ?? getSpanishL1Mode());
+    return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel, opts?.spanishL1 ?? getSpanishL1Mode(), isPrefixPattern(explicitKey));
   }
   // S-287: compound and VC/CV words are checked as whole words in two parts.
   if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
