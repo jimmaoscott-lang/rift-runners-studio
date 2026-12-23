@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (W7-L2 art): Art bank: added sprite_glyph_wisp_1798033017423.jpg (not wired in).
+
+## 2026-12-23 (W7-L2 art): Art bank: added sprite_rune_golem_1798032839329.jpg (not wired in).
+
+## 2026-12-23 (W7-L2 art): Art bank: added sprite_arc_lance_1798032594380.jpg (not wired in).
+
 ## 2026-12-22 (W7-L2 art): Art bank: added map_w7_l2_rune_hall_1797982119678.jpg (not wired in).
 
 ## 2026-12-22 (S-380): S-380: Vault Gate Expert gets harder (studio-code/S-380).
