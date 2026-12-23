@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (W7-L3 art): Art bank: added map_w7_l3_gilded_crypt_1798047647733.jpg (not wired in).
+
 ## 2026-12-23 (S-394): S-394: white gaps cleared in the Rune Golem and the Arc Lance (studio-code/S-394).
 
 ## 2026-12-23 (S-393): S-393: the Rift Anchor badge clear of the Rift Locks bar on four levels (studio-code/S-393).
