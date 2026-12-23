@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-403): S-403: Gilded Crypt looks.
+
 ## 2026-12-23 (S-402): S-402: Gilded Crypt scout reports (studio-code/S-402).
 
 ## 2026-12-23 (S-401): S-401: Gilded Crypt map, three rifts, waves and health (studio-code/S-401).

@@ -438,7 +438,7 @@ interface Particle {
   age: number;
   life: number;
   glow?: boolean;
-  kind?: 'dot' | 'streak' | 'smoke' | 'shard' | 'plus';
+  kind?: 'dot' | 'streak' | 'smoke' | 'shard' | 'plus' | 'crystalChip';
   gravity?: number;
   drag?: number;
   rot?: number;
@@ -472,6 +472,8 @@ interface RingEffect {
   eruptionCracks?: boolean;
   /** S-310 look-only style for Sonic Cannon pale blue rings of sound. */
   sonicStyle?: 'base' | 'shockwave' | 'resonator';
+  /** S-403 look-only flag: soft yellow-green spreading ring for Gamma Burst. */
+  gammaStyle?: boolean;
 }
 
 interface NetCastFX {
@@ -2810,7 +2812,9 @@ export class BattleEngine {
           : cr.type === 'overlord' || cr.type === 'gunship'
           ? '#93c5fd'
           : '#a3e635';
-      this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
+      if (cr.type !== 'crystalspider') {
+        this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
+      }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
 
       if (cfg.splitsInto) {
@@ -2858,6 +2862,30 @@ export class BattleEngine {
             this.spawnBurst(cr.x, cr.y - 68, '#fb923c', 10);
             this.spawnBurst(cr.x, cr.y - 64, '#64748b', 8);
           }
+        } else if (cr.type === 'crystalspider') {
+          // S-403 look: six to eight small clear crystal chips fall and fade in 0.5s (no chips in calm motion); keep SPLIT!
+          if (!this.isCalmMotion()) {
+            const chipCount = 7;
+            for (let i = 0; i < chipCount; i++) {
+              const spread = (i - (chipCount - 1) * 0.5) * 19 + (Math.random() - 0.5) * 18;
+              this.particles.push({
+                x: cr.x + (Math.random() - 0.5) * 18,
+                y: cr.y - 22 + (Math.random() - 0.5) * 12,
+                vx: spread,
+                vy: -52 - Math.random() * 52,
+                r: 3.4 + Math.random() * 2.1,
+                color: i % 2 === 0 ? '#e0f2fe' : '#f0f9ff',
+                age: 0,
+                life: 0.48,
+                kind: 'crystalChip',
+                gravity: 340,
+                drag: 1.5,
+                rot: Math.random() * Math.PI * 2,
+                vrot: (Math.random() - 0.5) * 7.5,
+              });
+            }
+          }
+          this.spawnFloatingText(cr.x, cr.y - 76, 'SPLIT!', '#38e0ff', 1.1);
         } else {
           this.rings.push({
             x: cr.x,
@@ -5900,21 +5928,36 @@ export class BattleEngine {
               ? this.creatures.filter((c) => c.alive && Math.hypot(c.x - target.x, c.y - (target.y - 16)) <= splashPx)
               : [target];
 
-            // S-400 look: AI Studio may restyle. A thin yellow-green ray from the lamp to the creature; no screen flash.
+            // S-403 look (replaces S-400 look): thin straight yellow-green ray from the glass tube, fades under 0.2s, soft edges, no flash.
+            const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+            const drawH = 104 * tierScale;
+            const tubeX = def.pad.x + (def.facingLeft ? -1 : 1) * drawH * 0.24;
+            const tubeY = def.pad.y + 6 - drawH * 0.75;
             this.lightningArcs.push({
               points: [
-                { x: def.pad.x + (def.facingLeft ? -30 : 30), y: def.pad.y - 82 },
+                { x: tubeX, y: tubeY },
                 { x: target.x, y: aimY(target) },
               ],
               color: '#bef264',
-              coreColor: '#f7fee7',
-              width: def.spec === 'b' ? 3 : 1.8 + def.level * 0.25,
+              coreColor: '#ecfccb',
+              width: def.spec === 'b' ? 3.1 : 1.7 + (def.level - 1) * 0.2,
               age: 0,
-              life: 0.3,
+              life: 0.18,
               style: 'gammaray',
             });
-            if (splashPx) {
-              this.rings.push({ x: target.x, y: target.y - 16, r0: splashPx * 0.45, r1: splashPx, color: '#bef264', lineWidth: 2.4, age: 0, life: 0.45, fillAlpha: 0.12, still: this.isCalmMotion() });
+            if (splashPx && !this.isCalmMotion()) {
+              this.rings.push({
+                x: target.x,
+                y: target.y - 16,
+                r0: Math.max(10, splashPx * 0.18),
+                r1: splashPx,
+                color: '#bef264',
+                lineWidth: 2.6,
+                age: 0,
+                life: 0.38,
+                fillAlpha: 0.08,
+                gammaStyle: true,
+              });
             }
             for (const cr of hits) {
               this.damageCreature(cr, st.dmg || 16, { damageType: 'acid', source: def.type, sourceDef: def });
@@ -10521,6 +10564,55 @@ export class BattleEngine {
     return tinted;
   }
 
+  // S-403 look: pre-bake one soft steady yellow-green glow edge per creature sprite offscreen (no blur filter, no shadowBlur).
+  private static readonly GAMMA_GLOW_PAD = 24;
+  private gammaGlowCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getGammaGlowSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.gammaGlowCache.get(src);
+    if (cached) return cached;
+
+    const sw = src.width;
+    const sh = src.height;
+    const pad = BattleEngine.GAMMA_GLOW_PAD;
+
+    const makeSilhouette = (fill: string): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silOuter = makeSilhouette('#84cc16');
+    const silMid = makeSilhouette('#a3e635');
+    const silInner = makeSilhouette('#d9f99d');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    const stampRing = (sil: HTMLCanvasElement, radius: number, steps: number, alpha: number) => {
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < steps; i++) {
+        const ang = (i * Math.PI * 2) / steps;
+        ctx.drawImage(sil, pad + Math.cos(ang) * radius, pad + Math.sin(ang) * radius);
+      }
+    };
+
+    stampRing(silOuter, 17, 12, 0.065);
+    stampRing(silMid, 11, 10, 0.11);
+    stampRing(silInner, 6, 8, 0.17);
+    ctx.globalAlpha = 1;
+
+    this.gammaGlowCache.set(src, off);
+    return off;
+  }
+
   // S-389 look: draw the eight carved teal rune glyphs once to offscreen canvases and reuse every frame.
   private runeGlyphCanvases: HTMLCanvasElement[] | null = null;
   private getRuneGlyphCanvases(): HTMLCanvasElement[] {
@@ -11245,11 +11337,11 @@ export class BattleEngine {
       : cr.type === 'crystalspider'
       ? calmLocomotion
         ? 0
-        : -Math.abs(Math.sin(cr.animPhase * 1.5)) * 2.4
+        : 1.5 - Math.abs(Math.sin(cr.animPhase * 2.2)) * 1.35
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
-        : -Math.abs(Math.sin(cr.animPhase * 0.7)) * 2.2
+        : 2.4 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.46)), 0.62) * 3.4
       : cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
@@ -11367,11 +11459,11 @@ export class BattleEngine {
       : cr.type === 'crystalspider'
       ? calmLocomotion
         ? 0
-        : Math.sin(cr.animPhase * 1.5) * 0.045
+        : Math.sin(cr.animPhase * 2.2) * 0.032
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
-        : Math.sin(cr.animPhase * 0.7) * 0.03
+        : Math.sin(cr.animPhase * 0.46) * 0.024
       : cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
@@ -11659,6 +11751,24 @@ export class BattleEngine {
       }
 
       const tintedCanvas = this.getTintedSprite(sprite.canvas, tintFilter);
+      // S-403 look (replaces S-400 look): soft, steady yellow-green cached offscreen glow edge around a glowing creature.
+      // Never blinks or pulses; fades smoothly over the final 0.5s. Drawn behind sprite so creature and health bar stay clear.
+      if ((cr.glowT || 0) > 0) {
+        const glowCanvas = this.getGammaGlowSprite(sprite.canvas);
+        const padX = (BattleEngine.GAMMA_GLOW_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.GAMMA_GLOW_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.72 * Math.min(1, (cr.glowT || 0) / 0.5);
+        ctx.drawImage(
+          glowCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
       if (cr.type === 'overlord' && !calmLocomotion && !isFrozen) {
         // S-365 look: Skyport Overlord's flowing back cape sways gently anchored at the shoulder (no cape sway in calm motion).
         const seamX = -drawW * 0.275;
@@ -11688,17 +11798,6 @@ export class BattleEngine {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
         ctx.restore();
       } else {
-        // S-400 look: a creature hit by the Gamma Ray has a soft, steady yellow-green outline. It never blinks; it only fades
-        // in the last second. AI Studio may restyle.
-        if ((cr.glowT || 0) > 0) {
-          const rim = this.getTintedSprite(sprite.canvas, 'brightness(0) invert(0.86) sepia(1) saturate(7) hue-rotate(28deg)');
-          const baseAlpha = ctx.globalAlpha;
-          ctx.globalAlpha = baseAlpha * 0.62 * Math.min(1, cr.glowT || 0);
-          for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) {
-            ctx.drawImage(rim, -drawW * 0.5 + ox, -drawH * 0.9 + oy, drawW, drawH);
-          }
-          ctx.globalAlpha = baseAlpha;
-        }
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
 
@@ -14188,7 +14287,52 @@ export class BattleEngine {
         continue;
       }
 
-      if (arc.style === 'arclance' || arc.style === 'gammaray') {
+      if (arc.style === 'gammaray') {
+        // S-403 look: thin, straight, soft-edged yellow-green Gamma Ray fading out cleanly under 0.2s (no shadowBlur, no white flash).
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        const softAlpha = alpha * alpha;
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.lineCap = 'round';
+        const traceRay = () => {
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        };
+        // Wide soft outer yellow-green feather
+        ctx.globalAlpha = softAlpha * 0.16;
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = arc.width * 3.8;
+        traceRay();
+        // Soft lime inner edge
+        ctx.globalAlpha = softAlpha * 0.36;
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = arc.width * 2.15;
+        traceRay();
+        // Main yellow-green ray
+        ctx.globalAlpha = softAlpha * 0.85;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = arc.width * 1.1;
+        traceRay();
+        // Soft pale yellow-green core (never stark white)
+        ctx.globalAlpha = softAlpha * 0.92;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = Math.max(1.0, arc.width * 0.48);
+        traceRay();
+        // Small soft tube-tip & impact glow dots (no flash)
+        ctx.globalAlpha = softAlpha * 0.42;
+        ctx.fillStyle = '#bef264';
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, arc.width * 1.35, 0, Math.PI * 2);
+        ctx.arc(p1.x, p1.y, arc.width * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
+      if (arc.style === 'arclance') {
         // S-389 look: thin soft-edged blue-white Arc Lance bolt with no shadowBlur and no white screen flash.
         ctx.save();
         ctx.shadowBlur = 0;
@@ -14200,9 +14344,9 @@ export class BattleEngine {
           }
           ctx.stroke();
         };
-        // Soft blue outer edge (yellow-green for the Gamma Ray, S-400)
+        // Soft blue outer edge
         ctx.globalAlpha = alpha * 0.24;
-        ctx.strokeStyle = arc.style === 'gammaray' ? '#84cc16' : '#38bdf8';
+        ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = arc.width * 3.1;
         traceBolt();
         // Electric sky-blue body
@@ -15188,6 +15332,34 @@ export class BattleEngine {
       const rad = r.still ? r.r1 : r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
       const alpha = Math.max(0, 1 - t);
       ctx.save();
+      if (r.gammaStyle) {
+        // S-403 look: Gamma Burst soft yellow-green ring that spreads once where the ray lands and fades (no shadowBlur, no flash).
+        const fade = Math.max(0, 1 - t * t);
+        ctx.shadowBlur = 0;
+        if (r.fillAlpha) {
+          ctx.globalAlpha = fade * r.fillAlpha;
+          ctx.fillStyle = '#a3e635';
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, rad, rad * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Soft outer yellow-green edge
+        ctx.globalAlpha = fade * 0.26;
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = r.lineWidth + 3.8;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Main soft yellow-green ring
+        ctx.globalAlpha = fade * 0.78;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = Math.max(1.2, r.lineWidth * (1 - t * 0.35));
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, rad, rad * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       if (r.sonicStyle) {
         // S-310 look: pale blue rings of sound spreading smoothly from the Sonic Cannon horn and fading (no flashing)
         const easeY = r.still ? ry + 34 : ry + 34 * (1 - Math.pow(1 - t, 2));
@@ -15517,6 +15689,40 @@ export class BattleEngine {
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x - p.vx * tail, p.y - p.vy * tail);
+        ctx.stroke();
+      } else if (p.kind === 'crystalChip') {
+        // S-403 look: small clear cut-glass crystal chip falling and fading cleanly (no shadowBlur).
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        const s = p.r * (0.72 + 0.28 * alpha);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.74)';
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.3);
+        ctx.lineTo(s * 0.85, -s * 0.15);
+        ctx.lineTo(s * 0.35, s * 1.05);
+        ctx.lineTo(-s * 0.65, s * 0.6);
+        ctx.lineTo(-s * 0.8, -s * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        // Bright clear glass facet highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.25);
+        ctx.lineTo(s * 0.78, -s * 0.15);
+        ctx.lineTo(-s * 0.15, s * 0.05);
+        ctx.closePath();
+        ctx.fill();
+        // Crisp dark slate ink rim so clear chips read on stone
+        ctx.strokeStyle = 'rgba(30, 58, 95, 0.76)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.3);
+        ctx.lineTo(s * 0.85, -s * 0.15);
+        ctx.lineTo(s * 0.35, s * 1.05);
+        ctx.lineTo(-s * 0.65, s * 0.6);
+        ctx.lineTo(-s * 0.8, -s * 0.45);
+        ctx.closePath();
         ctx.stroke();
       } else if (p.kind === 'shard') {
         ctx.globalAlpha = alpha;
