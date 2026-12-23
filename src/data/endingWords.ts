@@ -168,12 +168,12 @@ export const ENDING_WORDS: Record<string, EndingWord> = {
   cluggest: { base: 'clug', end: 'est', rule: 'dbl_er' },
   shogly: { base: 'shog', end: 'ly' },
   zockly: { base: 'zock', end: 'ly' },
-  plishly: { base: 'plish', end: 'ly' },
+  craimly: { base: 'craim', end: 'ly' },
   vumpful: { base: 'vump', end: 'ful' },
-  jeshless: { base: 'jesh', end: 'less' },
+  snoadless: { base: 'snoad', end: 'less' },
   blapful: { base: 'blap', end: 'ful' },
   chibness: { base: 'chib', end: 'ness' },
-  flotchment: { base: 'flotch', end: 'ment' },
+  ploonment: { base: 'ploon', end: 'ment' },
   spoitment: { base: 'spoit', end: 'ment' },
 };
 

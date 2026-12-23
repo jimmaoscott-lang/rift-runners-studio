@@ -13754,13 +13754,13 @@ export const W7_L2_RUNES: WordEntry[] = [
   { w: 'flimper', kind: 'rune', pattern: 'er_est', tiles: ['flimp', 'er'], targetTileIdx: 1, options: ['flumper', 'flimp'], azureRef: 'flimper', noSpeak: true },
   { w: 'cluggest', kind: 'rune', pattern: 'er_est', tiles: ['clugg', 'est'], targetTileIdx: 1, options: ['cloggest', 'clug'], azureRef: 'cluggest', noSpeak: true },
   { w: 'shogly', kind: 'rune', pattern: 'ly', tiles: ['shog', 'ly'], targetTileIdx: 1, options: ['shugly', 'shog'], azureRef: 'shogly', noSpeak: true },
-  { w: 'zockly', kind: 'rune', pattern: 'ly', tiles: ['zock', 'ly'], targetTileIdx: 1, options: ['zackly', 'zock'], azureRef: 'zockly', noSpeak: true },
-  { w: 'plishly', kind: 'rune', pattern: 'ly', tiles: ['plish', 'ly'], targetTileIdx: 1, options: ['plashly', 'plish'], azureRef: 'plishly', noSpeak: true },
+  { w: 'zockly', kind: 'rune', pattern: 'ly', tiles: ['zock', 'ly'], targetTileIdx: 1, options: ['zocking', 'zock'], azureRef: 'zockly', noSpeak: true },
+  { w: 'craimly', kind: 'rune', pattern: 'ly', tiles: ['craim', 'ly'], targetTileIdx: 1, options: ['croamly', 'craim'], azureRef: 'craimly', noSpeak: true },
   { w: 'vumpful', kind: 'rune', pattern: 'ful_less', tiles: ['vump', 'ful'], targetTileIdx: 1, options: ['vempful', 'vump'], azureRef: 'vumpful', noSpeak: true },
-  { w: 'jeshless', kind: 'rune', pattern: 'ful_less', tiles: ['jesh', 'less'], targetTileIdx: 1, options: ['jashless', 'jesh'], azureRef: 'jeshless', noSpeak: true },
+  { w: 'snoadless', kind: 'rune', pattern: 'ful_less', tiles: ['snoad', 'less'], targetTileIdx: 1, options: ['snaidless', 'snoad'], azureRef: 'snoadless', noSpeak: true },
   { w: 'blapful', kind: 'rune', pattern: 'ful_less', tiles: ['blap', 'ful'], targetTileIdx: 1, options: ['blopful', 'blap'], azureRef: 'blapful', noSpeak: true },
   { w: 'chibness', kind: 'rune', pattern: 'ness_ment', tiles: ['chib', 'ness'], targetTileIdx: 1, options: ['chabness', 'chib'], azureRef: 'chibness', noSpeak: true },
-  { w: 'flotchment', kind: 'rune', pattern: 'ness_ment', tiles: ['flotch', 'ment'], targetTileIdx: 1, options: ['flatchment', 'flotch'], azureRef: 'flotchment', noSpeak: true },
+  { w: 'ploonment', kind: 'rune', pattern: 'ness_ment', tiles: ['ploon', 'ment'], targetTileIdx: 1, options: ['plainment', 'ploon'], azureRef: 'ploonment', noSpeak: true },
   { w: 'spoitment', kind: 'rune', pattern: 'ness_ment', tiles: ['spoit', 'ment'], targetTileIdx: 1, options: ['spoutment', 'spoit'], azureRef: 'spoitment', noSpeak: true },
 ];
 

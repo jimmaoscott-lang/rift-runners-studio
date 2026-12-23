@@ -283,6 +283,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rune Hall map, as sketched and painted (Mr. Scott, Dec 22): a west door and a north door, two roads that cross once and join for the end. No tower stands on the seven rune stones or the sunken floor. (S-387)
 - Rune Hall health: Easy 0.22, Normal 0.26, Hard 0.30, Expert 0.40 with 10% more creatures; 760 start crystals. Easy has its own wave list. (Claude, Dec 23, smart plans on the traced map, S-387)
 - Rune Hall scout reports ask about cause and effect, as at Vault Gate: why a wisp cannot be seen, what a zap does to the rune shell, what keeps the shell down, which beast a zap will not hurt. (Claude, Dec 23, S-388)
+- Rune Hall's made-up words craimly, snoadless and ploonment replace plishly, jeshless and flotchment, and zockly has the choice zocking, because the voice could not say the old ones. (Claude, Dec 23, S-392)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
