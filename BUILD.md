@@ -284,6 +284,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rune Hall health: Easy 0.22, Normal 0.26, Hard 0.30, Expert 0.40 with 10% more creatures; 760 start crystals. Easy has its own wave list. (Claude, Dec 23, smart plans on the traced map, S-387)
 - Rune Hall scout reports ask about cause and effect, as at Vault Gate: why a wisp cannot be seen, what a zap does to the rune shell, what keeps the shell down, which beast a zap will not hurt. (Claude, Dec 23, S-388)
 - Rune Hall's made-up words craimly, snoadless and ploonment replace plishly, jeshless and flotchment, and zockly has the choice zocking, because the voice could not say the old ones. (Claude, Dec 23, S-392)
+- The Rift Anchor badge must never sit under the Rift Locks bar. Rune Hall: left of the lamp post. World 3 Level 2, World 5 Level 2 and Vault Gate: above the crystal. (Mr. Scott found it, Claude, Dec 23, S-393)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -15859,11 +15859,15 @@ export class BattleEngine {
     // of the painting, so there the badge goes above it and the Rift Locks bar cannot cover it. (S-272)
     // S-317: Cloud Deck's beacon sits low too, so its badge goes above the crystal from the start (as S-300 and S-311).
     // S-331: and Storm Gantry's storm rod. S-363: Overlord Spire's lamp is tall, so its badge goes below the lamp's foot.
+    // S-393: on Rune Hall the Rift Locks bar is right under the lantern, so the badge sits to the left of the lamp post,
+    // on open floor, clear of the bar, the crystal, the keeper and both roads. Three older levels had the same trouble in a
+    // short browser window (650 or 500 px tall): World 3 Level 2, World 5 Level 2 and Vault Gate now use the spot above.
+    const anchorBesideLamp = this.level.id === 'w7-l2';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
-      this.campPos.x,
-      this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorBesideLamp ? this.campPos.x - 140 : this.campPos.x,
+      anchorBesideLamp ? this.campPos.y - 92 : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

@@ -269,6 +269,9 @@ const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   ashtitan: [[0.4004, 0.543]],
   // S-362: the six gaps between the Orbital Laser's struts.
   orbital: [[0.4372, 0.2274], [0.5612, 0.2275], [0.3359, 0.2783], [0.6622, 0.2781], [0.4149, 0.5303], [0.5832, 0.5342]],
+  // S-394: under the Rune Golem's two arms; inside the Arc Lance's fork and beside its two lower rings.
+  runegolem: [[0.313, 0.51], [0.675, 0.563]],
+  arclance: [[0.84, 0.14], [0.49, 0.428], [0.401, 0.463]],
   // S-373: the ten gaps in the Chrono Tower's gears and beside its hourglass.
   chrono: [[0.4577, 0.2006], [0.5423, 0.2006], [0.3417, 0.3542], [0.6834, 0.3762], [0.3041, 0.3856], [0.6928, 0.4201], [0.2978, 0.4263], [0.7085, 0.5078], [0.3103, 0.558], [0.6771, 0.5674]],
 };
