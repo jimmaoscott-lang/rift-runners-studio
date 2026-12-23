@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-391): S-391: six Rune Hall clips (words2) (all 6 of 6 keys packed in Leda via gemini-4-live; check:audio: Checked 4680 "en" clips in 2 words packs; words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 753 "en" clips, 999.22s, 7994349 bytes; 0 new key fails, 0 missing; blind check heard: craimly heard kraym-lee /ˈkɹeɪmli/ [try 1], croamly heard Krom-lee /ˈkroʊm.li/ [try 5], snoadless heard snowd-lis /ˈsnəʊdlɪs/ [try 4], snaidless heard snayd-les /sneɪdləs/ [try 1], ploonment heard ploon-ment /pluːnmɛnt/ [try 2], plainment heard plainment /pleɪnmənt/ [try 1]).
+
 ## 2026-12-23 (S-389): S-389: Rune Hall looks.
 
 ## 2026-12-23 (S-388): S-388: Rune Hall scout reports (studio-code/S-388).
