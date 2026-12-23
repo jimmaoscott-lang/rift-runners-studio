@@ -44,6 +44,9 @@ export type SpriteKey =
   | 'chrono'
   | 'vaultguardian'
   | 'tombswarm'
+  | 'arclance'
+  | 'runegolem'
+  | 'glyphwisp'
   | 'ashtitan'
   | 'fireelemental'
   | 'thornback'
@@ -139,7 +142,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w6-l4': '/src/assets/images/map_w6_l4_storm_gantry_1797795462228.jpg', // S-331
   'w6-l5': '/src/assets/images/map_w6_l5_overlord_spire_1797947591203.jpg', // S-363
   'w7-l1': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-374
-  'w7-l2': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-382: stand-in until the World batch
+  'w7-l2': '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg', // S-387
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -184,6 +187,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   chrono: '/src/assets/images/sprite_chrono_tower_1797956967631.jpg', // S-373
   vaultguardian: '/src/assets/images/sprite_vault_guardian_1797956975732.jpg',
   tombswarm: '/src/assets/images/sprite_tomb_swarm_1797956969337.jpg',
+  arclance: '/src/assets/images/sprite_arc_lance_1798032594380.jpg', // S-386
+  runegolem: '/src/assets/images/sprite_rune_golem_1798032839329.jpg', // S-386
+  glyphwisp: '/src/assets/images/sprite_glyph_wisp_1798033017423.jpg', // S-386
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

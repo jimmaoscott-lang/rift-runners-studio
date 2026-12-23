@@ -23,6 +23,7 @@ import {
   fireCannotHurt,
   arrowCannotHurt,
   railCannotHurt,
+  RUNE_RULES,
   CHARGE_RULES,
   MAGMA_RULES,
   HERO_POWER_ORDER,
@@ -90,6 +91,7 @@ export interface SimExtraCreatureDef extends Omit<CreatureDef, 'id' | 'splitsInt
   healer?: number;
   camo?: boolean;
   shielded?: boolean;
+  runeShield?: boolean;
   phase?: boolean;
 }
 
@@ -1970,6 +1972,11 @@ class HeadlessBattleSim {
 
     // S-373: a Rail slug does nothing to stone (railCannotHurt), as in the game.
     if (dType === 'rail' && railCannotHurt(cfg)) return;
+    // S-386: the rune shell (Rune Golem). A zap breaks it for a few seconds; any other hit is cut while it is up. As in the game.
+    if (cfg.runeShield) {
+      if (dType === 'electric') (cr as any).runeDownUntil = this.simClock + RUNE_RULES.downSeconds;
+      else if (!((cr as any).runeDownUntil > this.simClock)) dmg = dmg * RUNE_RULES.passShare;
+    }
 
     let typeResist = 0;
     if (dType === 'fire') {

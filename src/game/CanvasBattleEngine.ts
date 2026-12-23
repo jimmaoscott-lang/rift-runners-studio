@@ -28,6 +28,7 @@ import {
   fireCannotHurt,
   arrowCannotHurt,
   railCannotHurt,
+  RUNE_RULES,
   CHARGE_RULES,
   MAGMA_RULES,
   WaveDef,
@@ -293,6 +294,12 @@ interface CreatureRuntime {
   shockStunned?: boolean;
   /** S-373 Time Lock: this freeze is a stop in time (drawn as a still, pale figure, no ice). */
   timeLocked?: boolean;
+  /** S-386: seconds the Rune Golem's shell stays broken (0 or none = the shell is up). */
+  runeDown?: number;
+  /** S-386 look: how clearly the shell is drawn (0 to 1), a soft glint when it cuts a hit, and when the last glint began. */
+  runeVis?: number;
+  runeGlint?: number;
+  runeGlintAt?: number;
   /** S-373: seconds left of the Chrono Tower's pale tint. */
   chronoTimer?: number;
   /** S-376 look-only timer: seconds left of Decay Field rust-orange flecks on this creature. */
@@ -2608,6 +2615,28 @@ export class BattleEngine {
       return;
     }
 
+    // S-386: the rune shell (Rune Golem, RUNE_RULES). A zap does full harm and breaks it for a few seconds; any other hit is
+    // cut to a third while it is up. The Balance Lab does the same.
+    let runeHit = false;
+    if (cfg.runeShield) {
+      if (dType === 'electric') {
+        if (!((cr.runeDown || 0) > 0)) this.spawnFloatingText(cr.x, cr.y - 74, 'SHELL CRACKED!', '#5eead4', 0.95);
+        cr.runeDown = RUNE_RULES.downSeconds;
+      } else if (!((cr.runeDown || 0) > 0)) {
+        dmg = dmg * RUNE_RULES.passShare;
+        runeHit = true;
+        if (cr.resistTextCd <= 0) {
+          cr.resistTextCd = 2.6;
+          this.spawnFloatingText(cr.x, cr.y - 56, 'RUNE SHELL', '#99f6e4', 0.78);
+        }
+        // S-386 look: a soft glint on the ring of runes, at most once a second of real time; none in calm motion.
+        if (!this.isCalmMotion() && this.clock - (cr.runeGlintAt ?? -9) >= 1) {
+          cr.runeGlintAt = this.clock;
+          cr.runeGlint = 0.4;
+        }
+      }
+    }
+
     const ignoresArmor = Boolean(opts?.armorPierce) || dType === 'true' || dType === 'acid';
     const armorFactor = armorActive && !ignoresArmor ? 1 - effectiveArmor : 1;
     const typeFactor = dType !== 'true' && dType !== 'acid' ? 1 - typeResist : 1;
@@ -2632,7 +2661,7 @@ export class BattleEngine {
     const frostWeak = dType === 'frost' && cfg.frostWeak ? cfg.frostWeak : 1;
     const totalMult = Math.max(0.22, armorFactor * typeFactor) * frostWeak * (shieldHit ? 0.5 : 1);
     const mitigated = dmg * totalMult;
-    const heavilyResisted = shieldHit || typeResist >= 0.4 || (armorActive && !ignoresArmor);
+    const heavilyResisted = shieldHit || runeHit || typeResist >= 0.4 || (armorActive && !ignoresArmor);
 
     // S-268: a shot that hurts a Rock Charger starts its charge. Damage over time never does; a stunned or held one
     // cannot start one; no new sprint starts during the rest.
@@ -3375,6 +3404,13 @@ export class BattleEngine {
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
+      // S-386: the broken rune shell grows back. The ring fades out in about 0.4 s and in again in about 0.8 s.
+      if (CREATURES[cr.type].runeShield) {
+        if ((cr.runeDown || 0) > 0) cr.runeDown = Math.max(0, (cr.runeDown || 0) - dt);
+        if ((cr.runeGlint || 0) > 0) cr.runeGlint = Math.max(0, (cr.runeGlint || 0) - dt);
+        const up = !((cr.runeDown || 0) > 0);
+        cr.runeVis = Math.max(0, Math.min(1, (cr.runeVis ?? 1) + (up ? dt / 0.8 : -dt / 0.4)));
+      }
       if (cr.corrodeTimer > 0) {
         cr.corrodeTimer = Math.max(0, cr.corrodeTimer - dt);
         if (!this.isCalmMotion() && Math.random() < dt * 5) {
@@ -3489,7 +3525,7 @@ export class BattleEngine {
         }
       }
       // S-320 look-only: Cloud Ray fades in over ~0.3s when entering a Radar Tower or Sentinel Lens ring.
-      if (cr.type === 'cloudray') {
+      if (cr.type === 'cloudray' || cr.type === 'glyphwisp') {
         const targetAlpha = this.canTarget(cr) ? 1 : 0.35;
         if (cr.camoVisAlpha === undefined) {
           cr.camoVisAlpha = targetAlpha;
@@ -5796,6 +5832,88 @@ export class BattleEngine {
               });
             });
             sound.sfx('rail', 70);
+          }
+        }
+      } else if (def.type === 'arclance') {
+        // S-386 Arc Lance: one straight bolt of zap at one creature, ground or air (Arc Spear: up to pierceCount in a line).
+        // The same shot as the Rail Turret with zap damage, so it breaks a rune shell and does nothing to a Storm Mech. The
+        // Balance Lab fights the same way (behavior 'rail', damageType 'electric'). Change no number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 12) * this.RANGE_UNIT_PX;
+          const primary = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) => cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode,
+            true
+          )[0];
+          if (primary) {
+            def.cd = 1 / (st.rate || 1);
+            def.recoil = 0.5;
+            def.facingLeft = primary.x < def.pad.x;
+            const aimY = (c: CreatureRuntime) => c.y - (this.isFlying(c) ? 34 : 24);
+            const muzzleX = def.pad.x + (def.facingLeft ? -26 : 26);
+            const muzzleY = def.pad.y - 62;
+            const dx = primary.x - muzzleX;
+            const dy = aimY(primary) - muzzleY;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const pierceMax = st.pierceCount || 1;
+            const hits: CreatureRuntime[] = [primary];
+            if (pierceMax > 1) {
+              const beamLen = Math.min(rangePx * 1.15, dist + 240);
+              const extras: Array<{ cr: CreatureRuntime; proj: number }> = [];
+              for (const cand of this.creatures) {
+                if (!cand.alive || cand === primary) continue;
+                const rx = cand.x - muzzleX;
+                const ry = aimY(cand) - muzzleY;
+                const proj = rx * ux + ry * uy;
+                if (proj < 16 || proj > beamLen) continue;
+                if (Math.abs(rx * -uy + ry * ux) <= 38) extras.push({ cr: cand, proj });
+              }
+              extras.sort((a, b) => a.proj - b.proj);
+              hits.push(...extras.slice(0, pierceMax - 1).map((x) => x.cr));
+            }
+
+            // S-386 look: AI Studio may restyle. A thin blue-white bolt from the lance tip and a small spark where it lands; no
+            // screen flash. Calm motion: one plain line, no flicker and no sparks.
+            const calm = this.isCalmMotion();
+            const endDist = pierceMax > 1 ? Math.min(rangePx * 1.12, Math.max(dist + 95, 220)) : dist;
+            const tip = { x: def.pad.x + (def.facingLeft ? -30 : 30), y: def.pad.y - 84 };
+            const end = { x: muzzleX + ux * endDist, y: muzzleY + uy * endDist };
+            const boltColor = def.spec === 'b' ? '#c4b5fd' : '#7dd3fc';
+            this.lightningArcs.push({
+              points: [tip, end],
+              color: boltColor,
+              coreColor: '#f0f9ff',
+              width: def.spec ? 4 : 2.6 + def.level * 0.4,
+              age: 0,
+              life: 0.26,
+            });
+            if (!calm) {
+              this.lightningArcs.push({
+                points: this.buildJaggedArcPoints(tip.x, tip.y, end.x, end.y, 9),
+                color: boltColor,
+                coreColor: '#ffffff',
+                width: 1.4,
+                age: 0,
+                life: 0.2,
+              });
+            }
+
+            const baseDmg = st.dmg || 38.7;
+            hits.forEach((cr, idx) => {
+              if (!calm) this.spawnBurst(cr.x, aimY(cr), '#bae6fd', idx === 0 ? 6 : 3);
+              this.damageCreature(cr, idx === 0 ? baseDmg : Math.round(baseDmg * 0.85), {
+                armorShred: st.armorShred,
+                damageType: 'electric',
+                source: def.type,
+                sourceDef: def,
+              });
+            });
+            sound.sfx('zap', 60);
           }
         }
       } else if (def.type === 'spike') {
@@ -8554,7 +8672,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital' || this.buildSel === 'chrono'
             ? 106
-            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance'
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
@@ -9706,7 +9824,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital' || def.type === 'chrono'
         ? 106
-        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser'
+        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance'
         ? 104
         : def.type === 'tesla' || def.type === 'prism'
         ? 108
@@ -9758,7 +9876,7 @@ export class BattleEngine {
         ctx.rotate(boatTilt);
       }
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'foam' || def.type === 'net')) ||
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'foam' || def.type === 'net')) ||
         (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
@@ -10650,7 +10768,7 @@ export class BattleEngine {
     }
     // S-134 / S-320 look: Hidden (camo) creatures outside every Lens/Radar ring are drawn faint.
     // Cloud Ray fades in smoothly over ~0.3s on Normal and up, and is plainly visible on Easy.
-    if (cr.type === 'cloudray') {
+    if (cr.type === 'cloudray' || cr.type === 'glyphwisp') {
       if (!(CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy')) {
         ctx.globalAlpha = cr.camoVisAlpha ?? (this.canTarget(cr) ? 1 : 0.35);
       }
@@ -10700,8 +10818,10 @@ export class BattleEngine {
         ? 34
         : cr.type === 'airship'
         ? 42
-        : cr.type === 'gunship' || cr.type === 'vaultguardian'
+        : cr.type === 'gunship' || cr.type === 'vaultguardian' || cr.type === 'runegolem'
         ? 34
+        : cr.type === 'glyphwisp'
+        ? 15
         : cr.type === 'tombswarm'
         ? 15
         : cr.type === 'gundrone'
@@ -10780,7 +10900,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian' || cr.type === 'runegolem'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -10934,7 +11054,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
-      : cr.type === 'vaultguardian'
+      : cr.type === 'glyphwisp'
+      ? calmLocomotion
+        ? -8
+        : -8 + Math.sin(cr.animPhase * 0.7) * 2.5
+      : cr.type === 'vaultguardian' || cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
         : 2.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.65) * 3.8
@@ -11040,7 +11164,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
-      : cr.type === 'vaultguardian'
+      : cr.type === 'glyphwisp'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.6) * 0.05
+      : cr.type === 'vaultguardian' || cr.type === 'runegolem'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.034
@@ -11109,6 +11237,10 @@ export class BattleEngine {
         ? 64
         : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
         ? 102
+        : cr.type === 'runegolem'
+        ? 106
+        : cr.type === 'glyphwisp'
+        ? 54
         : cr.type === 'rockcharger'
         ? 96
         : cr.type === 'emberhound'
@@ -11429,6 +11561,45 @@ export class BattleEngine {
         ctx.restore();
       }
 
+      // S-386 look: the Rune Golem's shell: a faint teal ring round its body with eight small rune marks. It fades out when a
+      // zap breaks the shell and fades back in when the shell grows back. The marks drift round once every 16 seconds; still
+      // in calm motion. No flashing. AI Studio may restyle.
+      if (cfg.runeShield && (cr.runeVis ?? 1) > 0.02) {
+        const vis = cr.runeVis ?? 1;
+        const glint = calmLocomotion ? 0 : Math.sin((Math.max(0, Math.min(0.4, cr.runeGlint || 0)) / 0.4) * Math.PI);
+        const sy = -drawH * 0.47;
+        const rX = drawW * 0.5;
+        const rY = drawH * 0.5;
+        ctx.save();
+        ctx.fillStyle = `rgba(45, 212, 191, ${(vis * (0.07 + glint * 0.07)).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(94, 234, 212, ${(vis * (0.62 + glint * 0.28)).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, sy, rX, rY, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(204, 251, 241, ${(vis * (0.85 + glint * 0.15)).toFixed(3)})`;
+        ctx.lineCap = 'round';
+        const turn = calmLocomotion ? 0 : (this.clock * Math.PI * 2) / 16;
+        for (let k = 0; k < 8; k++) {
+          const a = turn + (k * Math.PI) / 4;
+          const mx = Math.cos(a) * rX;
+          const my = sy + Math.sin(a) * rY;
+          ctx.beginPath();
+          ctx.moveTo(mx, my - 5);
+          ctx.lineTo(mx, my + 5);
+          if (k % 2 === 0) {
+            ctx.moveTo(mx, my - 5);
+            ctx.lineTo(mx + 4, my - 1);
+          } else {
+            ctx.moveTo(mx - 4, my);
+            ctx.lineTo(mx + 4, my);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // S-365 look: thin blue shell ring around the Skyport Overlord's body so a student sees its shell;
       // softens and brightens smoothly for ~0.3s when a hit is cut by the shell (never flashes, no shadowBlur).
       if (cr.type === 'overlord') {
@@ -11692,11 +11863,11 @@ export class BattleEngine {
       ? 84
       : cr.type === 'airship' || cr.type === 'gunship'
       ? 66
-      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech'
+      : cr.type === 'brute' || cr.type === 'shieldbearer' || cr.type === 'cragtroll' || cr.type === 'shellback' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'runegolem'
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
-      : cr.type === 'wisp' || cr.type === 'bat' || cr.type === 'eelstrike' || cr.type === 'tiderunner'
+      : cr.type === 'wisp' || cr.type === 'glyphwisp' || cr.type === 'bat' || cr.type === 'eelstrike' || cr.type === 'tiderunner'
       ? 44
       : 52;
     const barH = cfg.isBoss ? 8 : 6;

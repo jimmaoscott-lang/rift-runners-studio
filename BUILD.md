@@ -277,6 +277,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rune Hall cards call the Arc Lance "the lance", the Rune Golem "the rune golem" or "the golem", its shield "the rune shell", the Glyph Wisp "the wisp", and a Lens or Radar ring "a ring of light". (Claude, Dec 23, S-382)
 - In a World 6 word, one sound that the checker clearly hears as another sound makes the reading a miss (zemo for zero, sparple for sparkle), even when the rest of the word is clear. (Claude, Dec 23, S-390)
 - Weak vowels, blurred pairs (t and d, s and z, j and ch, l and w, short e and short i), clipped first sounds and soft last sounds in World 6 words are not judged by that rule. (Claude, Dec 23, S-390)
+- Only a zap (Tesla Spire, Shock Trap, Arc Lance) breaks a Rune Golem's rune shell. It stays broken for 4 seconds, then grows back. While it is up, every other hit does a third of its harm. (Mr. Scott and Claude, Dec 22, S-386)
+- The Arc Lance shoots one zap bolt a second at one creature, on the ground or in the air. Its Breaker Lance specialty is open now; Arc Spear opens in World 8. A zap does nothing to a Storm Mech. (Claude, Dec 23, S-386)
+- The Glyph Wisp is hidden until a Sentinel Lens or Radar ring shows it. It is plainly visible on Easy. (Mr. Scott's Easy rule, Dec 20; S-386)
+- Rune Hall map, as sketched and painted (Mr. Scott, Dec 22): a west door and a north door, two roads that cross once and join for the end. No tower stands on the seven rune stones or the sunken floor. (S-387)
+- Rune Hall health: Easy 0.22, Normal 0.26, Hard 0.30, Expert 0.40 with 10% more creatures; 760 start crystals. Easy has its own wave list. (Claude, Dec 23, smart plans on the traced map, S-387)
+- Rune Hall scout reports ask about cause and effect, as at Vault Gate: why a wisp cannot be seen, what a zap does to the rune shell, what keeps the shell down, which beast a zap will not hurt. (Claude, Dec 23, S-388)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

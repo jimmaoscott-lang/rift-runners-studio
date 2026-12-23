@@ -59,6 +59,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-375: World 7 Level 1.
   giant: 'vaultguardian',
   swarm: 'tombswarm',
+  // S-388: World 7 Level 2.
+  golem: 'runegolem',
+  wisp: 'glyphwisp',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -355,5 +358,33 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'slow', others: ['fast', 'weak'],
       text: 'A huge swarm will lead this wave. A line of stone giants will march behind it. Hornets, tanks and rays will come next. Jets will come at the end, but the giants are slow, so the jets will pass them.',
       named: ['tombswarm', 'vaultguardian', 'gundrone', 'riotmech', 'cloudray', 'jettrooper'] },
+  ],
+  // S-388 (Claude, Dec 23): Rune Hall. Text source: docs/W7-L2-ORDERS.md. Cause and effect, as at Vault Gate. True on every
+  // difficulty.
+  'w7-l2': [
+    { id: 'w7b02', wave: 2, question: 'Why can the wisps slip past you? The wisps are ...', questionEs: '¿Por qué pueden «the wisps» pasar sin que los detengas?',
+      answer: 'fast', others: ['slow', 'harmless'],
+      text: 'A swarm will rush in to start. A stone giant or two will march in next, with hornets after them. A little pack of wisps will come in the north door at the end. Wisps are fast, so they can slip past you. If a wisp hides, you will not see it without a ring of light.',
+      named: ['tombswarm', 'vaultguardian', 'gundrone', 'glyphwisp'] },
+    { id: 'w7b03', wave: 3, question: 'What will a zap do to the rune shell?', questionEs: '¿Qué le hará una descarga eléctrica a «the rune shell»?',
+      answer: 'crack', others: ['grow', 'hide'],
+      text: 'A rune golem or two will lead this wave. A shell of runes glows on each golem, so most hits do little harm. A zap cracks the shell. Wisps will slip in next. The storm brute pack and jets will come last.',
+      named: ['runegolem', 'glyphwisp', 'stormmech', 'jettrooper'] },
+    { id: 'w7b04', wave: 4, question: 'What will keep the rune shell down?', questionEs: '¿Qué hará que «the rune shell» no vuelva a crecer?',
+      answer: 'lance', others: ['bow', 'clock'],
+      text: 'A stone giant or two will lead, so this wave starts slowly. A swarm will rush in next. Rune golems will march in after it, and hornets will be at the back. The rune shell grows back quickly, so keep a lance on the golems.',
+      named: ['vaultguardian', 'tombswarm', 'runegolem', 'gundrone'] },
+    { id: 'w7b05', wave: 5, question: 'Which beast will a zap not hurt?', questionEs: '¿A qué bestia no le hace daño una descarga eléctrica?',
+      answer: 'brutes', others: ['golems', 'wisps'],
+      text: 'Wisps will lead this wave, and they are the fastest beasts in the vault. The storm brute pack will march in next. A zap is useless on a storm brute, so do not plan on a zap alone. Rune golems, hornets and bots will come after them.',
+      named: ['glyphwisp', 'stormmech', 'runegolem', 'gundrone', 'hoverbot'] },
+    { id: 'w7b06', wave: 6, question: 'What will the swarm do when it gets to the golems?', questionEs: '¿Qué hará «the swarm» cuando alcance a «the golems»?',
+      answer: 'pass', others: ['stop', 'hide'],
+      text: 'Rune golems will lead this wave, and a swarm will rush in behind them. The golems are slower, so the swarm will pass them. Wisps will slip in next. A big pack of hornets will come last.',
+      named: ['runegolem', 'tombswarm', 'glyphwisp', 'gundrone'] },
+    { id: 'w7b07', wave: 7, question: 'Why will the golems take the longest to stop? The golems are the ...', questionEs: '¿Por qué se tardará más en detener a «the golems»?',
+      answer: 'strongest', others: ['weakest', 'fastest'],
+      text: 'Jets will lead the last wave. A line of rune golems will march in behind them. The golems are the strongest beasts in this wave, so they will take the longest to stop. Wisps, the storm brute pack, hornets, stone giants and a swarm will come next.',
+      named: ['jettrooper', 'runegolem', 'glyphwisp', 'stormmech', 'gundrone', 'vaultguardian', 'tombswarm'] },
   ],
 };

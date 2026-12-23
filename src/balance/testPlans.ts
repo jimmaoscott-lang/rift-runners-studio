@@ -84,6 +84,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   missile: 'a',
   orbital: 'b',
   chrono: 'b',
+  arclance: 'b',
   shocktrap: 'a',
 };
 
@@ -157,6 +158,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-373: the Guardian's card says light, flames or a zap; the Swarm's says slow them down, then blast them.
   vaultguardian: ['prism', 'laser', 'tesla', 'flame'],
   tombswarm: ['chrono', 'rocket', 'mortar'],
+  // S-386: the Golem's card says a zap cracks its shell; the Wisp's says a ring of light.
+  runegolem: ['arclance', 'tesla', 'shocktrap'],
+  glyphwisp: ['lens', 'radar', 'tesla'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

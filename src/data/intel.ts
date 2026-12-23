@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-386 (Claude, W7-L2 brief). New Spanish lines for the Spanish teacher review.
+  runegolem: {
+    id: 'runegolem',
+    does: 'A slow, strong golem with a glowing shell of runes. While the shell is up, most hits do little harm.',
+    beats: 'A zap cracks the shell for a moment. Then it grows back, so zap it again.',
+    esDoes: 'Un gólem lento y fuerte con un caparazón de runas que brilla. Mientras el caparazón está activo, casi todos los golpes hacen poco daño.',
+    esBeats: 'Una descarga eléctrica rompe el caparazón por un momento. Luego vuelve a crecer, así que dale otra descarga.',
+  },
+  glyphwisp: {
+    id: 'glyphwisp',
+    does: 'A little, pale wisp, and the fastest beast in the vault. It is hidden in the darkness.',
+    beats: 'You can not hit it until it is inside a ring of light.',
+    esDoes: 'Un fuego fatuo pequeño y pálido, y la bestia más rápida de la bóveda. Está escondido en la oscuridad.',
+    esBeats: 'No puedes darle hasta que esté dentro de un anillo de luz.',
+  },
   // S-373 (Claude, W7-L1 brief). New Spanish lines for the Spanish teacher review.
   vaultguardian: {
     id: 'vaultguardian',

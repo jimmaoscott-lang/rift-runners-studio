@@ -144,7 +144,8 @@ export type DefenderType =
   | 'radar'
   | 'missile'
   | 'orbital'
-  | 'chrono';
+  | 'chrono'
+  | 'arclance';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -232,7 +233,9 @@ export type CreatureType =
   | 'gunship'
   | 'overlord'
   | 'vaultguardian'
-  | 'tombswarm';
+  | 'tombswarm'
+  | 'runegolem'
+  | 'glyphwisp';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -274,6 +277,8 @@ export interface CreatureDef {
   frostWeak?: number;
   /** S-255: a shield halves every hit except zaps, beams of light, blasts and true damage. */
   shielded?: boolean;
+  /** S-386: a rune shell (the Rune Golem). A zap breaks it for a few seconds; any other hit does a third (RUNE_RULES). */
+  runeShield?: boolean;
   /** S-268: the first shot that hurts it starts a charge (CHARGE_RULES): double speed for a few seconds (the Rock Charger). */
   charges?: boolean;
   // S-169: share of laser damage it shrugs off. 1 = lasers do nothing (the Mirror Crab), so a laser never aims at it.
@@ -2463,6 +2468,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-386: Arc Lance (World 7 Level 2). One straight bolt at one creature, ground or air, far down the road, like a Rail
+  // Turret, and the bolt is a zap: it cracks a rune shell and does nothing to a Storm Mech. The planned cost, reach and
+  // damage (Power Plan, locked Dec 9); it fires once a second (planned 0.7; W7-L2 brief), Breaker Lance 0.9. Arc Spear is
+  // locked on Rune Hall (lockedSpecs) and opens in World 8. The Balance Lab fights it as a Rail Turret with zap damage
+  // (behavior 'rail', damageType 'electric'). Do not change without Claude.
+  arclance: {
+    id: 'arclance',
+    name: 'Arc Lance',
+    shortName: 'Arc',
+    desc: 'It shoots a bolt of sparks far down the road. The bolt is a zap, so it cracks a rune shell. It hits one beast at a time, so aim it at the strongest beast.',
+    kind: 'tower',
+    cost: 190,
+    up: [130, 190],
+    behavior: 'rail',
+    damageType: 'electric',
+    levels: [
+      { dmg: 38.7, range: 12.0, rate: 1.0 },
+      { dmg: 55.8, range: 12.0, rate: 1.0 },
+      { dmg: 77.4, range: 12.0, rate: 1.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Arc Spear',
+        desc: 'The bolt goes through up to four beasts in a line.',
+        cost: 260,
+        stats: { dmg: 84.4, range: 12.5, rate: 1.0, pierceCount: 4 },
+      },
+      b: {
+        id: 'b',
+        name: 'Breaker Lance',
+        desc: 'A much harder bolt. It strips the metal coat from a beast, too.',
+        cost: 260,
+        stats: { dmg: 126.6, range: 12.5, rate: 0.9, armorShred: 4 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2503,6 +2545,12 @@ export function railCannotHurt(c: { railProof?: boolean } | undefined): boolean 
 // sprint at once and starts the rest. Damage over time (Shock Trap field, Poison Fog, Spike Pit, burn, Frost Totem) never
 // starts a sprint. The game engine and the Balance Lab both follow this. Do not change without Claude.
 export const CHARGE_RULES = { sprintSeconds: 2, speedMult: 2, restSeconds: 3 };
+
+// S-386 (Claude, W7-L2 brief; Mr. Scott, Dec 22: only a zap breaks it): the rune shell of a creature with runeShield (the
+// Rune Golem). While the shell is up, every hit that is not a zap does passShare of its harm, light and blasts too. A zap
+// does full harm and breaks the shell for downSeconds; each zap starts that time again. Then the shell grows back. The
+// game engine and the Balance Lab both read this. Do not change without Claude.
+export const RUNE_RULES = { passShare: 0.33, downSeconds: 4 } as const;
 
 export function fireCannotHurt(c: { fireResist?: number } | undefined): boolean {
   return (c?.fireResist || 0) >= 1;
@@ -2617,6 +2665,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   prism: 'World 6',
   plasma: 'World 6',
   drone: 'World 7',
+  arclance: 'World 8', // S-386
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2655,6 +2704,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'missile',
   'orbital',
   'chrono',
+  'arclance',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3407,6 +3457,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     shards: 1,
     hit: 10,
     size: 1.0,
+  },
+  // S-386: World 7 Level 2 creatures, the planned numbers (Power Plan, locked Dec 9). The Rune Golem has a rune shell
+  // (RUNE_RULES) in place of the planned plain shield. The Glyph Wisp walks the road and is hidden (camo); it is plainly
+  // visible on Easy, as every hidden creature is (Mr. Scott, Dec 20). Do not change without Claude.
+  runegolem: {
+    id: 'runegolem',
+    name: 'Rune Golem',
+    hp: 700,
+    speed: 0.8,
+    anchor: 5,
+    shards: 15,
+    hit: 18,
+    size: 1.2,
+    armor: 0.3,
+    runeShield: true,
+  },
+  glyphwisp: {
+    id: 'glyphwisp',
+    name: 'Glyph Wisp',
+    hp: 140,
+    speed: 2.6,
+    anchor: 1,
+    shards: 3,
+    hit: 10,
+    size: 1.0,
+    camo: true,
+    camoEasyVisible: true,
   },
 };
 
@@ -13747,6 +13824,148 @@ export const W7_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-387 (Claude, Dec 23): Rune Hall waves. path 0 is the west door, path 1 the north door, 'both' sends a group in through
+// the two doors in turn. The first Rune Golem comes alone at the end of Wave 1 from the west, the first Glyph Wisps alone
+// at the end of Wave 2 from the north. Easy has its own list: about 0.6 of the counts, the first ones kept. Source:
+// tools/power-plan/step9w7l2/waves_traced.json in the director's repo. Do not change without Claude.
+export const W7_L2_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'hoverbot', count: 4, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 8, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'tombswarm', count: 8, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 8, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'glyphwisp', count: 5, gap: 0.5, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'runegolem', count: 2, gap: 2, path: 'both' },
+      { type: 'glyphwisp', count: 5, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 9, gap: 0.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'vaultguardian', count: 2, gap: 1.8, path: 'both' },
+      { type: 'tombswarm', count: 10, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 3, gap: 2, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 11, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'glyphwisp', count: 8, gap: 0.5, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 3, gap: 2, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 11, gap: 0.7, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 3, gap: 1.1, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'runegolem', count: 3, gap: 2, path: 'both' },
+      { type: 'tombswarm', count: 12, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 8, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 20, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'jettrooper', count: 12, gap: 0.6, path: 'both' },
+      { type: 'runegolem', count: 5, gap: 2, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 8, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 4, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'gundrone', count: 10, gap: 0.7, delay: 8.8, path: 'both' },
+      { type: 'vaultguardian', count: 3, gap: 1.8, delay: 11, path: 'both' },
+      { type: 'tombswarm', count: 12, gap: 0.4, delay: 13.2, path: 'both' },
+    ],
+  },
+];
+
+export const W7_L2_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'hoverbot', count: 3, gap: 1.1, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4, path: 'both' },
+      { type: 'glyphwisp', count: 5, gap: 0.5, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'runegolem', count: 1, gap: 2, path: 'both' },
+      { type: 'glyphwisp', count: 3, gap: 0.5, delay: 2.2, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 4.4, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'vaultguardian', count: 1, gap: 1.8, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 2, gap: 2, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 7, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'glyphwisp', count: 5, gap: 0.5, path: 'both' },
+      { type: 'stormmech', count: 2, gap: 1.4, delay: 2.2, path: 'both' },
+      { type: 'runegolem', count: 2, gap: 2, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 7, gap: 0.7, delay: 6.6, path: 'both' },
+      { type: 'hoverbot', count: 2, gap: 1.1, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'runegolem', count: 2, gap: 2, path: 'both' },
+      { type: 'tombswarm', count: 7, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 5, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 12, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'jettrooper', count: 7, gap: 0.6, path: 'both' },
+      { type: 'runegolem', count: 3, gap: 2, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 5, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'stormmech', count: 3, gap: 1.4, delay: 6.6, path: 'both' },
+      { type: 'gundrone', count: 6, gap: 0.7, delay: 8.8, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 11, path: 'both' },
+      { type: 'tombswarm', count: 7, gap: 0.4, delay: 13.2, path: 'both' },
+    ],
+  },
+];
+
 export const W7_LEVEL2: LevelConfig = {
   ...W7_LEVEL1,
   id: 'w7-l2',
@@ -13763,6 +13982,123 @@ export const W7_LEVEL2: LevelConfig = {
   realWords: W7_L2_REAL_WORDS,
   runes: W7_L2_RUNES,
   cutscenes: W7_L2_CUTSCENES,
+  // S-387: the Rune Hall map, traced from the painting (Dec 22). Two rifts: the west door (riftUv) and the north door
+  // (extraRiftsUv). The west road (pathUv) and the north road (extraPathsUv) cross once near the north door, go their own
+  // ways, join, and run one last road to the lighthouse (the Rift Anchor). The sunken floor, the seven rune stones, the
+  // wall, both doors, the torches, the crates and the lighthouse are no-build. No bridges. A road
+  // trap just beside the crossing, on the west road, works on both roads (its dead center counts as too close to the north
+  // rift). Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg',
+  pathUv: [
+    [0.03, 0.3414], [0.1812, 0.3414], [0.2, 0.3171], [0.2, 0.2846], [0.2188, 0.2602], [0.275, 0.2602],
+    [0.5046, 0.2602], [0.5609, 0.2602], [0.5796, 0.2936], [0.5796, 0.4078], [0.5984, 0.4412], [0.7212, 0.4412],
+    [0.74, 0.4745], [0.74, 0.5658], [0.7212, 0.5991], [0.5984, 0.5991], [0.5796, 0.6324], [0.5796, 0.7084],
+    [0.5984, 0.7417], [0.6546, 0.7417], [0.7046, 0.7417], [0.7609, 0.7417], [0.7796, 0.775], [0.7796, 0.8477],
+    [0.7609, 0.8811], [0.6021, 0.8811],
+  ],
+  extraPathsUv: [
+    [
+      [0.42, 0.0793], [0.42, 0.2861], [0.42, 0.3861], [0.4012, 0.4194], [0.278, 0.4194], [0.2593, 0.4528],
+      [0.2593, 0.5658], [0.278, 0.5991], [0.3343, 0.5991], [0.5046, 0.5991], [0.5609, 0.5991], [0.5796, 0.6324],
+      [0.5796, 0.7084], [0.5984, 0.7417], [0.6546, 0.7417], [0.7046, 0.7417], [0.7609, 0.7417], [0.7796, 0.775],
+      [0.7796, 0.8477], [0.7609, 0.8811], [0.6021, 0.8811],
+    ],
+  ],
+  riftUv: [0.03, 0.3414],
+  extraRiftsUv: [[0.42, 0.0793]],
+  campUv: [0.6021, 0.8811],
+  wardenUv: [0.52, 0.93],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0, 0.798], [0.0393, 0.7992], [0.0929, 0.7954], [0.1214, 0.7903], [0.1271, 0.7711], [0.1429, 0.7545],
+        [0.1586, 0.757], [0.1771, 0.7366], [0.1871, 0.7468], [0.2179, 0.7187], [0.2236, 0.688], [0.2429, 0.6739],
+        [0.2486, 0.6957], [0.2557, 0.711], [0.275, 0.6905], [0.2893, 0.679], [0.2986, 0.6957], [0.3057, 0.7212],
+        [0.3157, 0.734], [0.3357, 0.7315], [0.3429, 0.7238], [0.35, 0.7366], [0.3714, 0.7455], [0.3793, 0.7442],
+        [0.375, 0.7673], [0.37, 0.7928], [0.3771, 0.8184], [0.3714, 0.8389], [0.3671, 0.867], [0.3629, 0.9105],
+        [0.355, 0.9207], [0.3536, 1], [0, 1],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.0771, 0.1049], [0.1243, 0.1049], [0.1243, 0.2148], [0.0771, 0.2148],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.6779, 0.0972], [0.7229, 0.0972], [0.7229, 0.2059], [0.6779, 0.2059],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.8786, 0.2379], [0.9236, 0.2379], [0.9236, 0.3453], [0.8786, 0.3453],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.8779, 0.5767], [0.9236, 0.5767], [0.9236, 0.6841], [0.8779, 0.6841],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.0971, 0.5153], [0.1429, 0.5153], [0.1429, 0.624], [0.0971, 0.624],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.3179, 0.4463], [0.3629, 0.4463], [0.3629, 0.555], [0.3179, 0.555],
+      ],
+    },
+    {
+      label: "No tower can stand on a rune stone",
+      points: [
+        [0.6379, 0.4552], [0.6829, 0.4552], [0.6829, 0.5639], [0.6379, 0.5639],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0, 0], [0.3479, 0], [0.3479, 0.0844], [0, 0.0844],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0.4914, 0], [1, 0], [1, 0.0844], [0.4914, 0.0844],
+      ],
+    },
+    {
+      label: "The north door",
+      points: [
+        [0.3479, 0], [0.4914, 0], [0.4914, 0.1535], [0.3479, 0.1535],
+      ],
+    },
+    {
+      label: "The west door",
+      points: [
+        [0, 0.2468], [0.0357, 0.2481], [0.0457, 0.2685], [0.0536, 0.3734], [0.0457, 0.4118], [0.0357, 0.4118],
+        [0.0286, 0.5064], [0.0271, 0.5627], [0, 0.5627],
+      ],
+    },
+  ],
+  startCrystals: 760,
+  defenders: [...W7_LEVEL1.defenders, 'arclance'],
+  // The Arc Lance's first specialty, Arc Spear, opens in World 8 (S-144 reward rule).
+  lockedSpecs: { arclance: 'a' },
+  waves: W7_L2_WAVES,
+  wavesByDifficulty: { easy: W7_L2_WAVES_EASY },
+  // S-387: health from the smart plans on the traced map (Dec 22; Expert judged with a 95% reader), and 10% more creatures
+  // on Expert as at Vault Gate (Mr. Scott's rule for World 7). Full trap power. Do not change without Claude.
+  balance: { easy: 0.22, normal: 0.26, hard: 0.3, expert: 0.4 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Rune Golems and hidden Glyph Wisps',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

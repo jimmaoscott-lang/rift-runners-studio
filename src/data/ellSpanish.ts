@@ -2216,6 +2216,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-386 (Claude). New lines for the Spanish teacher review.
+  arclance: {
+    nameEs: 'Lanza Eléctrica',
+    descEs: 'Dispara un rayo de chispas muy lejos por el camino. El rayo es una descarga eléctrica, así que rompe un caparazón de runas. Le da a una bestia a la vez, así que apunta a la más fuerte.',
+    spec: {
+      a: {
+        nameEs: 'Lanza Perforante',
+        descEs: 'El rayo atraviesa hasta cuatro bestias en fila.',
+      },
+      b: {
+        nameEs: 'Lanza Rompedora',
+        descEs: 'Un rayo mucho más fuerte. También le quita la capa de metal a una bestia.',
+      },
+    },
+  },
 };
 
 export const SPANISH_HERO_POWERS: Record<HeroPowerId, { nameEs: string; descEs: string }> = {
