@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (W7-L3 art): Art bank: added sprite_crystal_spider_1798048180983.jpg (not wired in).
+
+## 2026-12-23 (W7-L3 art): Art bank: added sprite_gilded_beetle_1798048031098.jpg (not wired in).
+
+## 2026-12-23 (W7-L3 art): Art bank: added sprite_gamma_ray_1798047890041.jpg (not wired in).
+
 ## 2026-12-23 (W7-L3 art): Art bank: added map_w7_l3_gilded_crypt_1798047647733.jpg (not wired in).
 
 ## 2026-12-23 (S-394): S-394: white gaps cleared in the Rune Golem and the Arc Lance (studio-code/S-394).
