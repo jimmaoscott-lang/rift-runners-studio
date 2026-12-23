@@ -296,10 +296,13 @@ interface CreatureRuntime {
   timeLocked?: boolean;
   /** S-386: seconds the Rune Golem's shell stays broken (0 or none = the shell is up). */
   runeDown?: number;
-  /** S-386 look: how clearly the shell is drawn (0 to 1), a soft glint when it cuts a hit, and when the last glint began. */
+  /** S-386 / S-389 look: how clearly the shell is drawn (0 to 1), glint state, break drift timer, and Glyph Wisp trail. */
   runeVis?: number;
   runeGlint?: number;
   runeGlintAt?: number;
+  runeBreakT?: number;
+  runeBreakTurn?: number;
+  wispTrail?: Array<{ x: number; y: number }>;
   /** S-373: seconds left of the Chrono Tower's pale tint. */
   chronoTimer?: number;
   /** S-376 look-only timer: seconds left of Decay Field rust-orange flecks on this creature. */
@@ -553,7 +556,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam';
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance';
   // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
@@ -2620,7 +2623,13 @@ export class BattleEngine {
     let runeHit = false;
     if (cfg.runeShield) {
       if (dType === 'electric') {
-        if (!((cr.runeDown || 0) > 0)) this.spawnFloatingText(cr.x, cr.y - 74, 'SHELL CRACKED!', '#5eead4', 0.95);
+        if (!((cr.runeDown || 0) > 0)) {
+          this.spawnFloatingText(cr.x, cr.y - 74, 'SHELL CRACKED!', '#5eead4', 0.95);
+          if (!this.isCalmMotion()) {
+            cr.runeBreakT = 0.4;
+            cr.runeBreakTurn = (this.clock * Math.PI * 2) / 16;
+          }
+        }
         cr.runeDown = RUNE_RULES.downSeconds;
       } else if (!((cr.runeDown || 0) > 0)) {
         dmg = dmg * RUNE_RULES.passShare;
@@ -3408,6 +3417,7 @@ export class BattleEngine {
       if (CREATURES[cr.type].runeShield) {
         if ((cr.runeDown || 0) > 0) cr.runeDown = Math.max(0, (cr.runeDown || 0) - dt);
         if ((cr.runeGlint || 0) > 0) cr.runeGlint = Math.max(0, (cr.runeGlint || 0) - dt);
+        if ((cr.runeBreakT || 0) > 0) cr.runeBreakT = Math.max(0, (cr.runeBreakT || 0) - dt);
         const up = !((cr.runeDown || 0) > 0);
         cr.runeVis = Math.max(0, Math.min(1, (cr.runeVis ?? 1) + (up ? dt / 0.8 : -dt / 0.4)));
       }
@@ -3524,9 +3534,11 @@ export class BattleEngine {
           cr.escortLaunchArcX = 0;
         }
       }
-      // S-320 look-only: Cloud Ray fades in over ~0.3s when entering a Radar Tower or Sentinel Lens ring.
+      // S-320 / S-389 look-only: Cloud Ray and Glyph Wisp fade in smoothly over ~0.3s; Glyph Wisp keeps a short soft teal
+      // trail only while visible (no trail when hidden or in calm motion).
       if (cr.type === 'cloudray' || cr.type === 'glyphwisp') {
-        const targetAlpha = this.canTarget(cr) ? 1 : 0.35;
+        const canSee = this.canTarget(cr);
+        const targetAlpha = canSee ? 1 : 0.35;
         if (cr.camoVisAlpha === undefined) {
           cr.camoVisAlpha = targetAlpha;
         } else {
@@ -3535,6 +3547,23 @@ export class BattleEngine {
             cr.camoVisAlpha = Math.min(targetAlpha, cr.camoVisAlpha + step);
           } else if (targetAlpha < cr.camoVisAlpha) {
             cr.camoVisAlpha = Math.max(targetAlpha, cr.camoVisAlpha - step);
+          }
+        }
+        if (cr.type === 'glyphwisp') {
+          const visibleNow =
+            !this.isCalmMotion() &&
+            !this.focusMode &&
+            canSee &&
+            (this.difficulty === 'easy' || (cr.camoVisAlpha ?? 0) >= 0.78);
+          if (!visibleNow) {
+            cr.wispTrail = undefined;
+          } else {
+            const trail = cr.wispTrail || (cr.wispTrail = []);
+            const last = trail[trail.length - 1];
+            if (!last || Math.hypot(cr.x - last.x, cr.y - last.y) >= 6.5) {
+              trail.push({ x: cr.x, y: cr.y });
+              if (trail.length > 5) trail.shift();
+            }
           }
         }
       }
@@ -5877,35 +5906,73 @@ export class BattleEngine {
               hits.push(...extras.slice(0, pierceMax - 1).map((x) => x.cr));
             }
 
-            // S-386 look: AI Studio may restyle. A thin blue-white bolt from the lance tip and a small spark where it lands; no
-            // screen flash. Calm motion: one plain line, no flicker and no sparks.
+            // S-389 look (replaces S-386 look): one thin, jagged blue-white bolt from the lance tip, gone in under 0.2s,
+            // with a small landing spark; Breaker Lance thicker with 2-3 falling metal chips on armored targets; Arc Spear
+            // one straight line through hits. Soft edges, no white flash, no shadowBlur. Calm motion: plain thin line only.
             const calm = this.isCalmMotion();
-            const endDist = pierceMax > 1 ? Math.min(rangePx * 1.12, Math.max(dist + 95, 220)) : dist;
+            const isSpear = pierceMax > 1;
+            const isBreaker = def.spec === 'b';
+            const endDist = isSpear ? Math.min(rangePx * 1.12, Math.max(dist + 95, 220)) : dist;
             const tip = { x: def.pad.x + (def.facingLeft ? -30 : 30), y: def.pad.y - 84 };
-            const end = { x: muzzleX + ux * endDist, y: muzzleY + uy * endDist };
-            const boltColor = def.spec === 'b' ? '#c4b5fd' : '#7dd3fc';
+            const end = isSpear
+              ? { x: muzzleX + ux * endDist, y: muzzleY + uy * endDist }
+              : { x: primary.x, y: aimY(primary) };
+            const boltWidth = isBreaker ? 2.85 : isSpear ? 2.3 : 1.55 + def.level * 0.22;
+            const boltPoints =
+              calm || isSpear ? [tip, end] : this.buildJaggedArcPoints(tip.x, tip.y, end.x, end.y, 7);
             this.lightningArcs.push({
-              points: [tip, end],
-              color: boltColor,
+              points: boltPoints,
+              color: '#7dd3fc',
               coreColor: '#f0f9ff',
-              width: def.spec ? 4 : 2.6 + def.level * 0.4,
+              width: boltWidth,
               age: 0,
-              life: 0.26,
+              life: 0.16,
+              style: 'arclance',
             });
-            if (!calm) {
-              this.lightningArcs.push({
-                points: this.buildJaggedArcPoints(tip.x, tip.y, end.x, end.y, 9),
-                color: boltColor,
-                coreColor: '#ffffff',
-                width: 1.4,
-                age: 0,
-                life: 0.2,
-              });
-            }
 
             const baseDmg = st.dmg || 38.7;
             hits.forEach((cr, idx) => {
-              if (!calm) this.spawnBurst(cr.x, aimY(cr), '#bae6fd', idx === 0 ? 6 : 3);
+              const hitY = aimY(cr);
+              if (!calm) {
+                const sparkCount = idx === 0 ? 4 : 2;
+                for (let k = 0; k < sparkCount; k++) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const spd = 48 + Math.random() * 58;
+                  this.pushParticle({
+                    x: cr.x + (Math.random() - 0.5) * 6,
+                    y: hitY + (Math.random() - 0.5) * 6,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 12,
+                    r: 1.5 + Math.random() * 0.5,
+                    color: k % 2 === 0 ? '#e0f2fe' : '#7dd3fc',
+                    age: 0,
+                    life: 0.14 + Math.random() * 0.06,
+                    kind: 'streak',
+                    drag: 0.86,
+                  });
+                }
+                if (isBreaker && (CREATURES[cr.type].armor || 0) > 0) {
+                  const chipCount = 2 + (Math.random() < 0.55 ? 1 : 0);
+                  const chipColors = ['#cbd5e1', '#94a3b8', '#64748b'];
+                  for (let c = 0; c < chipCount; c++) {
+                    const side = c % 2 === 0 ? -1 : 1;
+                    this.pushParticle({
+                      x: cr.x + side * (5 + Math.random() * 6),
+                      y: hitY + (Math.random() - 0.5) * 10,
+                      vx: side * (22 + Math.random() * 34),
+                      vy: -32 - Math.random() * 28,
+                      r: 2.9 + Math.random() * 0.9,
+                      color: chipColors[c % chipColors.length],
+                      age: 0,
+                      life: 0.44 + Math.random() * 0.14,
+                      kind: 'shard',
+                      gravity: 210,
+                      rot: Math.random() * Math.PI * 2,
+                      vrot: side * (5 + Math.random() * 4),
+                    });
+                  }
+                }
+              }
               this.damageCreature(cr, idx === 0 ? baseDmg : Math.round(baseDmg * 0.85), {
                 armorShred: st.armorShred,
                 damageType: 'electric',
@@ -10387,6 +10454,54 @@ export class BattleEngine {
     return tinted;
   }
 
+  // S-389 look: draw the eight carved teal rune glyphs once to offscreen canvases and reuse every frame.
+  private runeGlyphCanvases: HTMLCanvasElement[] | null = null;
+  private getRuneGlyphCanvases(): HTMLCanvasElement[] {
+    if (this.runeGlyphCanvases) return this.runeGlyphCanvases;
+    const size = 22;
+    const mid = size * 0.5;
+    const strokes: Array<Array<[number, number, number, number]>> = [
+      [[0, -6, 0, 6], [0, -6, 4.5, -2], [0, -1, 3.8, 2.5]],
+      [[0, -6, 0, 6], [-4, -3, 4, 2]],
+      [[-3.5, -6, -3.5, 6], [-3.5, -6, 3.5, -2], [3.5, -2, -3.5, 2]],
+      [[0, -6, 4, 0], [4, 0, 0, 6], [0, 6, -4, 0], [-4, 0, 0, -6]],
+      [[-3.5, -6, 3.5, 6], [3.5, -6, -3.5, 6]],
+      [[0, -6, 0, 6], [-4, -2.5, 0, -6], [4, -2.5, 0, -6]],
+      [[0, -6, 0, 6], [-4, -2, 4, -2], [-3, 3, 3, 3]],
+      [[-3.5, -5.5, 3.5, -5.5], [3.5, -5.5, -3.5, 1], [-3.5, 1, 3.5, 5.5]],
+    ];
+    this.runeGlyphCanvases = strokes.map((segs) => {
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const c = off.getContext('2d')!;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const drawPath = () => {
+        c.beginPath();
+        for (const [x1, y1, x2, y2] of segs) {
+          c.moveTo(mid + x1, mid + y1);
+          c.lineTo(mid + x2, mid + y2);
+        }
+        c.stroke();
+      };
+      // Soft dark carved edge
+      c.strokeStyle = 'rgba(13, 59, 62, 0.72)';
+      c.lineWidth = 4.2;
+      drawPath();
+      // Teal carved glow
+      c.strokeStyle = 'rgba(45, 212, 191, 0.85)';
+      c.lineWidth = 2.4;
+      drawPath();
+      // Bright pale-teal core
+      c.strokeStyle = 'rgba(204, 251, 241, 0.95)';
+      c.lineWidth = 1.15;
+      drawPath();
+      return off;
+    });
+    return this.runeGlyphCanvases;
+  }
+
   // S-376 look: draw each Chrono Tower antique clock face once to an offscreen canvas and reuse it every frame.
   private chronoFaceCache = new Map<string, HTMLCanvasElement>();
   private getChronoClockFace(radiusPx: number, decay: boolean): HTMLCanvasElement {
@@ -11056,9 +11171,13 @@ export class BattleEngine {
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
       : cr.type === 'glyphwisp'
       ? calmLocomotion
-        ? -8
-        : -8 + Math.sin(cr.animPhase * 0.7) * 2.5
-      : cr.type === 'vaultguardian' || cr.type === 'runegolem'
+        ? -9
+        : -9 + Math.sin(cr.animPhase * 0.48) * 3.0
+      : cr.type === 'runegolem'
+      ? calmLocomotion
+        ? 0
+        : 3.0 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.34)), 0.55) * 4.4
+      : cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : 2.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.65) * 3.8
@@ -11167,8 +11286,12 @@ export class BattleEngine {
       : cr.type === 'glyphwisp'
       ? calmLocomotion
         ? 0
-        : Math.sin(cr.animPhase * 0.6) * 0.05
-      : cr.type === 'vaultguardian' || cr.type === 'runegolem'
+        : Math.sin(cr.animPhase * 0.42) * 0.035
+      : cr.type === 'runegolem'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.34) * 0.032
+      : cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.034
@@ -11312,6 +11435,23 @@ export class BattleEngine {
       : 40;
 
     if (sprite) {
+      // S-389 look: Glyph Wisp short, soft teal trail (only while visible and not in calm motion).
+      if (cr.type === 'glyphwisp' && !calmLocomotion && cr.wispTrail && cr.wispTrail.length > 0 && this.canTarget(cr)) {
+        const trail = cr.wispTrail;
+        const bodyCy = bodyBobY - drawH * 0.48;
+        ctx.save();
+        for (let i = 0; i < trail.length; i++) {
+          const frac = (i + 1) / (trail.length + 1);
+          const tx = trail[i].x - drawX;
+          const ty = trail[i].y - drawY + bodyCy;
+          const rad = 4.5 + frac * 6.5;
+          ctx.fillStyle = `rgba(94, 234, 212, ${(frac * 0.22).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       const emergeFrac = (cr.emergeT || 0) > 0 ? Math.min(1, (cr.emergeT || 0) / 0.55) : 0;
       if (emergeFrac > 0) {
         // S-281 look: molten ground fissure as Fire Elemental climbs out during Eruption
@@ -11561,43 +11701,73 @@ export class BattleEngine {
         ctx.restore();
       }
 
-      // S-386 look: the Rune Golem's shell: a faint teal ring round its body with eight small rune marks. It fades out when a
-      // zap breaks the shell and fades back in when the shell grows back. The marks drift round once every 16 seconds; still
-      // in calm motion. No flashing. AI Studio may restyle.
-      if (cfg.runeShield && (cr.runeVis ?? 1) > 0.02) {
-        const vis = cr.runeVis ?? 1;
-        const glint = calmLocomotion ? 0 : Math.sin((Math.max(0, Math.min(0.4, cr.runeGlint || 0)) / 0.4) * Math.PI);
+      // S-389 look (replaces S-386 look): the Rune Golem's shell: a ring of eight cached offscreen carved teal runes
+      // with a very faint teal skin between them, turning once every 16s (still in calm motion). When a zap cracks the
+      // shell, the eight runes crack apart and drift down while fading over 0.4s (steady fade in calm motion); when the
+      // shell grows back, the runes fade in over 0.8s. No flashing, no shadowBlur.
+      if (cfg.runeShield) {
+        const glyphs = this.getRuneGlyphCanvases();
         const sy = -drawH * 0.47;
         const rX = drawW * 0.5;
-        const rY = drawH * 0.5;
-        ctx.save();
-        ctx.fillStyle = `rgba(45, 212, 191, ${(vis * (0.07 + glint * 0.07)).toFixed(3)})`;
-        ctx.strokeStyle = `rgba(94, 234, 212, ${(vis * (0.62 + glint * 0.28)).toFixed(3)})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, sy, rX, rY, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(204, 251, 241, ${(vis * (0.85 + glint * 0.15)).toFixed(3)})`;
-        ctx.lineCap = 'round';
-        const turn = calmLocomotion ? 0 : (this.clock * Math.PI * 2) / 16;
-        for (let k = 0; k < 8; k++) {
-          const a = turn + (k * Math.PI) / 4;
-          const mx = Math.cos(a) * rX;
-          const my = sy + Math.sin(a) * rY;
-          ctx.beginPath();
-          ctx.moveTo(mx, my - 5);
-          ctx.lineTo(mx, my + 5);
-          if (k % 2 === 0) {
-            ctx.moveTo(mx, my - 5);
-            ctx.lineTo(mx + 4, my - 1);
-          } else {
-            ctx.moveTo(mx - 4, my);
-            ctx.lineTo(mx + 4, my);
+        const rY = drawH * 0.48;
+        const breakRem = !calmLocomotion ? cr.runeBreakT || 0 : 0;
+        const vis = cr.runeVis ?? 1;
+
+        if (breakRem > 0.01) {
+          const p = 1 - Math.max(0, Math.min(1, breakRem / 0.4));
+          const fade = Math.max(0, 1 - p);
+          const skinFade = fade * fade;
+          const baseTurn = cr.runeBreakTurn ?? 0;
+          ctx.save();
+          if (skinFade > 0.02) {
+            ctx.fillStyle = `rgba(45, 212, 191, ${(skinFade * 0.05).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(94, 234, 212, ${(skinFade * 0.34).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(0, sy, rX * (1 + p * 0.14), rY * (1 + p * 0.1), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
           }
+          ctx.globalAlpha *= fade;
+          for (let k = 0; k < 8; k++) {
+            const a = baseTurn + (k * Math.PI) / 4;
+            const spreadX = rX * (1 + p * 0.34);
+            const spreadY = rY * (1 + p * 0.24);
+            const driftX = ((k % 3) - 1) * 4.5 * p;
+            const driftY = p * 9 + p * p * 24;
+            const mx = Math.cos(a) * spreadX + driftX;
+            const my = sy + Math.sin(a) * spreadY + driftY;
+            const rot = (k % 2 === 0 ? 1 : -1) * p * 0.42;
+            const gCanvas = glyphs[k];
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(rot);
+            ctx.drawImage(gCanvas, -gCanvas.width * 0.5, -gCanvas.height * 0.5);
+            ctx.restore();
+          }
+          ctx.restore();
+        } else if (vis > 0.02) {
+          const glint = calmLocomotion ? 0 : Math.sin((Math.max(0, Math.min(0.4, cr.runeGlint || 0)) / 0.4) * Math.PI);
+          ctx.save();
+          ctx.fillStyle = `rgba(45, 212, 191, ${(vis * (0.045 + glint * 0.055)).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(94, 234, 212, ${(vis * (0.34 + glint * 0.24)).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(0, sy, rX, rY, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.stroke();
+
+          ctx.globalAlpha *= Math.min(1, vis * (0.88 + glint * 0.12));
+          const turn = calmLocomotion ? 0 : (this.clock * Math.PI * 2) / 16;
+          for (let k = 0; k < 8; k++) {
+            const a = turn + (k * Math.PI) / 4;
+            const mx = Math.cos(a) * rX;
+            const my = sy + Math.sin(a) * rY;
+            const gCanvas = glyphs[k];
+            ctx.drawImage(gCanvas, mx - gCanvas.width * 0.5, my - gCanvas.height * 0.5);
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // S-365 look: thin blue shell ring around the Skyport Overlord's body so a student sees its shell;
@@ -13914,6 +14084,37 @@ export class BattleEngine {
         ctx.beginPath();
         ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
+      if (arc.style === 'arclance') {
+        // S-389 look: thin soft-edged blue-white Arc Lance bolt with no shadowBlur and no white screen flash.
+        ctx.save();
+        ctx.shadowBlur = 0;
+        const traceBolt = () => {
+          ctx.beginPath();
+          ctx.moveTo(arc.points[0].x, arc.points[0].y);
+          for (let i = 1; i < arc.points.length; i++) {
+            ctx.lineTo(arc.points[i].x, arc.points[i].y);
+          }
+          ctx.stroke();
+        };
+        // Soft blue outer edge
+        ctx.globalAlpha = alpha * 0.24;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = arc.width * 3.1;
+        traceBolt();
+        // Electric sky-blue body
+        ctx.globalAlpha = alpha * 0.82;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = arc.width * 1.4;
+        traceBolt();
+        // Slender blue-white core
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = Math.max(1.1, arc.width * 0.62);
+        traceBolt();
         ctx.restore();
         continue;
       }

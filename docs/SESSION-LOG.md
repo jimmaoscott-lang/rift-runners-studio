@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-389): S-389: Rune Hall looks.
+
 ## 2026-12-23 (S-388): S-388: Rune Hall scout reports (studio-code/S-388).
 
 ## 2026-12-23 (S-387): S-387: Rune Hall map, waves and health (studio-code/S-387).
