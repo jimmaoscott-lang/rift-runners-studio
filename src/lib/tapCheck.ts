@@ -183,6 +183,9 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
   return null;
 }
 
+// S-381: from Rune Hall a word can also be read with one of these endings (darker for darkness).
+const MORE_ENDINGS = ['er', 'est', 'ly', 'ful', 'less', 'ness', 'ment'];
+
 // S-368 (Claude, Dec 22): the base was heard and the ending was not. When the browser clearly wrote the same base with a
 // different ending (jumping for jumped), that is a reading miss, so there is no Sound check.
 export function decideEndingCheck(target: string, base: string, heard: string[]): TapCheck | null {
@@ -190,7 +193,9 @@ export function decideEndingCheck(target: string, base: string, heard: string[])
   const b = String(base || '').toLowerCase();
   if (!t || !b || t === b) return null;
   const stems = [b, b + b.slice(-1), b.endsWith('e') ? b.slice(0, -1) : b];
-  const forms = new Set(stems.flatMap((s) => ['s', 'es', 'd', 'ed', 'ing'].map((e) => s + e)));
+  const more = MORE_ENDINGS.some((e) => t.endsWith(e) && !b.endsWith(e));
+  if (more && b.endsWith('y')) stems.push(b.slice(0, -1) + 'i');
+  const forms = new Set(stems.flatMap((s) => ['s', 'es', 'd', 'ed', 'ing', ...(more ? MORE_ENDINGS : [])].map((e) => s + e)));
   forms.delete(t);
   const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
   if (words.some((x) => forms.has(x))) return null;

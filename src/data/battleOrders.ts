@@ -966,6 +966,61 @@ export const W7_L1_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7a48', text: "Flashes of light hit the stone giants.", key: 'flashes', others: ['branches', 'classes'] },
 ];
 
+// S-382 (Claude, Dec 23): Rune Hall battle orders, from docs/W7-L2-ORDERS.md (48, checked decodable for W7-L2 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l2_orders.py). The Arc Lance is "the lance", the Rune
+// Golem "the golem" and its shield "the rune shell", the Glyph Wisp "the wisp", the Rift Anchor "the camp". Do not change
+// an order, key or choice without Claude.
+export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w7b01', text: "The rune golems are slower than the stone giants.", key: 'slower', others: ['faster', 'safer'] },
+  { id: 'w7b02', text: "A wisp is the fastest beast in the vault.", key: 'fastest', others: ['biggest', 'easiest'] },
+  { id: 'w7b03', text: "The lance reaches far, so set it back safely.", key: 'safely', others: ['sadly', 'slowly'] },
+  { id: 'w7b04', text: "A zap makes the rune shell useless for a moment.", key: 'useless', others: ['useful', 'endless'] },
+  { id: 'w7b05', text: "The rune shell grows back quickly.", key: 'quickly', others: ['sadly', 'lately'] },
+  { id: 'w7b06', text: "With the shell up, most hits are harmless.", key: 'harmless', others: ['helpless', 'careless'] },
+  { id: 'w7b07', text: "A golem with no shell is helpless. Hit it hard.", key: 'helpless', others: ['hopeful', 'harmless'] },
+  { id: 'w7b08', text: "The wisps are hidden in the darkness.", key: 'darkness', others: ['sickness', 'kindness'] },
+  { id: 'w7b09', text: "A ring of light makes a wisp clearly seen.", key: 'clearly', others: ['nearly', 'slowly'] },
+  { id: 'w7b10', text: "Be careful. Wisps slip past in a flash.", key: 'careful', others: ['painful', 'thankful'] },
+  { id: 'w7b11', text: "A careless plan will not stop a wisp.", key: 'careless', others: ['fearless', 'endless'] },
+  { id: 'w7b12', text: "The roads cross in the middle of the vault.", key: 'middle', others: ['candle', 'little'] },
+  { id: 'w7b13', text: "The crossing is a useful spot for a strong cannon.", key: 'useful', others: ['painful', 'hopeful'] },
+  { id: 'w7b14', text: "No cannon can stand on a rune stone.", key: 'stone', others: ['store', 'stole'] },
+  { id: 'w7b15', text: "Beasts march in from the west door.", key: 'west', others: ['nest', 'vest'] },
+  { id: 'w7b16', text: "More beasts slip in from the north door.", key: 'north', others: ['forth', 'porch'] },
+  { id: 'w7b17', text: "The darker the vault, the bolder the wisps.", key: 'darker', others: ['harder', 'deeper'] },
+  { id: 'w7b18', text: "The golems are the strongest beasts here.", key: 'strongest', others: ['longest', 'fastest'] },
+  { id: 'w7b19', text: "The lance shoots in a line and hits one beast at a time.", key: 'line', others: ['lane', 'lime'] },
+  { id: 'w7b20', text: "One kind of lance hits much harder.", key: 'harder', others: ['darker', 'faster'] },
+  { id: 'w7b21', text: "A zap will not hurt a storm brute.", key: 'zap', others: ['zip', 'tap'] },
+  { id: 'w7b22', text: "The camp is thankful for each rune you read.", key: 'thankful', others: ['careful', 'helpful'] },
+  { id: 'w7b23', text: "Reading runes is the safest plan.", key: 'safest', others: ['fastest', 'deepest'] },
+  { id: 'w7b24', text: "Sadly, a bow does little to a rune shell.", key: 'sadly', others: ['badly', 'safely'] },
+  { id: 'w7b25', text: "The treatment for a rune shell is a zap.", key: 'treatment', others: ['shipment', 'payment'] },
+  { id: 'w7b26', text: "A shipment of traps just landed at the camp.", key: 'shipment', others: ['statement', 'payment'] },
+  { id: 'w7b27', text: "The scouts sent a statement. More golems are near.", key: 'statement', others: ['settlement', 'agreement'] },
+  { id: 'w7b28', text: "This vault was a settlement long ago.", key: 'settlement', others: ['punishment', 'statement'] },
+  { id: 'w7b29', text: "The stone giants show no weakness to a bow.", key: 'weakness', others: ['sickness', 'sadness'] },
+  { id: 'w7b30', text: "Kindness will not stop a golem. A zap will.", key: 'kindness', others: ['darkness', 'weakness'] },
+  { id: 'w7b31', text: "Happiness is a full camp and an empty road.", key: 'happiness', others: ['emptiness', 'sickness'] },
+  { id: 'w7b32', text: "The swarm is easily blasted when it is slow.", key: 'easily', others: ['happily', 'safely'] },
+  { id: 'w7b33', text: "The crew happily set up the lance.", key: 'happily', others: ['easily', 'sadly'] },
+  { id: 'w7b34', text: "The golems march slowly, but they never stop.", key: 'slowly', others: ['safely', 'deeply'] },
+  { id: 'w7b35', text: "Suddenly, a pack of wisps is at the crossing.", key: 'suddenly', others: ['exactly', 'directly'] },
+  { id: 'w7b36', text: "Aim the lance directly down the road.", key: 'directly', others: ['instantly', 'perfectly'] },
+  { id: 'w7b37', text: "The zap instantly cracked the shell.", key: 'instantly', others: ['suddenly', 'exactly'] },
+  { id: 'w7b38', text: "You timed that blast perfectly.", key: 'perfectly', others: ['completely', 'directly'] },
+  { id: 'w7b39', text: "The shell is completely back. Zap it again.", key: 'completely', others: ['perfectly', 'suddenly'] },
+  { id: 'w7b40', text: "A powerful blast is wasted on a rune shell.", key: 'powerful', others: ['respectful', 'successful'] },
+  { id: 'w7b41', text: "The camp is not powerless. It has you.", key: 'powerless', others: ['regardless', 'fearless'] },
+  { id: 'w7b42', text: "Be fearless. Hold the crossing.", key: 'fearless', others: ['careless', 'helpless'] },
+  { id: 'w7b43', text: "Hold the camp regardless of the swarm.", key: 'regardless', others: ['powerless', 'endless'] },
+  { id: 'w7b44', text: "A successful plan uses a zap, then a blast.", key: 'successful', others: ['respectful', 'powerful'] },
+  { id: 'w7b45', text: "The defender who reads the most wins.", key: 'defender', others: ['invader', 'explorer'] },
+  { id: 'w7b46', text: "An explorer carved runes on these stones.", key: 'explorer', others: ['defender', 'teacher'] },
+  { id: 'w7b47', text: "Each invader must pass the crossing.", key: 'invader', others: ['leader', 'defender'] },
+  { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
+];
+
 export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
@@ -985,6 +1040,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w6-l4': W6_L4_BATTLE_ORDERS,
   'w6-l5': W6_L5_BATTLE_ORDERS,
   'w7-l1': W7_L1_BATTLE_ORDERS,
+  'w7-l2': W7_L2_BATTLE_ORDERS,
 };
 
 /**

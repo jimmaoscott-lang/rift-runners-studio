@@ -3075,6 +3075,9 @@ BUILD_GROUND['w7-l1'] = [
     [53, 159],
   ];
 
+// S-382: Rune Hall (W7-L2) stands in on Vault Gate's map until the World batch, so it shares that ground.
+BUILD_GROUND['w7-l2'] = BUILD_GROUND['w7-l1'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

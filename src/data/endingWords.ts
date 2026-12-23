@@ -3,18 +3,21 @@
 // rule: the spelling change its rule card teaches (dbl: stop, stopped. drop_e: hope, hoping).
 // Built by Claude (tools/studio-tests/w7l1_list.py in the director's repo). Copy exactly; do not add or change a row.
 
-export const ENDING_PATTERNS = ['s_es', 'ed', 'ing'];
-/** Rule cards for the two spelling changes. They are never locks. */
-export const ENDING_SPELLING_RULES = ['dbl', 'drop_e'];
+// S-381 (Claude, Dec 23): Rune Hall adds -er and -est, -ly, -ful and -less, -ness and -ment.
+export const ENDING_PATTERNS = ['s_es', 'ed', 'ing', 'er_est', 'ly', 'ful_less', 'ness_ment'];
+/** Rule cards for the spelling changes. They are never locks. S-381: big, bigger; safe, safer; happy, happier. */
+export const ENDING_SPELLING_RULES = ['dbl', 'drop_e', 'dbl_er', 'drop_e_er', 'y_to_i'];
+/** S-381: the endings that are a whole beat, spelled as they are. */
+export const BEAT_ENDINGS = ['er', 'est', 'ly', 'ful', 'less', 'ness', 'ment'];
 
-export type EndingSound = 's' | 'z' | 'iz' | 't' | 'd' | 'id' | 'ing';
+export type EndingSound = 's' | 'z' | 'iz' | 't' | 'd' | 'id' | 'ing' | 'er' | 'est' | 'ly' | 'ful' | 'less' | 'ness' | 'ment';
 
 export interface EndingWord {
   base: string;
   end: EndingSound;
   basePattern?: string;
   baseSound?: string;
-  rule?: 'dbl' | 'drop_e';
+  rule?: 'dbl' | 'drop_e' | 'dbl_er' | 'drop_e_er' | 'y_to_i';
 }
 
 export const ENDING_WORDS: Record<string, EndingWord> = {
@@ -95,6 +98,83 @@ export const ENDING_WORDS: Record<string, EndingWord> = {
   blapping: { base: 'blap', end: 'ing', rule: 'dbl' },
   flimping: { base: 'flimp', end: 'ing' },
   zocking: { base: 'zock', end: 'ing' },
+  // S-381: W7-L2 Rune Hall (tools/studio-tests/w7l2_list.py)
+  faster: { base: 'fast', end: 'er', basePattern: 'st' },
+  strongest: { base: 'strong', end: 'est', basePattern: 'blend3' },
+  harder: { base: 'hard', end: 'er', basePattern: 'ar', baseSound: 'ar' },
+  bigger: { base: 'big', end: 'er', basePattern: 'i', rule: 'dbl_er' },
+  biggest: { base: 'big', end: 'est', basePattern: 'i', rule: 'dbl_er' },
+  deeper: { base: 'deep', end: 'er', basePattern: 'ee', baseSound: 'e_e' },
+  longest: { base: 'long', end: 'est', basePattern: 'ng' },
+  safer: { base: 'safe', end: 'er', basePattern: 'a_e', rule: 'drop_e_er' },
+  darker: { base: 'dark', end: 'er', basePattern: 'ar', baseSound: 'ar' },
+  happier: { base: 'happy', end: 'er', basePattern: 'y_e', rule: 'y_to_i' },
+  easiest: { base: 'easy', end: 'est', basePattern: 'y_e', rule: 'y_to_i' },
+  teacher: { base: 'teach', end: 'er', basePattern: 'ea', baseSound: 'e_e' },
+  leader: { base: 'lead', end: 'er', basePattern: 'ea', baseSound: 'e_e' },
+  defender: { base: 'defend', end: 'er', basePattern: 'open' },
+  explorer: { base: 'explore', end: 'er', basePattern: 'vcccv', rule: 'drop_e_er' },
+  invader: { base: 'invade', end: 'er', basePattern: 'vccv', rule: 'drop_e_er' },
+  quickly: { base: 'quick', end: 'ly', basePattern: 'ck' },
+  clearly: { base: 'clear', end: 'ly', basePattern: 'ear', baseSound: 'ear' },
+  nearly: { base: 'near', end: 'ly', basePattern: 'ear', baseSound: 'ear' },
+  sadly: { base: 'sad', end: 'ly', basePattern: 'a' },
+  deeply: { base: 'deep', end: 'ly', basePattern: 'ee', baseSound: 'e_e' },
+  safely: { base: 'safe', end: 'ly', basePattern: 'a_e' },
+  happily: { base: 'happy', end: 'ly', basePattern: 'y_e', rule: 'y_to_i' },
+  easily: { base: 'easy', end: 'ly', basePattern: 'y_e', rule: 'y_to_i' },
+  slowly: { base: 'slow', end: 'ly', basePattern: 'ow', baseSound: 'o_e' },
+  lately: { base: 'late', end: 'ly', basePattern: 'a_e' },
+  suddenly: { base: 'sudden', end: 'ly', basePattern: 'vccv' },
+  completely: { base: 'complete', end: 'ly', basePattern: 'vcccv' },
+  exactly: { base: 'exact', end: 'ly', basePattern: 'flex' },
+  directly: { base: 'direct', end: 'ly', basePattern: 'open' },
+  instantly: { base: 'instant', end: 'ly', basePattern: 'vcccv' },
+  perfectly: { base: 'perfect', end: 'ly', basePattern: 'vccv' },
+  careful: { base: 'care', end: 'ful', basePattern: 'are', baseSound: 'air' },
+  helpful: { base: 'help', end: 'ful', basePattern: 'lp' },
+  hopeful: { base: 'hope', end: 'ful', basePattern: 'o_e' },
+  useful: { base: 'use', end: 'ful', basePattern: 'u_e' },
+  thankful: { base: 'thank', end: 'ful', basePattern: 'nk' },
+  painful: { base: 'pain', end: 'ful', basePattern: 'ai', baseSound: 'a_e' },
+  endless: { base: 'end', end: 'less', basePattern: 'nd' },
+  helpless: { base: 'help', end: 'less', basePattern: 'lp' },
+  careless: { base: 'care', end: 'less', basePattern: 'are', baseSound: 'air' },
+  fearless: { base: 'fear', end: 'less', basePattern: 'ear', baseSound: 'ear' },
+  harmless: { base: 'harm', end: 'less', basePattern: 'ar', baseSound: 'ar' },
+  powerful: { base: 'power', end: 'ful', basePattern: 'multi3' },
+  respectful: { base: 'respect', end: 'ful', basePattern: 'open' },
+  successful: { base: 'success', end: 'ful', basePattern: 'vccv' },
+  powerless: { base: 'power', end: 'less', basePattern: 'multi3' },
+  regardless: { base: 'regard', end: 'less', basePattern: 'open' },
+  darkness: { base: 'dark', end: 'ness', basePattern: 'ar', baseSound: 'ar' },
+  kindness: { base: 'kind', end: 'ness', basePattern: 'long_closed', baseSound: 'i_e' },
+  sickness: { base: 'sick', end: 'ness', basePattern: 'ck' },
+  weakness: { base: 'weak', end: 'ness', basePattern: 'ea', baseSound: 'e_e' },
+  sadness: { base: 'sad', end: 'ness', basePattern: 'a' },
+  happiness: { base: 'happy', end: 'ness', basePattern: 'y_e', rule: 'y_to_i' },
+  payment: { base: 'pay', end: 'ment', basePattern: 'ay', baseSound: 'a_e' },
+  shipment: { base: 'ship', end: 'ment', basePattern: 'sh' },
+  statement: { base: 'state', end: 'ment', basePattern: 'a_e' },
+  treatment: { base: 'treat', end: 'ment', basePattern: 'ea', baseSound: 'e_e' },
+  agreement: { base: 'agree', end: 'ment', basePattern: 'open' },
+  punishment: { base: 'punish', end: 'ment', basePattern: 'flex' },
+  settlement: { base: 'settle', end: 'ment', basePattern: 'cle' },
+  amendment: { base: 'amend', end: 'ment', basePattern: 'open' },
+  development: { base: 'develop', end: 'ment', basePattern: 'multi3' },
+  emptiness: { base: 'empty', end: 'ness', basePattern: 'vcccv', rule: 'y_to_i' },
+  zumpest: { base: 'zump', end: 'est' },
+  flimper: { base: 'flimp', end: 'er' },
+  cluggest: { base: 'clug', end: 'est', rule: 'dbl_er' },
+  shogly: { base: 'shog', end: 'ly' },
+  zockly: { base: 'zock', end: 'ly' },
+  plishly: { base: 'plish', end: 'ly' },
+  vumpful: { base: 'vump', end: 'ful' },
+  jeshless: { base: 'jesh', end: 'less' },
+  blapful: { base: 'blap', end: 'ful' },
+  chibness: { base: 'chib', end: 'ness' },
+  flotchment: { base: 'flotch', end: 'ment' },
+  spoitment: { base: 'spoit', end: 'ment' },
 };
 
 export function endingOf(word?: string): EndingWord | null {
@@ -103,7 +183,7 @@ export function endingOf(word?: string): EndingWord | null {
 
 /** The sound key an ending tile plays: one sound (snd:s, snd:z, snd:t, snd:d) or a small part (syl:id, syl:iz, syl:ing). */
 export function endingSoundKey(end: EndingSound): string {
-  return end === 'id' || end === 'iz' || end === 'ing' ? `syl:${end}` : end;
+  return end === 'id' || end === 'iz' || end === 'ing' || BEAT_ENDINGS.includes(end) ? `syl:${end}` : end;
 }
 
 export function isEndingPattern(pattern?: string): boolean {

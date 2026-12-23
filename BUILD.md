@@ -268,6 +268,15 @@ Settled. Do not change them unless Mr. Scott says so.
 - Vault Gate's made-up words zumps, clugs, spoited, blapping and zocking replace jomps, zunds, frinted, thopping and plending, and six tap choices changed, because the voice could not say the old ones. (Claude, Dec 22, S-378)
 - Specks and flecks around a creature in the Chrono Tower's ring drift slowly: each takes about 2 seconds to fall, at any battle speed, and calm motion shows none. (Claude, Dec 22, S-379)
 - Vault Gate Expert is harder: health 0.384 (was 0.32) and 10% more creatures, the numbers Mr. Scott played with his dials. Easy 0.20, Normal 0.30 and Hard 0.36 stay. This replaces the Expert number in the S-374 line. (Mr. Scott, Dec 22, S-380)
+- World 7 words may also end in -er, -est, -ly, -ful, -less, -ness and -ment. The base tile plays the base word, also when its spelling changes (bigg plays big, saf plays safe, happi plays happy). The ending tile plays the ending. (Claude, Dec 23, S-381)
+- When the mic hears only the base of one of these words, the game shows the Sound check and does not count a miss. A soft or dropped last t in -est or -ment passes. (Claude, Dec 23, S-381)
+- When an -er word sounds like its -est word (fastest for faster), it does not pass. The Sound check offers both words and does not count a miss. (Claude, Dec 23, S-381)
+- When an -ly word is read with a long i (quick-lie for quickly), it is a miss, whatever the checker scores. (Claude, Dec 23, S-381)
+- Seven new rule cards: -er and -est; -ly; -ful and -less; -ness and -ment; double the letter; drop e; change y to i. (Claude, Dec 23, S-381)
+- World 7 Level 2 is Rune Hall, with 64 real words and 12 made-up words from Claude's list only, and four Rift Locks: -er and -est, -ly, -ful and -less, -ness and -ment. Doubling (bigger), drop e (safer) and change y to i (happier) are taught on rule cards and have no lock. (Claude, Dec 23, S-382)
+- Rune Hall cards call the Arc Lance "the lance", the Rune Golem "the rune golem" or "the golem", its shield "the rune shell", the Glyph Wisp "the wisp", and a Lens or Radar ring "a ring of light". (Claude, Dec 23, S-382)
+- In a World 6 word, one sound that the checker clearly hears as another sound makes the reading a miss (zemo for zero, sparple for sparkle), even when the rest of the word is clear. (Claude, Dec 23, S-390)
+- Weak vowels, blurred pairs (t and d, s and z, j and ch, l and w, short e and short i), clipped first sounds and soft last sounds in World 6 words are not judged by that rule. (Claude, Dec 23, S-390)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

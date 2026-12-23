@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-383): S-383: Rune Hall clips: words, made-up words, four endings and seven rule lines (words2) (76 of 79 words2 keys packed in Leda via gemini-4-live: all 63 real words, 9 of 12 made-up words, all 4 isolated endings syl:est, syl:ful, syl:less, syl:ness + all 7 rule lines rule.er_est.v1, rule.ly.v1, rule.ful_less.v1, rule.ness_ment.v1, rule.dbl_er.v1, rule.drop_e_er.v1, rule.y_to_i.v1 in ui/sprite.mp3 10,592,301 bytes [157 "en" clips]; check:audio: Checked 4563 "en" clips in 2 words packs; words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 636 "en" clips, 854.71s, 6838317 bytes; 0 new key fails; left out after 5 failed blind-check tries: plishly [heard plysilly/ply/leshlee/polishly/plushly], jeshless [heard gestures/jashtess/jestless/jesh], flotchment [heard flatchment on all 5 tries]; packed keys needing >2 tries: vumpful [3], spoitment [3]).
+
+## 2026-12-23 (S-390): S-390: World 6 mic rule, a clearly wrong sound no longer passes (studio-code/S-390).
+
+## 2026-12-23 (S-382): S-382: Rune Hall words, locks and battle orders (studio-code/S-382).
+
+## 2026-12-23 (S-381): S-381: seven more endings, seven rule cards and the ending Sound check (studio-code/S-381).
+
 ## 2026-12-23 (W7-L2 art): Art bank: added sprite_glyph_wisp_1798033017423.jpg (not wired in).
 
 ## 2026-12-23 (W7-L2 art): Art bank: added sprite_rune_golem_1798032839329.jpg (not wired in).

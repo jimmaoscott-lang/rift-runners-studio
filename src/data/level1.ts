@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -1194,6 +1194,63 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'hoping',
     ruleAudioId: 'rule.drop_e.v1',
     ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
+  },
+  // S-381 (Claude, Dec 23): Rune Hall. Endings that build longer words, and three spelling cards (cards only, no lock).
+  er_est: {
+    label: '-er and -est endings',
+    shortLabel: '-er, -est',
+    show: 'fast | er',
+    word: 'faster',
+    ruleAudioId: 'rule.er_est.v1',
+    ruleLine: 'Add -er for more and -est for most: fast, faster, fastest. The ending -er can also name one who does it: teach, teacher.',
+  },
+  ly: {
+    label: '-ly ending',
+    shortLabel: '-ly',
+    show: 'quick | ly',
+    word: 'quickly',
+    ruleAudioId: 'rule.ly.v1',
+    ruleLine: 'The ending -ly tells how. It adds a beat, and the y says long e: quick, quickly.',
+  },
+  ful_less: {
+    label: '-ful and -less endings',
+    shortLabel: '-ful, -less',
+    show: 'care | ful',
+    word: 'careful',
+    ruleAudioId: 'rule.ful_less.v1',
+    ruleLine: 'The ending -ful means full of. The ending -less means with none. Care, careful, careless. Each one adds a beat.',
+  },
+  ness_ment: {
+    label: '-ness and -ment endings',
+    shortLabel: '-ness, -ment',
+    show: 'dark | ness',
+    word: 'darkness',
+    ruleAudioId: 'rule.ness_ment.v1',
+    ruleLine: 'The endings -ness and -ment turn a word into a thing you can name: dark, darkness. Pay, payment. Each one adds a beat.',
+  },
+  dbl_er: {
+    label: 'Double the last letter',
+    shortLabel: 'double',
+    show: 'bigg | er',
+    word: 'bigger',
+    ruleAudioId: 'rule.dbl_er.v1',
+    ruleLine: 'One beat, one short vowel, one last letter: double that letter, then add -er or -est. Big, bigger, biggest. The twin letters keep the vowel short.',
+  },
+  drop_e_er: {
+    label: 'Drop the silent e',
+    shortLabel: 'drop e',
+    show: 'saf | er',
+    word: 'safer',
+    ruleAudioId: 'rule.drop_e_er.v1',
+    ruleLine: 'If the base ends in a silent e, drop the e, then add -er or -est. Safe, safer, safest. Keep the e when you add -ly, -ful or -less: safely, hopeful, careless.',
+  },
+  y_to_i: {
+    label: 'Change y to i',
+    shortLabel: 'y to i',
+    show: 'happi | er',
+    word: 'happier',
+    ruleAudioId: 'rule.y_to_i.v1',
+    ruleLine: 'If the base ends in a consonant and y, change the y to i, then add the ending. Happy, happier, happily, happiness.',
   },
   br: {
     label: 'br blend',
@@ -13448,7 +13505,7 @@ export const W7_LEVEL1: LevelConfig = {
     'An ancient gate has opened, and its road splits around a sunken floor. Hold the camp while you read words with endings.',
   wordsSummary: 'base words with endings: plan|s, box|es, jump|ed, hop|ing, plus runes',
   rewardSummary: 'Vault Gate held',
-  nextLevelId: undefined,
+  nextLevelId: 'w7-l2', // S-382
   vowels: ['s_es', 'ed', 'ing'],
   runeRate: 0.15,
   realWords: W7_L1_REAL_WORDS,
@@ -13541,6 +13598,173 @@ export const W7_LEVEL1: LevelConfig = {
   trapPower: undefined,
 };
 
+// ---------------------------------------------------------------------------
+// S-382 (Claude, Dec 23): World 7 · Level 2, Rune Hall. Endings that build longer words: -er and -est, -ly, -ful and -less,
+// -ness and -ment (S-381). The tiles are the base and the ending (dark | ness, bigg | er, happi | ness); the sounds come from
+// src/data/endingWords.ts. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w7l2_list.py in the director's
+// repo: do not add, drop or change a row without Claude. Until the World batch it borrows Vault Gate's map, towers, waves
+// and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W7_L2_REAL_WORDS: WordEntry[] = [
+  { w: 'faster', kind: 'real', pattern: 'er_est', tiles: ['fast', 'er'], targetTileIdx: 1, options: ['fastest', 'fast'], es: 'más rápido' },
+  { w: 'strongest', kind: 'real', pattern: 'er_est', tiles: ['strong', 'est'], targetTileIdx: 1, options: ['stronger', 'strong'], es: 'el más fuerte' },
+  { w: 'harder', kind: 'real', pattern: 'er_est', tiles: ['hard', 'er'], targetTileIdx: 1, options: ['hardest', 'hard'], es: 'más duro o más difícil' },
+  { w: 'bigger', kind: 'real', pattern: 'er_est', tiles: ['bigg', 'er'], targetTileIdx: 1, options: ['biggest', 'big'], es: 'más grande' },
+  { w: 'biggest', kind: 'real', pattern: 'er_est', tiles: ['bigg', 'est'], targetTileIdx: 1, options: ['bigger', 'big'], es: 'el más grande' },
+  { w: 'deeper', kind: 'real', pattern: 'er_est', tiles: ['deep', 'er'], targetTileIdx: 1, options: ['deepest', 'deep'], es: 'más profundo' },
+  { w: 'longest', kind: 'real', pattern: 'er_est', tiles: ['long', 'est'], targetTileIdx: 1, options: ['longer', 'long'], es: 'el más largo' },
+  { w: 'safer', kind: 'real', pattern: 'er_est', tiles: ['saf', 'er'], targetTileIdx: 1, options: ['safest', 'safe'], es: 'más seguro' },
+  { w: 'darker', kind: 'real', pattern: 'er_est', tiles: ['dark', 'er'], targetTileIdx: 1, options: ['darkest', 'dark'], es: 'más oscuro' },
+  { w: 'happier', kind: 'real', pattern: 'er_est', tiles: ['happi', 'er'], targetTileIdx: 1, options: ['happiest', 'happy'], es: 'más feliz' },
+  { w: 'easiest', kind: 'real', pattern: 'er_est', tiles: ['easi', 'est'], targetTileIdx: 1, options: ['easier', 'easy'], es: 'el más fácil' },
+  { w: 'teacher', kind: 'real', pattern: 'er_est', tiles: ['teach', 'er'], targetTileIdx: 1, options: ['teaching', 'teach'], es: 'maestro o maestra' },
+  { w: 'leader', kind: 'real', pattern: 'er_est', tiles: ['lead', 'er'], targetTileIdx: 1, options: ['leading', 'lead'], es: 'líder', cognate: true },
+  { w: 'defender', kind: 'real', pattern: 'er_est', tiles: ['defend', 'er'], targetTileIdx: 1, options: ['defended', 'defend'], es: 'defensor', cognate: true },
+  { w: 'explorer', kind: 'real', pattern: 'er_est', tiles: ['explor', 'er'], targetTileIdx: 1, options: ['exploring', 'explore'], es: 'explorador', cognate: true },
+  { w: 'invader', kind: 'real', pattern: 'er_est', tiles: ['invad', 'er'], targetTileIdx: 1, options: ['invaded', 'invade'], es: 'invasor', cognate: true },
+  { w: 'quickly', kind: 'real', pattern: 'ly', tiles: ['quick', 'ly'], targetTileIdx: 1, options: ['quicker', 'quick'], es: 'rápidamente' },
+  { w: 'clearly', kind: 'real', pattern: 'ly', tiles: ['clear', 'ly'], targetTileIdx: 1, options: ['clearest', 'clear'], es: 'claramente', cognate: true },
+  { w: 'nearly', kind: 'real', pattern: 'ly', tiles: ['near', 'ly'], targetTileIdx: 1, options: ['nearest', 'near'], es: 'casi' },
+  { w: 'sadly', kind: 'real', pattern: 'ly', tiles: ['sad', 'ly'], targetTileIdx: 1, options: ['sadder', 'sad'], es: 'tristemente' },
+  { w: 'deeply', kind: 'real', pattern: 'ly', tiles: ['deep', 'ly'], targetTileIdx: 1, options: ['deepest', 'deep'], es: 'profundamente' },
+  { w: 'safely', kind: 'real', pattern: 'ly', tiles: ['safe', 'ly'], targetTileIdx: 1, options: ['safest', 'safe'], es: 'de forma segura' },
+  { w: 'happily', kind: 'real', pattern: 'ly', tiles: ['happi', 'ly'], targetTileIdx: 1, options: ['happiest', 'happy'], es: 'felizmente' },
+  { w: 'easily', kind: 'real', pattern: 'ly', tiles: ['easi', 'ly'], targetTileIdx: 1, options: ['easier', 'easy'], es: 'fácilmente' },
+  { w: 'slowly', kind: 'real', pattern: 'ly', tiles: ['slow', 'ly'], targetTileIdx: 1, options: ['slower', 'slow'], es: 'lentamente' },
+  { w: 'lately', kind: 'real', pattern: 'ly', tiles: ['late', 'ly'], targetTileIdx: 1, options: ['later', 'late'], es: 'últimamente' },
+  { w: 'suddenly', kind: 'real', pattern: 'ly', tiles: ['sudden', 'ly'], targetTileIdx: 1, options: ['suddenness', 'sudden'], es: 'de repente' },
+  { w: 'completely', kind: 'real', pattern: 'ly', tiles: ['complete', 'ly'], targetTileIdx: 1, options: ['completed', 'complete'], es: 'completamente', cognate: true },
+  { w: 'exactly', kind: 'real', pattern: 'ly', tiles: ['exact', 'ly'], targetTileIdx: 1, options: ['exactness', 'exact'], es: 'exactamente', cognate: true },
+  { w: 'directly', kind: 'real', pattern: 'ly', tiles: ['direct', 'ly'], targetTileIdx: 1, options: ['directed', 'direct'], es: 'directamente', cognate: true },
+  { w: 'instantly', kind: 'real', pattern: 'ly', tiles: ['instant', 'ly'], targetTileIdx: 1, options: ['instants', 'instant'], es: 'al instante', cognate: true },
+  { w: 'perfectly', kind: 'real', pattern: 'ly', tiles: ['perfect', 'ly'], targetTileIdx: 1, options: ['perfected', 'perfect'], es: 'perfectamente', cognate: true },
+  { w: 'careful', kind: 'real', pattern: 'ful_less', tiles: ['care', 'ful'], targetTileIdx: 1, options: ['careless', 'care'], es: 'cuidadoso' },
+  { w: 'helpful', kind: 'real', pattern: 'ful_less', tiles: ['help', 'ful'], targetTileIdx: 1, options: ['helpless', 'help'], es: 'servicial o útil' },
+  { w: 'hopeful', kind: 'real', pattern: 'ful_less', tiles: ['hope', 'ful'], targetTileIdx: 1, options: ['hopeless', 'hope'], es: 'esperanzado' },
+  { w: 'useful', kind: 'real', pattern: 'ful_less', tiles: ['use', 'ful'], targetTileIdx: 1, options: ['useless', 'use'], es: 'útil', cognate: true },
+  { w: 'thankful', kind: 'real', pattern: 'ful_less', tiles: ['thank', 'ful'], targetTileIdx: 1, options: ['thankless', 'thank'], es: 'agradecido' },
+  { w: 'painful', kind: 'real', pattern: 'ful_less', tiles: ['pain', 'ful'], targetTileIdx: 1, options: ['painless', 'pain'], es: 'doloroso' },
+  { w: 'endless', kind: 'real', pattern: 'ful_less', tiles: ['end', 'less'], targetTileIdx: 1, options: ['ending', 'end'], es: 'sin fin' },
+  { w: 'helpless', kind: 'real', pattern: 'ful_less', tiles: ['help', 'less'], targetTileIdx: 1, options: ['helpful', 'help'], es: 'indefenso' },
+  { w: 'careless', kind: 'real', pattern: 'ful_less', tiles: ['care', 'less'], targetTileIdx: 1, options: ['careful', 'care'], es: 'descuidado' },
+  { w: 'fearless', kind: 'real', pattern: 'ful_less', tiles: ['fear', 'less'], targetTileIdx: 1, options: ['fearful', 'fear'], es: 'sin miedo' },
+  { w: 'harmless', kind: 'real', pattern: 'ful_less', tiles: ['harm', 'less'], targetTileIdx: 1, options: ['harmful', 'harm'], es: 'inofensivo' },
+  { w: 'powerful', kind: 'real', pattern: 'ful_less', tiles: ['power', 'ful'], targetTileIdx: 1, options: ['powerless', 'power'], es: 'poderoso' },
+  { w: 'respectful', kind: 'real', pattern: 'ful_less', tiles: ['respect', 'ful'], targetTileIdx: 1, options: ['respected', 'respect'], es: 'respetuoso', cognate: true },
+  { w: 'successful', kind: 'real', pattern: 'ful_less', tiles: ['success', 'ful'], targetTileIdx: 1, options: ['successes', 'success'], es: 'exitoso' },
+  { w: 'powerless', kind: 'real', pattern: 'ful_less', tiles: ['power', 'less'], targetTileIdx: 1, options: ['powerful', 'power'], es: 'sin poder' },
+  { w: 'regardless', kind: 'real', pattern: 'ful_less', tiles: ['regard', 'less'], targetTileIdx: 1, options: ['regarded', 'regard'], es: 'a pesar de todo' },
+  { w: 'darkness', kind: 'real', pattern: 'ness_ment', tiles: ['dark', 'ness'], targetTileIdx: 1, options: ['darkest', 'dark'], es: 'oscuridad' },
+  { w: 'kindness', kind: 'real', pattern: 'ness_ment', tiles: ['kind', 'ness'], targetTileIdx: 1, options: ['kindest', 'kind'], es: 'amabilidad' },
+  { w: 'sickness', kind: 'real', pattern: 'ness_ment', tiles: ['sick', 'ness'], targetTileIdx: 1, options: ['sicker', 'sick'], es: 'enfermedad' },
+  { w: 'weakness', kind: 'real', pattern: 'ness_ment', tiles: ['weak', 'ness'], targetTileIdx: 1, options: ['weaker', 'weak'], es: 'debilidad' },
+  { w: 'sadness', kind: 'real', pattern: 'ness_ment', tiles: ['sad', 'ness'], targetTileIdx: 1, options: ['sadly', 'sad'], es: 'tristeza' },
+  { w: 'happiness', kind: 'real', pattern: 'ness_ment', tiles: ['happi', 'ness'], targetTileIdx: 1, options: ['happily', 'happy'], es: 'felicidad' },
+  { w: 'payment', kind: 'real', pattern: 'ness_ment', tiles: ['pay', 'ment'], targetTileIdx: 1, options: ['paying', 'pay'], es: 'pago' },
+  { w: 'shipment', kind: 'real', pattern: 'ness_ment', tiles: ['ship', 'ment'], targetTileIdx: 1, options: ['shipping', 'ship'], es: 'envío' },
+  { w: 'statement', kind: 'real', pattern: 'ness_ment', tiles: ['state', 'ment'], targetTileIdx: 1, options: ['stated', 'state'], es: 'declaración' },
+  { w: 'treatment', kind: 'real', pattern: 'ness_ment', tiles: ['treat', 'ment'], targetTileIdx: 1, options: ['treated', 'treat'], es: 'tratamiento', cognate: true },
+  { w: 'agreement', kind: 'real', pattern: 'ness_ment', tiles: ['agree', 'ment'], targetTileIdx: 1, options: ['agreed', 'agree'], es: 'acuerdo' },
+  { w: 'punishment', kind: 'real', pattern: 'ness_ment', tiles: ['punish', 'ment'], targetTileIdx: 1, options: ['punished', 'punish'], es: 'castigo' },
+  { w: 'settlement', kind: 'real', pattern: 'ness_ment', tiles: ['settle', 'ment'], targetTileIdx: 1, options: ['settled', 'settle'], es: 'asentamiento o acuerdo' },
+  { w: 'amendment', kind: 'real', pattern: 'ness_ment', tiles: ['amend', 'ment'], targetTileIdx: 1, options: ['amended', 'amend'], es: 'enmienda' },
+  { w: 'development', kind: 'real', pattern: 'ness_ment', tiles: ['develop', 'ment'], targetTileIdx: 1, options: ['developed', 'develop'], es: 'desarrollo' },
+  { w: 'emptiness', kind: 'real', pattern: 'ness_ment', tiles: ['empti', 'ness'], targetTileIdx: 1, options: ['emptier', 'empty'], es: 'vacío' },
+];
+
+export const W7_L2_RUNES: WordEntry[] = [
+  { w: 'zumpest', kind: 'rune', pattern: 'er_est', tiles: ['zump', 'est'], targetTileIdx: 1, options: ['zampest', 'zump'], azureRef: 'zumpest', noSpeak: true },
+  { w: 'flimper', kind: 'rune', pattern: 'er_est', tiles: ['flimp', 'er'], targetTileIdx: 1, options: ['flumper', 'flimp'], azureRef: 'flimper', noSpeak: true },
+  { w: 'cluggest', kind: 'rune', pattern: 'er_est', tiles: ['clugg', 'est'], targetTileIdx: 1, options: ['cloggest', 'clug'], azureRef: 'cluggest', noSpeak: true },
+  { w: 'shogly', kind: 'rune', pattern: 'ly', tiles: ['shog', 'ly'], targetTileIdx: 1, options: ['shugly', 'shog'], azureRef: 'shogly', noSpeak: true },
+  { w: 'zockly', kind: 'rune', pattern: 'ly', tiles: ['zock', 'ly'], targetTileIdx: 1, options: ['zackly', 'zock'], azureRef: 'zockly', noSpeak: true },
+  { w: 'plishly', kind: 'rune', pattern: 'ly', tiles: ['plish', 'ly'], targetTileIdx: 1, options: ['plashly', 'plish'], azureRef: 'plishly', noSpeak: true },
+  { w: 'vumpful', kind: 'rune', pattern: 'ful_less', tiles: ['vump', 'ful'], targetTileIdx: 1, options: ['vempful', 'vump'], azureRef: 'vumpful', noSpeak: true },
+  { w: 'jeshless', kind: 'rune', pattern: 'ful_less', tiles: ['jesh', 'less'], targetTileIdx: 1, options: ['jashless', 'jesh'], azureRef: 'jeshless', noSpeak: true },
+  { w: 'blapful', kind: 'rune', pattern: 'ful_less', tiles: ['blap', 'ful'], targetTileIdx: 1, options: ['blopful', 'blap'], azureRef: 'blapful', noSpeak: true },
+  { w: 'chibness', kind: 'rune', pattern: 'ness_ment', tiles: ['chib', 'ness'], targetTileIdx: 1, options: ['chabness', 'chib'], azureRef: 'chibness', noSpeak: true },
+  { w: 'flotchment', kind: 'rune', pattern: 'ness_ment', tiles: ['flotch', 'ment'], targetTileIdx: 1, options: ['flatchment', 'flotch'], azureRef: 'flotchment', noSpeak: true },
+  { w: 'spoitment', kind: 'rune', pattern: 'ness_ment', tiles: ['spoit', 'ment'], targetTileIdx: 1, options: ['spoutment', 'spoit'], azureRef: 'spoitment', noSpeak: true },
+];
+
+export const W7_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Rune Hall',
+    subtitle: 'World 7 · Level 2 Opening',
+    beats: [
+      {
+        id: 'w7-l02-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Deep in the vault, two old doors stand open, and rune golems are marching in. Now endings build longer words: -er, -est, -ly, -ful, -less, -ness and -ment. Read the base word, then its ending, and hold the camp.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Rune Hall Held',
+    subtitle: 'World 7 · Level 2 Victory',
+    beats: [
+      {
+        id: 'w7-l02-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The runes are dark, and both doors are shut. The camp is safe.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 7 · Level 2 Defeat',
+    beats: [
+      {
+        id: 'w7-l02-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W7_LEVEL2: LevelConfig = {
+  ...W7_LEVEL1,
+  id: 'w7-l2',
+  num: 2,
+  name: 'Rune Hall',
+  headline: 'Hold Rune Hall',
+  description:
+    'Two doors stand open in a hall of carved rune stones, and their roads cross. Hold the camp while you read longer words, built from a base and an ending.',
+  wordsSummary: 'base words with endings: fast|er, quick|ly, care|less, dark|ness, plus runes',
+  rewardSummary: 'Rune Hall held',
+  nextLevelId: undefined,
+  vowels: ['er_est', 'ly', 'ful_less', 'ness_ment'],
+  runeRate: 0.15,
+  realWords: W7_L2_REAL_WORDS,
+  runes: W7_L2_RUNES,
+  cutscenes: W7_L2_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -13607,6 +13831,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w6-l4': W6_LEVEL4,
   'w6-l5': W6_LEVEL5,
   'w7-l1': W7_LEVEL1,
+  'w7-l2': W7_LEVEL2,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -13642,6 +13867,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w6-l4',
   'w6-l5',
   'w7-l1',
+  'w7-l2',
 ];
 
 export interface WorldDef {
@@ -13702,7 +13928,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 7,
     name: 'World 7: The Sunken Vault',
     subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
-    levelIds: ['w7-l1'],
+    levelIds: ['w7-l1', 'w7-l2'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];

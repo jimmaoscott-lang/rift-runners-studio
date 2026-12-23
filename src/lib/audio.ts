@@ -153,7 +153,7 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // and i before a vowel says ee (the di in radio).
 // S-368 (Claude, Dec 22): Vault Gate adds endings. The tiles are the base and the ending (jump | s, stopp | ed, hop | ing).
 // The base tile plays the base word (base:hope for hoping, the word's own clip); the ending tile plays its sound in that word.
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e'];
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e', 'er_est', 'ly', 'ful_less', 'ness_ment', 'dbl_er', 'drop_e_er', 'y_to_i']; // S-381: Rune Hall (dark | ness)
 /** S-326: patterns with a split mark before every part after the first. */
 export const MULTI_PART_PATTERNS = ['multi3', 'v_v'];
 export function isMultiPartPattern(pattern?: string): boolean {

@@ -1,7 +1,7 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
 import { decideTapCheck, decideEndingCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
-import { endingOf, isEndingPattern, EndingWord } from '../data/endingWords'; // S-368
+import { endingOf, isEndingPattern, EndingWord, BEAT_ENDINGS } from '../data/endingWords'; // S-368
 import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
@@ -698,6 +698,89 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   return Array.from(keys);
 }
 
+// S-390 (Claude, Dec 23): wrong readings of World 6 words ("zemo" for zero, "sparple" for sparkle, "furtress" for fortress)
+// passed, because the part checks average each part's scores and one wrong sound inside a part hardly moves the average. The
+// checker does name the sound it heard, so this looks at its first guess for every sound of the word. A sound is swapped when
+// the first guess is clearly another sound and the word's own sound is neither well scored nor a close second. Left alone, on
+// purpose: a guess that is only the sound next door (sounds run together in long words), relaxed vowels (any weak vowel after
+// the first beat, and every uh), pairs that talk blurs (t and d, s and z, j and ch, l and w, short e and short i), and with the Spanish
+// voice fit the pairs Spanish does not keep apart. All limits come from saved checker replies (tools/robot-voice-test).
+const LONG_SAME_CONS: string[][] = [['s', 'z'], ['dʒ', 'tʃ'], ['t', 'd'], ['θ', 'ð'], ['l', 'w']];
+const LONG_SAME_CONS_ES: string[][] = [['b', 'v'], ['d', 'ð'], ['t', 'θ'], ['s', 'θ'], ['ʃ', 'tʃ']];
+const LONG_NEAR_VOWEL: Record<string, string[]> = {
+  'æ': ['a'], 'ɑ': ['ɔ', 'a', 'ʌ'], 'ɔ': ['ɑ', 'o', 'oʊ'], 'ʌ': ['ə', 'ɑ', 'ʊ'], 'ɛ': ['e', 'ɪ', 'ə'],
+  'ɪ': ['i', 'ɨ', 'ə', 'ɛ'], 'i': ['ɪ', 'ɨ'], 'u': ['ʊ', 'ju'], 'ju': ['u', 'ʊ', 'ə'], 'eɪ': ['e', 'ɛ'], 'aɪ': ['a', 'ɔɪ', 'eɪ'],
+  'oʊ': ['o', 'ɔ', 'ə'], 'aʊ': ['a'], 'ʊ': ['ə', 'u', 'ʌ'], 'ɑɹ': ['ɑ'], 'ɔɹ': ['ɔ', 'oʊ'], 'ɛɹ': ['ɛ', 'eɪ', 'æ'],
+  'ɪɹ': ['ɪ', 'i'], 'ɝ': ['ɚ', 'ɜ', 'ə', 'ɹ'],
+};
+const LONG_NEAR_VOWEL_ES: Record<string, string[]> = {
+  'æ': ['ɑ', 'ɛ', 'ʌ'], 'ɑ': ['æ', 'oʊ'], 'ʌ': ['æ', 'a'], 'ɛ': ['eɪ', 'æ'], 'eɪ': ['ɪ'], 'ɝ': ['ɛ', 'ɪ', 'i', 'u', 'ʊ', 'ɛɹ', 'ɪɹ'],
+};
+const LONG_WEAK_VOWELS = ['ə', 'ɨ', 'ɪ', 'ɛ', 'ʌ', 'ʊ'];
+// After the first beat, a quick long i or ow is often heard as only a piece of its glide (sunlight, downtown).
+const LONG_GLIDE_PIECES: Record<string, string[]> = { 'aɪ': ['ɪ', 'i', 'ɛ'], 'aʊ': ['ɔ', 'ɑ', 'ə', 'ʌ', 'oʊ'] };
+const LONG_CAN_WEAKEN = ['æ', 'ɑ', 'ɔ', 'ʌ', 'ɛ', 'ɪ', 'ʊ', 'i'];
+const LONG_R_RIVALS = ['ɑɹ', 'ɔɹ', 'ɛɹ', 'ɪɹ', 'ɝ', 'ɔ', 'ɑ', 'ɛ', 'ɪ', 'i', 'oʊ', 'æ'];
+
+/** S-390: the first clearly swapped sound of a World 6 word, or null. easier: the student has a voice fit or the easier mic. */
+export function clearSoundSwap(
+  ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }>,
+  easier: boolean,
+  spanishL1: boolean
+): { want: string; heard: string; score: number; vowel: boolean } | null {
+  const rVowel = (p: string) => p.length > 1 && p.endsWith('ɹ');
+  const isVowel = (p: string) => VOWELS.includes(p) || p === 'ɨ' || p === 'ɜ' || p === 'ju' || rVowel(p);
+  const pairs = spanishL1 ? [...LONG_SAME_CONS, ...LONG_SAME_CONS_ES] : LONG_SAME_CONS;
+  const sameCons = (a: string, b: string) => a === b || pairs.some((x) => x.includes(a) && x.includes(b));
+  const ease = easier ? 15 : 0;
+  const firstVowel = ph.findIndex((q) => isVowel(q.p));
+  for (let i = 0; i < ph.length; i++) {
+    const q = ph[i];
+    const list = Array.isArray(q.best) ? q.best : [];
+    const top = list[0];
+    if (!top || !top.p) continue;
+    const score = q.score || 0;
+    const topScore = top.score || 0;
+    const nextDoor = [ph[i - 1]?.p, ph[i + 1]?.p];
+    const swap = (heard: string, vowel: boolean) => ({ want: q.p, heard, score: Math.round(score), vowel });
+    const bestOf = (ok: (p: string) => boolean) => Math.max(0, ...list.filter((b) => ok(b.p)).map((b) => b.score || 0));
+
+    if (!isVowel(q.p)) {
+      if (nextDoor.includes(top.p) || isVowel(top.p) || sameCons(q.p, top.p) || topScore < 85) continue;
+      if (['ʃ', 'tʃ'].includes(q.p) && ['ʃ', 'tʃ'].includes(top.p)) {
+        if (score < (i === 0 ? 50 : 82) - ease) return swap(top.p, false);
+        continue;
+      }
+      // The mic clips first sounds and last sounds are often said softly, so both need a lower score to count. m for n at the
+      // end (poen for poem) is a clear swap, so it keeps the higher limit.
+      const last = i === ph.length - 1;
+      const afterS = ph[i - 1]?.p === 's' && ['p', 't', 'k'].includes(q.p); // the hiss of the s blurs the p, t or k after it
+      const limit = i === 0 ? 25 : afterS ? 30 : last && !(NASAL.includes(q.p) && NASAL.includes(top.p)) ? 40 : 60;
+      if (score < limit - ease && bestOf((p) => sameCons(q.p, p)) < 60) return swap(top.p, false);
+      continue;
+    }
+
+    const near = [q.p, ...(LONG_NEAR_VOWEL[q.p] || []), ...(spanishL1 ? LONG_NEAR_VOWEL_ES[q.p] || [] : []), ...(i !== firstVowel ? LONG_GLIDE_PIECES[q.p] || [] : [])];
+    if (rVowel(q.p)) {
+      // "zemo" for zero: a clear other consonant and no r anywhere in the guesses.
+      const cons = list.find((b) => !isVowel(b.p) && b.p !== 'ɹ' && !nextDoor.includes(b.p) && (b.score || 0) >= 85);
+      if (cons && score < 45 - ease && !list.some((b) => /ɹ$/.test(b.p))) return swap(cons.p, false);
+      if (nextDoor.includes(top.p) || near.includes(top.p) || topScore < 95 || !LONG_R_RIVALS.includes(top.p)) continue;
+      const limit = q.p === 'ɪɹ' && ['ɛɹ', 'ɛ'].includes(top.p) ? 98 : top.p === 'ɝ' ? 60 : 80;
+      if (score < limit - ease && bestOf((p) => near.includes(p)) < 60) return swap(top.p, true);
+      continue;
+    }
+    if (q.p === 'ə' || q.p === 'ɚ' || !isVowel(top.p) || nextDoor.includes(top.p) || near.includes(top.p) || topScore < 95) continue;
+    if (i !== firstVowel && LONG_WEAK_VOWELS.includes(top.p) && LONG_CAN_WEAKEN.includes(q.p)) continue;
+    const own = bestOf((p) => near.includes(p));
+    if ((score < 60 - ease && own < 80) || (score < 80 - ease && own < 50)) return swap(top.p, true);
+  }
+  return null;
+}
+
+const plainSwapSound = (p: string) => (R_VOWEL_AS[p] && R_CONTROLLED_NAME[R_VOWEL_AS[p]]) || CONS_PLAIN[p] || ipaToPlainSound(p) || p;
+const swapNote = (x: { want: string; heard: string; score: number } | null) => (x ? `, swap ${x.want}>${x.heard} ${x.score}` : '');
+
 // S-287 (Claude, Dec 18): two-syllable words (World 6). The whole word is checked: the relaxed second vowel and
 // natural stress are accepted (button said "butn", common said "comun"), so no syllable's vowel is judged on its own.
 // Both parts must be there: reading only the first part ("bas" for basket) is a miss. The phonemes are split between
@@ -722,7 +805,8 @@ export function scoreTwoSyllableWord(
   graceActive: boolean,
   usedProfile: boolean,
   vowelEndHeard = false,
-  leEnd = false
+  leEnd = false,
+  spanishL1 = false
 ): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
   const acc = Math.round(w.accuracy || 0);
   const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
@@ -755,13 +839,16 @@ export function scoreTwoSyllableWord(
     // S-312: the le part counts only as well as its final l is heard, so "lit" for little is a miss (the t is in both).
     if (leSplit > 0) part2 = Math.min(part2, Math.round(tail.score || 0));
   }
-  const pass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
-  const firstOnly = !pass && part1 >= consAvgMin && part2 < consAvgMin;
+  const partsPass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
+  const swap = partsPass ? clearSoundSwap(ph, graceActive || usedProfile, spanishL1) : null; // S-390
+  const pass = partsPass && !swap;
+  const firstOnly = !partsPass && part1 >= consAvgMin && part2 < consAvgMin;
   return {
     outcome: pass ? 'match' : 'miss',
-    note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${tag}`,
+    note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${swapNote(swap)}${tag}`,
     diagnostic: {
-      kind: pass ? 'pass' : 'unclear',
+      kind: pass ? 'pass' : swap ? (swap.vowel ? 'vowel_swap' : 'consonant') : 'unclear',
+      ...(swap ? { expected: plainSwapSound(swap.want), heard: plainSwapSound(swap.heard) } : {}),
       score: acc,
       usedGrace: graceActive,
       usedProfile,
@@ -790,7 +877,8 @@ export function scoreMultiPartWord(
   consAvgMin: number,
   graceActive: boolean,
   usedProfile: boolean,
-  splitVowelHeard = false
+  splitVowelHeard = false,
+  spanishL1 = false
 ): { outcome: 'match' | 'miss'; note: string; diagnostic: SpeechDiagnostic } {
   const acc = Math.round(w.accuracy || 0);
   const vi = ph.map((q, i) => (VOWELS.includes(q.p) ? i : -1)).filter((i) => i >= 0);
@@ -815,13 +903,16 @@ export function scoreMultiPartWord(
     parts[parts.length - 1] = Math.min(parts[parts.length - 1], Math.round(tail.score || 0));
   }
   const missing = parts.findIndex((p) => p < consAvgMin);
-  const pass = acc >= wordMin && missing < 0;
-  const partMissing = !pass && missing > 0 && parts.slice(0, missing).every((p) => p >= consAvgMin);
+  const partsPass = acc >= wordMin && missing < 0;
+  const swap = partsPass ? clearSoundSwap(ph, graceActive || usedProfile, spanishL1) : null; // S-390
+  const pass = partsPass && !swap;
+  const partMissing = !partsPass && missing > 0 && parts.slice(0, missing).every((p) => p >= consAvgMin);
   return {
     outcome: pass ? 'match' : 'miss',
-    note: `${parts.length} parts ${parts.join('/')} word ${acc}${partMissing ? ` (part ${missing + 1} missing)` : ''}${tag}`,
+    note: `${parts.length} parts ${parts.join('/')} word ${acc}${partMissing ? ` (part ${missing + 1} missing)` : ''}${swapNote(swap)}${tag}`,
     diagnostic: {
-      kind: pass ? 'pass' : 'unclear',
+      kind: pass ? 'pass' : swap ? (swap.vowel ? 'vowel_swap' : 'consonant') : 'unclear',
+      ...(swap ? { expected: plainSwapSound(swap.want), heard: plainSwapSound(swap.heard) } : {}),
       score: acc,
       usedGrace: graceActive,
       usedProfile,
@@ -1007,6 +1098,82 @@ const ENDING_TAILS: Record<string, string[][]> = {
 };
 const ENDING_BEAT_ONE_SOUND = 60;
 
+// S-381 (Claude, Dec 23): Rune Hall. -er, -est, -ly, -ful, -less, -ness and -ment are beats with a weak vowel, which English
+// speakers say in more than one way (darkness with "niss" or "nuss", careful with "ful" or "full"), so that vowel is never
+// judged by itself. What decides is the ending's own sound: the r vowel of -er (see erHeard), the s of -est, the l and long e of -ly, the f,
+// l, n or m that starts the rest. Each row lists the shapes the checker may write, longest first. key: the place of the sound
+// that must be heard. A soft last t (-est, -ment) or l (-ful) is how many people talk, so it is never asked for alone.
+const ER_FORMS = ['ɚ', 'ɝ', 'ɜ', 'əɹ', 'ɜɹ', 'ɝɹ', 'ɚɹ'];
+const WEAK_VOWELS = ['ə', 'ɪ', 'ɨ', 'ɛ', 'ʌ', 'ʊ', 'e', 'i'];
+const BEAT_TAILS: Record<string, Array<{ shape: string[][]; key: number }>> = {
+  er: [{ shape: [['ə', 'ɛ', 'ɪ'], ['ɹ']], key: 0 }, { shape: [[...ER_FORMS, 'ə']], key: 0 }],
+  est: [{ shape: [WEAK_VOWELS, ['s'], ['t']], key: 1 }],
+  ly: [{ shape: [['l'], ['i', 'ɪ']], key: 0 }],
+  ful: [{ shape: [['f'], [...WEAK_VOWELS, 'u'], ['l']], key: 0 }, { shape: [['f'], ['l']], key: 0 }],
+  less: [{ shape: [['l'], WEAK_VOWELS, ['s']], key: 0 }],
+  ness: [{ shape: [['n'], WEAK_VOWELS, ['s']], key: 0 }],
+  ment: [{ shape: [['m'], WEAK_VOWELS, ['n'], ['t']], key: 0 }],
+};
+type HeardSound = { p: string; score: number; best?: Array<{ p: string; score: number }> };
+const topSound = (q?: HeardSound) => (q?.best?.[0] ? q.best[0].p : '');
+// -er against -est. The checker listens for "faster", writes "faster" and can score the last sound 60 when the student read
+// "fastest". Its own guesses tell the two apart: a real -er is an r vowel first, or a plain "uh" with nothing else close; -est
+// (and -ly) puts a front vowel or an s, t or l first, or "uh" with a front vowel or s right behind it.
+const FRONT_VOWELS = ['ɪ', 'ɨ', 'ɛ', 'i', 'e', 'eɪ', 'æ'];
+const ER_RIVAL_CLOSE = 60;
+// "explore" for explorer: the base ends in r, so an r there proves nothing. The er vowel itself must be among the guesses.
+// The easier mic modes lower endMin; a score alone, with a consonant guessed first ("big" for bigger), still needs the full 35.
+const ER_SCORE_ALONE = 35;
+const soundGuess = (q: HeardSound, p: string) => (q.best || []).some((b) => b.p === p && b.score >= ER_RIVAL_CLOSE);
+function erHeard(q: HeardSound, endMin: number, afterR: boolean): boolean {
+  const top = topSound(q);
+  if (afterR && !['ə', 'ʌ'].includes(top)) return soundGuess(q, 'ɚ') || soundGuess(q, 'ɝ');
+  if (/[ɹɚɝɜ]$/.test(top)) return true;
+  if ([...FRONT_VOWELS, 's', 'z', 't', 'l'].includes(top)) return false;
+  if ((q.best || []).some((b) => [...FRONT_VOWELS, 's'].includes(b.p) && b.score >= ER_RIVAL_CLOSE)) return false;
+  return ['ə', 'ʌ'].includes(top) || (q.score || 0) >= (VOWELS.includes(top) ? endMin : Math.max(endMin, ER_SCORE_ALONE));
+}
+
+/** S-381: how many sounds the ending takes, whether it was heard, and whether -ly was read "lie". Null: another shape. */
+function readBeatEnding(raw: HeardSound[], end: string, endMin: number): { len: number; heard: boolean; lie: boolean } | null {
+  const row = (BEAT_TAILS[end] || []).find(
+    ({ shape }) => raw.length - shape.length >= 2 && shape.every((oks, i) => oks.includes(raw[raw.length - shape.length + i].p))
+  );
+  if (!row) return null;
+  const tail = raw.slice(raw.length - row.shape.length);
+  const ok = (q: HeardSound, also: string[] = []) => (q.score || 0) >= endMin || topSound(q) === q.p || also.includes(topSound(q));
+  const key = tail[row.key];
+  let heard = end === 'er' ? erHeard(key, endMin, /ɹ$/.test(raw[raw.length - tail.length - 1].p)) || (tail.length === 2 && /[ɹɚɝ]$/.test(topSound(tail[1]))) : ok(key);
+  let lie = false;
+  if (end === 'est') {
+    // "fast" for fastest: the s can be the base word's own s, so the beat before it must be there too.
+    heard = heard && ok(tail[0], WEAK_VOWELS);
+  } else if (end === 'ly') {
+    // "quick-lie": the checker can score the long e up to 79 there. A right -ly never brings a long i guess, so the guess decides.
+    lie = soundGuess(tail[1], 'aɪ');
+    heard = heard && !lie && ok(tail[1], ['i', 'ɪ', 'e', 'eɪ']);
+  } else if (end !== 'er') {
+    // The rest of the beat: its vowel or its next consonant, so a base that ends in the same sound is not enough.
+    heard = heard && tail.slice(1).some((q, i) => ok(q, VOWELS.includes(row.shape[i + 1][0]) ? WEAK_VOWELS : []));
+  }
+  return { len: tail.length, heard, lie };
+}
+
+/** S-381: the base's sounds as its own level's check expects them. */
+function baseSoundsBeforeBeat(sounds: HeardSound[], info: EndingWord): HeardSound[] {
+  const out = sounds.map((q) => ({ ...q }));
+  const lift = (q: HeardSound, to: number) => { q.score = Math.max(q.score || 0, to); q.best = [{ p: q.p, score: 100 }]; };
+  const last = () => out[out.length - 1];
+  // longer and strongest say a g that long and strong do not.
+  if (/ng$/.test(info.base) && out.length > 2 && ['g', 'ɡ'].includes(last().p) && out[out.length - 2].p === 'ŋ') out.pop();
+  // happily and happiness: the changed y is a weak vowel (hap-uh-lee, hap-ee-ness). Any weak vowel there is a right reading.
+  if (info.rule === 'y_to_i' && VOWELS.includes(last().p) && WEAK_VOWELS.includes(topSound(last()))) lift(last(), 75);
+  // exactly, kindness, endless: people drop the t or d between two consonants when they talk.
+  const before = out[out.length - 2];
+  if (/^[lfnm]/.test(info.end) && before && ['t', 'd'].includes(last().p) && !VOWELS.includes(before.p) && !/ɹ$/.test(before.p)) lift(last(), 75);
+  return out;
+}
+
 function scoreEndingWord(
   res: any,
   target: string,
@@ -1020,28 +1187,40 @@ function scoreEndingWord(
 ): ReturnType<typeof scoreAzureWord> | null {
   const w = res.word;
   const raw: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }> = w.phonemes || [];
-  const tail = ENDING_TAILS[info.end];
-  const cut = raw.length - tail.length;
+  // S-381: a beat ending (-er, -est, -ly, -ful, -less, -ness, -ment) has its own reader.
+  const isBeat = BEAT_ENDINGS.includes(info.end);
+  const beat = isBeat ? readBeatEnding(raw, info.end, endMin) : null;
+  if (isBeat && !beat) return null;
+  const tail = ENDING_TAILS[info.end] || [];
+  const cut = raw.length - (beat ? beat.len : tail.length);
   if (cut < 2 || !tail.every((oks, i) => oks.includes(raw[cut + i].p))) return null; // the checker split the word another way
   const acc = Math.round(w.accuracy || 0);
   const end = raw.slice(cut);
   const avg = end.reduce((a, q) => a + (q.score || 0), 0) / end.length;
   const twin = tail.length === 1 && Boolean(end[0].best?.[0] && tail[0].includes(end[0].best[0].p));
-  const endHeard = avg >= endMin || twin || (tail.length === 2 && end.some((q) => (q.score || 0) >= ENDING_BEAT_ONE_SOUND));
+  const endHeard = beat ? beat.heard : avg >= endMin || twin || (tail.length === 2 && end.some((q) => (q.score || 0) >= ENDING_BEAT_ONE_SOUND));
   // "hopping" heard for hoping is "hop" for hope: the base check already knows that slip.
-  const suffix = target.toLowerCase().endsWith('ing') ? 'ing' : 'ed';
-  const short = info.rule === 'drop_e' ? info.base.slice(0, -1) : '';
+  const suffix = isBeat ? info.end : target.toLowerCase().endsWith('ing') ? 'ing' : 'ed';
+  const short = info.rule === 'drop_e' || info.rule === 'drop_e_er' ? info.base.slice(0, -1) : '';
   const heard = short
     ? normTokens(res.heard || '').map((t) => (t === short + short.slice(-1) + suffix ? short : t)).join(' ')
     : '';
   const base = scoreAzureWord(
-    { ...res, heard, word: { ...w, phonemes: raw.slice(0, cut) } },
+    { ...res, heard, word: { ...w, phonemes: beat ? baseSoundsBeforeBeat(raw.slice(0, cut), info) : raw.slice(0, cut) } },
     info.base,
     isRune,
     { pattern: info.basePattern, vowelSound: info.baseSound, spanishL1, ...(graceActive ? { grace: true } : {}), ...(profile ? { profile } : {}) }
   );
   const note = `base ${info.base} [${base.note}], ending ${info.end} ${end.map((q) => Math.round(q.score || 0)).join('/')}${endHeard ? '' : ' (ending not heard)'}, word ${acc}`;
   if (base.outcome !== 'match') return { ...base, note };
+  // S-381: quickly read "quick-lie" is a reading slip, so it is a plain miss.
+  if (beat?.lie) return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'vowel_swap', expected: 'long e', heard: 'long i' } };
+  // S-381: when -er sounded like -est, the Sound check offers the -est word if the word has one (faster or fastest).
+  // "happy" for happier leaves a long e there: that is the base, so the choice is happy.
+  const baseY = info.rule === 'y_to_i' && topSound(end[0]) === 'i';
+  if (!endHeard && info.end === 'er' && !baseY && [...FRONT_VOWELS, 'ə', 'ʌ', 's'].includes(topSound(end[0]))) {
+    return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'ending', expected: target, heard: '-est', score: Math.round(avg) } };
+  }
   if (!endHeard) {
     return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'ending', expected: target, heard: info.base, score: Math.round(avg) } };
   }
@@ -1149,16 +1328,16 @@ export function scoreAzureWord(
   if (isEndingPattern(explicitKey)) {
     const info = endingOf(target);
     const scored = info ? scoreEndingWord(res, target, isRune, info, consAvgMin, wordMin, graceActive, activeProfile, opts?.spanishL1) : null;
-    return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile));
+    return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, opts?.spanishL1 ?? getSpanishL1Mode());
   }
   // S-326: long words and two vowels that split are checked part by part.
   if (MULTI_PART_KEYS.includes(explicitKey)) {
     const splitVowel = explicitKey === 'v_v' && !ONE_BEAT_OK_WORDS.includes(String(target || '').toLowerCase());
-    return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel);
+    return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel, opts?.spanishL1 ?? getSpanishL1Mode());
   }
   // S-287: compound and VC/CV words are checked as whole words in two parts.
   if (TWO_SYLLABLE_KEYS.includes(explicitKey)) {
-    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey), LE_END_KEYS.includes(explicitKey));
+    return scoreTwoSyllableWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), VOWEL_END_KEYS.includes(explicitKey), LE_END_KEYS.includes(explicitKey), opts?.spanishL1 ?? getSpanishL1Mode());
   }
 
   const vi = ph.findIndex((p) => VOWELS.includes(p.p));
@@ -2930,13 +3109,16 @@ class SpeechVerifier {
           // S-128: tap check (Spanish voice fit on, Forge only).
           // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
           const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
-          const endingR = ending && ['er', 'ir', 'ur', 'w_rule'].includes(String(ending.basePattern)) ? ending : null;
+          const endingR = ending && ['er', 'ir', 'ur', 'w_rule', 'are', 'ear'].includes(String(ending.basePattern)) ? ending : null; // S-381: careful, nearly
           const endingMissed = scored.outcome === 'miss' && scored.diagnostic.kind === 'ending' && Boolean(ending);
           const endingConfirmed = endingMissed && chromeMatched && word.kind !== 'rune';
-          const endingCheck =
+          const endingBase =
             endingMissed && ending && !endingConfirmed && Array.isArray(options?.taughtPatterns)
               ? decideEndingCheck(word.w, ending.base, chromeHeard)
               : null;
+          // S-381: faster read as "fastest": the choices are faster and fastest, when fastest is one of the word's own choices.
+          const estWord = scored.diagnostic.heard === '-est' ? word.options?.find((o) => o.endsWith('est')) : undefined;
+          const endingCheck = endingBase && estWord ? { ...endingBase, partner: estWord, heard: estWord } : endingBase;
           const tapCheck =
             endingCheck ||
             (Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()
