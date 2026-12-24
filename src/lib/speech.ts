@@ -1,4 +1,4 @@
-import { isPartPattern, partOf, PART_LOUD_VOWEL, PART_TILE_SOUNDS, type PartEnd, type PartWord } from '../data/partWords'; // S-415, S-430, S-425
+import { isPartPattern, partOf, PART_LOUD_VOWEL, PART_R_VOWEL, PART_TILE_SOUNDS, type PartEnd, type PartWord } from '../data/partWords'; // S-415, S-430, S-425
 import { decidePartCheck } from './tapCheck'; // S-415
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
@@ -1345,7 +1345,9 @@ export function lostPartSound(ph: HeardSound[]): { want: string; heard: string; 
  * undefined: the mic cannot say (the checker split the word another way, or more than one tile is weak).
  */
 export function missedPartTile(word: string, info: PartWord, sounds: HeardSound[]): number | undefined {
-  const counts = PART_TILE_SOUNDS[String(word || '').toLowerCase()] || (info.end && info.sounds.length === 2 ? [sounds.length] : null);
+  // S-432: one tile before the ending (ac | tion, frac | ture): the miss can only sit there ("auction", "frocture").
+  if (info.end && info.sounds.length === 2) return 0;
+  const counts = PART_TILE_SOUNDS[String(word || '').toLowerCase()] || null;
   if (!counts || counts.reduce((a, n) => a + n, 0) !== sounds.length) return undefined;
   const isVowel = (p: string) => VOWELS.includes(p) || /.ɹ$/.test(p);
   const weak = (q: HeardSound) => ['ə', 'ɚ'].includes(q.p) && (isVowel(topSound(q)) || (q.score || 0) >= 15);
@@ -1357,6 +1359,16 @@ export function missedPartTile(word: string, info: PartWord, sounds: HeardSound[
     if (bad.length && !(bad.length === 1 && bad[0] === 0 && !isVowel(sounds[0].p))) tiles.push(t);
     at += n;
   });
+  // S-432: no sound was plainly missed. A second, softer look: one sound under 60 whose clear first guess (95 or more) is
+  // another sound, a weak vowel and the first consonant left out as above.
+  if (!tiles.length) {
+    at = 0;
+    counts.forEach((n, t) => {
+      const soft = sounds.slice(at, at + n).some((q, i) => !weak(q) && !(at + i === 0 && !isVowel(q.p)) && (q.score || 0) < 60 && Boolean(topSound(q)) && topSound(q) !== q.p && topScore(q) >= 95);
+      if (soft) tiles.push(t);
+      at += n;
+    });
+  }
   if (tiles.length !== 1) return undefined;
   if (!info.end && tiles[0] === counts.length - 1) return undefined; // the root itself: its card is the right help
   return tiles[0];
@@ -1381,6 +1393,31 @@ export function loudVowelSlip(word: string, ph: HeardSound[], spanishL1: boolean
   const near = [...(LONG_NEAR_VOWEL[q.p] || []), ...(spanishL1 ? LONG_NEAR_VOWEL_ES[q.p] || [] : [])];
   if (near.includes(top) || (q.score || 0) >= LOUD_VOWEL_DOUBT) return null;
   return { want: q.p, heard: top, lost: (q.score || 0) < LOUD_VOWEL_MISS, at: spot[0] };
+}
+
+/**
+ * S-431 (Claude, Dec 24): the vowel with r of a Shifting Sands word read as another sound (expert for export, infirm for
+ * inform, preform for perform). A slip: the checker's first guess there, at 95 or more, is a sound of another family
+ * (or, ar, and er with uh are the three families), while the word's own sound scored under 85. sure (a miss): it scored
+ * under 30. Otherwise it is a doubt: a Sound check. In 80 right robot voice readings of these words and 15 of
+ * Mr. Scott's real voice r vowels, none scored under 85 with another family as the first guess.
+ */
+const R_VOWEL_FAMILY: Record<string, string> = { 'ɔɹ': 'or', 'ɑɹ': 'ar', 'ɝ': 'er', 'ɚ': 'er', 'ə': 'er', 'ɹ': 'er' };
+const R_VOWEL_GUESS = 95;
+const R_VOWEL_DOUBT = 85;
+const R_VOWEL_MISS = 30;
+export function rVowelSlip(word: string, ph: HeardSound[]): { want: string; heard: string; lost: boolean; at: number } | null {
+  let found: { want: string; heard: string; lost: boolean; at: number } | null = null;
+  for (const [at, len] of PART_R_VOWEL[String(word || '').toLowerCase()] || []) {
+    const q = ph[at];
+    if (ph.length !== len || !q || !R_VOWEL_FAMILY[q.p]) continue; // the checker split the word another way
+    const top = topSound(q);
+    if (!top || top === q.p || R_VOWEL_FAMILY[top] === R_VOWEL_FAMILY[q.p] || topScore(q) < R_VOWEL_GUESS || (q.score || 0) >= R_VOWEL_DOUBT) continue;
+    const slip = { want: q.p, heard: top, lost: (q.score || 0) < R_VOWEL_MISS, at };
+    if (slip.lost) return slip;
+    found = found || slip;
+  }
+  return found;
 }
 
 function scorePartWord(
@@ -1413,7 +1450,7 @@ function scorePartWord(
   const lost = lostPartSound(sounds);
   if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard), ...first }, `, lost ${lost.want}${firstTag}`);
   // S-425: the loud vowel read as another vowel. A sure slip is a miss; the Forge points at its tile when the tile is known.
-  const loud = loudVowelSlip(target, ph, spanishL1);
+  const loud = loudVowelSlip(target, ph, spanishL1) || rVowelSlip(target, ph); // S-431: or its vowel with r
   if (loud?.lost) {
     const counts = PART_TILE_SOUNDS[String(target || '').toLowerCase()] || (info.end && info.sounds.length === 2 ? [sounds.length] : null);
     let loudTile: number | undefined;

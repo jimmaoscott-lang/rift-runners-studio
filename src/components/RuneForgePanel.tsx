@@ -89,6 +89,7 @@ interface RuneForgePanelProps {
   onWordForged: (pattern: PatternKey, firstTryClean: boolean, stats: ForgeStats) => void;
   onMegaForge: () => void;
   onRuleHold: (hold: boolean) => void;
+  onWordBusy?: (busy: boolean) => void; // S-433: a try is under way on this word
   onOpenEll: () => void;
 }
 
@@ -148,6 +149,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   onWordForged,
   onMegaForge,
   onRuleHold,
+  onWordBusy,
   onOpenEll,
 }) => {
   const [cur, setCur] = useState<WordEntry>(() => placementGuide?.forcedWord || level.realWords[0]);
@@ -212,6 +214,13 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [sessionShowChoices, setSessionShowChoices] = useState(false);
   const [graceVersion, setGraceVersion] = useState(0);
   const [tapCheck, setTapCheck] = useState<TapCheck | null>(null);
+  // S-433: the mic is open, a Sound check is up, or this word has been missed and is not forged yet. A Battle Order or a
+  // scout report waits for this to end, so it never covers a word in the middle of a try.
+  const wordBusy = listening || tapCheck !== null || tries > 0;
+  useEffect(() => {
+    onWordBusy?.(wordBusy);
+  }, [wordBusy, onWordBusy]);
+  useEffect(() => () => onWordBusy?.(false), [onWordBusy]);
 
   const statsRef = useRef<ForgeStats>({
     forged: 0,
@@ -743,6 +752,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     const pat = getWordPattern(cur, level.vowels[0]);
     sound.stopSpeaking();
     sound.duck(2);
+    setCheckTileIdx(null); // S-432: the lit tile is for the try before; a Sound check on this try must not keep it
     setListening(true);
     setMicReady(false);
     setMicLevel(0);
@@ -843,7 +853,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     sound.sfx('soft');
 
     // Cumulative genuine spoken misses for this sound in the current level (real words only; runes and consonant swaps never open Voice Check)
-    if (cur.kind !== 'rune' && res.diagnostic?.kind !== 'consonant') {
+    // S-432: the mic heard the ending and placed the slip before it, so it hears this voice. That miss is a reading slip and
+    // does not count toward the mic check.
+    if (cur.kind !== 'rune' && res.diagnostic?.kind !== 'consonant' && !(isPartPattern(pat) && res.diagnostic?.firstPart)) {
       const nextPatMisses = (spokenMissCountRef.current[pat] || 0) + 1;
       spokenMissCountRef.current[pat] = nextPatMisses;
 

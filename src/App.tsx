@@ -471,6 +471,8 @@ export default function App() {
     order: BattleOrder;
     beforeWave: number;
   } | null>(null);
+  // S-433: the Forge has a try under way. A Battle Order or scout report waits for it.
+  const [forgeWordBusy, setForgeWordBusy] = useState(false);
   const battleOrderRunRef = useRef<BattleOrderRun>(newBattleOrderRun());
   // S-250: the scout report card (some gaps between waves, World 5 on).
   const [activeScout, setActiveScout] = useState<{ report: ScoutReport; beforeWave: number } | null>(null);
@@ -1312,6 +1314,7 @@ export default function App() {
       return;
     }
     if (activeOrder || activeScout) return;
+    if (forgeWordBusy) return; // S-433: wait for the word in the Forge to finish
     const next = nextGapCard(activeLevel, snap, battleOrderRunRef.current, scoutRunRef.current);
     if (next?.kind === 'order') {
       setActiveOrder({ order: next.order, beforeWave: next.beforeWave });
@@ -1327,6 +1330,7 @@ export default function App() {
     snap.bonusActive,
     activeOrder,
     activeScout,
+    forgeWordBusy,
     sealOpen,
   ]);
 
@@ -2049,6 +2053,7 @@ export default function App() {
                   onWordForged={handleWordForged}
                   onMegaForge={handleMegaForge}
                   onRuleHold={handleRuleHold}
+                  onWordBusy={setForgeWordBusy}
                   onOpenEll={openEllModal}
                 />
               </div>

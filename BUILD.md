@@ -323,6 +323,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - The mic names a tile only when every missed sound sits in that one tile. Pass and miss never depend on it. (Claude, Dec 24, S-430)
 - The blend sounds sl, sm, sn, fl, sk, sc, dr and tr, the word parts zhun, frac and ni, and the made-up word flimption are cut and joined from the game's own Leda clips. Mr. Scott picked each one by ear. Do not record them again. (Mr. Scott and Claude, Dec 24, S-424)
 - In Shifting Sands the mic checks each word's loud vowel. When the checker's clear first guess there is another vowel (constriction for construction), a low score is a miss and a middling score is one Sound check. The Spanish voice fit keeps its near vowels. (Claude, Dec 24, S-425)
+- In Shifting Sands the mic also checks the vowel with r in ten words (export, report, perform, inform, portable, affordable, remarkable, departure, furniture, version). When the checker's clear first guess there is a sound of another family (er for or), a very low score is a miss and a middling score is one Sound check. (Claude, Dec 24, S-431)
+- In Shifting Sands a word with one tile before its ending always lights that tile when the ending was heard and the first part was missed. The lit tile goes dark when the mic opens again. (Mr. Scott and Claude, Dec 24, S-432)
+- A miss the mic placed before a heard ending is a reading slip. It does not count toward the three misses that open the Quick Sound Check. (Mr. Scott and Claude, Dec 24, S-432)
+- A Battle Order or scout report never covers a word in the middle of a try. It waits while the mic is open, a Sound check is up, or the word has been missed and is not forged yet, then opens. (Mr. Scott and Claude, Dec 24, S-433)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

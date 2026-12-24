@@ -124,6 +124,14 @@ export const PART_LOUD_VOWEL: Record<string, [number, number]> = {
   subtract: [5, 8], distract: [5, 8],
 };
 
+// S-431 (Claude, Dec 24): the vowel with r that carries a Shifting Sands word or its root (export, report, perform), as
+// [its place among the checker's sounds, how many sounds the word has]. S-425 left these words out. perform has two rows:
+// the er of per- too, so "preform" is caught.
+export const PART_R_VOWEL: Record<string, [number, number][]> = {
+  version: [[1, 5]], departure: [[3, 6]], furniture: [[1, 6]], portable: [[1, 7]], affordable: [[2, 8]], remarkable: [[3, 9]],
+  report: [[3, 5]], export: [[4, 6]], inform: [[3, 5]], perform: [[3, 5], [1, 5]],
+};
+
 export function partOf(word?: string): PartWord | null {
   return PART_WORDS[String(word || '').toLowerCase()] || null;
 }

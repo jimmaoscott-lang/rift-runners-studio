@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-433): S-433: a Battle Order waits for the word in the Forge (studio-code/S-433).
+
+## 2026-12-24 (S-432): S-432: the missed tile, three fixes (studio-code/S-432).
+
+## 2026-12-24 (S-431): S-431: Shifting Sands mic rule, the vowel with r (studio-code/S-431).
+
 ## 2026-12-24 (S-425): S-425: Shifting Sands mic rule, the loud vowel (studio-code/S-425).
 
 ## 2026-12-24 (S-424): S-424: eleven picked sounds added from studio-code/S-424; words2/sprite.mp3 11377581 bytes, SHA-256 checked.
