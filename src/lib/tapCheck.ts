@@ -12,9 +12,11 @@
 //      The student taps the word or its ar or or choice. It is never a plain miss.
 //   4. S-368, for every student (Spanish voice fit on or off): a word with an ending (jumped) whose base was clear but
 //      whose ending was not heard. The student taps the word or its base (jump).
+//   5. S-406, for every student: a World 6 word passed, but the checker's first guess for one sound was another sound.
+//      The partner is empty, so the student taps one of the word's own three choices.
 // Outside these cases the fit works as before.
 
-export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e' | 'r_vowel' | 'ending';
+export type TapCheckReason = 'sh_ch' | 'th' | 'short_a_o' | 'short_i_e' | 'r_vowel' | 'ending' | 'unsure'; // S-406: unsure
 
 export interface TapCheck {
   target: string;

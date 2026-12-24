@@ -297,6 +297,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Gilded Crypt health: Easy 0.14, Normal 0.28, Hard 0.30, Expert 0.38 with 10% more creatures; 760 start crystals. Easy has its own wave list. The Chrono Tower does two fifths of its harm on this level only; its slow is unchanged. (Claude, Dec 23, smart plans on the traced map, S-401)
 - On Gilded Crypt the Rift Anchor badge sits to the left of the lamp post, as on Rune Hall. (Claude, Dec 23, S-401)
 - Gilded Crypt scout reports ask about cause and effect, as at Rune Hall: why light does not hurt a glass spider, what passes the coat of gold, what the glow does, why rays go apart. (Claude, Dec 23, S-402)
+- World 6 mic, second pass (Claude, Dec 24, S-406): when a World 6 word passes on the mic but the checker's first guess for one sound is another sound, the Forge asks a Sound check with the word's own three choices. A right tap pays as a spoken read; a wrong tap is a normal miss. It is never a miss by itself. Prefix words wait for S-404's test.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

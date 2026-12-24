@@ -24,6 +24,7 @@ export interface SpeechDiagnostic {
   usedGrace?: boolean;
   usedProfile?: boolean;
   usedSpanishFit?: boolean; // S-130: the Spanish voice fit turned a miss into a pass (teacher note count)
+  doubt?: { expected: string; heard: string }; // S-406: the word passed, but one sound may be another: the Forge asks a Sound check
   observed?: ObservedPhoneme;
 }
 
@@ -779,8 +780,58 @@ export function clearSoundSwap(
   return null;
 }
 
+// S-406 (Claude, Dec 24): the second pass. On words that were never used to set S-390, half of the wrong readings still passed
+// ("plamet" for planet, "fifky" for fifty, "traivel" for travel): the checker scores the word's own sound high, yet its first
+// guess is another sound. The same thing happens in a few right readings, so this cannot be a miss. It is a doubt: the word
+// still passes here, and the Forge asks one Sound check with the word's own three choices. A doubt is:
+//   - a consonant after the first sound whose first guess is another consonant at 98 or more, while the word's own sound
+//     scored under 90 and is under 80 in the guesses; or
+//   - a vowel that is not a relaxed uh or er, whose first guess is a vowel that is not near it, at 85 or more.
+// Everything clearSoundSwap leaves alone is left alone here too (the sound next door, blurred pairs, weak vowels after the
+// first beat, sh and ch, the Spanish voice fit pairs). Vowels with r are left to clearSoundSwap.
+const DOUBT_CONS_GUESS = 98;
+const DOUBT_CONS_SCORE = 90;
+const DOUBT_CONS_OWN = 80;
+const DOUBT_VOWEL_GUESS = 85;
+
+/** S-406: the first doubtful sound of a World 6 word that passed, or null. */
+export function clearSoundDoubt(
+  ph: Array<{ p: string; score: number; best?: Array<{ p: string; score: number }> }>,
+  spanishL1: boolean
+): { want: string; heard: string; score: number; vowel: boolean } | null {
+  const rVowel = (p: string) => p.length > 1 && p.endsWith('ɹ');
+  const isVowel = (p: string) => VOWELS.includes(p) || p === 'ɨ' || p === 'ɜ' || p === 'ju' || rVowel(p);
+  const pairs = spanishL1 ? [...LONG_SAME_CONS, ...LONG_SAME_CONS_ES] : LONG_SAME_CONS;
+  const sameCons = (a: string, b: string) => a === b || pairs.some((x) => x.includes(a) && x.includes(b));
+  const firstVowel = ph.findIndex((q) => isVowel(q.p));
+  for (let i = 0; i < ph.length; i++) {
+    const q = ph[i];
+    const list = Array.isArray(q.best) ? q.best : [];
+    const top = list[0];
+    if (!top || !top.p || top.p === q.p) continue;
+    if ([ph[i - 1]?.p, ph[i + 1]?.p].includes(top.p)) continue;
+    const score = q.score || 0;
+    const topScore = top.score || 0;
+    const doubt = (vowel: boolean) => ({ want: q.p, heard: top.p, score: Math.round(score), vowel });
+    if (!isVowel(q.p)) {
+      if (i === 0 || isVowel(top.p) || sameCons(q.p, top.p) || topScore < DOUBT_CONS_GUESS) continue;
+      if (['ʃ', 'tʃ'].includes(q.p) && ['ʃ', 'tʃ'].includes(top.p)) continue;
+      const own = Math.max(0, ...list.filter((b) => sameCons(q.p, b.p)).map((b) => b.score || 0));
+      if (own < DOUBT_CONS_OWN && score < DOUBT_CONS_SCORE) return doubt(false);
+      continue;
+    }
+    if (q.p === 'ə' || q.p === 'ɚ' || rVowel(q.p) || !isVowel(top.p) || topScore < DOUBT_VOWEL_GUESS) continue;
+    const near = [q.p, ...(LONG_NEAR_VOWEL[q.p] || []), ...(spanishL1 ? LONG_NEAR_VOWEL_ES[q.p] || [] : []), ...(i !== firstVowel ? LONG_GLIDE_PIECES[q.p] || [] : [])];
+    if (near.includes(top.p)) continue;
+    if (i !== firstVowel && LONG_WEAK_VOWELS.includes(top.p) && LONG_CAN_WEAKEN.includes(q.p)) continue;
+    return doubt(true);
+  }
+  return null;
+}
+
 const plainSwapSound = (p: string) => (R_VOWEL_AS[p] && R_CONTROLLED_NAME[R_VOWEL_AS[p]]) || CONS_PLAIN[p] || ipaToPlainSound(p) || p;
 const swapNote = (x: { want: string; heard: string; score: number } | null) => (x ? `, swap ${x.want}>${x.heard} ${x.score}` : '');
+const doubtNote = (x: { want: string; heard: string; score: number } | null) => (x ? `, doubt ${x.want}>${x.heard} ${x.score}` : '');
 
 // S-287 (Claude, Dec 18): two-syllable words (World 6). The whole word is checked: the relaxed second vowel and
 // natural stress are accepted (button said "butn", common said "comun"), so no syllable's vowel is judged on its own.
@@ -843,13 +894,15 @@ export function scoreTwoSyllableWord(
   const partsPass = acc >= wordMin && part1 >= consAvgMin && part2 >= consAvgMin;
   const swap = partsPass ? clearSoundSwap(ph, graceActive || usedProfile, spanishL1) : null; // S-390
   const pass = partsPass && !swap;
+  const doubt = pass ? clearSoundDoubt(ph, spanishL1) : null; // S-406
   const firstOnly = !partsPass && part1 >= consAvgMin && part2 < consAvgMin;
   return {
     outcome: pass ? 'match' : 'miss',
-    note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${swapNote(swap)}${tag}`,
+    note: `two parts ${part1}/${part2} word ${acc}${firstOnly ? ' (second part missing)' : ''}${swapNote(swap)}${doubtNote(doubt)}${tag}`,
     diagnostic: {
       kind: pass ? 'pass' : swap ? (swap.vowel ? 'vowel_swap' : 'consonant') : 'unclear',
       ...(swap ? { expected: plainSwapSound(swap.want), heard: plainSwapSound(swap.heard) } : {}),
+      ...(doubt ? { doubt: { expected: plainSwapSound(doubt.want), heard: plainSwapSound(doubt.heard) } } : {}),
       score: acc,
       usedGrace: graceActive,
       usedProfile,
@@ -909,13 +962,15 @@ export function scoreMultiPartWord(
   const partsPass = acc >= wordMin && missing < 0;
   const swap = partsPass ? clearSoundSwap(ph, graceActive || usedProfile, spanishL1) : null; // S-390
   const pass = partsPass && !swap;
+  const doubt = pass && !rVowels ? clearSoundDoubt(ph, spanishL1) : null; // S-406: not for prefix words until they are tested
   const partMissing = !partsPass && missing > 0 && parts.slice(0, missing).every((p) => p >= consAvgMin);
   return {
     outcome: pass ? 'match' : 'miss',
-    note: `${parts.length} parts ${parts.join('/')} word ${acc}${partMissing ? ` (part ${missing + 1} missing)` : ''}${swapNote(swap)}${tag}`,
+    note: `${parts.length} parts ${parts.join('/')} word ${acc}${partMissing ? ` (part ${missing + 1} missing)` : ''}${swapNote(swap)}${doubtNote(doubt)}${tag}`,
     diagnostic: {
       kind: pass ? 'pass' : swap ? (swap.vowel ? 'vowel_swap' : 'consonant') : 'unclear',
       ...(swap ? { expected: plainSwapSound(swap.want), heard: plainSwapSound(swap.heard) } : {}),
+      ...(doubt ? { doubt: { expected: plainSwapSound(doubt.want), heard: plainSwapSound(doubt.heard) } } : {}),
       score: acc,
       usedGrace: graceActive,
       usedProfile,
@@ -3094,6 +3149,12 @@ class SpeechVerifier {
             vowelSound: word.vowelSound,
           });
           const heardText = json.heard || chromeHeard.join(', ');
+          // S-406: the word passed with one doubtful sound (Forge only). The partner is empty, so the Sound check shows the
+          // word's own three choices.
+          const doubtCheck: TapCheck | null =
+            scored.outcome === 'match' && scored.diagnostic.doubt && Array.isArray(options?.taughtPatterns)
+              ? { target: word.w, partner: '', reason: 'unsure', expected: scored.diagnostic.doubt.expected, heard: scored.diagnostic.doubt.heard }
+              : null;
           const learnedWordMatch = matchesWordVoiceOverride(
             word.w,
             [json.heard || '', ...chromeHeard],
@@ -3141,7 +3202,8 @@ class SpeechVerifier {
                       ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound })
                       : null,
                 })
-              : null);
+              : null) ||
+            doubtCheck; // S-406
           if (scored.outcome === 'match' && tapCheck) {
             this.azureFailures = 0;
             finish({

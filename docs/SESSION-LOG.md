@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-406): S-406: World 6 mic rule, second pass (studio-code/S-406).
+
 ## 2026-12-24 (W7-L4 art): Art bank: added map_w7_l4_shifting_sands_1798099627608.jpg (not wired in).
 
 ## 2026-12-23 (S-398): S-398: Gilded Crypt clips: tap choices, base words and card words (words2) (all 55 of 55 keys packed into words2/sprite.mp3 in voice Leda; check:audio: Checked 4820 "en" clips in 2 words packs; words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 893 "en" clips, 1194.31s, 9555117 bytes; 0 new key fails, 0 missing, 0 extra; keys needing >2 tries: misuse [4 tries], disvump [3 tries], misflotch [6 tries], healed [4 tries]).
