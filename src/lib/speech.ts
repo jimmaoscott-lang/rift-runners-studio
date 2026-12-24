@@ -1,3 +1,5 @@
+import { isPartPattern, partOf, type PartEnd, type PartWord } from '../data/partWords'; // S-415
+import { decidePartCheck } from './tapCheck'; // S-415
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
 import { decideTapCheck, decideEndingCheck, decidePrefixCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
@@ -647,7 +649,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit)) return Array.from(keys); // S-368, S-395
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit) || isPartPattern(explicit)) return Array.from(keys); // S-368, S-395, S-415
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -1247,6 +1249,125 @@ function baseSoundsBeforeBeat(sounds: HeardSound[], info: EndingWord): HeardSoun
   return out;
 }
 
+// S-415 (Claude, Dec 24): Shifting Sands. A word with a longer ending (action, invasion, picture, readable) is scored in two
+// pieces: the ending's own sounds, and the part before it beat by beat. The weak vowels of these endings are never judged by
+// themselves. sh and zh count as the same sound here, because many right readers mix them (vershun, verzhun). A clear first part
+// with no ending heard is a miss of the kind 'ending', which the Forge turns into a Sound check (inspection or inspect). Another
+// ending that is clearly there (fraction for fracture, reader for readable) is a plain miss. A root word (report, inspect) is
+// checked beat by beat with no ending.
+const PART_SH = ['ʃ', 'ʒ', 'tʃ', 'dʒ'];
+const PART_WEAK = [...WEAK_VOWELS, 'æ', 'ɑ', 'a'];
+const PART_ENDS: Record<PartEnd, string[][][]> = {
+  shun: [[PART_SH, WEAK_VOWELS, ['n']], [PART_SH, ['n']]],
+  zhun: [[PART_SH, WEAK_VOWELS, ['n']], [PART_SH, ['n']]],
+  cher: [[PART_SH, WEAK_VOWELS, ['ɹ']], [PART_SH, [...ER_FORMS, 'ə']]],
+  able: [[[...PART_WEAK, 'eɪ'], ['b'], WEAK_VOWELS, ['l']], [[...PART_WEAK, 'eɪ'], ['b'], ['l']]],
+};
+const topScore = (q?: HeardSound) => q?.best?.[0]?.score || 0;
+
+/** S-415: how many sounds the ending takes, whether it was heard, and a clearly different sound in its place. Null: another shape. */
+export function readPartEnding(
+  raw: HeardSound[],
+  end: PartEnd,
+  endMin: number,
+  spanishL1: boolean
+): { len: number; heard: boolean; wrong: { want: string; heard: string } | null } | null {
+  const shape = PART_ENDS[end].find((s) => raw.length - s.length >= 1 && s.every((oks, i) => oks.includes(raw[raw.length - s.length + i].p)));
+  if (!shape) return null;
+  const tail = raw.slice(raw.length - shape.length);
+  const last = tail[tail.length - 1];
+  const clear = (q: HeardSound, list: string[]) => list.includes(topSound(q)) && topScore(q) >= 85;
+  const none = { len: tail.length, heard: false, wrong: null };
+  if (end === 'able') {
+    // The b is the ending's own sound; its l or its first weak vowel must be there too ("read-able" with a long a is right).
+    const b = tail[1];
+    const bOk = ['b', 'v', 'p'].includes(topSound(b)) || (b.score || 0) >= Math.max(endMin, 50);
+    const rest = ['l', 'oʊ', 'w', 'ʊ'].includes(topSound(last)) || (last.score || 0) >= endMin || clear(tail[0], [...PART_WEAK, 'eɪ']);
+    if (bOk && rest) return { len: tail.length, heard: true, wrong: null };
+    // reader for readable, washing for washable.
+    if ((last.score || 0) < 20 && (clear(last, ['ɹ', 'ɚ', 'ɝ']) || clear(last, ['ŋ']))) return { ...none, wrong: { want: 'b', heard: topSound(last) } };
+    return none;
+  }
+  const key = tail[0];
+  const keyOk = PART_SH.includes(topSound(key)) || ((key.score || 0) >= Math.max(endMin, 50) && topScore(key) < 85);
+  const rest = tail.slice(1);
+  if (end === 'cher') {
+    const r = rest.some((q) => /[ɹɚɝɜ]$/.test(topSound(q)) || (q.score || 0) >= Math.max(endMin, 50));
+    if (keyOk && r) return { len: tail.length, heard: true, wrong: null };
+    // fraction for fracture, pictoor for picture.
+    if (clear(last, ['n']) && (last.score || 0) < 20) return { ...none, wrong: { want: 'ɹ', heard: 'n' } };
+    if (!keyOk && r && clear(key, ['t']) && (key.score || 0) < 50) return { ...none, wrong: { want: 'tʃ', heard: 't' } };
+    return none;
+  }
+  const n = ['n', 'm', 'ŋ'].includes(topSound(last)) || (last.score || 0) >= Math.max(endMin, 50);
+  if (keyOk && n) return { len: tail.length, heard: true, wrong: null };
+  // inspector for inspection.
+  if (clear(last, ['ɹ', 'ɚ', 'ɝ']) && (last.score || 0) < 20) return { ...none, wrong: { want: 'ʃ', heard: 't' } };
+  // "ac-see-on": the Spanish -ción. With the Spanish voice fit it is a Sound check, so it is never called wrong there.
+  if (!spanishL1 && !keyOk && clear(key, ['s']) && rest.some((q) => clear(q, ['i', 'j', 'oʊ']))) return { ...none, wrong: { want: 'ʃ', heard: 's' } };
+  return none;
+}
+
+/**
+ * S-415: what the parts' averages hide. lost: the first part read as another one (instruct for construct), or one consonant that is
+ * plainly not there: a miss. doubt: a consonant that scored, while the checker's clear first guess is the sound next to it
+ * (facture for fracture, pitcher for picture). A few right readings do that too, so it is a Sound check, as in S-406.
+ */
+export function lostPartSound(ph: HeardSound[]): { want: string; heard: string; lost: boolean } | null {
+  const vowel = (p?: string) => VOWELS.includes(p || '') || /.ɹ$/.test(p || '');
+  const gone = (q?: HeardSound) => Boolean(q && topSound(q) && topSound(q) !== q.p && (q.score || 0) < 15 && topScore(q) >= 85);
+  // The first consonant is not there at all (instruct for construct): a clear vowel sits in its place.
+  const noStart = gone(ph[0]) && !vowel(ph[0].p) && vowel(topSound(ph[0])) && (ph[0].score || 0) < 10 && topScore(ph[0]) >= 95 && !(ph[0].best || []).some((b) => b.p === ph[0].p && b.score >= 20);
+  if (ph.length > 3 && (noStart || (gone(ph[0]) && gone(ph[1])))) return { want: ph[0].p, heard: topSound(ph[0]), lost: true };
+  let doubt: { want: string; heard: string; lost: boolean } | null = null;
+  for (let i = 1; i < ph.length; i++) {
+    const q = ph[i];
+    const top = topSound(q);
+    if (!top || top === q.p || vowel(q.p)) continue;
+    if (['t', 'd'].includes(q.p) && !vowel(ph[i + 1]?.p)) continue; // people drop a t or d between consonants
+    const own = Math.max(0, ...(q.best || []).filter((b) => b.p === q.p).map((b) => b.score || 0));
+    if (topScore(q) < 95 || own >= 40) continue;
+    if ((q.score || 0) < 15) return { want: q.p, heard: top, lost: true };
+    if (topScore(q) >= 98) doubt = doubt || { want: q.p, heard: top, lost: false };
+  }
+  return doubt;
+}
+
+function scorePartWord(
+  w: { accuracy?: number },
+  ph: HeardSound[],
+  info: PartWord,
+  endMin: number,
+  wordMin: number,
+  graceActive: boolean,
+  usedProfile: boolean,
+  spanishL1: boolean
+): ReturnType<typeof scoreMultiPartWord> | null {
+  const ending = info.end ? readPartEnding(ph, info.end, endMin, spanishL1) : null;
+  if (info.end && !ending) return null; // the checker split the word another way
+  const acc = Math.round(w.accuracy || 0);
+  // The base alone pulls the scores near its end down (act for action: the k scores 0, but k is the checker's first guess).
+  const lift = Boolean(ending && !ending.heard);
+  const sounds = (ending ? ph.slice(0, ph.length - ending.len) : ph).map((q) => (lift && topSound(q) === q.p && topScore(q) >= 85 ? { ...q, score: Math.max(q.score || 0, 60) } : q));
+  const own = Math.round(sounds.reduce((a, q) => a + (q.score || 0), 0) / Math.max(1, sounds.length));
+  const base = scoreMultiPartWord({ accuracy: ending ? own : acc }, sounds, wordMin, endMin, graceActive, usedProfile, false, spanishL1, true);
+  const tail = ending ? ph.slice(ph.length - ending.len).map((q) => Math.round(q.score || 0)).join('/') : '';
+  const note = ending ? `first part [${base.note}], ending ${info.end} ${tail}${ending.wrong ? ` (sounded like ${ending.wrong.heard})` : ending.heard ? '' : ' (ending not heard)'}, word ${acc}` : base.note;
+  const miss = (kind: SpeechDiagnostic['kind'], more: Partial<SpeechDiagnostic> = {}, tag = '') => ({ outcome: 'miss' as const, note: note + tag, diagnostic: { ...base.diagnostic, kind, score: acc, ...more } });
+  if (base.outcome !== 'match') return { ...base, note };
+  const lost = lostPartSound(sounds);
+  if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard) }, `, lost ${lost.want}`);
+  if (ending?.wrong) return miss('consonant', { expected: plainSwapSound(ending.wrong.want), heard: plainSwapSound(ending.wrong.heard) });
+  if (ending && !ending.heard) return miss('ending', { expected: 'ending', heard: '' });
+  if (acc < wordMin) return miss('unclear');
+  const doubt = lost || clearSoundDoubt(sounds, spanishL1); // S-406's doubt: the word passes, and the Forge asks one Sound check
+  return {
+    ...base,
+    note: note + doubtNote(doubt ? { ...doubt, score: acc } : null),
+    diagnostic: { ...base.diagnostic, score: acc, ...(doubt ? { doubt: { expected: plainSwapSound(doubt.want), heard: plainSwapSound(doubt.heard) } } : {}) },
+  };
+}
+
 function scoreEndingWord(
   res: any,
   target: string,
@@ -1492,6 +1613,13 @@ export function scoreAzureWord(
     ? Math.max(32, s.wordMin - 8)
     : s.wordMin;
 
+  // S-415: a word with a longer ending or a root (inspection, readable, report).
+  if (isPartPattern(explicitKey)) {
+    const info = partOf(target);
+    const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
+    const scored = info ? scorePartWord(w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null;
+    return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
+  }
   // S-368: a word with an ending: its base by the base's own rule, then the ending.
   if (isEndingPattern(explicitKey)) {
     const info = endingOf(target);
@@ -3293,6 +3421,11 @@ class SpeechVerifier {
             scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound }).outcome !==
               'match';
           // S-128: tap check (Spanish voice fit on, Forge only).
+          // S-415: inspection read as "inspect": the base was clear and the ending was not heard, so it is a Sound check.
+          const part = isPartPattern(word.pattern) ? partOf(word.w) : null;
+          const partMissed = Boolean(part) && scored.outcome === 'miss' && scored.diagnostic.kind === 'ending';
+          const partConfirmed = partMissed && chromeMatched && word.kind !== 'rune';
+          const partCheck = part && partMissed && !partConfirmed && Array.isArray(options?.taughtPatterns) ? decidePartCheck(word.w, part, chromeHeard) : null;
           // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
           const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
           const endingR = ending && ['er', 'ir', 'ur', 'w_rule', 'are', 'ear'].includes(String(ending.basePattern)) ? ending : null; // S-381: careful, nearly
@@ -3330,7 +3463,8 @@ class SpeechVerifier {
                       : null,
                 })
               : null) ||
-            doubtCheck; // S-406
+            doubtCheck || // S-406
+            partCheck; // S-415
           if (scored.outcome === 'match' && tapCheck) {
             this.azureFailures = 0;
             finish({
@@ -3392,7 +3526,7 @@ class SpeechVerifier {
           } else if (
             chromeMatched &&
             word.kind !== 'rune' &&
-            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed)
+            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed || partConfirmed)
           ) {
             this.azureFailures = 0;
             finish({

@@ -185,6 +185,22 @@ export function decideTapCheck(input: TapCheckInput): TapCheck | null {
   return null;
 }
 
+// S-415 (Claude, Dec 24): Shifting Sands. The first part of the word was heard and its ending was not (inspect for inspection). When
+// the browser clearly wrote the same word part with another ending (inspector, fraction for fracture), that is a reading miss, so
+// there is no Sound check. The partner is the base when the base is a word (inspect). Otherwise it is empty, and the word's own
+// three choices show.
+const PART_TAILS: Record<string, string> = { shun: '[ts]ion', zhun: 'sion', cher: 'ture', able: '[ai]ble' };
+export function decidePartCheck(target: string, info: { end?: string; base?: string }, heard: string[]): TapCheck | null {
+  const t = String(target || '').toLowerCase();
+  if (!t || !info.end) return null;
+  const stem = t.replace(new RegExp(PART_TAILS[info.end] + '$'), '');
+  const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const other = /(tion|sion|ture|able|ible|ing|ed|or|er|ive|al|ment)$/;
+  const long = /(tion|sion|ture|able|ible)$/; // nation for nature: two letters are enough when the other ending is a long one
+  if (words.some((x) => x !== t && x !== info.base && x.startsWith(stem) && (stem.length > 2 ? other : long).test(x))) return null;
+  return { target, partner: info.base || '', reason: 'ending', expected: t, heard: info.base || '' };
+}
+
 // S-381: from Rune Hall a word can also be read with one of these endings (darker for darkness).
 const MORE_ENDINGS = ['er', 'est', 'ly', 'ful', 'less', 'ness', 'ment'];
 

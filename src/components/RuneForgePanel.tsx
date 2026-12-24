@@ -26,6 +26,7 @@ import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { isPrefixPattern, PREFIX_CARD } from '../data/prefixWords'; // S-395
+import { isPartPattern, rootCardOf } from '../data/partWords'; // S-415
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
 import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
@@ -108,6 +109,7 @@ function hintSoundName(entry: WordEntry, pat: string): string {
 function hintSoundPhrase(entry: WordEntry, pat: string): string {
   if (isEndingPattern(pat)) return 'base word and its ending'; // S-368
   if (isPrefixPattern(pat)) return 'prefix and its base'; // S-395
+  if (isPartPattern(pat)) return pat === 'roots' ? 'root of the word' : 'ending of the word'; // S-415
   if (isSyllablePattern(pat)) return 'split between the parts'; // S-287
   if (pat === 'soft_c') return 'soft c';
   if (pat === 'soft_g') return 'soft g';
@@ -624,7 +626,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const openRuleForCurrent = (forceFull = false) => {
     const lockPat = getWordPattern(cur, level.vowels[0]);
     // S-368: the ending's own card first. Once that has been seen, a word that doubles a letter or drops an e shows that card.
-    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : undefined;
+    // S-415: a root word shows the card for its own root once the roots card has been seen.
+    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : lockPat === 'roots' ? rootCardOf(cur.w) : undefined;
     // S-395: a prefix word shows the card that says what a prefix is once, before its own card.
     const firstPrefix = isPrefixPattern(lockPat) && !ruleSeenRef.current[PREFIX_CARD];
     const p: PatternKey = firstPrefix ? PREFIX_CARD : spelling && ruleSeenRef.current[lockPat] ? spelling : lockPat;

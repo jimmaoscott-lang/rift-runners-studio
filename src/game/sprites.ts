@@ -147,6 +147,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w7-l1': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-374
   'w7-l2': '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg', // S-387
   'w7-l3': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-401
+  'w7-l4': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-416: stand-in until the World batch
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

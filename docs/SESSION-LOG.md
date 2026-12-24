@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-417): S-417: Shifting Sands clips: words, made-up words, twenty word parts and eight rule lines (words2) (87 of 89 words2 keys packed into words2/sprite.mp3 and all 8 rule lines into ui/sprite.mp3 in voice Leda via gemini-4-live after TTS daily limit; check:audio: Checked 4911 "en" clips in 2 words packs; words/sprite.mp3: 3919 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 992 "en" clips, 1326.96s, 10616301 bytes; 0 new key fails, 64 missing [2 S-417 left-out + 62 S-418]; ui/sprite.mp3: 170 "en" clips, 11393901 bytes; left out after 5 failed blind-check tries: flimption, syl:ni; keys needing >2 tries: blaption [3 tries], vumpture [3 tries], shogture [3 tries], unject [4 tries], rule.ture.v1 [3 tries], rule.ject_rupt.v1 [3 tries]).
+
+## 2026-12-24 (S-416): S-416: Shifting Sands words, locks and battle orders (studio-code/S-416).
+
+## 2026-12-24 (S-415): S-415: longer endings and roots (studio-code/S-415).
+
 ## 2026-12-24 (W7-L4 art): Art bank: added sprite_shadow_twin_1798130221897.jpg (not wired in).
 
 ## 2026-12-24 (W7-L4 art): Art bank: added sprite_sand_wraith_1798130108097.jpg (not wired in).

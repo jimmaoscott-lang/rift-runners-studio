@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -1206,6 +1206,71 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'hoping',
     ruleAudioId: 'rule.drop_e.v1',
     ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
+  },
+  // S-415 (Claude, Dec 24): Shifting Sands. Longer endings and roots. The four root pairs are cards only, no lock.
+  tion_sion: {
+    label: '-tion and -sion',
+    shortLabel: '-tion, -sion',
+    show: 'ac | tion',
+    word: 'action',
+    ruleAudioId: 'rule.tion_sion.v1',
+    ruleLine: '-tion says shun: action, station. -sion says shun or zhun: tension, invasion.',
+  },
+  ture: {
+    label: '-ture ending',
+    shortLabel: '-ture',
+    show: 'pic | ture',
+    word: 'picture',
+    ruleAudioId: 'rule.ture.v1',
+    ruleLine: '-ture says cher: picture, future.',
+  },
+  able: {
+    label: '-able and -ible',
+    shortLabel: '-able, -ible',
+    show: 'read | able',
+    word: 'readable',
+    ruleAudioId: 'rule.able.v1',
+    ruleLine: '-able and -ible mean can be: read, readable. You can see it, so it is visible.',
+  },
+  roots: {
+    label: 'Roots',
+    shortLabel: 'roots',
+    show: 're | port',
+    word: 'report',
+    ruleAudioId: 'rule.roots.v1',
+    ruleLine: 'A root is the main part of a word. Find the root, then read the parts round it.',
+  },
+  port_struct: {
+    label: 'Roots port and struct',
+    shortLabel: 'port, struct',
+    show: 're | port',
+    word: 'report',
+    ruleAudioId: 'rule.port_struct.v1',
+    ruleLine: 'port means carry: a report carries news back. struct means build: construct.',
+  },
+  ject_rupt: {
+    label: 'Roots ject and rupt',
+    shortLabel: 'ject, rupt',
+    show: 're | ject',
+    word: 'reject',
+    ruleAudioId: 'rule.ject_rupt.v1',
+    ruleLine: 'ject means throw: reject, throw back. rupt means break: erupt, break out.',
+  },
+  spect_dict: {
+    label: 'Roots spect and dict',
+    shortLabel: 'spect, dict',
+    show: 'in | spect',
+    word: 'inspect',
+    ruleAudioId: 'rule.spect_dict.v1',
+    ruleLine: 'spect means look: inspect, look into. dict means say: predict, say before.',
+  },
+  tract_form: {
+    label: 'Roots tract and form',
+    shortLabel: 'tract, form',
+    show: 'sub | tract',
+    word: 'subtract',
+    ruleAudioId: 'rule.tract_form.v1',
+    ruleLine: 'tract means pull: subtract, pull away. form means shape: inform.',
   },
   // S-395 (Claude, Dec 23): Gilded Crypt. Prefixes, and one card that says what a prefix is (card only, no lock).
   prefix: {
@@ -14608,7 +14673,7 @@ export const W7_LEVEL3: LevelConfig = {
     'Three doors stand open in a hall of gold statues, and three roads run to the camp. Hold it while you read words that start with a prefix.',
   wordsSummary: 'words with a prefix: un|lock, re|start, pre|paid, dis|agree, mis|take, plus runes',
   rewardSummary: 'Gilded Crypt held',
-  nextLevelId: undefined,
+  nextLevelId: 'w7-l4', // S-416
   vowels: ['un', 're', 'pre', 'dis_mis'],
   runeRate: 0.15,
   realWords: W7_L3_REAL_WORDS,
@@ -14734,6 +14799,173 @@ export const W7_LEVEL3: LevelConfig = {
   enemiesSummary: 'Gilded Beetles in gold armor and Crystal Spiders that split',
 };
 
+// ---------------------------------------------------------------------------
+// S-416 (Claude, Dec 24): World 7 · Level 4, Shifting Sands. Longer endings (-tion, -sion, -ture, -able, -ible) and eight roots
+// (S-415). An ending is one tile and a root is one tile; the rest of the word is split into its beats (in | spec | tion). The
+// sounds come from src/data/partWords.ts. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w7l4_list.py in the
+// director's repo: do not add, drop or change a row without Claude. Until the World batch it borrows Gilded Crypt's map, towers,
+// waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W7_L4_REAL_WORDS: WordEntry[] = [
+  { w: 'action', kind: 'real', pattern: 'tion_sion', tiles: ['ac', 'tion'], targetTileIdx: 1, options: ['act', 'station'], es: 'acción', cognate: true },
+  { w: 'station', kind: 'real', pattern: 'tion_sion', tiles: ['sta', 'tion'], targetTileIdx: 1, options: ['state', 'action'], es: 'estación', cognate: true },
+  { w: 'motion', kind: 'real', pattern: 'tion_sion', tiles: ['mo', 'tion'], targetTileIdx: 1, options: ['motor', 'station'], es: 'movimiento' },
+  { w: 'direction', kind: 'real', pattern: 'tion_sion', tiles: ['di', 'rec', 'tion'], targetTileIdx: 2, options: ['direct', 'protection'], es: 'dirección', cognate: true },
+  { w: 'protection', kind: 'real', pattern: 'tion_sion', tiles: ['pro', 'tec', 'tion'], targetTileIdx: 2, options: ['protect', 'prediction'], es: 'protección', cognate: true },
+  { w: 'inspection', kind: 'real', pattern: 'tion_sion', tiles: ['in', 'spec', 'tion'], targetTileIdx: 2, options: ['inspect', 'construction'], es: 'inspección', cognate: true },
+  { w: 'construction', kind: 'real', pattern: 'tion_sion', tiles: ['con', 'struc', 'tion'], targetTileIdx: 2, options: ['construct', 'inspection'], es: 'construcción', cognate: true },
+  { w: 'prediction', kind: 'real', pattern: 'tion_sion', tiles: ['predic', 'tion'], targetTileIdx: 1, options: ['predict', 'direction'], es: 'predicción', cognate: true },
+  { w: 'eruption', kind: 'real', pattern: 'tion_sion', tiles: ['e', 'rup', 'tion'], targetTileIdx: 2, options: ['erupt', 'construction'], es: 'erupción', cognate: true },
+  { w: 'information', kind: 'real', pattern: 'tion_sion', tiles: ['in', 'for', 'ma', 'tion'], targetTileIdx: 3, options: ['inform', 'prediction'], es: 'información', cognate: true },
+  { w: 'tension', kind: 'real', pattern: 'tion_sion', tiles: ['ten', 'sion'], targetTileIdx: 1, options: ['tense', 'extension'], es: 'tensión', cognate: true },
+  { w: 'expansion', kind: 'real', pattern: 'tion_sion', tiles: ['ex', 'pan', 'sion'], targetTileIdx: 2, options: ['expand', 'extension'], es: 'expansión', cognate: true },
+  { w: 'extension', kind: 'real', pattern: 'tion_sion', tiles: ['ex', 'ten', 'sion'], targetTileIdx: 2, options: ['extend', 'expansion'], es: 'extensión', cognate: true },
+  { w: 'invasion', kind: 'real', pattern: 'tion_sion', tiles: ['in', 'va', 'sion'], targetTileIdx: 2, options: ['invade', 'explosion'], es: 'invasión', cognate: true },
+  { w: 'explosion', kind: 'real', pattern: 'tion_sion', tiles: ['ex', 'plo', 'sion'], targetTileIdx: 2, options: ['explode', 'invasion'], es: 'explosión', cognate: true },
+  { w: 'version', kind: 'real', pattern: 'tion_sion', tiles: ['ver', 'sion'], targetTileIdx: 1, options: ['verse', 'tension'], es: 'versión', cognate: true },
+  { w: 'picture', kind: 'real', pattern: 'ture', tiles: ['pic', 'ture'], targetTileIdx: 1, options: ['picnic', 'mixture'], es: 'imagen o foto' },
+  { w: 'future', kind: 'real', pattern: 'ture', tiles: ['fu', 'ture'], targetTileIdx: 1, options: ['fusion', 'feature'], es: 'futuro', cognate: true },
+  { w: 'nature', kind: 'real', pattern: 'ture', tiles: ['na', 'ture'], targetTileIdx: 1, options: ['nation', 'creature'], es: 'naturaleza', cognate: true },
+  { w: 'capture', kind: 'real', pattern: 'ture', tiles: ['cap', 'ture'], targetTileIdx: 1, options: ['caption', 'picture'], es: 'capturar', cognate: true },
+  { w: 'mixture', kind: 'real', pattern: 'ture', tiles: ['mix', 'ture'], targetTileIdx: 1, options: ['mixing', 'texture'], es: 'mezcla' },
+  { w: 'creature', kind: 'real', pattern: 'ture', tiles: ['crea', 'ture'], targetTileIdx: 1, options: ['create', 'feature'], es: 'criatura', cognate: true },
+  { w: 'adventure', kind: 'real', pattern: 'ture', tiles: ['ad', 'ven', 'ture'], targetTileIdx: 2, options: ['venture', 'departure'], es: 'aventura', cognate: true },
+  { w: 'structure', kind: 'real', pattern: 'ture', tiles: ['struc', 'ture'], targetTileIdx: 1, options: ['instruct', 'fracture'], es: 'estructura', cognate: true },
+  { w: 'texture', kind: 'real', pattern: 'ture', tiles: ['tex', 'ture'], targetTileIdx: 1, options: ['text', 'mixture'], es: 'textura', cognate: true },
+  { w: 'fracture', kind: 'real', pattern: 'ture', tiles: ['frac', 'ture'], targetTileIdx: 1, options: ['fraction', 'structure'], es: 'fractura', cognate: true },
+  { w: 'culture', kind: 'real', pattern: 'ture', tiles: ['cul', 'ture'], targetTileIdx: 1, options: ['cultivate', 'capture'], es: 'cultura', cognate: true },
+  { w: 'feature', kind: 'real', pattern: 'ture', tiles: ['fea', 'ture'], targetTileIdx: 1, options: ['feat', 'future'], es: 'característica' },
+  { w: 'lecture', kind: 'real', pattern: 'ture', tiles: ['lec', 'ture'], targetTileIdx: 1, options: ['collect', 'texture'], es: 'conferencia' },
+  { w: 'moisture', kind: 'real', pattern: 'ture', tiles: ['mois', 'ture'], targetTileIdx: 1, options: ['moist', 'culture'], es: 'humedad' },
+  { w: 'departure', kind: 'real', pattern: 'ture', tiles: ['de', 'par', 'ture'], targetTileIdx: 2, options: ['depart', 'adventure'], es: 'salida o partida' },
+  { w: 'furniture', kind: 'real', pattern: 'ture', tiles: ['fur', 'ni', 'ture'], targetTileIdx: 2, options: ['furnish', 'departure'], es: 'muebles' },
+  { w: 'readable', kind: 'real', pattern: 'able', tiles: ['read', 'able'], targetTileIdx: 1, options: ['reader', 'washable'], es: 'legible' },
+  { w: 'washable', kind: 'real', pattern: 'able', tiles: ['wash', 'able'], targetTileIdx: 1, options: ['washing', 'fixable'], es: 'lavable' },
+  { w: 'enjoyable', kind: 'real', pattern: 'able', tiles: ['en', 'joy', 'able'], targetTileIdx: 2, options: ['enjoy', 'affordable'], es: 'agradable' },
+  { w: 'fixable', kind: 'real', pattern: 'able', tiles: ['fix', 'able'], targetTileIdx: 1, options: ['fix', 'portable'], es: 'que se puede arreglar' },
+  { w: 'portable', kind: 'real', pattern: 'able', tiles: ['port', 'able'], targetTileIdx: 1, options: ['port', 'washable'], es: 'portátil' },
+  { w: 'predictable', kind: 'real', pattern: 'able', tiles: ['pre', 'dict', 'able'], targetTileIdx: 2, options: ['predict', 'dependable'], es: 'predecible' },
+  { w: 'affordable', kind: 'real', pattern: 'able', tiles: ['af', 'ford', 'able'], targetTileIdx: 2, options: ['afford', 'enjoyable'], es: 'económico' },
+  { w: 'remarkable', kind: 'real', pattern: 'able', tiles: ['re', 'mark', 'able'], targetTileIdx: 2, options: ['remark', 'reasonable'], es: 'extraordinario' },
+  { w: 'dependable', kind: 'real', pattern: 'able', tiles: ['de', 'pend', 'able'], targetTileIdx: 2, options: ['depend', 'predictable'], es: 'confiable' },
+  { w: 'reasonable', kind: 'real', pattern: 'able', tiles: ['rea', 'son', 'able'], targetTileIdx: 2, options: ['reason', 'remarkable'], es: 'razonable', cognate: true },
+  { w: 'visible', kind: 'real', pattern: 'able', tiles: ['vis', 'ible'], targetTileIdx: 1, options: ['visit', 'possible'], es: 'visible', cognate: true },
+  { w: 'possible', kind: 'real', pattern: 'able', tiles: ['poss', 'ible'], targetTileIdx: 1, options: ['impossible', 'visible'], es: 'posible', cognate: true },
+  { w: 'invisible', kind: 'real', pattern: 'able', tiles: ['in', 'vis', 'ible'], targetTileIdx: 2, options: ['visible', 'incredible'], es: 'invisible', cognate: true },
+  { w: 'flexible', kind: 'real', pattern: 'able', tiles: ['flex', 'ible'], targetTileIdx: 1, options: ['flex', 'sensible'], es: 'flexible', cognate: true },
+  { w: 'sensible', kind: 'real', pattern: 'able', tiles: ['sens', 'ible'], targetTileIdx: 1, options: ['sense', 'flexible'], es: 'sensato' },
+  { w: 'incredible', kind: 'real', pattern: 'able', tiles: ['in', 'cred', 'ible'], targetTileIdx: 2, options: ['credible', 'invisible'], es: 'increíble', cognate: true },
+  { w: 'report', kind: 'real', pattern: 'roots', tiles: ['re', 'port'], targetTileIdx: 1, options: ['reject', 'export'], es: 'informe o informar' },
+  { w: 'export', kind: 'real', pattern: 'roots', tiles: ['ex', 'port'], targetTileIdx: 1, options: ['extract', 'report'], es: 'exportar', cognate: true },
+  { w: 'construct', kind: 'real', pattern: 'roots', tiles: ['con', 'struct'], targetTileIdx: 1, options: ['contract', 'instruct'], es: 'construir', cognate: true },
+  { w: 'instruct', kind: 'real', pattern: 'roots', tiles: ['in', 'struct'], targetTileIdx: 1, options: ['inspect', 'construct'], es: 'instruir', cognate: true },
+  { w: 'reject', kind: 'real', pattern: 'roots', tiles: ['re', 'ject'], targetTileIdx: 1, options: ['respect', 'inject'], es: 'rechazar' },
+  { w: 'inject', kind: 'real', pattern: 'roots', tiles: ['in', 'ject'], targetTileIdx: 1, options: ['inspect', 'reject'], es: 'inyectar', cognate: true },
+  { w: 'erupt', kind: 'real', pattern: 'roots', tiles: ['e', 'rupt'], targetTileIdx: 1, options: ['eject', 'interrupt'], es: 'hacer erupción' },
+  { w: 'interrupt', kind: 'real', pattern: 'roots', tiles: ['in', 'ter', 'rupt'], targetTileIdx: 2, options: ['interject', 'erupt'], es: 'interrumpir', cognate: true },
+  { w: 'inspect', kind: 'real', pattern: 'roots', tiles: ['in', 'spect'], targetTileIdx: 1, options: ['inject', 'respect'], es: 'inspeccionar', cognate: true },
+  { w: 'respect', kind: 'real', pattern: 'roots', tiles: ['re', 'spect'], targetTileIdx: 1, options: ['report', 'inspect'], es: 'respeto', cognate: true },
+  { w: 'predict', kind: 'real', pattern: 'roots', tiles: ['pre', 'dict'], targetTileIdx: 1, options: ['prevent', 'contradict'], es: 'predecir', cognate: true },
+  { w: 'contradict', kind: 'real', pattern: 'roots', tiles: ['con', 'tra', 'dict'], targetTileIdx: 2, options: ['contrast', 'predict'], es: 'contradecir', cognate: true },
+  { w: 'subtract', kind: 'real', pattern: 'roots', tiles: ['sub', 'tract'], targetTileIdx: 1, options: ['subject', 'distract'], es: 'restar' },
+  { w: 'distract', kind: 'real', pattern: 'roots', tiles: ['dis', 'tract'], targetTileIdx: 1, options: ['disrupt', 'subtract'], es: 'distraer', cognate: true },
+  { w: 'inform', kind: 'real', pattern: 'roots', tiles: ['in', 'form'], targetTileIdx: 1, options: ['inspect', 'perform'], es: 'informar', cognate: true },
+  { w: 'perform', kind: 'real', pattern: 'roots', tiles: ['per', 'form'], targetTileIdx: 1, options: ['permit', 'inform'], es: 'actuar o realizar' },
+];
+
+export const W7_L4_RUNES: WordEntry[] = [
+  { w: 'zumption', kind: 'rune', pattern: 'tion_sion', tiles: ['zump', 'tion'], targetTileIdx: 1, options: ['zumpable', 'flimption'], azureRef: 'zumption', noSpeak: true },
+  { w: 'flimption', kind: 'rune', pattern: 'tion_sion', tiles: ['flimp', 'tion'], targetTileIdx: 1, options: ['flimpture', 'blaption'], azureRef: 'flimption', noSpeak: true },
+  { w: 'blaption', kind: 'rune', pattern: 'tion_sion', tiles: ['blap', 'tion'], targetTileIdx: 1, options: ['blapture', 'zumption'], azureRef: 'blaption', noSpeak: true },
+  { w: 'zockture', kind: 'rune', pattern: 'ture', tiles: ['zock', 'ture'], targetTileIdx: 1, options: ['zockable', 'vumpture'], azureRef: 'zockture', noSpeak: true },
+  { w: 'vumpture', kind: 'rune', pattern: 'ture', tiles: ['vump', 'ture'], targetTileIdx: 1, options: ['vumption', 'shogture'], azureRef: 'vumpture', noSpeak: true },
+  { w: 'shogture', kind: 'rune', pattern: 'ture', tiles: ['shog', 'ture'], targetTileIdx: 1, options: ['shogment', 'zockture'], azureRef: 'shogture', noSpeak: true },
+  { w: 'zumpable', kind: 'rune', pattern: 'able', tiles: ['zump', 'able'], targetTileIdx: 1, options: ['zumption', 'zockable'], azureRef: 'zumpable', noSpeak: true },
+  { w: 'zockable', kind: 'rune', pattern: 'able', tiles: ['zock', 'able'], targetTileIdx: 1, options: ['zockture', 'plishible'], azureRef: 'zockable', noSpeak: true },
+  { w: 'plishible', kind: 'rune', pattern: 'able', tiles: ['plish', 'ible'], targetTileIdx: 1, options: ['plishture', 'zumpable'], azureRef: 'plishible', noSpeak: true },
+  { w: 'prestruct', kind: 'rune', pattern: 'roots', tiles: ['pre', 'struct'], targetTileIdx: 1, options: ['preject', 'unstruct'], azureRef: 'prestruct', noSpeak: true },
+  { w: 'misrupt', kind: 'rune', pattern: 'roots', tiles: ['mis', 'rupt'], targetTileIdx: 1, options: ['misject', 'unrupt'], azureRef: 'misrupt', noSpeak: true },
+  { w: 'unject', kind: 'rune', pattern: 'roots', tiles: ['un', 'ject'], targetTileIdx: 1, options: ['unrupt', 'misject'], azureRef: 'unject', noSpeak: true },
+];
+
+export const W7_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Shifting Sands',
+    subtitle: 'World 7 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w7-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Past the hall of gold, the vault is filling with sand, and one door is open. Words get longer endings here: -tion, -ture and -able. Some have a root inside. Find the parts, read them in order, and hold the camp.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Shifting Sands Held',
+    subtitle: 'World 7 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w7-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The door is shut, and the sand is still. The camp is safe.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 7 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w7-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W7_LEVEL4: LevelConfig = {
+  ...W7_LEVEL3,
+  id: 'w7-l4',
+  num: 4,
+  name: 'Shifting Sands',
+  headline: 'Hold Shifting Sands',
+  description:
+    'One road splits in two round a pit of sand, and both roads run to the camp. Hold it while you read words with longer endings and roots.',
+  wordsSummary: 'words with longer endings and roots: ac|tion, pic|ture, read|able, re|port, plus runes',
+  rewardSummary: 'Shifting Sands held',
+  nextLevelId: undefined,
+  vowels: ['tion_sion', 'ture', 'able', 'roots'],
+  runeRate: 0.15,
+  realWords: W7_L4_REAL_WORDS,
+  runes: W7_L4_RUNES,
+  cutscenes: W7_L4_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -14802,6 +15034,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w7-l1': W7_LEVEL1,
   'w7-l2': W7_LEVEL2,
   'w7-l3': W7_LEVEL3,
+  'w7-l4': W7_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -14839,6 +15072,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w7-l1',
   'w7-l2',
   'w7-l3',
+  'w7-l4',
 ];
 
 export interface WorldDef {
@@ -14899,7 +15133,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 7,
     name: 'World 7: The Sunken Vault',
     subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
-    levelIds: ['w7-l1', 'w7-l2', 'w7-l3'],
+    levelIds: ['w7-l1', 'w7-l2', 'w7-l3', 'w7-l4'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];

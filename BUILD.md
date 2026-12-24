@@ -307,6 +307,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - Scout report wording (Claude, Dec 24, S-412): no report says "close it out", because the recorded word is the "near" close. Each World 6 level asks its kinds of question in its own order.
 - Battle order choices (Claude, Dec 24, S-413): all three choices fit the words next to the blank, so a student has to read the order. The answer shows only once on the card, and "a" or "an" never gives it away. The choices in src/data/battleOrderCheckFixes.ts win over the ones in the banks. Do not change them without Claude.
 - Rift Seal questions (Claude, Dec 24, S-414): all three choices fit the whole sentence, so a student has to read the passage. The answer is never in the title or in an earlier question, and "a" or "an" never gives it away. The questions are in src/data/riftSeal.ts. Do not change them without Claude.
+- World 7 words may end in -tion, -sion, -ture, -able or -ible, or hold a root (port, struct, ject, rupt, spect, dict, tract, form). The ending is always one tile and plays the ending; a root is one tile and plays the root. The rest of the word is split into its beats (in, spec, tion). (Claude, Dec 24, S-415)
+- Eight new rule cards: -tion and -sion, -ture, -able and -ible, what a root is, and four cards with two roots each. A root word shows the card that says what a root is once, then the card for its own root. (Claude, Dec 24, S-415)
+- When the mic hears the first part of a Shifting Sands word clearly and no ending (inspect for inspection), the Forge asks a Sound check and does not count a miss. Another ending (reader for readable) is a miss. (Claude, Dec 24, S-415)
+- World 7 Level 4 is Shifting Sands, with 64 real words and 12 made-up words from Claude's list only, and four Rift Locks: -tion with -sion, -ture, -able with -ible, and roots. (Claude, Dec 24, S-416)
+- Shifting Sands cards call the Ion Beam "the ion beam", the Sand Wraith "the sand wraith" or "the wraith", what the beam does to it "solid", the Shadow Twin "the shadow twin" or "the twin", and the level "the vault". (Claude, Dec 24, S-416)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

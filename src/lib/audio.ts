@@ -1,6 +1,7 @@
 import { assetUrl, isStaticHosting } from './assetUrl';
 import { endingOf, endingSoundKey, isEndingPattern } from '../data/endingWords';
 import { isPrefixPattern, prefixOf, prefixTileKey } from '../data/prefixWords'; // S-395
+import { isPartPattern, partOf, PART_PATTERNS, ROOT_CARDS } from '../data/partWords'; // S-415
 
 // S-337: a clip from a later words pack carries its own sound file as a third item.
 type ManifestEntry = string | [number, number] | [number, number, string];
@@ -154,7 +155,7 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // and i before a vowel says ee (the di in radio).
 // S-368 (Claude, Dec 22): Vault Gate adds endings. The tiles are the base and the ending (jump | s, stopp | ed, hop | ing).
 // The base tile plays the base word (base:hope for hoping, the word's own clip); the ending tile plays its sound in that word.
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e', 'er_est', 'ly', 'ful_less', 'ness_ment', 'dbl_er', 'drop_e_er', 'y_to_i', 'un', 're', 'pre', 'dis_mis', 'prefix']; // S-381: Rune Hall (dark | ness). S-395: Gilded Crypt (un | lock)
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e', 'er_est', 'ly', 'ful_less', 'ness_ment', 'dbl_er', 'drop_e_er', 'y_to_i', 'un', 're', 'pre', 'dis_mis', 'prefix', ...PART_PATTERNS, ...ROOT_CARDS]; // S-381: Rune Hall (dark | ness). S-395: Gilded Crypt (un | lock)
 /** S-326: patterns with a split mark before every part after the first. */
 export const MULTI_PART_PATTERNS = ['multi3', 'v_v'];
 export function isMultiPartPattern(pattern?: string): boolean {
@@ -208,6 +209,9 @@ export function tileSoundKey(
     // S-395: prefix | base, or prefix | the beats of a longer base.
     const prefixed = isPrefixPattern(pat) ? prefixOf(tiles.join('')) : null;
     if (prefixed) return prefixTileKey(prefixed, idx);
+    // S-415: a longer ending or a root (in | spec | tion, re | port): every tile has its own sound key.
+    const part = isPartPattern(pat) ? partOf(tiles.join('')) : null;
+    if (part && part.sounds.length === tiles.length) return part.sounds[idx];
     // S-326: a part said the way it sounds in the word (an | i | mal plays syl:i_soft).
     const said = isMultiPartPattern(pat) ? PART_SOUNDS[tiles.join('').toLowerCase()]?.[idx] : undefined;
     if (said) return `syl:${said}`;

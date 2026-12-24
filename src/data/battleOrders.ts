@@ -1022,6 +1022,61 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-416 (Claude, Dec 24): Shifting Sands battle orders, from docs/W7-L4-ORDERS.md (48, checked decodable for W7-L4 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l4_orders.py). The Ion Beam is "the ion beam", the Sand
+// Wraith "the wraith", what the beam does to it "solid", the Shadow Twin "the twin", the Rift Anchor "the camp". Do not
+// change an order, key or choice without Claude.
+export const W7_L4_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w7d01', text: "Take action before the first wave.", key: 'action', others: ['aim', 'direction'] },
+  { id: 'w7d02', text: "Hold your station by the fork.", key: 'station', others: ['ground', 'cannon'] },
+  { id: 'w7d03', text: "Any motion in the sand can be a wraith.", key: 'motion', others: ['action', 'version'] },
+  { id: 'w7d04', text: "The road splits, so each beast picks a direction.", key: 'direction', others: ['protection', 'prediction'] },
+  { id: 'w7d05', text: "A ring of light is your protection from hidden twins.", key: 'protection', others: ['escape', 'defender'] },
+  { id: 'w7d06', text: "Make an inspection of each road after each wave.", key: 'inspection', others: ['example', 'enemy'] },
+  { id: 'w7d07', text: "The construction of a new cannon takes just a moment.", key: 'construction', others: ['inspection', 'eruption'] },
+  { id: 'w7d08', text: "The prediction was right. Wraiths led the wave.", key: 'prediction', others: ['protection', 'direction'] },
+  { id: 'w7d09', text: "An eruption of sand hid the west road.", key: 'eruption', others: ['explosion', 'expansion'] },
+  { id: 'w7d10', text: "Each scout card has information on the next wave.", key: 'information', others: ['inspection', 'construction'] },
+  { id: 'w7d11', text: "The invasion will end at the camp if you do not stop it.", key: 'invasion', others: ['explosion', 'departure'] },
+  { id: 'w7d12', text: "An explosion goes right past a wraith until the ion beam makes it solid.", key: 'explosion', others: ['invasion', 'extension'] },
+  { id: 'w7d13', text: "Picture the fork in your mind before you plan.", key: 'picture', others: ['capture', 'inspect'] },
+  { id: 'w7d14', text: "The future of the vault rests on this fight.", key: 'future', others: ['nature', 'feature'] },
+  { id: 'w7d15', text: "It is the nature of sand to shift.", key: 'nature', others: ['tension', 'culture'] },
+  { id: 'w7d16', text: "Do not let the wraiths capture the camp.", key: 'capture', others: ['fracture', 'inspect'] },
+  { id: 'w7d17', text: "A mixture of light and blasts is the best plan.", key: 'mixture', others: ['picture', 'moisture'] },
+  { id: 'w7d18', text: "A wraith is a creature made of sand.", key: 'creature', others: ['feature', 'furniture'] },
+  { id: 'w7d19', text: "An adventure in the vault is never safe.", key: 'adventure', others: ['explosion', 'invasion'] },
+  { id: 'w7d20', text: "The camp is the last structure left standing.", key: 'structure', others: ['texture', 'fracture'] },
+  { id: 'w7d21', text: "The sand has a soft texture, but the wraiths are not soft.", key: 'texture', others: ['structure', 'mixture'] },
+  { id: 'w7d22', text: "A fracture in the wall let the sand spill in.", key: 'fracture', others: ['capture', 'structure'] },
+  { id: 'w7d23', text: "The runes tell of a lost culture.", key: 'culture', others: ['nature', 'lecture'] },
+  { id: 'w7d24', text: "The best feature of the ion beam is that it makes a wraith solid.", key: 'feature', others: ['creature', 'future'] },
+  { id: 'w7d25', text: "Each rune on the wall is readable.", key: 'readable', others: ['washable', 'fixable'] },
+  { id: 'w7d26', text: "A lost wave is fixable. Plan again.", key: 'fixable', others: ['readable', 'portable'] },
+  { id: 'w7d27', text: "The ion beam is affordable after you read a few runes.", key: 'affordable', others: ['enjoyable', 'dependable'] },
+  { id: 'w7d28', text: "Wraiths are predictable. They take turns at the fork.", key: 'predictable', others: ['portable', 'remarkable'] },
+  { id: 'w7d29', text: "A dependable plan has light on each road.", key: 'dependable', others: ['reasonable', 'flexible'] },
+  { id: 'w7d30', text: "It is reasonable to plan for two roads.", key: 'reasonable', others: ['remarkable', 'dependable'] },
+  { id: 'w7d31', text: "A ring of light makes a hidden twin visible.", key: 'visible', others: ['solid', 'slow'] },
+  { id: 'w7d32', text: "Is it possible to stop a wraith with no light? No.", key: 'possible', others: ['visible', 'sensible'] },
+  { id: 'w7d33', text: "If a twin is invisible, set up a ring of light.", key: 'invisible', others: ['incredible', 'enjoyable'] },
+  { id: 'w7d34', text: "A flexible plan can shift when the road splits.", key: 'flexible', others: ['sensible', 'visible'] },
+  { id: 'w7d35', text: "It is sensible to set the ion beam near the fork.", key: 'sensible', others: ['flexible', 'possible'] },
+  { id: 'w7d36', text: "The ion beam has incredible reach.", key: 'incredible', others: ['invisible', 'remarkable'] },
+  { id: 'w7d37', text: "Read each scout report before the wave.", key: 'report', others: ['card', 'map'] },
+  { id: 'w7d38', text: "It takes just a moment to construct a cannon.", key: 'construct', others: ['instruct', 'inspect'] },
+  { id: 'w7d39', text: "The scout cards instruct you on what to expect.", key: 'instruct', others: ['construct', 'inform'] },
+  { id: 'w7d40', text: "Do not reject the ion beam. Wraiths fear it.", key: 'reject', others: ['inject', 'respect'] },
+  { id: 'w7d41', text: "Sand will erupt from the pit when the wraiths rise.", key: 'erupt', others: ['drift', 'escape'] },
+  { id: 'w7d42', text: "A hornet can interrupt a cannon for a moment.", key: 'interrupt', others: ['erupt', 'instruct'] },
+  { id: 'w7d43', text: "Inspect the fork. Which road is weak?", key: 'inspect', others: ['respect', 'inject'] },
+  { id: 'w7d44', text: "Respect the wraiths. Blasts go right past them.", key: 'respect', others: ['inspect', 'reject'] },
+  { id: 'w7d45', text: "Can you predict which road a beast will take?", key: 'predict', others: ['report', 'remember'] },
+  { id: 'w7d46', text: "The scouts contradict each other on the east road.", key: 'contradict', others: ['respect', 'distrust'] },
+  { id: 'w7d47', text: "Each beast that slips past will subtract from the camp.", key: 'subtract', others: ['distract', 'export'] },
+  { id: 'w7d48', text: "Do not let the hornets distract you from the wraiths.", key: 'distract', others: ['subtract', 'interrupt'] },
+];
+
 // S-396 (Claude, Dec 23): Gilded Crypt battle orders, from docs/W7-L3-ORDERS.md (48, checked decodable for W7-L3 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l3_orders.py). The Gamma Ray is "the ray" and what it
 // leaves "the glow", the Gilded Beetle "the gold beetle", the Crystal Spider "the glass spider", the Rift Anchor "the
@@ -1099,6 +1154,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w7-l1': W7_L1_BATTLE_ORDERS,
   'w7-l2': W7_L2_BATTLE_ORDERS,
   'w7-l3': W7_L3_BATTLE_ORDERS,
+  'w7-l4': W7_L4_BATTLE_ORDERS,
 });
 
 /**
