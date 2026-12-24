@@ -322,6 +322,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - In Shifting Sands, when the mic hears the ending and the slip is in an earlier tile (espansion for expansion), the ending's rule card stays closed. The Forge says "You got the ending. Check this part, then read the word again." and lights the missed tile, which plays its sound. With no sure tile it says "Check the first part" and lights nothing. A root word says "You got the root." (Mr. Scott and Claude, Dec 24, S-430)
 - The mic names a tile only when every missed sound sits in that one tile. Pass and miss never depend on it. (Claude, Dec 24, S-430)
 - The blend sounds sl, sm, sn, fl, sk, sc, dr and tr, the word parts zhun, frac and ni, and the made-up word flimption are cut and joined from the game's own Leda clips. Mr. Scott picked each one by ear. Do not record them again. (Mr. Scott and Claude, Dec 24, S-424)
+- In Shifting Sands the mic checks each word's loud vowel. When the checker's clear first guess there is another vowel (constriction for construction), a low score is a miss and a middling score is one Sound check. The Spanish voice fit keeps its near vowels. (Claude, Dec 24, S-425)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

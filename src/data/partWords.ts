@@ -110,6 +110,20 @@ export const PART_TILE_SOUNDS: Record<string, number[]> = {
   distract: [3, 5], inform: [2, 3], perform: [2, 3],
 };
 
+// S-425 (Claude, Dec 24): the loud vowel of each Shifting Sands word: [which of the checker's sounds it is, counted from 0,
+// how many sounds the word has]. Words whose loud vowel is a vowel with r (report, portable, version) are left out.
+export const PART_LOUD_VOWEL: Record<string, [number, number]> = {
+  action: [0, 5], station: [2, 6], motion: [1, 5], direction: [2, 7], protection: [4, 9], inspection: [4, 9],
+  construction: [6, 11], prediction: [4, 9], eruption: [1, 6], information: [5, 9], tension: [1, 6], expansion: [4, 9],
+  extension: [4, 9], invasion: [3, 7], explosion: [5, 9], picture: [1, 5], future: [2, 5], nature: [1, 4], capture: [1, 5],
+  mixture: [1, 6], creature: [2, 5], adventure: [3, 7], structure: [3, 7], texture: [1, 6], fracture: [2, 6], culture: [1, 5],
+  feature: [1, 4], lecture: [1, 5], moisture: [1, 5], readable: [1, 7], washable: [1, 7], enjoyable: [3, 8], fixable: [1, 8],
+  predictable: [4, 11], dependable: [3, 10], reasonable: [1, 9], visible: [1, 7], possible: [1, 7], invisible: [3, 9],
+  flexible: [2, 9], sensible: [1, 8], incredible: [4, 10], export: [0, 6], construct: [6, 9], instruct: [5, 8], reject: [3, 6],
+  inject: [3, 6], erupt: [1, 4], interrupt: [5, 8], inspect: [4, 7], respect: [4, 7], predict: [4, 7], contradict: [7, 10],
+  subtract: [5, 8], distract: [5, 8],
+};
+
 export function partOf(word?: string): PartWord | null {
   return PART_WORDS[String(word || '').toLowerCase()] || null;
 }
