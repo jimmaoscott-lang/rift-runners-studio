@@ -27,7 +27,11 @@ export interface RiftSealPassage {
   title: string;
   /** One entry per sentence, exactly as the student reads it. Read aloud one sentence at a time. */
   sentences: Record<SealLength, string[]>;
-  /** Checks for the tap path; one is picked at random. */
+  /**
+   * Checks for the tap path. S-414 (Claude, Dec 24): all three choices fit the whole sentence, so only a student who
+   * read the passage knows the word. The key is never in the title (it stays on screen) or in an earlier question's
+   * sentence, and shows once in its own. Do not change them without Claude.
+   */
   checks: Record<SealLength, SealCheck[]>;
 }
 
@@ -60,20 +64,20 @@ const THE_RIFT_FROZE: RiftSealPassage = {
   },
   checks: {
     short: [
-      { sentence: 0, key: 'spun', others: ['froze', 'shrank'] },
-      { sentence: 1, key: 'froze', others: ['rose', 'shrank'] },
-      { sentence: 2, key: 'safe', others: ['white', 'thin'] },
+      { sentence: 0, key: 'white', others: ['red', 'big'] },
+      { sentence: 1, key: 'ice', others: ['glass', 'stone'] },
+      { sentence: 2, key: 'pass', others: ['gate', 'bridge'] },
     ],
     normal: [
-      { sentence: 0, key: 'gate', others: ['ridge', 'pass'] },
-      { sentence: 2, key: 'shrank', others: ['spun', 'froze'] },
-      { sentence: 3, key: 'froze', others: ['fell', 'shrank'] },
+      { sentence: 0, key: 'gate', others: ['bridge', 'cliff'] },
+      { sentence: 1, key: 'white', others: ['red', 'big'] },
+      { sentence: 4, key: 'pass', others: ['bridge', 'camp'] },
     ],
     long: [
-      { sentence: 0, key: 'gate', others: ['ridge', 'pass'] },
-      { sentence: 2, key: 'smoke', others: ['flame', 'ice'] },
-      { sentence: 3, key: 'shrank', others: ['spun', 'froze'] },
-      { sentence: 4, key: 'froze', others: ['fell', 'shrank'] },
+      { sentence: 0, key: 'gate', others: ['bridge', 'cliff'] },
+      { sentence: 2, key: 'stone', others: ['lake', 'ridge'] },
+      { sentence: 4, key: 'ice', others: ['glass', 'stone'] },
+      { sentence: 5, key: 'pass', others: ['bridge', 'camp'] },
     ],
   },
 };
@@ -114,20 +118,20 @@ const THE_DEEP_WENT_STILL: RiftSealPassage = {
   },
   checks: {
     short: [
-      { sentence: 0, key: 'deep', others: ['reef', 'coast'] },
-      { sentence: 2, key: 'boom', others: ['howl', 'bell'] },
-      { sentence: 3, key: 'still', others: ['deep', 'low'] },
+      { sentence: 0, key: 'beast', others: ['mist', 'snake'] },
+      { sentence: 1, key: 'sank', others: ['held', 'hit'] },
+      { sentence: 2, key: 'boom', others: ['hiss', 'flash'] },
     ],
     normal: [
-      { sentence: 0, key: 'reef', others: ['road', 'deep'] },
-      { sentence: 2, key: 'howl', others: ['boom', 'growl'] },
-      { sentence: 5, key: 'boom', others: ['howl', 'bell'] },
+      { sentence: 0, key: 'wave', others: ['boat', 'raft'] },
+      { sentence: 3, key: 'bell', others: ['reef', 'road'] },
+      { sentence: 5, key: 'boom', others: ['crack', 'flash'] },
     ],
     long: [
-      { sentence: 0, key: 'reef', others: ['road', 'deep'] },
-      { sentence: 4, key: 'gloom', others: ['foam', 'day'] },
-      { sentence: 5, key: 'bell', others: ['boat', 'hull'] },
-      { sentence: 7, key: 'boom', others: ['howl', 'bell'] },
+      { sentence: 0, key: 'wave', others: ['boat', 'raft'] },
+      { sentence: 1, key: 'ship', others: ['whale', 'hill'] },
+      { sentence: 5, key: 'bell', others: ['reef', 'road'] },
+      { sentence: 7, key: 'boom', others: ['crack', 'flash'] },
     ],
   },
 };
@@ -167,20 +171,20 @@ const THE_FORGE_WENT_DARK: RiftSealPassage = {
   },
   checks: {
     short: [
-      { sentence: 0, key: 'heart', others: ['hill', 'flare'] },
-      { sentence: 2, key: 'roar', others: ['crack', 'storm'] },
-      { sentence: 3, key: 'dark', others: ['dawn', 'red'] },
+      { sentence: 0, key: 'heart', others: ['mouth', 'floor'] },
+      { sentence: 1, key: 'torch', others: ['beam', 'light'] },
+      { sentence: 2, key: 'roar', others: ['crash', 'hiss'] },
     ],
     normal: [
-      { sentence: 1, key: 'heart', others: ['hill', 'road'] },
-      { sentence: 2, key: 'roar', others: ['crack', 'snow'] },
-      { sentence: 6, key: 'snow', others: ['rain', 'dawn'] },
+      { sentence: 1, key: 'heart', others: ['mouth', 'floor'] },
+      { sentence: 3, key: 'flare', others: ['line', 'gate'] },
+      { sentence: 5, key: 'crack', others: ['boom', 'hiss'] },
     ],
     long: [
-      { sentence: 1, key: 'hill', others: ['road', 'cliff'] },
-      { sentence: 2, key: 'red', others: ['dark', 'gray'] },
-      { sentence: 5, key: 'cliff', others: ['road', 'hill'] },
-      { sentence: 8, key: 'snow', others: ['rain', 'smoke'] },
+      { sentence: 1, key: 'hill', others: ['house', 'ship'] },
+      { sentence: 5, key: 'flare', others: ['line', 'gate'] },
+      { sentence: 7, key: 'crack', others: ['boom', 'hiss'] },
+      { sentence: 9, key: 'dawn', others: ['night', 'last'] },
     ],
   },
 };
@@ -222,20 +226,20 @@ const THE_FORTRESS_WENT_DARK: RiftSealPassage = {
   },
   checks: {
     short: [
-      { sentence: 1, key: 'escort', others: ['hornet', 'airship'] },
-      { sentence: 2, key: 'shell', others: ['gate', 'road'] },
-      { sentence: 4, key: 'dark', others: ['still', 'quiet'] },
+      { sentence: 1, key: 'swarm', others: ['tank', 'hornet'] },
+      { sentence: 2, key: 'sky', others: ['sun', 'light'] },
+      { sentence: 3, key: 'fell', others: ['fled', 'hid'] },
     ],
     normal: [
-      { sentence: 1, key: 'gate', others: ['road', 'foot'] },
-      { sentence: 2, key: 'beam', others: ['silo', 'hornet'] },
-      { sentence: 4, key: 'beacon', others: ['gate', 'silo'] },
+      { sentence: 1, key: 'gate', others: ['rift', 'sky'] },
+      { sentence: 3, key: 'escort', others: ['airship', 'insect'] },
+      { sentence: 6, key: 'crack', others: ['boom', 'hiss'] },
     ],
     long: [
-      { sentence: 1, key: 'metal', others: ['steel', 'stone'] },
-      { sentence: 5, key: 'far', others: ['close', 'high'] },
-      { sentence: 6, key: 'foot', others: ['top', 'gate'] },
-      { sentence: 9, key: 'quiet', others: ['cold', 'clear'] },
+      { sentence: 1, key: 'gate', others: ['rift', 'sky'] },
+      { sentence: 5, key: 'cannon', others: ['radar', 'robot'] },
+      { sentence: 6, key: 'foot', others: ['top', 'back'] },
+      { sentence: 9, key: 'quiet', others: ['clear', 'bright'] },
     ],
   },
 };

@@ -4,6 +4,7 @@
 // The pay and the gaps match the Balance Lab rule (src/balance/readingExtras.ts, S-124), so the Lab and the game agree.
 import { DifficultyId, FORGE_CONFIG, getLevelWaves, LevelConfig, LevelId } from './level1';
 import { getGapExtra, getReadingExtrasRule, ORDER_WORD_EQ } from '../balance/readingExtras';
+import { withCheckFixes } from './battleOrderCheckFixes';
 
 export interface BattleOrder {
   id: string;
@@ -1076,7 +1077,8 @@ export const W7_L3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7c48', text: "Do not misunderstand the gold coat. The ray goes right past it.", key: 'misunderstand', others: ['misinform', 'mistake'] },
 ];
 
-export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
+// S-413: the check choices in battleOrderCheckFixes.ts replace the ones written in the banks above.
+export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withCheckFixes<LevelId>({
   'w3-l5': W3_BATTLE_ORDERS,
   'w3-l6': W3_L6_BATTLE_ORDERS,
   'w4-l1': W4_L1_BATTLE_ORDERS,
@@ -1097,7 +1099,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = {
   'w7-l1': W7_L1_BATTLE_ORDERS,
   'w7-l2': W7_L2_BATTLE_ORDERS,
   'w7-l3': W7_L3_BATTLE_ORDERS,
-};
+});
 
 /**
  * Does the gap before wave `nextWave` get a battle order? Same rule as the Lab: 3 cards a level in World 3, spread

@@ -305,6 +305,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Settings, teacher rows (Mr. Scott and Claude, Dec 24, S-409): Speak First Tries, Spoken Runes, the mic tester with its Save button, the saved voice fit list and Reset All Voice Fits show only in Teacher Mode. Students keep the Sound check buttons.
 - Settings layout (Mr. Scott, Dec 24, S-410): the student Settings screen has five sections in this order: Reading, Battle, Sound, Microphone, Help. All teacher tools sit in one block below them, in the groups Class setup, Reports and Testing. A new student setting goes in one of the five sections; a new teacher setting goes in the teacher block.
 - Scout report wording (Claude, Dec 24, S-412): no report says "close it out", because the recorded word is the "near" close. Each World 6 level asks its kinds of question in its own order.
+- Battle order choices (Claude, Dec 24, S-413): all three choices fit the words next to the blank, so a student has to read the order. The answer shows only once on the card, and "a" or "an" never gives it away. The choices in src/data/battleOrderCheckFixes.ts win over the ones in the banks. Do not change them without Claude.
+- Rift Seal questions (Claude, Dec 24, S-414): all three choices fit the whole sentence, so a student has to read the passage. The answer is never in the title or in an earlier question, and "a" or "an" never gives it away. The questions are in src/data/riftSeal.ts. Do not change them without Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

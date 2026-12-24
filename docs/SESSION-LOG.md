@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-414): S-414: Rift Seal questions (studio-code/S-414).
+
+## 2026-12-24 (S-413): S-413: battle order check choices (studio-code/S-413).
+
 ## 2026-12-24 (S-412): S-412: scout report wording and World 6 question order (studio-code/S-412).
 
 ## 2026-12-24 (S-410): S-410: reorganized SettingsModal into five student sections (Reading, Battle, Sound, Microphone, Help) at 14px+ text, moved all teacher controls into one amber teacher block (Class setup, Reports, Testing), and updated ResultsScreen Half Speed tip.
