@@ -205,17 +205,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <Languages className="h-3.5 w-3.5" />
             <span>Español{ellActiveCount > 0 ? ` (${ellActiveCount})` : ''}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              sound.sfx('tap');
-              onOpenSettings();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/70 bg-purple-950/75 px-3 py-2 text-xs font-semibold text-purple-100 hover:border-cyan-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
-            Voice: {progress.settings.wardenVoice}
-          </button>
           {progress.settings.skinShop !== false && (
             <button
               type="button"

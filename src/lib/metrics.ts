@@ -695,6 +695,7 @@ export function loadProgress(): StoredProgress {
     mergedSettings.chromeBackup = mergedSettings.chromeBackup === true;
     mergedSettings.skinShop = mergedSettings.skinShop !== false;
     mergedSettings.sealLength = asSealLength(mergedSettings.sealLength);
+    mergedSettings.wardenVoice = 'Leda';
     if (
       typeof mergedSettings.teacherCode !== 'string' ||
       !/^[A-Za-z0-9]{4,20}$/.test(mergedSettings.teacherCode)

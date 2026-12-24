@@ -559,7 +559,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               <div className="text-sm text-slate-200 leading-snug">
                 <div className="font-bold text-cyan-200">Need a little more time to read?</div>
                 <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
-                  You can turn battle speed down to 0.5x (Half Speed) in Settings (Focus Mode), or tap the speed button during battle.
+                  You can turn battle speed down to 0.5x (Half Speed) in Settings (Half Speed), or tap the speed button during battle.
                 </p>
               </div>
             </div>

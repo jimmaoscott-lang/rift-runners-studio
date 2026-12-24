@@ -15,7 +15,6 @@ interface CutscenePlayerProps {
   spanishCaptions?: boolean;
   teacherMode?: boolean;
   onComplete: () => void;
-  onOpenVoicePicker?: () => void;
   onOpenEll?: () => void;
   onUploadCustomVideo?: (id: CutsceneId, url: string) => void;
 }
@@ -29,7 +28,6 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
   spanishCaptions = false,
   teacherMode = false,
   onComplete,
-  onOpenVoicePicker,
   onOpenEll,
   onUploadCustomVideo,
 }) => {
@@ -256,20 +254,6 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
             >
               <Languages className="h-3.5 w-3.5" />
               <span>Español</span>
-            </button>
-          )}
-          {onOpenVoicePicker && (
-            <button
-              type="button"
-              onClick={() => {
-                sound.stopSpeaking();
-                sound.sfx('tap');
-                onOpenVoicePicker();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/60 bg-purple-950/60 px-2.5 py-1 text-xs font-semibold text-purple-100 hover:border-cyan-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
-              Voice: {wardenVoice}
             </button>
           )}
           {teacherMode && onUploadCustomVideo && (

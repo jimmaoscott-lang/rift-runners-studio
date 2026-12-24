@@ -301,6 +301,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Worlds 1 to 5 mic (Claude, Dec 24, S-411): when a one-beat word passes on the mic but the checker's first guess for its vowel is plainly another vowel, the Forge asks a Sound check with the word's own three choices. A right tap pays as a spoken read; a wrong tap is a normal miss. It is never a miss by itself.
 - When the mic hears only the base of a prefix word (lock for unlock), the game shows the Sound check and does not count a miss. Another prefix the checker can hear (dislike read as mislike) is a miss. (Claude, Dec 23 and 24, S-404)
 - The mic accepts the clear and the quick way to say re- and pre- (ree-turn and rih-turn). (Claude, Dec 23, S-404)
+- Voice (Mr. Scott, Dec 24, S-408): the game voice is Leda. There is no voice picker for students or teachers.
+- Settings, teacher rows (Mr. Scott and Claude, Dec 24, S-409): Speak First Tries, Spoken Runes, the mic tester with its Save button, the saved voice fit list and Reset All Voice Fits show only in Teacher Mode. Students keep the Sound check buttons.
+- Settings layout (Mr. Scott, Dec 24, S-410): the student Settings screen has five sections in this order: Reading, Battle, Sound, Microphone, Help. All teacher tools sit in one block below them, in the groups Class setup, Reports and Testing. A new student setting goes in one of the five sections; a new teacher setting goes in the teacher block.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

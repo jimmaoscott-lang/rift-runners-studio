@@ -1923,7 +1923,6 @@ export default function App() {
             setVictoryCutsceneFadeIn(false);
             dispatch({ type: 'CUTSCENE_DONE' });
           }}
-          onOpenVoicePicker={() => dispatch({ type: 'SET_SETTINGS_OPEN', open: true })}
           onOpenEll={openEllModal}
           onUploadCustomVideo={teacherMode ? handleUploadCustomVideo : undefined}
         />
