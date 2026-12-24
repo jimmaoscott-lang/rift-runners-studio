@@ -321,6 +321,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Shifting Sands scout reports ask about cause and effect, as at Gilded Crypt: why to plan for more beasts, what hurts a sand wraith, what the ion beam does to it, why one kind of cannon is not enough. (Claude, Dec 24, S-422)
 - In Shifting Sands, when the mic hears the ending and the slip is in an earlier tile (espansion for expansion), the ending's rule card stays closed. The Forge says "You got the ending. Check this part, then read the word again." and lights the missed tile, which plays its sound. With no sure tile it says "Check the first part" and lights nothing. A root word says "You got the root." (Mr. Scott and Claude, Dec 24, S-430)
 - The mic names a tile only when every missed sound sits in that one tile. Pass and miss never depend on it. (Claude, Dec 24, S-430)
+- The blend sounds sl, sm, sn, fl, sk, sc, dr and tr, the word parts zhun, frac and ni, and the made-up word flimption are cut and joined from the game's own Leda clips. Mr. Scott picked each one by ear. Do not record them again. (Mr. Scott and Claude, Dec 24, S-424)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

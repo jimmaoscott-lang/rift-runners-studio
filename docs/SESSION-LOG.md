@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-424): S-424: eleven picked sounds added from studio-code/S-424; words2/sprite.mp3 11377581 bytes, SHA-256 checked.
+
 ## 2026-12-24 (S-430): S-430: a mic miss before the ending points at the missed tile (studio-code/S-430).
 
 ## 2026-12-24 (S-423): S-423: Shifting Sands looks.
