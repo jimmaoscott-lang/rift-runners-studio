@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-23 (S-397): S-397: Gilded Crypt clips: words, made-up words, nine word parts and five rule lines (words2) (all 85 of 85 keys packed into words2/sprite.mp3 and 5 rule lines into ui/sprite.mp3 in voice Leda; check:audio: Checked 4765 "en" clips in 2 words packs; words/sprite.mp3: 3927 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 838 "en" clips, 1118.28s, 8946861 bytes; 0 new key fails, 55 missing S-398 keys; ui/sprite.mp3: 162 "en" clips, 10912557 bytes; keys needing >2 tries: misjudge [3 tries], preploon [6 tries]).
+
 ## 2026-12-23 (S-403): S-403: Gilded Crypt looks.
 
 ## 2026-12-23 (S-402): S-402: Gilded Crypt scout reports (studio-code/S-402).
