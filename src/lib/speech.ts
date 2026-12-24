@@ -1,4 +1,4 @@
-import { isPartPattern, partOf, type PartEnd, type PartWord } from '../data/partWords'; // S-415
+import { isPartPattern, partOf, PART_TILE_SOUNDS, type PartEnd, type PartWord } from '../data/partWords'; // S-415, S-430
 import { decidePartCheck } from './tapCheck'; // S-415
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
@@ -27,6 +27,9 @@ export interface SpeechDiagnostic {
   usedProfile?: boolean;
   usedSpanishFit?: boolean; // S-130: the Spanish voice fit turned a miss into a pass (teacher note count)
   doubt?: { expected: string; heard: string }; // S-406: the word passed, but one sound may be another: the Forge asks a Sound check
+  // S-430: a Shifting Sands miss that sits before an ending that was heard (or before a root that was heard). tile: which
+  // tile, when the mic is sure. The Forge then leaves the ending's card closed and points at the tile.
+  firstPart?: { tile?: number };
   observed?: ObservedPhoneme;
 }
 
@@ -1333,7 +1336,34 @@ export function lostPartSound(ph: HeardSound[]): { want: string; heard: string; 
   return doubt;
 }
 
+/**
+ * S-430 (Claude, Dec 24): which tile a Shifting Sands miss sits in. sounds: the checker's sounds before the ending (a root
+ * word: all of them). A sound is missed when it scored under 40 and the checker's first guess is another sound, or under 15.
+ * A weak vowel (uh, er) is counted only when no vowel was heard there at all: a full vowel there is a right reading. The word's first consonant is counted only
+ * when another sound of its tile is missed too: the checker often mishears the very first sound.
+ * Answers a tile only when every missed sound sits in one tile, and for a root word only when that tile is not the root.
+ * undefined: the mic cannot say (the checker split the word another way, or more than one tile is weak).
+ */
+export function missedPartTile(word: string, info: PartWord, sounds: HeardSound[]): number | undefined {
+  const counts = PART_TILE_SOUNDS[String(word || '').toLowerCase()] || (info.end && info.sounds.length === 2 ? [sounds.length] : null);
+  if (!counts || counts.reduce((a, n) => a + n, 0) !== sounds.length) return undefined;
+  const isVowel = (p: string) => VOWELS.includes(p) || /.ɹ$/.test(p);
+  const weak = (q: HeardSound) => ['ə', 'ɚ'].includes(q.p) && (isVowel(topSound(q)) || (q.score || 0) >= 15);
+  const missed = (q: HeardSound) => !weak(q) && ((q.score || 0) < 15 || ((q.score || 0) < 40 && Boolean(topSound(q)) && topSound(q) !== q.p));
+  const tiles: number[] = [];
+  let at = 0;
+  counts.forEach((n, t) => {
+    const bad = sounds.slice(at, at + n).map((q, i) => (missed(q) ? at + i : -1)).filter((i) => i >= 0);
+    if (bad.length && !(bad.length === 1 && bad[0] === 0 && !isVowel(sounds[0].p))) tiles.push(t);
+    at += n;
+  });
+  if (tiles.length !== 1) return undefined;
+  if (!info.end && tiles[0] === counts.length - 1) return undefined; // the root itself: its card is the right help
+  return tiles[0];
+}
+
 function scorePartWord(
+  target: string,
   w: { accuracy?: number },
   ph: HeardSound[],
   info: PartWord,
@@ -1354,9 +1384,13 @@ function scorePartWord(
   const tail = ending ? ph.slice(ph.length - ending.len).map((q) => Math.round(q.score || 0)).join('/') : '';
   const note = ending ? `first part [${base.note}], ending ${info.end} ${tail}${ending.wrong ? ` (sounded like ${ending.wrong.heard})` : ending.heard ? '' : ' (ending not heard)'}, word ${acc}` : base.note;
   const miss = (kind: SpeechDiagnostic['kind'], more: Partial<SpeechDiagnostic> = {}, tag = '') => ({ outcome: 'miss' as const, note: note + tag, diagnostic: { ...base.diagnostic, kind, score: acc, ...more } });
-  if (base.outcome !== 'match') return { ...base, note };
+  // S-430: the ending was heard, so the miss sits before it (espansion for expansion). A root word: only when the tile is known.
+  const tile = missedPartTile(target, info, sounds);
+  const first: Partial<SpeechDiagnostic> = (ending ? ending.heard && !ending.wrong : tile !== undefined) ? { firstPart: tile === undefined ? {} : { tile } } : {};
+  const firstTag = first.firstPart ? `, miss before the ${ending ? 'ending' : 'root'}${tile === undefined ? '' : `, tile ${tile + 1}`}` : '';
+  if (base.outcome !== 'match') return { ...base, note: note + firstTag, diagnostic: { ...base.diagnostic, ...first } };
   const lost = lostPartSound(sounds);
-  if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard) }, `, lost ${lost.want}`);
+  if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard), ...first }, `, lost ${lost.want}${firstTag}`);
   if (ending?.wrong) return miss('consonant', { expected: plainSwapSound(ending.wrong.want), heard: plainSwapSound(ending.wrong.heard) });
   if (ending && !ending.heard) return miss('ending', { expected: 'ending', heard: '' });
   if (acc < wordMin) return miss('unclear');
@@ -1617,7 +1651,7 @@ export function scoreAzureWord(
   if (isPartPattern(explicitKey)) {
     const info = partOf(target);
     const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
-    const scored = info ? scorePartWord(w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null;
+    const scored = info ? scorePartWord(target, w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null; // S-430: target
     return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
   }
   // S-368: a word with an ending: its base by the base's own rule, then the ending.

@@ -26,7 +26,7 @@ import { speech } from '../lib/speech';
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { isPrefixPattern, PREFIX_CARD } from '../data/prefixWords'; // S-395
-import { isPartPattern, rootCardOf } from '../data/partWords'; // S-415
+import { isPartPattern, partOf, rootCardOf } from '../data/partWords'; // S-415, S-430
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
 import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
@@ -118,6 +118,12 @@ function hintSoundPhrase(entry: WordEntry, pat: string): string {
   return pat.length > 1 ? `"${hintSoundName(entry, pat)}" sound` : 'vowel sound';
 }
 
+// S-430: a Shifting Sands mic miss that sits before a heard ending or root. The card stays closed; this line shows.
+export function firstPartLine(word: string, tileKnown: boolean): string {
+  const got = partOf(word)?.end ? 'ending' : 'root';
+  return `You got the ${got}. Check ${tileKnown ? 'this part' : 'the first part'}, then read the word again.`;
+}
+
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -158,6 +164,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [showTiles, setShowTiles] = useState(false);
   const [showMeaning, setShowMeaning] = useState(false);
   const [blendTileIdx, setBlendTileIdx] = useState<number | null>(null);
+  const [checkTileIdx, setCheckTileIdx] = useState<number | null>(null); // S-430: the tile the mic missed
   const [listening, setListening] = useState(false);
   // S-346: when the word changes or the Forge closes while the mic is open, the listen is cancelled
   // and its result is dropped, so game sound comes back and the old word is never scored.
@@ -258,6 +265,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     setShowTiles(false);
     setShowMeaning(false);
     setBlendTileIdx(null);
+    setCheckTileIdx(null); // S-430
     shownAtRef.current = performance.now();
   }, []);
 
@@ -862,11 +870,24 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       }
     }
 
-    if (nextTries === 1) {
+    // S-430: the ending (or the root) was heard and the miss sits before it. Its card would teach what the student just did
+    // right, so the card stays closed: the line says so, and the missed tile lights up and plays its sound.
+    const firstPart = isPartPattern(pat) && cur.kind !== 'rune' ? res.diagnostic?.firstPart : undefined;
+    if (nextTries === 1 && firstPart) {
+      const tileArr = cur.tiles || [];
+      const t = typeof firstPart.tile === 'number' && firstPart.tile >= 0 && firstPart.tile < tileArr.length ? firstPart.tile : null;
+      setShowTiles(true);
+      setCheckTileIdx(t);
+      setFeedback(firstPartLine(cur.w, t !== null));
+      if (t !== null) {
+        void sound.speakPhoneme(tileSoundKey(tileArr, t, { pattern: String(pat), vowelSound: cur.vowelSound, targetTileIdx: cur.targetTileIdx }));
+      }
+    } else if (nextTries === 1) {
       setShowTiles(true);
       setFeedback(`Let's check the ${hintSoundPhrase(cur, pat)}, then read it again.`);
       openRuleForCurrent(false);
     } else {
+      setCheckTileIdx(null); // S-430
       setRevealed(true);
       setShowTiles(true);
       const correctIdx = choices.indexOf(cur.w);
@@ -1078,6 +1099,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                   const isTarget = !syllableTiles && idx === (cur.targetTileIdx ?? 1);
                   const isSilentE = isSilentETile(tileArr, idx, curPat);
                   const isBlendingNow = blendTileIdx === idx;
+                  const isCheckTile = checkTileIdx === idx; // S-430: the tile the mic missed
                   return (
                     <React.Fragment key={idx}>
                     {/* S-326: a long word (fan | tas | tic) has a split mark before every part after the first. */}
@@ -1090,6 +1112,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                     )}
                     <button
                       type="button"
+                      data-check-tile={isCheckTile ? 'true' : undefined}
                       onClick={() =>
                         sound.speakPhoneme(
                           tileSoundKey(tileArr, idx, {
@@ -1109,6 +1132,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                       className={`flex h-12 min-w-12 px-2 items-center justify-center rounded-xl border-2 font-reading text-2xl sm:text-3xl font-bold transition-transform cursor-pointer ${
                         isBlendingNow
                           ? 'scale-105 border-cyan-300 bg-cyan-400/30 text-white shadow-[0_0_12px_rgba(34,211,238,0.55)]'
+                          : isCheckTile
+                          ? 'border-amber-400 bg-amber-500/20 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.55)]'
                           : isSilentE
                           ? 'border-dashed border-amber-400/75 bg-amber-500/10 text-amber-200/80'
                           : isTarget

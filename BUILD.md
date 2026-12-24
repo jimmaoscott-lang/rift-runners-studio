@@ -319,6 +319,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Shifting Sands health: Easy 0.20, Normal 0.28, Hard 0.38, Expert 0.40 with 10% more creatures; 760 start crystals. Easy and Normal have their own wave lists. The Chrono Tower does two fifths of its harm here, as at Gilded Crypt. (Claude, Dec 24, smart plans on the traced map, S-421)
 - On Shifting Sands the Rift Anchor badge sits to the left of the lamp post, as at Gilded Crypt. (Claude, Dec 24, S-421)
 - Shifting Sands scout reports ask about cause and effect, as at Gilded Crypt: why to plan for more beasts, what hurts a sand wraith, what the ion beam does to it, why one kind of cannon is not enough. (Claude, Dec 24, S-422)
+- In Shifting Sands, when the mic hears the ending and the slip is in an earlier tile (espansion for expansion), the ending's rule card stays closed. The Forge says "You got the ending. Check this part, then read the word again." and lights the missed tile, which plays its sound. With no sure tile it says "Check the first part" and lights nothing. A root word says "You got the root." (Mr. Scott and Claude, Dec 24, S-430)
+- The mic names a tile only when every missed sound sits in that one tile. Pass and miss never depend on it. (Claude, Dec 24, S-430)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

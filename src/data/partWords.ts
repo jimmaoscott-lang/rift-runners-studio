@@ -98,6 +98,18 @@ export const PART_WORDS: Record<string, PartWord> = {
   unject: { root: 'ject', sounds: ['syl:un', 'syl:ject'] },
 };
 
+// S-430 (Claude, Dec 24): how many of the checker's sounds each tile holds, for the tiles before the ending (a root word: every
+// tile). Only words with two or more such tiles are listed; the mic uses it to say which tile a miss sits in. direction, eruption
+// and erupt are left out: the checker hears their first vowel and the r as one sound across two tiles.
+export const PART_TILE_SOUNDS: Record<string, number[]> = {
+  protection: [3, 3], inspection: [2, 4], construction: [3, 5], information: [2, 2, 2], expansion: [3, 3], extension: [3, 3],
+  invasion: [2, 2], explosion: [3, 3], adventure: [2, 3], departure: [2, 2], furniture: [2, 2], enjoyable: [2, 2],
+  predictable: [3, 4], affordable: [1, 3], remarkable: [2, 3], dependable: [2, 4], reasonable: [2, 3], invisible: [2, 3],
+  incredible: [2, 4], report: [2, 3], export: [3, 3], construct: [3, 6], instruct: [2, 6], reject: [2, 4], inject: [2, 4],
+  interrupt: [2, 2, 4], inspect: [2, 5], respect: [2, 5], predict: [3, 4], contradict: [3, 3, 4], subtract: [3, 5],
+  distract: [3, 5], inform: [2, 3], perform: [2, 3],
+};
+
 export function partOf(word?: string): PartWord | null {
   return PART_WORDS[String(word || '').toLowerCase()] || null;
 }
