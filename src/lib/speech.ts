@@ -1040,6 +1040,21 @@ const SAME: Record<string, string[]> = {
 };
 
 const NASAL = ['m', 'n', 'ŋ'];
+// S-411 (Claude, Dec 24): one-beat words (Worlds 1 to 5). Robot voice tests found wrong vowels that pass ("jit" for jet,
+// "chop" for chap, "curd" for card, "cone" for core): the word's own vowel scores well enough, yet the checker's first guess
+// is plainly another vowel. A few right readings look the same, so this is never a miss. It is a doubt, as in S-406: the
+// word still passes, and the Forge asks one Sound check with the word's own three choices. A doubt is:
+//   - the first guess for the vowel is a vowel the word does not accept, at 95 or more, while the word's own vowel is under
+//     80 in the guesses (or not in them); or
+//   - an or, ore or oar word whose first guess is a plain long o with no r, while the or sound scored under 60.
+// With the Spanish voice fit on, the vowel pairs Spanish does not keep apart are left alone.
+const ONE_BEAT_DOUBT_GUESS = 95;
+const ONE_BEAT_DOUBT_OWN = 80;
+const OR_LONG_O_SCORE = 60;
+const ONE_BEAT_NEAR_VOWEL_ES: Record<string, string[]> = {
+  'æ': ['ɑ', 'ɔ', 'a'], 'ɑ': ['æ', 'a', 'oʊ', 'o'], 'ɔ': ['oʊ', 'o', 'æ'], 'ɪ': ['ɛ', 'i', 'e'], 'ɛ': ['ɪ', 'e', 'eɪ'],
+  'ʌ': ['ɑ', 'ɔ', 'a', 'æ'], 'ɝ': ['ɛ', 'e', 'eɪ', 'i', 'ɪ', 'u', 'ʊ'],
+};
 const CONS_PLAIN: Record<string, string> = {
   b: 'b', d: 'd', f: 'f', g: 'g', h: 'h', j: 'y', k: 'k', l: 'l', m: 'm', n: 'n', p: 'p', s: 's', t: 't',
   v: 'v', w: 'w', z: 'z', ɹ: 'r', ŋ: 'ng', ʃ: 'sh', tʃ: 'ch', dʒ: 'j', θ: 'th', ð: 'th', ʒ: 'zh',
@@ -2332,9 +2347,17 @@ export function scoreAzureWord(
 
   const passed = vowelPass && consPass && wordPass;
   let diagnostic: SpeechDiagnostic;
+  // S-411: the word passed, but its vowel may be another vowel.
+  const vowelDoubt =
+    passed && topOther && !usedSpanishL1 && !relaxedShortIOK &&
+    (bestList[0]?.score || 0) >= ONE_BEAT_DOUBT_GUESS && targetCandScore < ONE_BEAT_DOUBT_OWN &&
+    !(spanishL1 && top && (ONE_BEAT_NEAR_VOWEL_ES[want] || []).includes(top));
+  const orDoubt = passed && !vowelDoubt && rKey === 'or' && Boolean(top && ['oʊ', 'o'].includes(top)) && vs < OR_LONG_O_SCORE;
+  const doubtHeard = orDoubt ? 'long o' : (rControlled && top && R_CONTROLLED_NAME[top]) || ipaToPlainSound(top) || String(top || '');
   if (passed) {
     diagnostic = {
       kind: 'pass',
+      ...(vowelDoubt || orDoubt ? { doubt: { expected: rControlled ? explicitKey : ipaToPlainSound(want) || want, heard: doubtHeard } } : {}),
       score: Math.round(w.accuracy || 0),
       usedGrace: graceActive,
       usedProfile: Boolean(activeProfile || usedSpanishL1),
@@ -2407,7 +2430,7 @@ export function scoreAzureWord(
     : graceActive
     ? ' [grace]'
     : '';
-  const note = `vowel ${v.p} ${Math.round(vs)}${top ? ` (heard ${top})` : ''}${digraphDetail}${consSwap ? `, swap ${CONS_PLAIN[consSwap.want] || consSwap.want}>${CONS_PLAIN[consSwap.heard] || consSwap.heard}` : ''}, cons ${consSummary || 'n/a'}, word ${Math.round(w.accuracy || 0)}${tag}`;
+  const note = `vowel ${v.p} ${Math.round(vs)}${top ? ` (heard ${top})` : ''}${vowelDoubt || orDoubt ? ` doubt>${doubtHeard}` : ''}${digraphDetail}${consSwap ? `, swap ${CONS_PLAIN[consSwap.want] || consSwap.want}>${CONS_PLAIN[consSwap.heard] || consSwap.heard}` : ''}, cons ${consSummary || 'n/a'}, word ${Math.round(w.accuracy || 0)}${tag}`;
 
   return {
     outcome: passed ? 'match' : 'miss',

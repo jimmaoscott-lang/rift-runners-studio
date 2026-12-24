@@ -298,6 +298,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - On Gilded Crypt the Rift Anchor badge sits to the left of the lamp post, as on Rune Hall. (Claude, Dec 23, S-401)
 - Gilded Crypt scout reports ask about cause and effect, as at Rune Hall: why light does not hurt a glass spider, what passes the coat of gold, what the glow does, why rays go apart. (Claude, Dec 23, S-402)
 - World 6 mic, second pass (Claude, Dec 24, S-406): when a World 6 word passes on the mic but the checker's first guess for one sound is another sound, the Forge asks a Sound check with the word's own three choices. A right tap pays as a spoken read; a wrong tap is a normal miss. It is never a miss by itself. Prefix words wait for S-404's test.
+- Worlds 1 to 5 mic (Claude, Dec 24, S-411): when a one-beat word passes on the mic but the checker's first guess for its vowel is plainly another vowel, the Forge asks a Sound check with the word's own three choices. A right tap pays as a spoken read; a wrong tap is a normal miss. It is never a miss by itself.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-411): S-411: Worlds 1 to 5 mic rule, a doubtful vowel opens the Sound check (studio-code/S-411).
+
 ## 2026-12-24 (S-406): S-406: World 6 mic rule, second pass (studio-code/S-406).
 
 ## 2026-12-24 (W7-L4 art): Art bank: added map_w7_l4_shifting_sands_1798099627608.jpg (not wired in).
