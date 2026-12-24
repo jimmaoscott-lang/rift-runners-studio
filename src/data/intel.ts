@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-420 (Claude, W7-L4 brief). New Spanish lines for the Spanish teacher review.
+  sandwraith: {
+    id: 'sandwraith',
+    does: 'A fast wraith made of sand. Shots and blasts go right past it.',
+    beats: 'Light can hurt it. The ion beam makes it solid for a moment, and then each cannon can hit it.',
+    esDoes: 'Un espectro rápido hecho de arena. Los disparos y las explosiones lo atraviesan sin hacerle daño.',
+    esBeats: 'La luz sí le hace daño. El rayo de iones lo vuelve sólido por un momento, y entonces todos los cañones le dan.',
+  },
+  shadowtwin: {
+    id: 'shadowtwin',
+    does: 'A fast shadow that is hidden in the darkness. You can not hit it until it is inside a ring of light.',
+    beats: 'When it breaks, it splits into two wisps.',
+    esDoes: 'Una sombra rápida escondida en la oscuridad. No puedes darle hasta que esté dentro de un anillo de luz.',
+    esBeats: 'Cuando se rompe, se divide en dos fuegos fatuos.',
+  },
   // S-400 (Claude, W7-L3 brief). New Spanish lines for the Spanish teacher review.
   gildedbeetle: {
     id: 'gildedbeetle',

@@ -48,6 +48,9 @@ export type SpriteKey =
   | 'runegolem'
   | 'glyphwisp'
   | 'gammaray'
+  | 'ion'
+  | 'sandwraith'
+  | 'shadowtwin'
   | 'gildedbeetle'
   | 'crystalspider'
   | 'ashtitan'
@@ -147,7 +150,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w7-l1': '/src/assets/images/map_w7_l1_vault_gate_1797957830090.jpg', // S-374
   'w7-l2': '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg', // S-387
   'w7-l3': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-401
-  'w7-l4': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-416: stand-in until the World batch
+  'w7-l4': '/src/assets/images/map_w7_l4_shifting_sands_1798099627608.jpg', // S-421
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -198,6 +201,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   gammaray: '/src/assets/images/sprite_gamma_ray_1798047890041.jpg', // S-400
   gildedbeetle: '/src/assets/images/sprite_gilded_beetle_1798048031098.jpg', // S-400
   crystalspider: '/src/assets/images/sprite_crystal_spider_1798048180983.jpg', // S-400
+  ion: '/src/assets/images/sprite_ion_beam_1798129726230.jpg', // S-420
+  sandwraith: '/src/assets/images/sprite_sand_wraith_1798130108097.jpg', // S-420
+  shadowtwin: '/src/assets/images/sprite_shadow_twin_1798130221897.jpg', // S-420
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

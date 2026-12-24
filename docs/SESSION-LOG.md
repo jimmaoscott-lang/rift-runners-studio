@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-422): S-422: Shifting Sands scout reports (studio-code/S-422).
+
+## 2026-12-24 (S-421): S-421: Shifting Sands map, waves and health (studio-code/S-421).
+
+## 2026-12-24 (S-420): S-420: Ion Beam, Sand Wraith and Shadow Twin (studio-code/S-420).
+
 ## 2026-12-24 (S-418): S-418: Shifting Sands clips: tap choices, base words and card words (words2) (all 62 of 62 new keys packed into words2/sprite.mp3 in voice Leda via gemini-4-live, skipping twin which was already in words2 from S-407; check:audio: Checked 4973 "en" clips in 2 words packs; words/sprite.mp3: 3919 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 1054 "en" clips, 1413.27s, 11306733 bytes; 0 new key fails, 0 S-418 missing [only the 2 pre-existing S-417 left-out keys flimption and syl:ni remain missing]; keys needing >2 tries: extract [3 tries], vumption [5 tries], plishture [5 tries], other [3 tries]).
 
 ## 2026-12-24 (S-417): S-417: Shifting Sands clips: words, made-up words, twenty word parts and eight rule lines (words2) (87 of 89 words2 keys packed into words2/sprite.mp3 and all 8 rule lines into ui/sprite.mp3 in voice Leda via gemini-4-live after TTS daily limit; check:audio: Checked 4911 "en" clips in 2 words packs; words/sprite.mp3: 3919 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 992 "en" clips, 1326.96s, 10616301 bytes; 0 new key fails, 64 missing [2 S-417 left-out + 62 S-418]; ui/sprite.mp3: 170 "en" clips, 11393901 bytes; left out after 5 failed blind-check tries: flimption, syl:ni; keys needing >2 tries: blaption [3 tries], vumpture [3 tries], shogture [3 tries], unject [4 tries], rule.ture.v1 [3 tries], rule.ject_rupt.v1 [3 tries]).

@@ -2409,6 +2409,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-420 (Claude). New lines for the Spanish teacher review.
+  ion: {
+    nameEs: 'Rayo de Iones',
+    descEs: 'Fija un rayo de luz en una sola bestia. El rayo se hace más fuerte mientras más tiempo sigue en esa bestia. Un espectro de arena que toca se vuelve sólido por un momento. También les da a las bestias que vuelan.',
+    spec: {
+      a: {
+        nameEs: 'Tormenta de Iones',
+        descEs: 'El rayo salta a dos bestias más.',
+      },
+      b: {
+        nameEs: 'Lanza de Iones',
+        descEs: 'Un rayo mucho más fuerte y con más alcance.',
+      },
+    },
+  },
   // S-400 (Claude). New lines for the Spanish teacher review.
   gammaray: {
     nameEs: 'Rayo Gamma',

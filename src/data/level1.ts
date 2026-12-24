@@ -149,7 +149,8 @@ export type DefenderType =
   | 'orbital'
   | 'chrono'
   | 'arclance'
-  | 'gammaray';
+  | 'gammaray'
+  | 'ion';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -174,6 +175,8 @@ export interface DefenderDef {
   airBonus?: number;
   behavior?: DefenderType;
   damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'laser' | 'true';
+  // S-420: a hit from this tower makes a creature of sand (phase) solid for this many seconds (the Ion Beam).
+  breaksPhase?: number;
   levels: [DefenderLevelStats, DefenderLevelStats, DefenderLevelStats];
   spec: {
     a: DefenderSpec;
@@ -241,7 +244,9 @@ export type CreatureType =
   | 'runegolem'
   | 'glyphwisp'
   | 'gildedbeetle'
-  | 'crystalspider';
+  | 'crystalspider'
+  | 'sandwraith'
+  | 'shadowtwin';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -274,6 +279,8 @@ export interface CreatureDef {
   noHold?: boolean;
   // S-204: a camo creature that is plainly visible and shootable on Easy (a faint shimmer). Normal and up: camo as usual.
   camoEasyVisible?: boolean;
+  // S-420: made of sand (the Sand Wraith). Only light or true damage hurts it until an Ion Beam makes it solid (phaseStops).
+  phase?: boolean;
   arrowResist?: number;
   /** S-373: stone. A Rail slug does nothing to it (railCannotHurt), the way arrows do nothing at arrowResist 1. */
   railProof?: boolean;
@@ -2655,6 +2662,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-420: Ion Beam (World 7 Level 4). A beam of light that stays on one creature, ground or air. Each hit in a row on the same
+  // creature is stronger (beamRamp, up to 7 steps); a new creature starts cold. A hit makes a Sand Wraith solid for breaksPhase
+  // seconds. Light damage, so a creature lasers cannot hurt is never aimed at. Ion Storm is locked on Shifting Sands (lockedSpecs)
+  // and opens in World 8. The Balance Lab fights it as behavior 'tesla' with laser damage. Do not change without Claude.
+  ion: {
+    id: 'ion',
+    name: 'Ion Beam',
+    shortName: 'Ion',
+    desc: 'It locks a beam of light on one beast. The beam gets stronger the longer it stays on that beast. A sand wraith it hits turns solid for a moment. It can hit a jet, too.',
+    kind: 'tower',
+    cost: 210,
+    up: [140, 210],
+    behavior: 'tesla',
+    damageType: 'laser',
+    breaksPhase: 3,
+    levels: [
+      { dmg: 14.1, range: 10, rate: 1.4, chain: 1, beamRamp: 0.45, hitsAir: true },
+      { dmg: 20.3, range: 10, rate: 1.4, chain: 1, beamRamp: 0.45, hitsAir: true },
+      { dmg: 28.1, range: 10, rate: 1.4, chain: 1, beamRamp: 0.45, hitsAir: true },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Ion Storm',
+        desc: 'The beam jumps on to two more beasts.',
+        cost: 280,
+        stats: { dmg: 28.1, range: 10.5, rate: 1.4, chain: 3, chainRange: 4.5, beamRamp: 0.45, hitsAir: true },
+      },
+      b: {
+        id: 'b',
+        name: 'Ion Spear',
+        desc: 'A much stronger beam with a longer reach.',
+        cost: 280,
+        stats: { dmg: 36.3, range: 11, rate: 1.5, chain: 1, beamRamp: 0.75, hitsAir: true },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2695,6 +2739,13 @@ export function railCannotHurt(c: { railProof?: boolean } | undefined): boolean 
 // sprint at once and starts the rest. Damage over time (Shock Trap field, Poison Fog, Spike Pit, burn, Frost Totem) never
 // starts a sprint. The game engine and the Balance Lab both follow this. Do not change without Claude.
 export const CHARGE_RULES = { sprintSeconds: 2, speedMult: 2, restSeconds: 3 };
+
+// S-420 (Claude, W7-L4 brief): the sand rule. A creature made of sand (phase) that is not solid is hurt only by light or true
+// damage (Meteor, the Mega Rune Forge). Other towers do not aim at it. The game engine and the Balance Lab both read this.
+// Do not change without Claude.
+export function phaseStops(c: { phase?: boolean } | undefined, damageType: string | undefined, solid: boolean): boolean {
+  return Boolean(c?.phase) && !solid && damageType !== 'laser' && damageType !== 'true';
+}
 
 // S-400 (Claude, W7-L3 brief): the Gamma Ray aims first at a creature whose glow has this many seconds or less left. The game
 // engine and the Balance Lab both read this. Do not change without Claude.
@@ -2821,6 +2872,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   drone: 'World 7',
   arclance: 'World 8', // S-386
   gammaray: 'World 8', // S-400
+  ion: 'World 8', // S-420
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2861,6 +2913,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'chrono',
   'arclance',
   'gammaray',
+  'ion',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3666,6 +3719,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.2,
     laserResist: 1.0,
     splitsInto: { type: 'tombswarm', count: 3 },
+  },
+  // S-420: World 7 Level 4 creatures, the planned numbers (Power Plan, locked Dec 9). The Sand Wraith is sand (phase): only light
+  // or true damage hurts it until an Ion Beam makes it solid. The Shadow Twin is hidden outside a ring of light (plain to see on
+  // Easy) and splits into two Glyph Wisps. Do not change without Claude.
+  sandwraith: {
+    id: 'sandwraith',
+    name: 'Sand Wraith',
+    hp: 300,
+    speed: 1.4,
+    anchor: 3,
+    shards: 8,
+    hit: 18,
+    size: 1.2,
+    phase: true,
+  },
+  shadowtwin: {
+    id: 'shadowtwin',
+    name: 'Shadow Twin',
+    hp: 280,
+    speed: 1.5,
+    anchor: 2,
+    shards: 7,
+    hit: 18,
+    size: 1.2,
+    camo: true,
+    camoEasyVisible: true,
+    splitsInto: { type: 'glyphwisp', count: 2 },
   },
 };
 
@@ -14948,6 +15028,226 @@ export const W7_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-421 (Claude, Dec 24): Shifting Sands waves. path 0 is the west road, path 1 the east road, both from one rift. The first
+// Sand Wraith comes alone at the end of Wave 1 on the west road; the first two Shadow Twins alone at the end of Wave 2 on the
+// east road. Easy has its own list (half the counts, the first ones kept), and so has Normal (one Sand Wraith fewer in Waves
+// 3 to 7). Source: tools/power-plan/step9w7l4/waves_traced.json in the director's repo. Do not change without Claude.
+export const W7_L4_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4, path: 'both' },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 1.9, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'shadowtwin', count: 2, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 2, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'sandwraith', count: 3, gap: 0.9, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 8.8, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 11, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'shadowtwin', count: 3, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 4, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'gundrone', count: 6, gap: 0.7, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'sandwraith', count: 5, gap: 0.9, path: 'both' },
+      { type: 'shadowtwin', count: 4, gap: 1, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 8.8, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 11, path: 'both' },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 13.2, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 15.4, path: 'both' },
+    ],
+  },
+];
+
+export const W7_L4_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 2, gap: 0.4, path: 'both' },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 1.9, path: 'both' },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 1, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'sandwraith', count: 1, gap: 0.9, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'shadowtwin', count: 1, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9, path: 'both' },
+      { type: 'tombswarm', count: 3, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 1, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 8.8, path: 'both' },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 11, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'shadowtwin', count: 2, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 2, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'glyphwisp', count: 1, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 1, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 8.8, path: 'both' },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 11, path: 'both' },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 13.2, path: 'both' },
+      { type: 'tombswarm', count: 3, gap: 0.4, delay: 15.4, path: 'both' },
+    ],
+  },
+];
+
+export const W7_L4_WAVES_NORMAL: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4, path: 'both' },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 2.2, path: 'both' },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'gildedbeetle', count: 1, gap: 1.9, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 2.2, path: 'both' },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'sandwraith', count: 1, gap: 0.9, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 2.2, path: 'both' },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 4.4, path: 'both' },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'shadowtwin', count: 2, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 6.6, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 8.8, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 11, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'shadowtwin', count: 3, gap: 1, path: 'both' },
+      { type: 'sandwraith', count: 3, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4, path: 'both' },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 6.6, path: 'both' },
+      { type: 'gundrone', count: 6, gap: 0.7, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'sandwraith', count: 4, gap: 0.9, path: 'both' },
+      { type: 'shadowtwin', count: 4, gap: 1, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 6.6, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 8.8, path: 'both' },
+      { type: 'jettrooper', count: 5, gap: 0.6, delay: 11, path: 'both' },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 13.2, path: 'both' },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 15.4, path: 'both' },
+    ],
+  },
+];
+
 export const W7_LEVEL4: LevelConfig = {
   ...W7_LEVEL3,
   id: 'w7-l4',
@@ -14964,6 +15264,86 @@ export const W7_LEVEL4: LevelConfig = {
   realWords: W7_L4_REAL_WORDS,
   runes: W7_L4_RUNES,
   cutscenes: W7_L4_CUTSCENES,
+  // S-421: the Shifting Sands map, traced from the painting (Dec 24). One rift, the north door, and one road that splits at the
+  // fork: the west road (pathUv, path 0) and the east road (extraPathsUv[0], path 1) run round the sand pit to the camp (the
+  // Rift Anchor). The sand pit, the sunken floor and the north wall are no-build. No bridges. Do not change a point without
+  // Claude.
+  backdropImage: '/src/assets/images/map_w7_l4_shifting_sands_1798099627608.jpg',
+  pathUv: [
+    [0.2, 0.0767], [0.2, 0.2672], [0.2188, 0.3005], [0.275, 0.3005], [0.325, 0.3005], [0.3812, 0.3005],
+    [0.4, 0.2672], [0.4, 0.1945], [0.4188, 0.1611], [0.475, 0.1611], [0.545, 0.1611], [0.6012, 0.1611],
+    [0.62, 0.1945], [0.62, 0.4283], [0.6012, 0.4616], [0.545, 0.4616], [0.495, 0.4616], [0.4388, 0.4616],
+    [0.42, 0.495], [0.42, 0.709], [0.4388, 0.7423], [0.4816, 0.7423], [0.5004, 0.7757], [0.5004, 0.8477],
+    [0.5191, 0.8811], [0.6214, 0.8811],
+  ],
+  extraPathsUv: [
+    [
+      [0.2, 0.0767], [0.2, 0.2672], [0.2188, 0.3005], [0.275, 0.3005], [0.325, 0.3005], [0.3812, 0.3005],
+      [0.4, 0.2672], [0.4, 0.1945], [0.4188, 0.1611], [0.475, 0.1611], [0.545, 0.1611], [0.6012, 0.1611],
+      [0.62, 0.1945], [0.62, 0.4283], [0.6388, 0.4616], [0.695, 0.4616], [0.765, 0.4616], [0.8212, 0.4616],
+      [0.84, 0.495], [0.84, 0.595], [0.84, 0.7477], [0.84, 0.8477], [0.8212, 0.8811], [0.765, 0.8811],
+      [0.6214, 0.8811],
+    ],
+  ],
+  riftUv: [0.2, 0.0767],
+  extraRiftsUv: [[0.2, 0.0767]],
+  campUv: [0.6214, 0.8811],
+  wardenUv: [0.7, 0.93],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0, 0.7187], [0.0371, 0.688], [0.0443, 0.6867], [0.0843, 0.6854], [0.1029, 0.6624], [0.1029, 0.6343],
+        [0.1129, 0.6598], [0.1357, 0.6419], [0.1757, 0.665], [0.2114, 0.6407], [0.2193, 0.6164], [0.2271, 0.6394],
+        [0.2643, 0.6394], [0.3, 0.6624], [0.2936, 0.7059], [0.3143, 0.7289], [0.3229, 0.7545], [0.3386, 0.7762],
+        [0.3307, 0.8082], [0.32, 0.844], [0.3229, 0.8645], [0.3471, 0.9079], [0.3414, 0.9412], [0.33, 0.9821],
+        [0.3286, 1], [0, 1],
+      ],
+    },
+    {
+      label: "No tower can stand on the sand pit",
+      points: [
+        [0.4757, 0.5754], [0.4929, 0.5307], [0.5036, 0.5179], [0.5129, 0.5217], [0.55, 0.4962], [0.56, 0.5141],
+        [0.57, 0.5269], [0.5986, 0.5243], [0.6086, 0.5141], [0.6186, 0.5269], [0.6643, 0.5345], [0.6843, 0.532],
+        [0.69, 0.5269], [0.72, 0.5115], [0.7529, 0.5396], [0.7586, 0.5601], [0.7643, 0.5908], [0.7757, 0.6164],
+        [0.7843, 0.6547], [0.7786, 0.6905], [0.7857, 0.7315], [0.7729, 0.7698], [0.74, 0.7749], [0.7286, 0.7737],
+        [0.6786, 0.7801], [0.6729, 0.7928], [0.6671, 0.7826], [0.6329, 0.7749], [0.6043, 0.7724], [0.5843, 0.7519],
+        [0.5571, 0.711], [0.55, 0.688], [0.5543, 0.6701], [0.5243, 0.6573], [0.5086, 0.6803], [0.4886, 0.6547],
+        [0.4814, 0.601],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0, 0], [0.1307, 0], [0.1307, 0.1164], [0, 0.1164],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0.2693, 0], [1, 0], [1, 0.1164], [0.2693, 0.1164],
+      ],
+    },
+    {
+      label: "The north door",
+      points: [
+        [0.1307, 0], [0.2693, 0], [0.2693, 0.1381], [0.1307, 0.1381],
+      ],
+    },
+  ],
+  startCrystals: 760,
+  defenders: [...W7_LEVEL3.defenders, 'ion'],
+  // The first specialty of the Arc Lance, the Gamma Ray and the Ion Beam opens in World 8 (S-144 reward rule).
+  lockedSpecs: { arclance: 'a', gammaray: 'a', ion: 'a' },
+  // The Chrono Tower does two fifths of its harm here, as at Gilded Crypt. Its slow is unchanged.
+  trapPower: { chrono: 0.4 },
+  waves: W7_L4_WAVES,
+  wavesByDifficulty: { easy: W7_L4_WAVES_EASY, normal: W7_L4_WAVES_NORMAL },
+  // S-421: health from the smart plans on the traced map (Dec 24; Expert judged with a 95% reader), and 10% more creatures
+  // on Expert (Mr. Scott's rule for World 7). Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.28, hard: 0.38, expert: 0.4 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Sand Wraiths that shots go past, and hidden Shadow Twins that split',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

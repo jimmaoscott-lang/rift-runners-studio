@@ -1179,7 +1179,7 @@ function towerDamageMult(t: DefenderType, c: CreatureType): number {
   if (cfg.flying && !towerHitsAir(t)) return 0;
   if (!cfg.flying && def?.airOnly) return 0;
   const dType = getTowerDamageType(t);
-  if (activePowerPlanCtx && cfg.phase && dType !== 'laser' && dType !== 'true') return 0;
+  if (cfg.phase && dType !== 'laser' && dType !== 'true') return 0; // S-420: on built levels too
   if (def?.damageType === 'laser' && (cfg.laserResist || 0) >= 1) return 0;
   // S-255: arrows do nothing to a knight (a Harpoon is not an arrow).
   if (dType === 'arrow' && t !== 'harpoon' && (cfg.arrowResist || 0) >= 1) return 0;
@@ -1256,7 +1256,7 @@ function towerDataEffect(t: DefenderType, creatures: CreatureType[], pack: boole
     const m = towerDamageMult(t, c);
     let v = m > 0 ? towerPowerPerCrystal(t, pack) * m : 0;
     // Fix round 3: a phase breaker lets every other tower hit phase creatures.
-    if (m > 0 && activePowerPlanCtx && cfg.phase && (getDef(t) as any)?.breaksPhase) v *= 2;
+    if (m > 0 && cfg.phase && (getDef(t) as any)?.breaksPhase) v *= 2;
     // Armor shred lets every other tower hit at full power: worth the armor share of an average tower.
     if (m > 0 && towerShredsArmor(t)) v += 0.09 * Math.min(0.65, cfg.armor || 0);
     // Regen stops under fire or acid (sim rule): damage that stops healing counts extra.

@@ -25,6 +25,7 @@ import {
   railCannotHurt,
   RUNE_RULES,
   GLOW_RULES,
+  phaseStops,
   CHARGE_RULES,
   MAGMA_RULES,
   HERO_POWER_ORDER,
@@ -1739,7 +1740,11 @@ class HeadlessBattleSim {
     return cfg.levels[Math.min(def.level - 1, cfg.levels.length - 1)];
   }
 
+  /** S-420: the tower whose turn it is, so canTarget can skip a creature of sand that this tower cannot hurt. */
+  private aimingDef: DefenderRuntime | null = null;
+
   private canTarget(cr: CreatureRuntime): boolean {
+    if (cr.cfg.phase && this.aimingDef && phaseStops(cr.cfg, this.getDefenderDef(this.aimingDef.type)?.damageType, cr.phaseBrokenUntil > this.simClock)) return false;
     // S-204: on Easy a Pirate Wraith is plainly visible (camoEasyVisible), as in the game.
     if ((cr.cfg as any).camoEasyVisible && this.difficulty === 'easy') return true;
     return camoVisible(cr, this.detectRings);
@@ -1958,17 +1963,10 @@ class HeadlessBattleSim {
     if (cfg.charges && !opts?.isDot && !((cr as any).chargeT > 0) && !((cr as any).chargeRest > 0) && !(cr.freezeTimer > 0) && !cr.heldBy) {
       (cr as any).chargeT = CHARGE_RULES.sprintSeconds;
     }
-    if (
-      this.powerPlanRules &&
-      cfg.phase &&
-      dType !== 'laser' &&
-      dType !== 'true' &&
-      !(cr.phaseBrokenUntil > this.simClock)
-    ) {
-      return;
-    }
+    // S-420: only light or true damage hurts a creature of sand until it is solid, as in the game.
+    if (phaseStops(cfg, dType, cr.phaseBrokenUntil > this.simClock)) return;
     // Fix round 3: an Ion Beam hit makes a phase creature solid for a few seconds (Phase Break).
-    if (this.powerPlanRules && cfg.phase && ownerCfg?.breaksPhase) {
+    if (cfg.phase && ownerCfg?.breaksPhase) {
       cr.phaseBrokenUntil = Math.max(cr.phaseBrokenUntil, this.simClock + ownerCfg.breaksPhase);
     }
     if (ownerCfg?.airBonus && isFlying) dmg = dmg * ownerCfg.airBonus;
@@ -2600,6 +2598,7 @@ class HeadlessBattleSim {
     let prevDef: DefenderRuntime | null = null;
     let projStartIdx = this.projectiles.length;
     for (const def of this.defenders) {
+      this.aimingDef = def;
       const st = this.getDefenderStats(def);
       this.mergeSplitChildren(allCreatures);
       this.tagNewProjectiles(prevDef, projStartIdx);
@@ -2824,7 +2823,7 @@ class HeadlessBattleSim {
               // S-258: Twin Laser's second beam (as in the game): the next creature in range takes 86%.
               // S-362: Sweeping Orbit has its own hops (below), so it takes no Twin Laser beam.
               const twinSecond =
-                isLaser && def.type !== 'orbital' && def.spec === 'a'
+                isLaser && def.type !== 'orbital' && def.type !== 'ion' && def.spec === 'a'
                   ? this.sortTargetsByPriority(
                       this.creatures.filter(
                         (cr) =>
@@ -2844,7 +2843,8 @@ class HeadlessBattleSim {
               if (twinSecond) this.damageCreature(twinSecond, Math.round(hitDmg * 0.86), { damageType: 'electric' });
               // S-362 Sweeping Orbit (as in the game): the beam jumps to the closest creature within chainRange, up to
               // chain creatures, each hop 86% of the one before.
-              if (def.type === 'orbital' && (st.chain || 1) > 1) {
+              // S-420: Ion Storm hops the same way.
+              if ((def.type === 'orbital' || def.type === 'ion') && (st.chain || 1) > 1) {
                 const struck: CreatureRuntime[] = [target];
                 while (struck.length < (st.chain || 1)) {
                   const prev = struck[struck.length - 1];
@@ -3265,6 +3265,7 @@ class HeadlessBattleSim {
               ? [p.target]
               : [];
             for (const cr of hits) {
+              if (phaseStops(cr.cfg, 'acid', cr.phaseBrokenUntil > this.simClock)) continue; // S-420: no glow on sand
               this.damageCreature(cr, p.dmg, { damageType: 'acid' });
               if (!cr.alive) continue;
               cr.glowDps = Math.max((cr.glowT || 0) > 0 ? cr.glowDps || 0 : 0, p.glowDps);

@@ -312,6 +312,13 @@ Settled. Do not change them unless Mr. Scott says so.
 - When the mic hears the first part of a Shifting Sands word clearly and no ending (inspect for inspection), the Forge asks a Sound check and does not count a miss. Another ending (reader for readable) is a miss. (Claude, Dec 24, S-415)
 - World 7 Level 4 is Shifting Sands, with 64 real words and 12 made-up words from Claude's list only, and four Rift Locks: -tion with -sion, -ture, -able with -ible, and roots. (Claude, Dec 24, S-416)
 - Shifting Sands cards call the Ion Beam "the ion beam", the Sand Wraith "the sand wraith" or "the wraith", what the beam does to it "solid", the Shadow Twin "the shadow twin" or "the twin", and the level "the vault". (Claude, Dec 24, S-416)
+- Only light (Laser Turret, Prism Tower, Orbital Laser, Ion Beam), Meteor and the Mega Rune Forge hurt a Sand Wraith. Other towers do not aim at it. An Ion Beam hit makes it solid for 3 seconds, and then every tower can hit it. (Mr. Scott and Claude, Dec 24, S-420)
+- The Ion Beam holds one creature, on the ground or in the air, and gets stronger the longer it stays. The beam is steady and never blinks. Ion Spear is open now; Ion Storm opens in World 8. (Claude, Dec 24, S-420)
+- The Shadow Twin is hidden until it is inside a ring of light, except on Easy. A beaten twin leaves two Glyph Wisps. (Claude, Dec 24, S-420)
+- Shifting Sands has one rift and one road that splits in two at the fork. No tower stands on the sand pit or the sunken floor. (Mr. Scott and Claude, Dec 24, S-421)
+- Shifting Sands health: Easy 0.20, Normal 0.28, Hard 0.38, Expert 0.40 with 10% more creatures; 760 start crystals. Easy and Normal have their own wave lists. The Chrono Tower does two fifths of its harm here, as at Gilded Crypt. (Claude, Dec 24, smart plans on the traced map, S-421)
+- On Shifting Sands the Rift Anchor badge sits to the left of the lamp post, as at Gilded Crypt. (Claude, Dec 24, S-421)
+- Shifting Sands scout reports ask about cause and effect, as at Gilded Crypt: why to plan for more beasts, what hurts a sand wraith, what the ion beam does to it, why one kind of cannon is not enough. (Claude, Dec 24, S-422)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

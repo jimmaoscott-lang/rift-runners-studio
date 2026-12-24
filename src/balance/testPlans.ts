@@ -86,6 +86,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   chrono: 'b',
   arclance: 'b',
   gammaray: 'b',
+  ion: 'b',
   shocktrap: 'a',
 };
 
@@ -165,6 +166,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-400: the Beetle's card says the ray goes past its coat; the Spider's says light does nothing and it splits.
   gildedbeetle: ['gammaray', 'acid', 'fog'],
   crystalspider: ['rocket', 'mortar', 'gammaray'],
+  // S-420: the Wraith's card says light and the ion beam; the Twin's says a ring of light.
+  sandwraith: ['ion', 'laser', 'prism'],
+  shadowtwin: ['lens', 'radar', 'ion'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

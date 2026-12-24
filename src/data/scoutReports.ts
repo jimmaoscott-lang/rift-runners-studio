@@ -65,6 +65,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-402: World 7 Level 3.
   beetle: 'gildedbeetle',
   spider: 'crystalspider',
+  // S-422: World 7 Level 4.
+  wraith: 'sandwraith',
+  twin: 'shadowtwin',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -417,5 +420,33 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'spiders', others: ['beetles', 'golems'],
       text: 'Gold beetles will lead the last wave, with spiders behind them. Each spider splits into a little swarm when it breaks, so plan for more beasts than you see. A rune golem or two, jets, hornets, wisps, a swarm and a stone giant or two will come next.',
       named: ['gildedbeetle', 'crystalspider', 'runegolem', 'jettrooper', 'gundrone', 'glyphwisp', 'tombswarm', 'vaultguardian'] },
+  ],
+  // S-422 (Claude, Dec 24): Shifting Sands. Text source: docs/W7-L4-ORDERS.md. Cause and effect, as at Gilded Crypt. True on every
+  // difficulty.
+  'w7-l4': [
+    { id: 'w7e02', wave: 2, question: 'Why must you plan for more beasts than you see? A shadow twin ...', questionEs: '¿Por qué debes prepararte para más bestias de las que ves?',
+      answer: 'splits', others: ['shrinks', 'sleeps'],
+      text: 'A gold beetle will lead this wave, with hornets and a wisp or two after it. Then two shadow twins will take the east road. A shadow twin splits into two wisps when it breaks, so plan for more beasts than you see. If a twin hides, you will not see it without a ring of light.',
+      named: ['gildedbeetle', 'gundrone', 'glyphwisp', 'shadowtwin'] },
+    { id: 'w7e03', wave: 3, question: 'Which one can hurt a sand wraith?', questionEs: '¿Cuál le hace daño a «a sand wraith»?',
+      answer: 'light', others: ['blasts', 'spikes'],
+      text: 'A sand wraith or two will lead this wave. A wraith is made of sand, so shots and blasts go right past it. Light can hurt it. A rune golem, jets and a shadow twin will come next.',
+      named: ['sandwraith', 'runegolem', 'jettrooper', 'shadowtwin'] },
+    { id: 'w7e04', wave: 4, question: 'What will happen to a wraith that the ion beam hits? It turns ...', questionEs: '¿Qué le pasa a «a wraith» cuando «the ion beam» le da?',
+      answer: 'solid', others: ['invisible', 'faster'],
+      text: 'A shadow twin or two will lead this wave, and a sand wraith or two will drift in next. A gold beetle or two and hornets will come after them. The ion beam makes a wraith solid for a moment, so each cannon can hit it.',
+      named: ['shadowtwin', 'sandwraith', 'gildedbeetle', 'gundrone'] },
+    { id: 'w7e05', wave: 5, question: 'Why do you need more than one kind of cannon? Light can not hurt a glass ...', questionEs: '¿Por qué necesitas más de un tipo de cañón?',
+      answer: 'spider', others: ['wraith', 'twin'],
+      text: 'Sand wraiths will lead this wave, and a swarm will rush in behind them. A glass spider or two, a rune golem, jets and a twin or two will come next. Light bounces off a glass spider, but a wraith fears light, so you need more than one kind of cannon.',
+      named: ['sandwraith', 'tombswarm', 'crystalspider', 'runegolem', 'jettrooper', 'shadowtwin'] },
+    { id: 'w7e06', wave: 6, question: 'How many roads must you protect after the fork?', questionEs: '¿Cuántos caminos debes proteger después de «the fork»?',
+      answer: 'two', others: ['one', 'three'],
+      text: 'Shadow twins will lead this wave. Sand wraiths will drift in behind them. The road splits at the fork, so a beast can take the west road or the east road. A gold beetle or two, a wisp or two and a pack of hornets will come next.',
+      named: ['shadowtwin', 'sandwraith', 'gildedbeetle', 'glyphwisp', 'gundrone'] },
+    { id: 'w7e07', wave: 7, question: 'Which cannon makes a wraith solid?', questionEs: '¿Qué cañón hace que «a wraith» se vuelva sólido?',
+      answer: 'beam', others: ['bow', 'ray'],
+      text: 'Sand wraiths will lead the last wave, with shadow twins behind them. A wraith stays solid for just a moment after the ion beam hits it, so set your cannons near the beam. A glass spider or two, a rune golem, a gold beetle or two, jets, hornets and a swarm will come next.',
+      named: ['sandwraith', 'shadowtwin', 'crystalspider', 'runegolem', 'gildedbeetle', 'jettrooper', 'gundrone', 'tombswarm'] },
   ],
 };

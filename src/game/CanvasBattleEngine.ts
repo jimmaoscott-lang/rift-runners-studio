@@ -30,6 +30,7 @@ import {
   railCannotHurt,
   RUNE_RULES,
   GLOW_RULES,
+  phaseStops,
   CHARGE_RULES,
   MAGMA_RULES,
   WaveDef,
@@ -202,6 +203,8 @@ interface DefenderRuntime {
   beamStacks?: number;
   /** S-362 Orbital Laser: the creatures under the sky beam right now (one, or up to three with Sweeping Orbit), for drawing. */
   skyBeamIds?: string[];
+  /** S-420 Ion Beam: the creatures the beam is on now, in hop order. */
+  ionBeamIds?: string[];
   pullCd?: number;
   zapCd?: number;
   kills: number;
@@ -295,6 +298,9 @@ interface CreatureRuntime {
   shockStunned?: boolean;
   /** S-373 Time Lock: this freeze is a stop in time (drawn as a still, pale figure, no ice). */
   timeLocked?: boolean;
+  /** S-420: seconds a creature of sand stays solid after an Ion Beam hit (0 or none = sand). solidVis is the look, 0 to 1. */
+  solidT?: number;
+  solidVis?: number;
   /** S-400 Gamma Ray: seconds of glow left, its harm a second, and the tower that made it. */
   glowT?: number;
   glowDps?: number;
@@ -2173,7 +2179,11 @@ export class BattleEngine {
   }
 
   // Use this at EVERY place a defender picks a target. Area effects (splash, auras, pools, trail defenders) do not call it.
+  // S-420: the tower whose turn it is, or null outside the tower loop. A tower that cannot hurt a creature of sand skips it.
+  private aimingDef: DefenderRuntime | null = null;
+
   private canTarget(cr: CreatureRuntime): boolean {
+    if (this.aimingDef && phaseStops(CREATURES[cr.type], DEFENDERS[this.aimingDef.type]?.damageType, (cr.solidT || 0) > 0)) return false;
     // S-204: on Easy a Pirate Wraith is plainly visible and shootable (camoEasyVisible).
     const cd = CREATURES[cr.type];
     return isTargetable(cd.camo && !(cd.camoEasyVisible && this.difficulty === 'easy'), cr.x, cr.y, this.lensRings);
@@ -2537,7 +2547,8 @@ export class BattleEngine {
     if (
       (dType === 'fire' && fireCannotHurt(cfg)) ||
       (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg)) ||
-      (dType === 'rail' && railCannotHurt(cfg))
+      (dType === 'rail' && railCannotHurt(cfg)) ||
+      phaseStops(cfg, dType, (cr.solidT || 0) > 0) // S-420: sand
     ) {
       // S-376 look: grey stone chips bounce off a Vault Guardian when an arrow or Rail shot does nothing (at most every 0.5s per giant, off in calm motion).
       if (
@@ -2590,6 +2601,13 @@ export class BattleEngine {
         }
       }
       return;
+    }
+
+    // S-420: an Ion Beam hit makes a creature of sand solid for a few seconds. The Balance Lab does the same.
+    const breaksPhase = cfg.phase && opts?.sourceDef ? DEFENDERS[opts.sourceDef.type]?.breaksPhase : undefined;
+    if (breaksPhase) {
+      if (!((cr.solidT || 0) > 0)) this.spawnFloatingText(cr.x, cr.y - 74, 'SOLID!', '#ddd6fe', 0.95);
+      cr.solidT = Math.max(cr.solidT || 0, breaksPhase);
     }
 
     let typeResist = 0;
@@ -3447,6 +3465,11 @@ export class BattleEngine {
       if (cr.armorShredTimer > 0) {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
+      // S-420: a solid creature of sand turns back to sand. The look follows in about 0.3 s, so nothing blinks.
+      if (CREATURES[cr.type].phase) {
+        if ((cr.solidT || 0) > 0) cr.solidT = Math.max(0, (cr.solidT || 0) - dt);
+        cr.solidVis = Math.max(0, Math.min(1, (cr.solidVis || 0) + ((cr.solidT || 0) > 0 ? dt / 0.3 : -dt / 0.3)));
+      }
       // S-386: the broken rune shell grows back. The ring fades out in about 0.4 s and in again in about 0.8 s.
       if (CREATURES[cr.type].runeShield) {
         if ((cr.runeDown || 0) > 0) cr.runeDown = Math.max(0, (cr.runeDown || 0) - dt);
@@ -3576,7 +3599,7 @@ export class BattleEngine {
       }
       // S-320 / S-389 look-only: Cloud Ray and Glyph Wisp fade in smoothly over ~0.3s; Glyph Wisp keeps a short soft teal
       // trail only while visible (no trail when hidden or in calm motion).
-      if (cr.type === 'cloudray' || cr.type === 'glyphwisp') {
+      if (cr.type === 'cloudray' || cr.type === 'glyphwisp' || cr.type === 'shadowtwin') {
         const canSee = this.canTarget(cr);
         const targetAlpha = canSee ? 1 : 0.35;
         if (cr.camoVisAlpha === undefined) {
@@ -4283,6 +4306,7 @@ export class BattleEngine {
     const rateBoost = this.rallyTimer > 0 ? 2 : 1;
     this.lensRings = this.getLensRings();
     for (const def of this.defenders) {
+      this.aimingDef = def;
       def.pulsePhase += dt * 3;
       if (def.recoil > 0) def.recoil = Math.max(0, def.recoil - dt * 2.6);
       if ((def.siloHatchT || 0) > 0) def.siloHatchT = Math.max(0, (def.siloHatchT || 0) - dt);
@@ -5903,6 +5927,53 @@ export class BattleEngine {
             sound.sfx('rail', 70);
           }
         }
+      } else if (def.type === 'ion') {
+        // S-420 Ion Beam: it holds one creature, ground or air; each hit in a row on the same creature adds beamRamp (up to 7
+        // steps); a new creature starts cold. Ion Storm hops to the closest creature within chainRange, up to chain creatures,
+        // each hop 86% of the one before. Light damage; it makes a Sand Wraith solid (damageCreature). The beam is drawn every
+        // frame in drawIonBeams. The Balance Lab fights the same way (sim.ts). Change no number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 10) * this.RANGE_UNIT_PX;
+          const canHit = (cr: CreatureRuntime) => cr.alive && this.canTarget(cr) && !laserCannotHurt(CREATURES[cr.type]);
+          const inRange = (cr: CreatureRuntime) => canHit(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx;
+          const held = def.beamTargetId ? this.creatures.find((cr) => cr.id === def.beamTargetId && inRange(cr)) : undefined;
+          const target = held || this.sortTargetsByPriority(this.creatures.filter(inRange), def.targetMode)[0] || null;
+          if (!target) {
+            def.beamTargetId = null;
+            def.beamStacks = 0;
+            def.ionBeamIds = [];
+          } else {
+            def.beamStacks = def.beamTargetId === target.id ? Math.min(7, (def.beamStacks || 0) + 1) : 0;
+            def.beamTargetId = target.id;
+            def.cd = 1 / (st.rate || 1.4);
+            def.recoil = 0.12;
+            def.facingLeft = target.x < def.pad.x;
+            const hitDmg = Math.round((st.dmg || 14.1) * (1 + (def.beamStacks || 0) * (st.beamRamp || 0.45)));
+            const struck: CreatureRuntime[] = [target];
+            const hopPx = (st.chainRange || 4.5) * this.RANGE_UNIT_PX;
+            while (struck.length < Math.max(1, st.chain || 1)) {
+              const prev = struck[struck.length - 1];
+              let next: CreatureRuntime | null = null;
+              let best = hopPx;
+              for (const cand of this.creatures) {
+                if (struck.includes(cand) || !canHit(cand)) continue;
+                const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
+                if (d <= best) {
+                  best = d;
+                  next = cand;
+                }
+              }
+              if (!next) break;
+              struck.push(next);
+            }
+            def.ionBeamIds = struck.map((cr) => cr.id);
+            struck.forEach((cr, hop) => {
+              this.damageCreature(cr, Math.round(hitDmg * Math.max(0.55, Math.pow(0.86, hop))), { damageType: 'laser', source: def.type, sourceDef: def });
+            });
+            sound.sfx('zap', 35);
+          }
+        }
       } else if (def.type === 'gammaray') {
         // S-400 Gamma Ray: one ray at one creature, ground or air, aimed first at one that is not glowing. The hit passes armor
         // and strips none. Then the creature glows (glowDps for glowSec seconds). One glow at a time: the strongest harm and
@@ -5961,6 +6032,7 @@ export class BattleEngine {
             }
             for (const cr of hits) {
               this.damageCreature(cr, st.dmg || 16, { damageType: 'acid', source: def.type, sourceDef: def });
+              if (phaseStops(CREATURES[cr.type], 'acid', (cr.solidT || 0) > 0)) continue; // S-420: no glow on sand
               if (!cr.alive) continue;
               const stronger = !((cr.glowT || 0) > 0) || (st.glowDps || 0) >= (cr.glowDps || 0);
               if (stronger) {
@@ -6950,6 +7022,7 @@ export class BattleEngine {
         }
       }
     }
+    this.aimingDef = null; // S-420
 
     // Update arrows & ember cannon shells
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -8543,6 +8616,7 @@ export class BattleEngine {
     this.drawDrones(ctx);
     this.drawNetCasts(ctx);
     this.drawSkyBeams(ctx);
+    this.drawIonBeams(ctx);
     this.drawLightningArcs(ctx);
     this.drawMeteors(ctx);
     this.drawExplosions(ctx);
@@ -8849,7 +8923,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital' || this.buildSel === 'chrono'
             ? 106
-            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray' || this.buildSel === 'ion'
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
@@ -10001,7 +10075,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital' || def.type === 'chrono'
         ? 106
-        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray'
+        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion'
         ? 104
         : def.type === 'tesla' || def.type === 'prism'
         ? 108
@@ -10053,7 +10127,7 @@ export class BattleEngine {
         ctx.rotate(boatTilt);
       }
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'foam' || def.type === 'net')) ||
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'foam' || def.type === 'net')) ||
         (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
@@ -11042,7 +11116,10 @@ export class BattleEngine {
     }
     // S-134 / S-320 look: Hidden (camo) creatures outside every Lens/Radar ring are drawn faint.
     // Cloud Ray fades in smoothly over ~0.3s on Normal and up, and is plainly visible on Easy.
-    if (cr.type === 'cloudray' || cr.type === 'glyphwisp') {
+    if (CREATURES[cr.type].phase) {
+      // S-420 look: AI Studio may restyle. Sand is a little see-through; a solid wraith is plain.
+      ctx.globalAlpha = 0.66 + 0.34 * (cr.solidVis || 0);
+    } else if (cr.type === 'cloudray' || cr.type === 'glyphwisp' || cr.type === 'shadowtwin') {
       if (!(CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy')) {
         ctx.globalAlpha = cr.camoVisAlpha ?? (this.canTarget(cr) ? 1 : 0.35);
       }
@@ -11096,6 +11173,8 @@ export class BattleEngine {
         ? 34
         : cr.type === 'crystalspider'
         ? 28
+        : cr.type === 'sandwraith' || cr.type === 'shadowtwin'
+        ? 24
         : cr.type === 'glyphwisp'
         ? 15
         : cr.type === 'tombswarm'
@@ -11338,6 +11417,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 1.5 - Math.abs(Math.sin(cr.animPhase * 2.2)) * 1.35
+      : cr.type === 'sandwraith'
+      ? calmLocomotion
+        ? 0
+        : -3 + Math.sin(cr.animPhase * 0.6) * 2.6
+      : cr.type === 'shadowtwin'
+      ? calmLocomotion
+        ? 0
+        : -Math.abs(Math.sin(cr.animPhase * 1.2)) * 3
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
@@ -11460,6 +11547,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 2.2) * 0.032
+      : cr.type === 'sandwraith' || cr.type === 'shadowtwin'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.6) * 0.035
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
@@ -11543,6 +11634,10 @@ export class BattleEngine {
         ? 86
         : cr.type === 'crystalspider'
         ? 72
+        : cr.type === 'sandwraith'
+        ? 88
+        : cr.type === 'shadowtwin'
+        ? 80
         : cr.type === 'glyphwisp'
         ? 54
         : cr.type === 'rockcharger'
@@ -14145,6 +14240,40 @@ export class BattleEngine {
    * blue uplink line runs straight up from the firing dish to the top of the screen so ownership is clear. No blinking,
    * no fading in and out, no blur filters, and no shadowBlur.
    */
+  // S-420 look: AI Studio may restyle. The Ion Beam's steady violet-white beam from its rings to the creature it is on, drawn
+  // every frame so it follows the creature. It gets a little wider as it gets stronger. It never blinks and has no flash.
+  private drawIonBeams(ctx: CanvasRenderingContext2D) {
+    for (const def of this.defenders) {
+      if (def.type !== 'ion' || !def.ionBeamIds?.length || (def.frozenTimer || 0) > 0 || (def.jamTimer || 0) > 0) continue;
+      const reach = ((this.getDefenderStats(def).range || 10) + 0.6) * this.RANGE_UNIT_PX;
+      let px = def.pad.x + (def.facingLeft ? -26 : 26);
+      let py = def.pad.y - 84;
+      const width = (def.spec === 'b' ? 3.4 : 2.4) + (def.beamStacks || 0) * 0.35;
+      for (let hop = 0; hop < def.ionBeamIds.length; hop++) {
+        const cr = this.creatures.find((c) => c.id === def.ionBeamIds![hop] && c.alive);
+        if (!cr || (hop === 0 && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) > reach)) break;
+        const vis = this.getCreatureVisualOffset(cr);
+        const tx = cr.x + vis.ox;
+        const ty = cr.y + vis.oy - (this.isFlying(cr) ? 34 : 24);
+        const w = Math.max(1.8, width * Math.pow(0.8, hop));
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const [color, k, alpha] of [['#7c3aed', 2.8, 0.2], ['#a78bfa', 1.5, 0.55], ['#faf5ff', 0.6, 0.95]] as const) {
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w * k;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+        ctx.restore();
+        px = tx;
+        py = ty;
+      }
+    }
+  }
+
   private drawSkyBeams(ctx: CanvasRenderingContext2D) {
     const calm = this.isCalmMotion();
     for (const def of this.defenders) {
@@ -16169,12 +16298,13 @@ export class BattleEngine {
     // on open floor, clear of the bar, the crystal, the keeper and both roads. Three older levels had the same trouble in a
     // short browser window (650 or 500 px tall): World 3 Level 2, World 5 Level 2 and Vault Gate now use the spot above.
     // S-401: Gilded Crypt has the same lantern; its road runs closer above, so the badge sits a little lower beside the post.
-    const anchorBesideLamp = this.level.id === 'w7-l2' || this.level.id === 'w7-l3';
+    // S-421: Shifting Sands has the lantern too; the badge sits beside it, as at Gilded Crypt.
+    const anchorBesideLamp = this.level.id === 'w7-l2' || this.level.id === 'w7-l3' || this.level.id === 'w7-l4';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
       anchorBesideLamp ? this.campPos.x - 140 : this.campPos.x,
-      anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l3' ? 66 : 92) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'
