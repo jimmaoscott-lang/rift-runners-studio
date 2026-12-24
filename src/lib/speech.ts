@@ -1,8 +1,8 @@
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
-import { decideTapCheck, decideEndingCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
+import { decideTapCheck, decideEndingCheck, decidePrefixCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
 import { endingOf, isEndingPattern, EndingWord, BEAT_ENDINGS } from '../data/endingWords'; // S-368
-import { isPrefixPattern } from '../data/prefixWords'; // S-395
+import { isPrefixPattern, prefixOf, PREFIX_BASE_RULES, type Prefix, type PrefixWord } from '../data/prefixWords'; // S-395, S-404
 import { NoiseFloor } from './noiseFloor';
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
@@ -1301,6 +1301,101 @@ function scoreEndingWord(
   return { ...base, note };
 }
 
+// S-404 (Claude, Dec 23): Gilded Crypt. A word with a prefix (unlock, restart) is scored in two pieces. The base goes through
+// its own rule from its earlier level. The prefix is heard when enough of its sounds are there. re- and pre- have a clear long
+// e (restart) and a quick weak sound (return); both are right in every word. un- may sound like "on", and its n may lean to
+// the next sound ("umpack", "ung-clear"). A clear base with no prefix heard is a miss of the kind 'ending', which the Forge
+// turns into a Sound check (unlock or lock). A clearly different prefix (relock, mislike for dislike) is a plain miss.
+const PREFIX_WEAK_E = ['i', 'ɪ', 'ə', 'ɨ', 'ɛ', 'ʌ'];
+const PREFIX_WEAK_I = ['ɪ', 'i', 'ə', 'ɨ', 'ɛ', 'ʌ'];
+const PREFIX_SOUNDS: Record<Prefix, string[][]> = {
+  un: [['ʌ', 'ə', 'ɑ', 'ʊ', 'ɔ', 'a', 'ɐ'], ['n', 'm', 'ŋ']],
+  re: [['ɹ'], PREFIX_WEAK_E],
+  pre: [['p', 'b'], ['ɹ'], PREFIX_WEAK_E],
+  dis: [['d', 'ð', 't'], PREFIX_WEAK_I, ['s', 'z']],
+  mis: [['m'], PREFIX_WEAK_I, ['s', 'z']],
+};
+const PREFIX_SOUNDS_ES: Record<Prefix, string[]> = { un: ['æ', 'u', 'o', 'oʊ'], re: ['e', 'eɪ'], pre: ['e', 'eɪ'], dis: ['e'], mis: ['e'] };
+const PREFIX_ES_AT: Record<Prefix, number> = { un: 0, re: 1, pre: 2, dis: 1, mis: 1 };
+
+/** How many sounds the prefix takes, whether it was heard, and a clearly different sound in its place. Null: another shape. */
+export function readPrefix(
+  raw: HeardSound[],
+  prefix: Prefix,
+  endMin: number,
+  spanishL1: boolean
+): { len: number; heard: boolean; onlyRe: boolean; wrong: { want: string; heard: string; vowel: boolean } | null } | null {
+  const row = PREFIX_SOUNDS[prefix];
+  if (raw.length < row.length + 1 || !row.every((oks, i) => oks.includes(raw[i].p))) return null;
+  const own = raw.slice(0, row.length);
+  const at = PREFIX_ES_AT[prefix];
+  const oks = row.map((r, i) => (spanishL1 && i === at ? [...r, ...PREFIX_SOUNDS_ES[prefix]] : r));
+  // A clear guess of another sound beats a middling score: "relock" can still score the n a little.
+  const ok = own.map((q, i) => (oks[i].includes(topSound(q)) ? true : (q.score || 0) >= Math.max(endMin, topSound(q) ? 50 : 0)));
+  const clear = (q: HeardSound, min: number) => ((q.best?.[0]?.score || 0) >= min ? topSound(q) : '');
+  // Every sound of another prefix of the same length, each one clear: that prefix was read.
+  const other = (Object.keys(PREFIX_SOUNDS) as Prefix[]).find(
+    (k) => k !== prefix && PREFIX_SOUNDS[k].length === own.length && own.every((q, i) => PREFIX_SOUNDS[k][i].includes(clear(q, 85)))
+  );
+  let wrong: { want: string; heard: string; vowel: boolean } | null = null;
+  if (other) {
+    const i = own.findIndex((q, k) => !row[k].includes(topSound(q)));
+    if (i >= 0) wrong = { want: own[i].p, heard: topSound(own[i]), vowel: i === at };
+  }
+  // The right consonants with a clear long i, long a or long o: "rye-start", "ray-start". (Long a is right in Spanish mode.)
+  const v = own[at];
+  if (!wrong && ok.every((x, i) => x || i === at) && !ok[at] && ['aɪ', 'eɪ', 'oʊ', 'aʊ'].includes(clear(v, 95)) && (v.score || 0) < 50) {
+    wrong = { want: v.p, heard: topSound(v), vowel: true };
+  }
+  const n = ok.filter(Boolean).length;
+  const onlyRe = prefix === 'pre' && !ok[0] && ok[1] && ok[2]; // "reset" for preset
+  return { len: own.length, heard: !wrong && !onlyRe && n >= 2, onlyRe, wrong };
+}
+
+function scorePrefixWord(
+  res: any,
+  target: string,
+  isRune: boolean,
+  info: PrefixWord,
+  endMin: number,
+  wordMin: number,
+  graceActive: boolean,
+  profile: PatternVoiceProfile | null,
+  spanishL1: boolean
+): ReturnType<typeof scoreAzureWord> | null {
+  const rule = PREFIX_BASE_RULES[info.base];
+  const w = res.word;
+  const raw: HeardSound[] = w.phonemes || [];
+  const pre = readPrefix(raw, info.prefix, endMin, spanishL1);
+  if (!rule || !pre) return null; // the checker split the word another way
+  // misspell has one s sound for both letters: it belongs to spell too.
+  const shared = info.prefix.endsWith('s') && info.base[0] === 's' && !['s', 'z'].includes(raw[pre.len]?.p);
+  const sounds = raw.slice(shared ? pre.len - 1 : pre.len);
+  const acc = Math.round(w.accuracy || 0);
+  const heard = normTokens(res.heard || '').map((t) => (t.startsWith(info.prefix) ? t.slice(info.prefix.length) : t)).join(' ');
+  const base = scoreAzureWord(
+    { ...res, heard, word: { ...w, phonemes: sounds } },
+    info.base,
+    isRune,
+    { pattern: rule.pattern, vowelSound: rule.vowelSound, spanishL1, ...(graceActive ? { grace: true } : {}), ...(profile ? { profile } : {}) }
+  );
+  const own = raw.slice(0, pre.len).map((q) => Math.round(q.score || 0)).join('/');
+  const note = `prefix ${info.prefix} ${own}${pre.wrong ? ` (sounded like ${pre.wrong.heard})` : pre.onlyRe ? ' (re heard)' : pre.heard ? '' : ' (prefix not heard)'}, base ${info.base} [${base.note}], word ${acc}`;
+  const check = (heardAs: string) =>
+    ({ outcome: 'miss' as const, note, diagnostic: { ...base.diagnostic, kind: 'ending' as const, expected: target, heard: heardAs } });
+  if (base.outcome !== 'match') {
+    // A base with an ending of its own (unfinished): the ending alone was not heard. The word's own three choices show.
+    return base.diagnostic.kind === 'ending' && pre.heard ? check('') : { ...base, note, diagnostic: base.diagnostic.kind === 'ending' ? { ...base.diagnostic, kind: 'unclear' } : base.diagnostic };
+  }
+  if (pre.wrong) {
+    return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: pre.wrong.vowel ? 'vowel_swap' : 'consonant', expected: plainSwapSound(pre.wrong.want), heard: plainSwapSound(pre.wrong.heard) } };
+  }
+  if (pre.onlyRe) return check('re-');
+  if (!pre.heard) return check(info.base);
+  if (acc < wordMin) return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'unclear', score: acc } };
+  return { ...base, note };
+}
+
 export function scoreAzureWord(
   res: any,
   target: string,
@@ -1404,6 +1499,10 @@ export function scoreAzureWord(
     return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, opts?.spanishL1 ?? getSpanishL1Mode());
   }
   // S-326: long words and two vowels that split are checked part by part. S-395: a word with a prefix too.
+  // S-404: a word with a prefix: the prefix, then the base by its own rule. Another shape falls back to the part check.
+  const prefixed = isPrefixPattern(explicitKey) ? prefixOf(target) : null;
+  const prefixScore = prefixed ? scorePrefixWord(res, target, isRune, prefixed, consAvgMin, wordMin, graceActive, activeProfile, opts?.spanishL1 ?? getSpanishL1Mode()) : null;
+  if (prefixScore) return prefixScore;
   if (MULTI_PART_KEYS.includes(explicitKey) || isPrefixPattern(explicitKey)) {
     const splitVowel = explicitKey === 'v_v' && !ONE_BEAT_OK_WORDS.includes(String(target || '').toLowerCase());
     return scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), splitVowel, opts?.spanishL1 ?? getSpanishL1Mode(), isPrefixPattern(explicitKey));
@@ -3197,7 +3296,8 @@ class SpeechVerifier {
           // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
           const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
           const endingR = ending && ['er', 'ir', 'ur', 'w_rule', 'are', 'ear'].includes(String(ending.basePattern)) ? ending : null; // S-381: careful, nearly
-          const endingMissed = scored.outcome === 'miss' && scored.diagnostic.kind === 'ending' && Boolean(ending);
+          const prefixed = isPrefixPattern(word.pattern) ? prefixOf(word.w) : null; // S-404: a prefix left off is a Sound check for everyone
+          const endingMissed = scored.outcome === 'miss' && scored.diagnostic.kind === 'ending' && Boolean(ending || prefixed);
           const endingConfirmed = endingMissed && chromeMatched && word.kind !== 'rune';
           const endingBase =
             endingMissed && ending && !endingConfirmed && Array.isArray(options?.taughtPatterns)
@@ -3205,7 +3305,11 @@ class SpeechVerifier {
               : null;
           // S-381: faster read as "fastest": the choices are faster and fastest, when fastest is one of the word's own choices.
           const estWord = scored.diagnostic.heard === '-est' ? word.options?.find((o) => o.endsWith('est')) : undefined;
-          const endingCheck = endingBase && estWord ? { ...endingBase, partner: estWord, heard: estWord } : endingBase;
+          const prefixCheck =
+            endingMissed && prefixed && !endingConfirmed && Array.isArray(options?.taughtPatterns)
+              ? decidePrefixCheck(word.w, prefixed, scored.diagnostic.heard || '', chromeHeard, word.options || [])
+              : null;
+          const endingCheck = endingBase && estWord ? { ...endingBase, partner: estWord, heard: estWord } : endingBase || prefixCheck;
           const tapCheck =
             endingCheck ||
             (Array.isArray(options?.taughtPatterns) && getSpanishL1Mode()

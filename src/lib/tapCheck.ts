@@ -204,6 +204,26 @@ export function decideEndingCheck(target: string, base: string, heard: string[])
   return { target, partner: base, reason: 'ending', expected: t, heard: b };
 }
 
+// S-404 (Claude, Dec 23): the base was heard and the prefix was not (lock for unlock). When the browser clearly wrote the same
+// base with another prefix (relock), that is a reading miss, so there is no Sound check. heardAs: the base; 're-' when pre-
+// lost its p (reset for preset); '' when only the base's own ending was missed, and then the word's own choices show.
+const PREFIX_LIST = ['un', 're', 'pre', 'dis', 'mis'];
+export function decidePrefixCheck(
+  target: string,
+  info: { prefix: string; base: string },
+  heardAs: string,
+  heard: string[],
+  options: string[]
+): TapCheck | null {
+  const t = String(target || '').toLowerCase();
+  const others = PREFIX_LIST.filter((p) => p !== info.prefix && !(heardAs === 're-' && p === 're')).map((p) => p + info.base);
+  const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (words.some((x) => others.includes(x))) return null;
+  const re = heardAs === 're-' ? options.find((o) => o === 're' + info.base) : undefined;
+  const partner = heardAs === '' ? '' : re || info.base;
+  return { target, partner, reason: 'ending', expected: t, heard: partner };
+}
+
 // Partner words Claude checked for this use (Dec 7, levels W1-L1 to W3-L6): each has a Leda clip,
 // is classroom safe, does not sound like its word, and is never a pin and pen pair.
 // Only Claude adds to this list, when a new level's words are checked.

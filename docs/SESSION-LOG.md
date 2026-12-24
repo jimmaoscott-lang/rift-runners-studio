@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-404): S-404: the mic rule for prefixes (studio-code/S-404).
+
+## 2026-12-24 (S-407): S-407: 18 sounds recorded again and glad, crab, snap, twin (words2) (4 new words glad [0.819s audible, 1 try], crab [0.602s audible, 2 tries], snap [0.563s audible, 1 try], twin [0.689s audible, 1 try] and 8 re-recorded sounds moved from words to words2 in voice Leda; check:audio: Checked 4824 "en" clips in 2 words packs; words/sprite.mp3: 3919 "en" clips, 4145.23s, 33162477 bytes, closed; words2/sprite.mp3: 905 "en" clips, 1206.99s, 9656493 bytes; 0 S-407 key fails; moved sounds: snd:br 0.653s [2 tries], snd:cr 0.553s [3 tries], snd:pr 0.502s [4 tries], snd:gl 0.419s [2 tries], snd:pl 0.480s [2 tries], snd:sw 0.605s [3 tries], snd:tw 0.512s [2 tries], snd:str 0.716s [3 tries]; kept old in words/ after 5 tries: snd:dr [0.214s old, 5 tries], snd:tr [0.283s old, 5 tries], snd:sl [0.274s old, 5 tries], snd:sm [0.319s old, 5 tries], snd:sn [0.337s old, 5 tries], snd:sk [0.371s old, 5 tries], snd:sc [0.371s old, alias of snd:sk], snd:fl [0.338s old, 5 tries], snd:thr [0.222s old, 5 tries], snd:o [0.405s old, 5 tries]).
+
 ## 2026-12-24 (S-411): S-411: Worlds 1 to 5 mic rule, a doubtful vowel opens the Sound check (studio-code/S-411).
 
 ## 2026-12-24 (S-406): S-406: World 6 mic rule, second pass (studio-code/S-406).
