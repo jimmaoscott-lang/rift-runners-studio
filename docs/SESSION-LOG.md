@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-423): S-423: Shifting Sands looks.
+
 ## 2026-12-24 (S-422): S-422: Shifting Sands scout reports (studio-code/S-422).
 
 ## 2026-12-24 (S-421): S-421: Shifting Sands map, waves and health (studio-code/S-421).

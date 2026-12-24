@@ -301,6 +301,9 @@ interface CreatureRuntime {
   /** S-420: seconds a creature of sand stays solid after an Ion Beam hit (0 or none = sand). solidVis is the look, 0 to 1. */
   solidT?: number;
   solidVis?: number;
+  /** S-423 look-only: up to 4 loose sand grains trailing behind a Sand Wraith while it is sand (0.6s fade; off in calm motion). */
+  sandGrains?: Array<{ x: number; y: number; vx: number; vy: number; age: number; life: number; r: number; color: string }>;
+  sandGrainCd?: number;
   /** S-400 Gamma Ray: seconds of glow left, its harm a second, and the tower that made it. */
   glowT?: number;
   glowDps?: number;
@@ -2830,7 +2833,7 @@ export class BattleEngine {
           : cr.type === 'overlord' || cr.type === 'gunship'
           ? '#93c5fd'
           : '#a3e635';
-      if (cr.type !== 'crystalspider') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -2900,6 +2903,29 @@ export class BattleEngine {
                 drag: 1.5,
                 rot: Math.random() * Math.PI * 2,
                 vrot: (Math.random() - 0.5) * 7.5,
+              });
+            }
+          }
+          this.spawnFloatingText(cr.x, cr.y - 76, 'SPLIT!', '#38e0ff', 1.1);
+        } else if (cr.type === 'shadowtwin') {
+          // S-423 look: soft puff of dark smoke that fades in 0.5s (no smoke in calm motion); keep SPLIT!
+          if (!this.isCalmMotion()) {
+            const puffCount = 7;
+            for (let i = 0; i < puffCount; i++) {
+              const ang = (i * Math.PI * 2) / puffCount + (Math.random() - 0.5) * 0.4;
+              const spd = 16 + Math.random() * 24;
+              this.pushParticle({
+                x: cr.x + Math.cos(ang) * (5 + Math.random() * 7),
+                y: cr.y - 26 + Math.sin(ang) * (5 + Math.random() * 6),
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd * 0.55 - 14 - Math.random() * 14,
+                r: 8.5 + Math.random() * 5.5,
+                color: i % 3 === 0 ? '#1e1b4b' : i % 3 === 1 ? '#0f172a' : '#312e81',
+                age: 0,
+                life: 0.5,
+                kind: 'smoke',
+                gravity: -18,
+                drag: 2.6,
               });
             }
           }
@@ -3469,6 +3495,44 @@ export class BattleEngine {
       if (CREATURES[cr.type].phase) {
         if ((cr.solidT || 0) > 0) cr.solidT = Math.max(0, (cr.solidT || 0) - dt);
         cr.solidVis = Math.max(0, Math.min(1, (cr.solidVis || 0) + ((cr.solidT || 0) > 0 ? dt / 0.3 : -dt / 0.3)));
+        // S-423 look: up to 4 loose sand grains trail behind a sand creature while it is sand, fading in 0.6s (off in calm motion).
+        if (this.isCalmMotion()) {
+          cr.sandGrains = undefined;
+        } else {
+          const grains = cr.sandGrains;
+          if (grains) {
+            for (let gi = grains.length - 1; gi >= 0; gi--) {
+              const g = grains[gi];
+              g.age += dt;
+              if (g.age >= g.life) {
+                grains.splice(gi, 1);
+              } else {
+                g.x += g.vx * dt;
+                g.y += g.vy * dt;
+                g.vy += 16 * dt;
+              }
+            }
+          }
+          cr.sandGrainCd = Math.max(0, (cr.sandGrainCd || 0) - dt);
+          if (cr.sandGrainCd <= 0 && (cr.solidVis || 0) < 0.7 && cr.freezeTimer <= 0 && (cr.sandGrains?.length || 0) < 4) {
+            const list = cr.sandGrains || (cr.sandGrains = []);
+            const spd = Math.hypot(cr.vx, cr.vy);
+            const bx = spd > 1 ? -cr.vx / spd : cr.vx < 0 ? 1 : -1;
+            const by = spd > 1 ? -cr.vy / spd : 0;
+            const palette = ['#f5e1bc', '#e4c38c', '#cfa468'];
+            list.push({
+              x: cr.x + bx * (8 + Math.random() * 14) + (Math.random() - 0.5) * 10,
+              y: cr.y - 12 - Math.random() * 44,
+              vx: bx * (12 + Math.random() * 14) + (Math.random() - 0.5) * 8,
+              vy: by * 6 + (Math.random() - 0.5) * 10,
+              age: 0,
+              life: 0.6,
+              r: 1.6 + Math.random() * 1.1,
+              color: palette[Math.floor(Math.random() * palette.length)],
+            });
+            cr.sandGrainCd = 0.16 + Math.random() * 0.08;
+          }
+        }
       }
       // S-386: the broken rune shell grows back. The ring fades out in about 0.4 s and in again in about 0.8 s.
       if (CREATURES[cr.type].runeShield) {
@@ -10687,6 +10751,55 @@ export class BattleEngine {
     return off;
   }
 
+  // S-423 look: pre-bake one soft, steady violet-white solid edge per phase creature sprite offscreen (no blur filter, no shadowBlur).
+  private static readonly SOLID_EDGE_PAD = 22;
+  private solidEdgeCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getSolidEdgeSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.solidEdgeCache.get(src);
+    if (cached) return cached;
+
+    const sw = src.width;
+    const sh = src.height;
+    const pad = BattleEngine.SOLID_EDGE_PAD;
+
+    const makeSilhouette = (fill: string): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silOuter = makeSilhouette('#7c3aed');
+    const silMid = makeSilhouette('#a78bfa');
+    const silInner = makeSilhouette('#f5f3ff');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    const stampRing = (sil: HTMLCanvasElement, radius: number, steps: number, alpha: number) => {
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < steps; i++) {
+        const ang = (i * Math.PI * 2) / steps;
+        ctx.drawImage(sil, pad + Math.cos(ang) * radius, pad + Math.sin(ang) * radius);
+      }
+    };
+
+    stampRing(silOuter, 15, 12, 0.06);
+    stampRing(silMid, 10, 10, 0.11);
+    stampRing(silInner, 5, 8, 0.21);
+    ctx.globalAlpha = 1;
+
+    this.solidEdgeCache.set(src, off);
+    return off;
+  }
+
   // S-389 look: draw the eight carved teal rune glyphs once to offscreen canvases and reuse every frame.
   private runeGlyphCanvases: HTMLCanvasElement[] | null = null;
   private getRuneGlyphCanvases(): HTMLCanvasElement[] {
@@ -11117,8 +11230,9 @@ export class BattleEngine {
     // S-134 / S-320 look: Hidden (camo) creatures outside every Lens/Radar ring are drawn faint.
     // Cloud Ray fades in smoothly over ~0.3s on Normal and up, and is plainly visible on Easy.
     if (CREATURES[cr.type].phase) {
-      // S-420 look: AI Studio may restyle. Sand is a little see-through; a solid wraith is plain.
-      ctx.globalAlpha = 0.66 + 0.34 * (cr.solidVis || 0);
+      // S-423 look (replaces S-420 look): sand is a little see-through; solid fades smoothly to plain and full via solidVis.
+      const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
+      ctx.globalAlpha = 0.64 + 0.36 * sv;
     } else if (cr.type === 'cloudray' || cr.type === 'glyphwisp' || cr.type === 'shadowtwin') {
       if (!(CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy')) {
         ctx.globalAlpha = cr.camoVisAlpha ?? (this.canTarget(cr) ? 1 : 0.35);
@@ -11251,6 +11365,8 @@ export class BattleEngine {
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
+        : cr.type === 'sandwraith'
+        ? 'rgba(38, 30, 22, 0.30)'
         : cr.type === 'ashtitan'
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
@@ -11342,6 +11458,10 @@ export class BattleEngine {
         ? -14
         : cr.type === 'smokephantom'
         ? -9
+        : cr.type === 'sandwraith'
+        ? calmLocomotion
+          ? 0
+          : -7
         : 0
       : cr.type === 'airship'
       ? calmLocomotion
@@ -11420,11 +11540,11 @@ export class BattleEngine {
       : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
-        : -3 + Math.sin(cr.animPhase * 0.6) * 2.6
+        : -7 + Math.sin(cr.animPhase * 0.36) * 2.8
       : cr.type === 'shadowtwin'
       ? calmLocomotion
         ? 0
-        : -Math.abs(Math.sin(cr.animPhase * 1.2)) * 3
+        : 2.5 - Math.abs(Math.sin(cr.animPhase * 2.05)) * 2.4
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
@@ -11547,10 +11667,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 2.2) * 0.032
-      : cr.type === 'sandwraith' || cr.type === 'shadowtwin'
+      : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
-        : Math.sin(cr.animPhase * 0.6) * 0.035
+        : (facingLeft ? -0.045 : 0.045) + Math.sin(cr.animPhase * 0.28) * 0.028
+      : cr.type === 'shadowtwin'
+      ? calmLocomotion
+        ? 0
+        : (facingLeft ? -0.085 : 0.085) + Math.sin(cr.animPhase * 2.05) * 0.032
       : cr.type === 'gildedbeetle'
       ? calmLocomotion
         ? 0
@@ -11728,6 +11852,31 @@ export class BattleEngine {
         }
         ctx.restore();
       }
+      // S-423 look: loose grains of sand trailing behind a Sand Wraith while it is sand (fade in 0.6s; off in calm motion; max 4).
+      if (CREATURES[cr.type].phase && !calmLocomotion && cr.sandGrains && cr.sandGrains.length > 0) {
+        const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
+        const sandShare = Math.max(0, 1 - sv * 0.9);
+        if (sandShare > 0.02) {
+          ctx.save();
+          for (const g of cr.sandGrains) {
+            const rem = Math.max(0, 1 - g.age / g.life);
+            if (rem <= 0) continue;
+            const gx = g.x - drawX;
+            const gy = g.y - drawY;
+            const rad = g.r * (0.65 + 0.35 * rem);
+            ctx.globalAlpha = rem * sandShare * 0.88;
+            ctx.fillStyle = '#5c4427';
+            ctx.beginPath();
+            ctx.arc(gx, gy, rad + 0.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = g.color;
+            ctx.beginPath();
+            ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
       const emergeFrac = (cr.emergeT || 0) > 0 ? Math.min(1, (cr.emergeT || 0) / 0.55) : 0;
       if (emergeFrac > 0) {
         // S-281 look: molten ground fissure as Fire Elemental climbs out during Eruption
@@ -11856,6 +12005,25 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha * 0.72 * Math.min(1, (cr.glowT || 0) / 0.5);
         ctx.drawImage(
           glowCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
+      // S-423 look: soft, steady violet-white cached offscreen edge while a sand creature is solid.
+      // Fades smoothly with solidVis (0 to 1); stays steady and still shows in calm motion.
+      if (CREATURES[cr.type].phase && (cr.solidVis || 0) > 0.01) {
+        const solidEdge = this.getSolidEdgeSprite(sprite.canvas);
+        const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
+        const padX = (BattleEngine.SOLID_EDGE_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.SOLID_EDGE_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.85 * sv;
+        ctx.drawImage(
+          solidEdge,
           -drawW * 0.5 - padX,
           -drawH * 0.9 - padY,
           drawW + padX * 2,
@@ -14240,36 +14408,87 @@ export class BattleEngine {
    * blue uplink line runs straight up from the firing dish to the top of the screen so ownership is clear. No blinking,
    * no fading in and out, no blur filters, and no shadowBlur.
    */
-  // S-420 look: AI Studio may restyle. The Ion Beam's steady violet-white beam from its rings to the creature it is on, drawn
-  // every frame so it follows the creature. It gets a little wider as it gets stronger. It never blinks and has no flash.
+  // S-423 look (replaces S-420 look): smooth, steady violet-white beam from the smallest glass ring of the Ion Beam tower
+  // to the creature it holds (and any Ion Storm hops). Starts thin and grows up to 1.85x wide as beamStacks rises; Ion Spear
+  // (spec 'b') is slightly thicker with a brighter core. Soft layered edges, zero shadowBlur, zero flash, steady in calm motion.
   private drawIonBeams(ctx: CanvasRenderingContext2D) {
     for (const def of this.defenders) {
       if (def.type !== 'ion' || !def.ionBeamIds?.length || (def.frozenTimer || 0) > 0 || (def.jamTimer || 0) > 0) continue;
       const reach = ((this.getDefenderStats(def).range || 10) + 0.6) * this.RANGE_UNIT_PX;
-      let px = def.pad.x + (def.facingLeft ? -26 : 26);
-      let py = def.pad.y - 84;
-      const width = (def.spec === 'b' ? 3.4 : 2.4) + (def.beamStacks || 0) * 0.35;
+      const sprite = this.towerSkinSprites.ion || this.sprites?.sprites.ion;
+      const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+      const drawH = 104 * tierScale;
+      const aspect = sprite ? sprite.width / Math.max(1, sprite.height) : 295 / 456;
+      const drawW = drawH * aspect;
+      const ringX = def.pad.x + (def.facingLeft ? -1 : 1) * drawW * 0.34;
+      const ringY = def.pad.y + 6 - drawH * 0.8;
+      let px = ringX;
+      let py = ringY;
+      const isSpear = def.spec === 'b';
+      const stacks = Math.max(0, Math.min(7, def.beamStacks || 0));
+      const baseW = isSpear ? 3.2 : 2.3;
+      const width = baseW * (1 + (stacks / 7) * 0.85);
+      let drewAny = false;
       for (let hop = 0; hop < def.ionBeamIds.length; hop++) {
         const cr = this.creatures.find((c) => c.id === def.ionBeamIds![hop] && c.alive);
         if (!cr || (hop === 0 && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) > reach)) break;
         const vis = this.getCreatureVisualOffset(cr);
         const tx = cr.x + vis.ox;
-        const ty = cr.y + vis.oy - (this.isFlying(cr) ? 34 : 24);
-        const w = Math.max(1.8, width * Math.pow(0.8, hop));
+        const ty = cr.y + vis.oy - (this.isFlying(cr) ? 34 : 26);
+        const w = hop === 0 ? width : Math.max(1.7, width * Math.pow(0.78, hop));
         ctx.save();
         ctx.lineCap = 'round';
-        for (const [color, k, alpha] of [['#7c3aed', 2.8, 0.2], ['#a78bfa', 1.5, 0.55], ['#faf5ff', 0.6, 0.95]] as const) {
+        const layers: ReadonlyArray<readonly [string, number, number]> = isSpear
+          ? [
+              ['#6d28d9', 3.15, 0.14],
+              ['#8b5cf6', 2.05, 0.3],
+              ['#c4b5fd', 1.2, 0.74],
+              ['#ffffff', 0.62, 0.98],
+            ]
+          : [
+              ['#6d28d9', 3.05, 0.12],
+              ['#8b5cf6', 2.0, 0.26],
+              ['#c4b5fd', 1.15, 0.62],
+              ['#f5f3ff', 0.5, 0.92],
+            ];
+        for (const [color, k, alpha] of layers) {
           ctx.globalAlpha = alpha;
           ctx.strokeStyle = color;
-          ctx.lineWidth = w * k;
+          ctx.lineWidth = Math.max(1.1, w * k);
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(tx, ty);
           ctx.stroke();
         }
+        // Soft steady contact glow where the beam meets the target (no flash, no shadowBlur)
+        const hitR = w * (isSpear ? 2.45 : 2.15);
+        const hitGrad = ctx.createRadialGradient(tx, ty, w * 0.2, tx, ty, hitR);
+        hitGrad.addColorStop(0, isSpear ? 'rgba(255, 255, 255, 0.72)' : 'rgba(245, 243, 255, 0.58)');
+        hitGrad.addColorStop(0.45, isSpear ? 'rgba(196, 181, 253, 0.36)' : 'rgba(167, 139, 250, 0.28)');
+        hitGrad.addColorStop(1, 'rgba(109, 40, 217, 0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = hitGrad;
+        ctx.beginPath();
+        ctx.arc(tx, ty, hitR, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
+        drewAny = true;
         px = tx;
         py = ty;
+      }
+      if (drewAny) {
+        // Soft steady glow anchored in the smallest glass ring while the beam is on
+        ctx.save();
+        const ringR = width * (isSpear ? 2.5 : 2.2);
+        const ringGrad = ctx.createRadialGradient(ringX, ringY, width * 0.2, ringX, ringY, ringR);
+        ringGrad.addColorStop(0, isSpear ? 'rgba(255, 255, 255, 0.78)' : 'rgba(245, 243, 255, 0.65)');
+        ringGrad.addColorStop(0.48, isSpear ? 'rgba(196, 181, 253, 0.38)' : 'rgba(167, 139, 250, 0.28)');
+        ringGrad.addColorStop(1, 'rgba(109, 40, 217, 0)');
+        ctx.fillStyle = ringGrad;
+        ctx.beginPath();
+        ctx.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
   }
