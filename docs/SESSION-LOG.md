@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (W7-L4 art): Art bank: added sprite_shadow_twin_1798130221897.jpg (not wired in).
+
+## 2026-12-24 (W7-L4 art): Art bank: added sprite_sand_wraith_1798130108097.jpg (not wired in).
+
+## 2026-12-24 (W7-L4 art): Art bank: added sprite_ion_beam_1798129726230.jpg (not wired in).
+
 ## 2026-12-24 (S-414): S-414: Rift Seal questions (studio-code/S-414).
 
 ## 2026-12-24 (S-413): S-413: battle order check choices (studio-code/S-413).
