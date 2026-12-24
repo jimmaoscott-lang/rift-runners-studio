@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-24 (S-412): S-412: scout report wording and World 6 question order (studio-code/S-412).
+
 ## 2026-12-24 (S-410): S-410: reorganized SettingsModal into five student sections (Reading, Battle, Sound, Microphone, Help) at 14px+ text, moved all teacher controls into one amber teacher block (Class setup, Reports, Testing), and updated ResultsScreen Half Speed tip.
 
 ## 2026-12-24 (S-409): S-409: moved teacher-only Voice Verification rows (Engine line, Speak First Tries, Spoken Runes, Reset All Voice Fits, Saved Voice Adaptations and Microphone Tester) behind teacherMode in SettingsModal and simplified student Check tags to (Voice fit on).
