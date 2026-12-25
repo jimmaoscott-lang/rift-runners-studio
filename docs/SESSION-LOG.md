@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (W7-L5 art): Art bank: added sprite_vault_keeper_1798206912226.jpg (not wired in).
+
+## 2026-12-25 (W7-L5 art): Art bank: added sprite_vault_drake_1798206722286.jpg (not wired in).
+
+## 2026-12-25 (W7-L5 art): Art bank: added sprite_phase_sniper_1798206562168.jpg (not wired in).
+
 ## 2026-12-24 (W7-L5 art): Art bank: added map_w7_l5_keeper_throne_1798154550000.jpg (not wired in).
 
 ## 2026-12-24 (S-433): S-433: a Battle Order waits for the word in the Forge (studio-code/S-433).
