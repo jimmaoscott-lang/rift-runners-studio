@@ -1874,10 +1874,19 @@ export function scoreAzureWord(
   const longABeforeNasal =
     !isRune && !offGuess && want === 'æ' && topOther && top === 'eɪ' && ['n', 'm'].includes(ph[vi + 1]?.p || '') && (bestList[0]?.score || 0) >= 95;
 
+  // S-446: "peen" for pen, "feen" for fin. Before n or m the checker's clear first guess is a long e. It is a miss, or one Sound
+  // check when a short e or short i is close behind. Pin for pen still passes. Not before ng or nk, and with the Spanish voice
+  // fit a short i said as a long e passes as before.
+  const longEGuess =
+    !isRune && !offGuess && (want === 'ɛ' || (want === 'ɪ' && !spanishL1)) && top === 'i' && ['n', 'm'].includes(ph[vi + 1]?.p || '') && (bestList[0]?.score || 0) >= 95;
+  const longENear = longEGuess && bestList.some((b) => ['ɪ', 'ɛ'].includes(b.p) && (b.score || 0) >= 80);
+  const longEBeforeNasal = longEGuess && !longENear;
+
   const vowelPass =
     !heardDroppedSilentE &&
     !sureOtherVowel &&
     !longABeforeNasal &&
+    !longEBeforeNasal &&
     (offGuess
       ? topOK || runeSecondOK || spanishShortIOK
       : spanishShortIOK ||
@@ -2704,7 +2713,7 @@ export function scoreAzureWord(
   if (passed) {
     diagnostic = {
       kind: 'pass',
-      ...(vowelDoubt || orDoubt ? { doubt: { expected: rControlled ? explicitKey : ipaToPlainSound(want) || want, heard: doubtHeard } } : {}),
+      ...(vowelDoubt || orDoubt || longENear ? { doubt: { expected: rControlled ? explicitKey : ipaToPlainSound(want) || want, heard: doubtHeard } } : {}),
       score: Math.round(w.accuracy || 0),
       usedGrace: graceActive,
       usedProfile: Boolean(activeProfile || usedSpanishL1),
@@ -2731,7 +2740,7 @@ export function scoreAzureWord(
       observed: primaryObserved,
     };
   } else if (!vowelPass) {
-    const isBorderlineVowel = !topOther && vs >= 34;
+    const isBorderlineVowel = !topOther && !longEBeforeNasal && vs >= 34;
     diagnostic = {
       kind: isBorderlineVowel ? 'borderline' : 'vowel_swap',
       expected: rControlled ? explicitKey : ipaToPlainSound(want),

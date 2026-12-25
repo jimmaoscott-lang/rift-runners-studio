@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-446): S-446: long e before n or m is a miss or a Sound check (studio-code/S-446).
+
 ## 2026-12-25 (S-445): S-445: long a before n or m is a miss (studio-code/S-445).
 
 ## 2026-12-25 (S-444): S-444: long e in an -es ending is a Sound check (studio-code/S-444).
