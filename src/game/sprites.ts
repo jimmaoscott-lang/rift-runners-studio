@@ -295,6 +295,10 @@ const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   arclance: [[0.84, 0.14], [0.49, 0.428], [0.401, 0.463]],
   // S-373: the ten gaps in the Chrono Tower's gears and beside its hourglass.
   chrono: [[0.4577, 0.2006], [0.5423, 0.2006], [0.3417, 0.3542], [0.6834, 0.3762], [0.3041, 0.3856], [0.6928, 0.4201], [0.2978, 0.4263], [0.7085, 0.5078], [0.3103, 0.558], [0.6771, 0.5674]],
+  // S-441: inside the Phase Sniper's fork; beside the Vault Keeper's left arm, and inside his key ring; by the Vault Drake's legs.
+  phasesniper: [[0.469, 0.44]],
+  vaultkeeper: [[0.29, 0.46], [0.896, 0.619], [0.887, 0.766]],
+  vaultdrake: [[0.678, 0.699]],
 };
 
 function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {

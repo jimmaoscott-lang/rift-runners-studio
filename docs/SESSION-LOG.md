@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-443): S-443: a long vowel in place of a vowel with r is a miss (studio-code/S-443).
+
+## 2026-12-25 (S-442): S-442: the Keeper's name bar stays in sight (studio-code/S-442).
+
+## 2026-12-25 (S-441): S-441: Keeper Throne picture gaps (studio-code/S-441).
+
 ## 2026-12-25 (S-440): S-440: Keeper Throne looks.
 
 ## 2026-12-25 (S-439): S-439: Keeper Throne scout reports (studio-code/S-439).

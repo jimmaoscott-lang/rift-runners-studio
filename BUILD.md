@@ -339,6 +339,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Keeper Throne health: Easy 0.20, Normal 0.32, Hard 0.36, Expert 0.38 with 10% more creatures; 880 start crystals. Easy and Normal have their own wave lists. The Chrono Tower does two fifths of its harm here. The Vault Keeper comes only in the Final Wave with full locks. (Claude, Dec 24, smart plans on the traced map, S-438)
 - On Keeper Throne the Rift label sits on the wall to the right of the door, and the Rift Anchor badge to the right of the lamp. (Claude, Dec 25, S-438)
 - Keeper Throne scout reports ask about cause and effect, as in the rest of World 7. The Wave 7 report names the keeper only when the locks are full. (Claude, Dec 25, S-439)
+- Near the top of the map the Vault Keeper's name and health bar slide down so the top bar never covers them. (Claude, Dec 25, S-442)
+- When a word has a vowel with r and the mic clearly hears a long vowel in its place (explainer for explorer), it is a plain miss. "Explore" for explorer still opens the Sound check. (Mr. Scott and Claude, Dec 25, S-443)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

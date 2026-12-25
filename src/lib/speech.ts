@@ -727,6 +727,7 @@ const LONG_WEAK_VOWELS = ['ə', 'ɨ', 'ɪ', 'ɛ', 'ʌ', 'ʊ'];
 // After the first beat, a quick long i or ow is often heard as only a piece of its glide (sunlight, downtown).
 const LONG_GLIDE_PIECES: Record<string, string[]> = { 'aɪ': ['ɪ', 'i', 'ɛ'], 'aʊ': ['ɔ', 'ɑ', 'ə', 'ʌ', 'oʊ'] };
 const LONG_CAN_WEAKEN = ['æ', 'ɑ', 'ɔ', 'ʌ', 'ɛ', 'ɪ', 'ʊ', 'i'];
+const LONG_R_FAR = ['eɪ', 'aɪ', 'aʊ', 'ɔɪ', 'ju']; // S-443: vowels far from every r vowel
 const LONG_R_RIVALS = ['ɑɹ', 'ɔɹ', 'ɛɹ', 'ɪɹ', 'ɝ', 'ɔ', 'ɑ', 'ɛ', 'ɪ', 'i', 'oʊ', 'æ'];
 
 /** S-390: the first clearly swapped sound of a World 6 word, or null. easier: the student has a voice fit or the easier mic. */
@@ -772,6 +773,8 @@ export function clearSoundSwap(
       // "zemo" for zero: a clear other consonant and no r anywhere in the guesses.
       const cons = list.find((b) => !isVowel(b.p) && b.p !== 'ɹ' && !nextDoor.includes(b.p) && (b.score || 0) >= 85);
       if (cons && score < 45 - ease && !list.some((b) => /ɹ$/.test(b.p))) return swap(cons.p, false);
+      // S-443: "explainer" for explorer. A long vowel in the r vowel's place, the r vowel itself at almost nothing, and no r close behind.
+      if (LONG_R_FAR.includes(top.p) && !nextDoor.includes(top.p) && !near.includes(top.p) && topScore >= 95 && score < 15 && !list.some((b) => /[ɹɚɝ]$/.test(b.p) && (b.score || 0) >= 20) && bestOf((p) => near.includes(p)) < 20) return swap(top.p, true);
       if (nextDoor.includes(top.p) || near.includes(top.p) || topScore < 95 || !LONG_R_RIVALS.includes(top.p)) continue;
       const limit = q.p === 'ɪɹ' && ['ɛɹ', 'ɛ'].includes(top.p) ? 98 : top.p === 'ɝ' ? 60 : 80;
       if (score < limit - ease && bestOf((p) => near.includes(p)) < 60) return swap(top.p, true);

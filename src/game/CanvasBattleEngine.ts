@@ -12884,7 +12884,7 @@ export class BattleEngine {
       ? 44
       : 52;
     const barH = cfg.isBoss ? 8 : 6;
-    const barY =
+    let barY =
       -drawH -
       12 -
       hopLift +
@@ -12895,6 +12895,12 @@ export class BattleEngine {
         : cfg.isBoss
         ? -8
         : 0);
+    // S-442: near the top of the map the Vault Keeper's name and health bar slide down, so the top bar never covers them.
+    if (cr.type === 'vaultkeeper') {
+      const nameTop = this.worldToScreen(cr.x, cr.y + barY - 20).y;
+      const perUnit = (this.worldToScreen(cr.x, cr.y + 100).y - this.worldToScreen(cr.x, cr.y).y) / 100;
+      if (perUnit > 0 && nameTop < 46) barY += (46 - nameTop) / perUnit;
+    }
     const ratio = Math.max(0, Math.min(1, cr.hp / Math.max(1, cr.maxHp)));
 
     if (cfg.isBoss) {
