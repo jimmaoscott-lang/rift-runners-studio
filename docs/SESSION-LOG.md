@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (W8-L1 art): Art bank: added map_w8_l1_rift_edge_1798226082343.jpg (not wired in).
+
 ## 2026-12-25 (S-446): S-446: long e before n or m is a miss or a Sound check (studio-code/S-446).
 
 ## 2026-12-25 (S-445): S-445: long a before n or m is a miss (studio-code/S-445).
