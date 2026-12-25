@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-445): S-445: long a before n or m is a miss (studio-code/S-445).
+
+## 2026-12-25 (S-444): S-444: long e in an -es ending is a Sound check (studio-code/S-444).
+
 ## 2026-12-25 (S-443): S-443: a long vowel in place of a vowel with r is a miss (studio-code/S-443).
 
 ## 2026-12-25 (S-442): S-442: the Keeper's name bar stays in sight (studio-code/S-442).

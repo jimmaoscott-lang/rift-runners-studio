@@ -1178,6 +1178,7 @@ const ENDING_TAILS: Record<string, string[][]> = {
   ing: [['ɪ', 'i', 'ə', 'ɨ'], ['ŋ', 'n']],
 };
 const ENDING_BEAT_ONE_SOUND = 60;
+const ES_LONG_E_GUESS = 95; // S-444
 
 // S-381 (Claude, Dec 23): Rune Hall. -er, -est, -ly, -ful, -less, -ness and -ment are beats with a weak vowel, which English
 // speakers say in more than one way (darkness with "niss" or "nuss", careful with "ful" or "full"), so that vowel is never
@@ -1527,6 +1528,11 @@ function scoreEndingWord(
     return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'ending', expected: target, heard: info.base, score: Math.round(avg) } };
   }
   if (acc < wordMin) return { outcome: 'miss', note, diagnostic: { ...base.diagnostic, kind: 'unclear', score: acc } };
+  // S-444: "matchees" for matches. The checker's clear first guess for the -es vowel is a long e. The word passes with a doubt,
+  // so the Forge asks one Sound check. With the Spanish voice fit on it passes as before.
+  if (info.end === 'iz' && topSound(end[0]) === 'i' && (end[0].best?.[0]?.score || 0) >= ES_LONG_E_GUESS && !(spanishL1 ?? getSpanishL1Mode()) && !base.diagnostic.doubt) {
+    return { ...base, note: note + ', doubt short i>long e', diagnostic: { ...base.diagnostic, doubt: { expected: 'short i', heard: 'long e' } } };
+  }
   return { ...base, note };
 }
 
@@ -1863,9 +1869,15 @@ export function scoreAzureWord(
     (targetCandScore < 80 || targetRank >= 2);
   const closeSecond = !isRune && !offGuess && topOther && targetRank === 1 && targetCandScore >= 90;
 
+  // S-445: "haind" for hand. Before n or m the checker's clear first guess is a long a, however close the short a is behind it.
+  // Not before ng or nk: many right readers say hang and bank with a sound near long a.
+  const longABeforeNasal =
+    !isRune && !offGuess && want === 'æ' && topOther && top === 'eɪ' && ['n', 'm'].includes(ph[vi + 1]?.p || '') && (bestList[0]?.score || 0) >= 95;
+
   const vowelPass =
     !heardDroppedSilentE &&
     !sureOtherVowel &&
+    !longABeforeNasal &&
     (offGuess
       ? topOK || runeSecondOK || spanishShortIOK
       : spanishShortIOK ||

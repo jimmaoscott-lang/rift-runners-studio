@@ -341,6 +341,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - Keeper Throne scout reports ask about cause and effect, as in the rest of World 7. The Wave 7 report names the keeper only when the locks are full. (Claude, Dec 25, S-439)
 - Near the top of the map the Vault Keeper's name and health bar slide down so the top bar never covers them. (Claude, Dec 25, S-442)
 - When a word has a vowel with r and the mic clearly hears a long vowel in its place (explainer for explorer), it is a plain miss. "Explore" for explorer still opens the Sound check. (Mr. Scott and Claude, Dec 25, S-443)
+- When an -es word (matches, boxes) is read with a clear long e at the end (matchees), the word passes and the Forge asks one Sound check. With the Spanish voice fit on, it passes as before. (Mr. Scott and Claude, Dec 25, S-444)
+- When a word has short a before n or m and the mic clearly hears a long a (haind for hand), it is a plain miss. Words with ng and nk (hang, bank) keep the old rule. (Mr. Scott and Claude, Dec 25, S-445)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
