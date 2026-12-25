@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-440): S-440: Keeper Throne looks.
+
 ## 2026-12-25 (S-439): S-439: Keeper Throne scout reports (studio-code/S-439).
 
 ## 2026-12-25 (S-438): S-438: Keeper Throne map, waves and health (studio-code/S-438).

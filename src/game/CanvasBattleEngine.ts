@@ -788,6 +788,7 @@ export class BattleEngine {
   private lightningArcs: LightningArcFX[] = [];
   private airshipBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; bobY: number }> = [];
   private overlordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private keeperBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2848,7 +2849,7 @@ export class BattleEngine {
           : cr.type === 'vaultkeeper'
           ? '#fcd34d'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -3002,6 +3003,16 @@ export class BattleEngine {
             this.spawnBurst(cr.x, cr.y - 54, '#93c5fd', 12);
             this.spawnBurst(cr.x, cr.y - 44, '#64748b', 10);
           }
+          this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
+        } else if (cr.type === 'vaultkeeper') {
+          // S-440 look: the Vault Keeper breaks up into falling sand and settles over ~1s (no flash, no bright rings, no screen shake).
+          this.keeperBreakups.push({
+            x: cr.x,
+            y: cr.y,
+            facingLeft: cr.vx < -0.05,
+            age: 0,
+            life: 1.05,
+          });
           this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
         } else {
           this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
@@ -3294,6 +3305,7 @@ export class BattleEngine {
     this.lightningArcs = [];
     this.airshipBreakups = [];
     this.overlordBreakups = [];
+    this.keeperBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -3537,23 +3549,27 @@ export class BattleEngine {
             }
           }
           cr.sandGrainCd = Math.max(0, (cr.sandGrainCd || 0) - dt);
-          if (cr.sandGrainCd <= 0 && (cr.solidVis || 0) < 0.7 && (cr.type !== 'vaultkeeper' || (cr.sandVis || 0) > 0.3) && cr.freezeTimer <= 0 && (cr.sandGrains?.length || 0) < 4) {
+          const maxGrains = cr.type === 'vaultkeeper' ? 8 : 4;
+          if (cr.sandGrainCd <= 0 && (cr.solidVis || 0) < 0.7 && (cr.type !== 'vaultkeeper' || (cr.sandVis || 0) > 0.25) && cr.freezeTimer <= 0 && (cr.sandGrains?.length || 0) < maxGrains) {
             const list = cr.sandGrains || (cr.sandGrains = []);
             const spd = Math.hypot(cr.vx, cr.vy);
             const bx = spd > 1 ? -cr.vx / spd : cr.vx < 0 ? 1 : -1;
             const by = spd > 1 ? -cr.vy / spd : 0;
             const palette = ['#f5e1bc', '#e4c38c', '#cfa468'];
             list.push({
-              x: cr.x + bx * (8 + Math.random() * 14) + (Math.random() - 0.5) * 10,
-              y: cr.y - (cr.type === 'vaultdrake' ? 40 : 12) - Math.random() * (cr.type === 'vaultkeeper' ? 100 : 44),
+              x:
+                cr.x +
+                bx * (cr.type === 'vaultkeeper' ? 14 + Math.random() * 24 : 8 + Math.random() * 14) +
+                (Math.random() - 0.5) * (cr.type === 'vaultkeeper' ? 26 : 10),
+              y: cr.y - (cr.type === 'vaultdrake' ? 36 : cr.type === 'vaultkeeper' ? 16 : 12) - Math.random() * (cr.type === 'vaultkeeper' ? 114 : 46),
               vx: bx * (12 + Math.random() * 14) + (Math.random() - 0.5) * 8,
               vy: by * 6 + (Math.random() - 0.5) * 10,
               age: 0,
               life: 0.6,
-              r: 1.6 + Math.random() * 1.1,
+              r: cr.type === 'vaultkeeper' ? 1.9 + Math.random() * 1.2 : 1.6 + Math.random() * 1.1,
               color: palette[Math.floor(Math.random() * palette.length)],
             });
-            cr.sandGrainCd = 0.16 + Math.random() * 0.08;
+            cr.sandGrainCd = cr.type === 'vaultkeeper' ? 0.085 + Math.random() * 0.045 : 0.16 + Math.random() * 0.08;
           }
         }
       }
@@ -6183,20 +6199,26 @@ export class BattleEngine {
               extras.sort((a, b) => a.proj - b.proj);
               hits.push(...extras.slice(0, pierceMax - 1).map((x) => x.cr));
             }
-            // S-437 look: AI Studio may restyle. One thin pale blue line from the barrel to the target, gone in under 0.3 s. No flash.
+            // S-440 look (was S-437 look): thin, straight pale blue line from the barrel tip (left or right, any upgrade tier) to the target, fading in under 0.3s. No flash.
             const last = hits[hits.length - 1];
+            const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+            const sniperDrawH = 104 * tierScale;
+            const sniperSprite = this.sprites?.sprites['phasesniper'];
+            const sniperDrawW = sniperDrawH * (sniperSprite ? sniperSprite.width / Math.max(1, sniperSprite.height) : 0.783);
+            const tipX = def.pad.x + (def.facingLeft ? -1 : 1) * (0.437 * sniperDrawW);
+            const tipY = def.pad.y + 6 - 0.884 * sniperDrawH;
             this.lightningArcs.push({
               points: [
-                { x: def.pad.x + (def.facingLeft ? -32 : 32), y: def.pad.y - 88 },
+                { x: tipX, y: tipY },
                 hits.length > 1
                   ? { x: muzzleX + ux * (dist + 95), y: muzzleY + uy * (dist + 95) }
                   : { x: last.x, y: aimY(last) },
               ],
               color: '#7dd3fc',
               coreColor: '#e0f2fe',
-              width: def.spec === 'b' ? 3 : 1.7 + def.level * 0.2,
+              width: def.spec === 'b' ? 2.9 : 1.6 + def.level * 0.16,
               age: 0,
-              life: 0.26,
+              life: 0.24,
               style: 'phasesniper',
             });
             const baseDmg = st.dmg || 41.2;
@@ -8621,6 +8643,14 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.keeperBreakups.length - 1; i >= 0; i--) {
+      const fx = this.keeperBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.keeperBreakups.splice(i, 1);
+      }
+    }
+
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.age += dt;
@@ -9410,6 +9440,10 @@ export class BattleEngine {
 
     for (const fx of this.overlordBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawOverlordBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.keeperBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawKeeperBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -10902,6 +10936,28 @@ export class BattleEngine {
     return off;
   }
 
+  // S-440 look: pre-bake one warm-sand tinted offscreen version of the Vault Keeper once and reuse every frame (no per-frame filters).
+  private sandFormCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getSandFormSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.sandFormCache.get(src);
+    if (cached) return cached;
+
+    const off = document.createElement('canvas');
+    off.width = src.width;
+    off.height = src.height;
+    const ctx = off.getContext('2d')!;
+    ctx.filter = 'sepia(0.84) saturate(1.18) hue-rotate(-6deg) brightness(1.18) contrast(0.92)';
+    ctx.drawImage(src, 0, 0);
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = 'rgba(232, 198, 140, 0.34)';
+    ctx.fillRect(0, 0, off.width, off.height);
+    ctx.globalCompositeOperation = 'source-over';
+
+    this.sandFormCache.set(src, off);
+    return off;
+  }
+
   // S-389 look: draw the eight carved teal rune glyphs once to offscreen canvases and reuse every frame.
   private runeGlyphCanvases: HTMLCanvasElement[] | null = null;
   private getRuneGlyphCanvases(): HTMLCanvasElement[] {
@@ -11310,6 +11366,131 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-440 look: when the Vault Keeper falls, it fades to warm sand, breaks into falling sand, and settles over ~1s (no flash, no bright rings).
+  private drawKeeperBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['vaultkeeper'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 156;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const sandCanvas = this.getSandFormSprite(sprite.canvas);
+
+    // Phase 1 (0..0.38): stone statue turns to warm sand and begins to settle. Phase 2 (0.38..1): crumbles into falling sand and fades out.
+    const toSandT = Math.min(1, p / 0.36);
+    const settleT = Math.max(0, (p - 0.24) / 0.76);
+    const easeSettle = settleT * settleT;
+    const bodyAlpha = Math.max(0, 1 - easeSettle);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Soft ground shadow fading gently
+    ctx.fillStyle = `rgba(15, 10, 24, ${(0.5 * bodyAlpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 52 * (1 + easeSettle * 0.12), 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft settling sand drift mound at its feet (rises quietly as body crumbles, then fades out smoothly)
+    const moundAlpha = Math.sin(Math.min(1, Math.max(0, (p - 0.18) / 0.82)) * Math.PI) * 0.48;
+    if (moundAlpha > 0.01) {
+      ctx.fillStyle = `rgba(218, 182, 126, ${moundAlpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 42 + easeSettle * 26, 10 + easeSettle * 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(245, 225, 188, ${(moundAlpha * 0.65).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 28 + easeSettle * 18, 6 + easeSettle * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      // Calm motion: no falling grains or drift; fades smoothly into warm sand and fades out in place
+      if (bodyAlpha > 0.005) {
+        const sandAlpha = bodyAlpha * toSandT;
+        const normAlpha = toSandT >= 0.995 ? 0 : Math.max(0, (bodyAlpha - sandAlpha) / Math.max(0.01, 1 - sandAlpha));
+        if (normAlpha > 0.005) {
+          ctx.globalAlpha = normAlpha;
+          ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+        if (sandAlpha > 0.005) {
+          ctx.globalAlpha = sandAlpha;
+          ctx.drawImage(sandCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Normal motion: statue sinks slightly and crumbles from top to bottom into warm sand
+    if (bodyAlpha > 0.005) {
+      const tiers: Array<{ clipY0: number; clipY1: number; delay: number; drop: number; spreadX: number }> = [
+        { clipY0: -drawH * 0.94, clipY1: -drawH * 0.58, delay: 0.0, drop: 38, spreadX: -8 },
+        { clipY0: -drawH * 0.58, clipY1: -drawH * 0.24, delay: 0.12, drop: 26, spreadX: 9 },
+        { clipY0: -drawH * 0.24, clipY1: drawH * 0.14, delay: 0.24, drop: 14, spreadX: -3 },
+      ];
+      for (const tier of tiers) {
+        const localT = Math.max(0, Math.min(1, (p - tier.delay) / Math.max(0.1, 1 - tier.delay)));
+        const localEase = localT * localT;
+        const tAlpha = Math.max(0, 1 - localEase);
+        if (tAlpha <= 0.005) continue;
+
+        ctx.save();
+        ctx.translate(tier.spreadX * localEase, tier.drop * localEase);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.58, tier.clipY0, drawW * 1.16, tier.clipY1 - tier.clipY0);
+        ctx.clip();
+
+        const sandAlpha = tAlpha * toSandT;
+        const normAlpha = toSandT >= 0.995 ? 0 : Math.max(0, (tAlpha - sandAlpha) / Math.max(0.01, 1 - sandAlpha));
+        if (normAlpha > 0.005) {
+          ctx.globalAlpha = normAlpha;
+          ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+        if (sandAlpha > 0.005) {
+          ctx.globalAlpha = sandAlpha;
+          ctx.drawImage(sandCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Eight falling sand grains drifting gently downward and settling (max 8, zero flash)
+    const grains: Array<[number, number, number, number, number, string]> = [
+      [-34, -drawH * 0.78, -14, 0.02, 2.8, '#f5e1bc'],
+      [26, -drawH * 0.82, 16, 0.06, 2.5, '#e4c38c'],
+      [-12, -drawH * 0.68, -8, 0.10, 3.0, '#cfa468'],
+      [38, -drawH * 0.62, 18, 0.14, 2.4, '#f5e1bc'],
+      [-42, -drawH * 0.50, -16, 0.08, 2.7, '#e4c38c'],
+      [14, -drawH * 0.54, 10, 0.16, 2.9, '#cfa468'],
+      [-20, -drawH * 0.36, -10, 0.20, 2.5, '#e4c38c'],
+      [30, -drawH * 0.34, 14, 0.22, 2.3, '#f5e1bc'],
+    ];
+    for (const [gx0, gy0, driftX, delay, rad, col] of grains) {
+      const gp = Math.max(0, Math.min(1, (p - delay) / Math.max(0.15, 0.92 - delay)));
+      if (gp <= 0 || gp >= 1) continue;
+      const gAlpha = Math.sin(gp * Math.PI) * 0.85;
+      const gx = gx0 + driftX * gp;
+      const gy = gy0 + (4 - gy0) * (gp * gp);
+      ctx.globalAlpha = gAlpha;
+      ctx.fillStyle = '#5c4427';
+      ctx.beginPath();
+      ctx.arc(gx, gy, rad + 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -11345,8 +11526,7 @@ export class BattleEngine {
       // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
       ctx.globalAlpha = 0.62 + 0.18 * Math.sin(cr.animPhase * 1.7);
     }
-    // S-437 look: AI Studio may restyle. The Vault Keeper fades to a see-through sand look over about half a second, and back.
-    if ((cr.sandVis || 0) > 0) ctx.globalAlpha *= 1 - 0.36 * (cr.sandVis || 0);
+    // S-440 look (was S-437 look): the Vault Keeper cross-fades cleanly to a warm, slightly see-through sand form at sprite draw time.
 
     const facingLeft = cr.vx < -0.05;
     const isFrozen = cr.freezeTimer > 0;
@@ -11432,6 +11612,22 @@ export class BattleEngine {
       ctx.beginPath();
       ctx.ellipse(0, 4, shadowR + 9, 19, 0, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (cr.type === 'vaultkeeper') {
+      // S-440 look: thin, soft, steady gold shell ring at the Vault Keeper's feet, sized to the new picture (steady in calm motion, no flash).
+      const shRem = !calmLocomotion ? Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.3)) : 0;
+      const brighten = shRem > 0 ? Math.sin((1 - shRem) * Math.PI) : 0;
+      const ringRx = shadowR + 4;
+      const ringRy = 16;
+      ctx.strokeStyle = `rgba(217, 165, 52, ${(0.22 + brighten * 0.14).toFixed(3)})`;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, ringRx, ringRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(252, 211, 77, ${(0.76 + brighten * 0.16).toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, ringRx, ringRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
     } else if (cfg.isBoss) {
       const pulse = calmLocomotion ? 0.75 : 0.65 + 0.35 * Math.sin(this.clock * 4);
       ctx.strokeStyle =
@@ -11439,8 +11635,6 @@ export class BattleEngine {
           ? `rgba(251, 146, 60, ${pulse.toFixed(2)})`
           : cr.type === 'overlord'
           ? 'rgba(147, 197, 253, 0.8)' // S-362: a steady pale blue ring
-          : cr.type === 'vaultkeeper'
-          ? 'rgba(252, 211, 77, 0.8)' // S-437: a steady gold ring
           : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -11575,14 +11769,22 @@ export class BattleEngine {
       ? calmLocomotion
         ? -28
         : -28 + Math.sin(cr.animPhase * 0.42) * 3.4
-      : cr.type === 'gunship' || cr.type === 'vaultdrake'
+      : cr.type === 'gunship'
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(this.clock * 2.8 + cr.animPhase * 0.5) * 3.2
-      : cr.type === 'overlord' || cr.type === 'vaultkeeper'
+      : cr.type === 'vaultdrake'
+      ? calmLocomotion
+        ? -26
+        : -26 + Math.sin(this.clock * 4.4 + cr.animPhase * 0.7 - 0.6) * 4.2
+      : cr.type === 'overlord'
       ? calmLocomotion
         ? 0
         : -Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.72) * 3.4
+      : cr.type === 'vaultkeeper'
+      ? calmLocomotion
+        ? 0
+        : 2.6 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.3)), 0.56) * 3.8
       : cr.type === 'gundrone'
       ? calmLocomotion
         ? -25
@@ -11707,14 +11909,22 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.35) * 0.025
-      : cr.type === 'gunship' || cr.type === 'vaultdrake'
+      : cr.type === 'gunship'
       ? calmLocomotion
         ? 0
         : Math.sin(this.clock * 2.2 + cr.animPhase * 0.4) * 0.024
-      : cr.type === 'overlord' || cr.type === 'vaultkeeper'
+      : cr.type === 'vaultdrake'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(this.clock * 4.4 + cr.animPhase * 0.7) * 0.038
+      : cr.type === 'overlord'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.028
+      : cr.type === 'vaultkeeper'
+      ? calmLocomotion
+        ? 0
+        : (facingLeft ? -0.024 : 0.024) + Math.sin(cr.animPhase * 0.3) * 0.026
       : cr.type === 'gundrone'
       ? calmLocomotion
         ? 0
@@ -11964,10 +12174,11 @@ export class BattleEngine {
         }
         ctx.restore();
       }
-      // S-423 look: loose grains of sand trailing behind a Sand Wraith while it is sand (fade in 0.6s; off in calm motion; max 4).
+      // S-423 / S-440 look: loose grains of sand trailing behind a sand creature (max 4) or Vault Keeper in Sand Form (max 8), fading in 0.6s (off in calm motion).
       if (!calmLocomotion && cr.sandGrains && cr.sandGrains.length > 0) {
         const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
-        const sandShare = Math.max(0, 1 - sv * 0.9);
+        const keeperVis = cr.type === 'vaultkeeper' ? Math.max(0, Math.min(1, cr.sandVis || 0)) : 1;
+        const sandShare = Math.max(0, 1 - sv * 0.9) * keeperVis;
         if (sandShare > 0.02) {
           ctx.save();
           for (const g of cr.sandGrains) {
@@ -12172,6 +12383,64 @@ export class BattleEngine {
         ctx.clip();
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
         ctx.restore();
+      } else if (cr.type === 'vaultdrake' && !calmLocomotion && !isFrozen) {
+        // S-440 look: smooth wing movement in the air for the Vault Drake, pivoting the upper wing canopy gently at the shoulder (still in calm motion).
+        const flap = Math.sin(this.clock * 4.4 + cr.animPhase * 0.7);
+        const pivotX = drawW * 0.06;
+        const pivotY = -drawH * 0.41;
+
+        // Upper wing canopy with smooth wingbeat
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(-flap * 0.055);
+        ctx.scale(1 + flap * 0.02, 1 - flap * 0.14);
+        ctx.translate(-pivotX, -pivotY);
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.58);
+        ctx.lineTo(drawW * 0.38, -drawH * 0.58);
+        ctx.lineTo(drawW * 0.2, -drawH * 0.52);
+        ctx.lineTo(drawW * 0.08, -drawH * 0.4);
+        ctx.lineTo(-drawW * 0.06, -drawH * 0.32);
+        ctx.lineTo(-drawW * 0.56, -drawH * 0.29);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Body, head, legs, and tail drawn cleanly over the shoulder seam
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.31);
+        ctx.lineTo(-drawW * 0.06, -drawH * 0.34);
+        ctx.lineTo(drawW * 0.08, -drawH * 0.42);
+        ctx.lineTo(drawW * 0.2, -drawH * 0.54);
+        ctx.lineTo(drawW * 0.38, -drawH * 0.6);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.6);
+        ctx.lineTo(drawW * 0.56, drawH * 0.16);
+        ctx.lineTo(-drawW * 0.56, drawH * 0.16);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      } else if (cr.type === 'vaultkeeper' && (cr.sandVis || 0) > 0.005) {
+        // S-440 look: smooth cross-fade over ~0.5s to a warm, slightly see-through sand form using a cached offscreen sprite (and back).
+        const sv = Math.max(0, Math.min(1, cr.sandVis || 0));
+        const sandCanvas = this.getSandFormSprite(sprite.canvas);
+        const baseAlpha = ctx.globalAlpha;
+        const targetAlpha = baseAlpha * (1 - 0.34 * sv);
+        const sandAlpha = targetAlpha * sv;
+        const normAlpha = sv >= 0.995 ? 0 : Math.max(0, (targetAlpha - sandAlpha) / Math.max(0.01, 1 - sandAlpha));
+        if (normAlpha > 0.005) {
+          ctx.globalAlpha = normAlpha;
+          ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+        if (sandAlpha > 0.005) {
+          ctx.globalAlpha = sandAlpha;
+          ctx.drawImage(sandCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        }
+        ctx.globalAlpha = baseAlpha;
       } else {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
@@ -12380,7 +12649,7 @@ export class BattleEngine {
         ctx.restore();
       }
 
-      if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion && cr.type !== 'overlord') {
+      if ((cr.shieldShimmerTimer || 0) > 0 && !calmLocomotion && cr.type !== 'overlord' && cr.type !== 'vaultkeeper') {
         const progress = 1 - Math.max(0, Math.min(1, (cr.shieldShimmerTimer || 0) / 0.36));
         const fade = Math.sin(progress * Math.PI);
         if (cr.type === 'hoverbot' || cr.type === 'riotmech') {
@@ -14748,21 +15017,50 @@ export class BattleEngine {
       }
 
       if (arc.style === 'phasesniper') {
-        // S-437 look: AI Studio may restyle. A thin, straight, soft-edged pale blue line that fades out (no shadowBlur, no flash).
+        // S-440 look (was S-437 look): thin, straight, soft-edged pale blue line from barrel tip to target, fading smoothly in under 0.3s (no shadowBlur, no white flash).
         const p0 = arc.points[0];
         const p1 = arc.points[arc.points.length - 1];
+        const softAlpha = alpha * alpha;
         ctx.save();
         ctx.shadowBlur = 0;
         ctx.lineCap = 'round';
-        for (const [color, k, a] of [['#38bdf8', 3, 0.16], [arc.color, 1.3, 0.7], [arc.coreColor, 0.55, 0.9]] as const) {
-          ctx.globalAlpha = alpha * a;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = Math.max(1, arc.width * k);
+        const traceShot = () => {
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
-        }
+        };
+        // Wide soft pale-blue outer feather
+        ctx.globalAlpha = softAlpha * 0.14;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(1.5, arc.width * 3.2);
+        traceShot();
+        // Soft mid edge
+        ctx.globalAlpha = softAlpha * 0.32;
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = Math.max(1.2, arc.width * 1.9);
+        traceShot();
+        // Main crisp pale-blue line
+        ctx.globalAlpha = softAlpha * 0.82;
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = Math.max(1, arc.width);
+        traceShot();
+        // Subtle pale-ice core (never a stark white flash)
+        ctx.globalAlpha = softAlpha * 0.88;
+        ctx.strokeStyle = arc.coreColor;
+        ctx.lineWidth = Math.max(0.8, arc.width * 0.45);
+        traceShot();
+        // Small soft pale-blue barrel-tip and impact points (never lights up the screen)
+        ctx.globalAlpha = softAlpha * 0.42;
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, Math.max(2, arc.width * 1.05), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = softAlpha * 0.48;
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, Math.max(2.4, arc.width * 1.3), 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
         continue;
       }
