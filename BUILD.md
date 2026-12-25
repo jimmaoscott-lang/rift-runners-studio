@@ -332,6 +332,13 @@ Settled. Do not change them unless Mr. Scott says so.
 - Keeper Throne: Mr. Scott approved the map, the boss rule (the Vault Keeper turns to sand for 3 seconds at two thirds and at one third of its health, and an Ion Beam hit makes it solid), Keeper health 4,400 to start, the name Phase Sniper, and both looks. No skulls, no bones. (Mr. Scott, Dec 24)
 - Keeper Throne cards call the Vault Keeper "the keeper", the Vault Drake "the vault drake" or "the drake", the Phase Sniper "the sniper", and the Ion Beam "the ion beam". (Claude, Dec 25, S-435)
 - The Keeper Throne Rift Seal is "The Last Throne". (Claude, Dec 25, S-435)
+- The Phase Sniper takes one strong shot at a time, on the ground or in the air, with a very long reach. Metal and gold coats, shields and sand do not stop it. It sees hidden creatures by itself but lights no ring for other towers. At most 3 on the map. Void Round is open now; Ghost Round opens in World 8. (Mr. Scott and Claude, Dec 24, S-437)
+- The Vault Drake is a flier made of sand and follows the Sand Wraith rule: only light, the Phase Sniper and Meteor hurt it until an Ion Beam hit makes it solid for 3 seconds. Health 300. (Claude, Dec 24, S-437)
+- The Vault Keeper has 4,400 health. Under two thirds and again under one third of its health it turns to sand for 3 seconds and follows the Sand Wraith rule. The change is a slow fade, never a flash. The numbers are in KEEPER_RULES in src/data/level1.ts; the game and the Balance Lab both read them. (Mr. Scott and Claude, Dec 24, S-437)
+- Keeper Throne has one rift behind the throne and one road. No tower stands on the throne steps, the north wall or the sunken floor. (Mr. Scott and Claude, Dec 24, S-438)
+- Keeper Throne health: Easy 0.20, Normal 0.32, Hard 0.36, Expert 0.38 with 10% more creatures; 880 start crystals. Easy and Normal have their own wave lists. The Chrono Tower does two fifths of its harm here. The Vault Keeper comes only in the Final Wave with full locks. (Claude, Dec 24, smart plans on the traced map, S-438)
+- On Keeper Throne the Rift label sits on the wall to the right of the door, and the Rift Anchor badge to the right of the lamp. (Claude, Dec 25, S-438)
+- Keeper Throne scout reports ask about cause and effect, as in the rest of World 7. The Wave 7 report names the keeper only when the locks are full. (Claude, Dec 25, S-439)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

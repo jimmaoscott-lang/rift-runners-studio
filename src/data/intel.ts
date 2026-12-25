@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-437 (Claude, W7-L5 brief). New Spanish lines for the Spanish teacher review.
+  vaultkeeper: {
+    id: 'vaultkeeper',
+    does: 'The oldest and strongest beast in the vault. It is huge and slow, in a thick coat of gold with a shell. No one can hold it in place. Hurt it, and it turns to sand for a moment.',
+    beats: 'Light, a zap and the sniper go past the shell. When it is sand, just light or the sniper can hurt it, until the ion beam makes it solid.',
+    esDoes: 'La bestia más antigua y más fuerte de la bóveda. Es enorme y lenta, con una capa gruesa de oro y un escudo. Nadie puede sujetarla. Si la hieres, se vuelve arena por un momento.',
+    esBeats: 'La luz, una descarga eléctrica y el francotirador atraviesan el escudo. Cuando es arena, solo la luz o el francotirador le hacen daño, hasta que el rayo de iones la vuelve sólida.',
+  },
+  vaultdrake: {
+    id: 'vaultdrake',
+    does: 'A fast drake made of sand that can fly. Shots and blasts go right past it.',
+    beats: 'Light can hurt it, and the sniper can, too. The ion beam makes it solid for a moment, and then each cannon can hit it.',
+    esDoes: 'Un dragón pequeño y rápido hecho de arena que puede volar. Los disparos y las explosiones lo atraviesan sin hacerle daño.',
+    esBeats: 'La luz le hace daño, y el francotirador también. El rayo de iones lo vuelve sólido por un momento, y entonces todos los cañones le dan.',
+  },
   // S-420 (Claude, W7-L4 brief). New Spanish lines for the Spanish teacher review.
   sandwraith: {
     id: 'sandwraith',

@@ -51,6 +51,9 @@ export type SpriteKey =
   | 'ion'
   | 'sandwraith'
   | 'shadowtwin'
+  | 'phasesniper'
+  | 'vaultdrake'
+  | 'vaultkeeper'
   | 'gildedbeetle'
   | 'crystalspider'
   | 'ashtitan'
@@ -151,7 +154,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w7-l2': '/src/assets/images/map_w7_l2_rune_hall_1797982119678.jpg', // S-387
   'w7-l3': '/src/assets/images/map_w7_l3_gilded_crypt_1798047647733.jpg', // S-401
   'w7-l4': '/src/assets/images/map_w7_l4_shifting_sands_1798099627608.jpg', // S-421
-  'w7-l5': '/src/assets/images/map_w7_l4_shifting_sands_1798099627608.jpg', // S-434: stand-in until the World batch
+  'w7-l5': '/src/assets/images/map_w7_l5_keeper_throne_1798154550000.jpg', // S-438
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -205,6 +208,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   ion: '/src/assets/images/sprite_ion_beam_1798129726230.jpg', // S-420
   sandwraith: '/src/assets/images/sprite_sand_wraith_1798130108097.jpg', // S-420
   shadowtwin: '/src/assets/images/sprite_shadow_twin_1798130221897.jpg', // S-420
+  phasesniper: '/src/assets/images/sprite_phase_sniper_1798206562168.jpg', // S-437
+  vaultdrake: '/src/assets/images/sprite_vault_drake_1798206722286.jpg', // S-437
+  vaultkeeper: '/src/assets/images/sprite_vault_keeper_1798206912226.jpg', // S-437
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

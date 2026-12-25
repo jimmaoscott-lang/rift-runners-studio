@@ -150,7 +150,8 @@ export type DefenderType =
   | 'chrono'
   | 'arclance'
   | 'gammaray'
-  | 'ion';
+  | 'ion'
+  | 'phasesniper';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -175,6 +176,8 @@ export interface DefenderDef {
   airBonus?: number;
   behavior?: DefenderType;
   damageType?: 'arrow' | 'fire' | 'electric' | 'frost' | 'gravity' | 'physical' | 'rail' | 'acid' | 'laser' | 'true';
+  // S-437: this tower can aim at a hidden creature anywhere in its reach. It lights no ring for other towers (the Phase Sniper).
+  seesHidden?: boolean;
   // S-420: a hit from this tower makes a creature of sand (phase) solid for this many seconds (the Ion Beam).
   breaksPhase?: number;
   levels: [DefenderLevelStats, DefenderLevelStats, DefenderLevelStats];
@@ -246,7 +249,9 @@ export type CreatureType =
   | 'gildedbeetle'
   | 'crystalspider'
   | 'sandwraith'
-  | 'shadowtwin';
+  | 'shadowtwin'
+  | 'vaultdrake'
+  | 'vaultkeeper';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2699,6 +2704,43 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-437: Phase Sniper (World 7 Level 5). One slow, strong shot with a very long reach, ground or air. Its damage is true
+  // damage: no coat, shield or sand takes anything off it (a Rune Golem's rune shell still cuts it). It sees hidden creatures by itself (seesHidden). Ghost Round is locked on
+  // Keeper Throne (lockedSpecs) and opens in World 8. At most 3 on the field (DEFENDER_FIELD_LIMITS). The planned numbers (Power
+  // Plan, locked Dec 9). The Balance Lab fights it as behavior 'rail' with true damage. Do not change without Claude.
+  phasesniper: {
+    id: 'phasesniper',
+    name: 'Phase Sniper',
+    shortName: 'Sniper',
+    desc: 'It has a very long reach and takes one strong shot at a time. No coat of metal or gold can stop the shot. It can hit a beast made of sand. It can see a hidden beast with no ring of light.',
+    kind: 'tower',
+    cost: 220,
+    up: [150, 220],
+    behavior: 'rail',
+    damageType: 'true',
+    seesHidden: true,
+    levels: [
+      { dmg: 41.2, range: 14, rate: 0.55, hitsAir: true },
+      { dmg: 59.4, range: 14, rate: 0.55, hitsAir: true },
+      { dmg: 82.5, range: 14, rate: 0.55, hitsAir: true },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Ghost Round',
+        desc: 'The shot goes on to hit three beasts in a row.',
+        cost: 290,
+        stats: { dmg: 88, range: 15, rate: 0.55, pierceCount: 3, hitsAir: true },
+      },
+      b: {
+        id: 'b',
+        name: 'Void Round',
+        desc: 'One huge shot. It hits the keeper hard.',
+        cost: 290,
+        stats: { dmg: 154, range: 15, rate: 0.5, hitsAir: true },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -2852,6 +2894,14 @@ export const OVERLORD_RULES = {
   callHp: 1,
 } as const;
 
+// S-437 (Claude, W7-L5 brief; Mr. Scott, Dec 24): the Vault Keeper's Sand Form. Under each of these shares of its health it turns
+// to sand for sandSeconds, once each. While it is sand it follows the Sand Wraith rule (phaseStops). The game engine and the
+// Balance Lab both read this. Do not change without Claude.
+export const KEEPER_RULES = {
+  sandAt: [0.66, 0.33],
+  sandSeconds: 3,
+} as const;
+
 /** S-362: towers that start on "strong" (the biggest creature). Every other tower starts on "first". Game and Lab. */
 export function startTargetMode(type: string): 'strong' | 'first' {
   return type === 'rail' || type === 'orbital' ? 'strong' : 'first';
@@ -2873,6 +2923,7 @@ export const SPEC_OPENS_IN: Partial<Record<DefenderType, string>> = {
   arclance: 'World 8', // S-386
   gammaray: 'World 8', // S-400
   ion: 'World 8', // S-420
+  phasesniper: 'World 8', // S-437
 };
 
 export function specOpensLabel(level: LevelConfig, type: DefenderType, spec: 'a' | 'b'): string | null {
@@ -2914,6 +2965,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'arclance',
   'gammaray',
   'ion',
+  'phasesniper',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3746,6 +3798,36 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     camo: true,
     camoEasyVisible: true,
     splitsInto: { type: 'glyphwisp', count: 2 },
+  },  // S-437: World 7 Level 5 creatures. The Vault Drake is a flier made of sand (phase). Health 300 (planned 420, the Rule 3 fix).
+  // The Vault Keeper is the World 7 boss: a thick coat, a shell (shielded, the S-255 rule) and Sand Form (KEEPER_RULES); no Golem
+  // or net can hold it. Health 4,400 from the smart plans (planned 8,200; Mr. Scott said yes Dec 24). Do not change without Claude.
+  vaultdrake: {
+    id: 'vaultdrake',
+    name: 'Vault Drake',
+    hp: 300,
+    speed: 1.3,
+    anchor: 3,
+    shards: 10,
+    hit: 18,
+    size: 1.2,
+    flying: true,
+    phase: true,
+  },
+  vaultkeeper: {
+    id: 'vaultkeeper',
+    name: 'The Vault Keeper',
+    hp: 4400,
+    speed: 0.42,
+    anchor: 20,
+    shards: 150,
+    hit: 18,
+    size: 1.6,
+    isBoss: true,
+    slowResist: 0.65,
+    gravityResist: 0.95,
+    armor: 0.55,
+    shielded: true,
+    noHold: true,
   },
 };
 
@@ -15436,6 +15518,229 @@ export const W7_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-438 (Claude, Dec 24): Keeper Throne waves. The first Vault Drake comes alone at the end of Wave 1. The Vault Keeper walks in
+// Wave 7 only when it is the Final Wave (finalOnly), with Vault Drakes right behind it. Easy has its own list (0.6 of the counts),
+// and so has Normal (one Vault Drake in Waves 3 and 4). Source: tools/power-plan/step9w7l5/waves_traced.json in the director's
+// repo. Do not change without Claude.
+export const W7_L5_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 6, gap: 0.4 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 2.2 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 2.2 },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 4.4 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'runegolem', count: 1, gap: 2 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2 },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 4.4 },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 2.2 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 6.6 },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'vaultdrake', count: 2, gap: 0.9 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2 },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4 },
+      { type: 'tombswarm', count: 8, gap: 0.4, delay: 6.6 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 8.8 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'sandwraith', count: 3, gap: 0.9 },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 2.2 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4 },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 6.6 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 8.8 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gildedbeetle', count: 3, gap: 1.9 },
+      { type: 'sandwraith', count: 3, gap: 0.9, delay: 2.2 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 4.4 },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 6.6 },
+      { type: 'vaultkeeper', count: 1, gap: 1, delay: 8.8, finalOnly: true },
+      { type: 'vaultdrake', count: 3, gap: 0.9, delay: 10.8 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 13.2 },
+    ],
+  },
+];
+
+export const W7_L5_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 4, gap: 0.4 },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 2.2 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'sandwraith', count: 1, gap: 0.9 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 2.2 },
+      { type: 'glyphwisp', count: 1, gap: 0.5, delay: 4.4 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'runegolem', count: 1, gap: 2 },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 2.2 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 4.4 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'sandwraith', count: 1, gap: 0.9 },
+      { type: 'crystalspider', count: 1, gap: 0.9, delay: 2.2 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 4.4 },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 6.6 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'vaultdrake', count: 2, gap: 0.9 },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 2.2 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 4.4 },
+      { type: 'tombswarm', count: 5, gap: 0.4, delay: 6.6 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 8.8 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2 },
+      { type: 'crystalspider', count: 1, gap: 0.9, delay: 4.4 },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 6.6 },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 8.8 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gildedbeetle', count: 2, gap: 1.9 },
+      { type: 'sandwraith', count: 2, gap: 0.9, delay: 2.2 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 4.4 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 6.6 },
+      { type: 'vaultkeeper', count: 1, gap: 1, delay: 8.8, finalOnly: true },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 10.8 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 13.2 },
+    ],
+  },
+];
+
+export const W7_L5_WAVES_NORMAL: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 6, gap: 0.4 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 2.2 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 10.4 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 2.2 },
+      { type: 'glyphwisp', count: 2, gap: 0.5, delay: 4.4 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'runegolem', count: 1, gap: 2 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 4.4 },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 6.6 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'sandwraith', count: 2, gap: 0.9 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 2.2 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 4.4 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 6.6 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'vaultdrake', count: 2, gap: 0.9 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 2.2 },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 4.4 },
+      { type: 'tombswarm', count: 8, gap: 0.4, delay: 6.6 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 8.8 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'sandwraith', count: 3, gap: 0.9 },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 2.2 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4 },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 6.6 },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 8.8 },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gildedbeetle', count: 3, gap: 1.9 },
+      { type: 'sandwraith', count: 3, gap: 0.9, delay: 2.2 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 4.4 },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 6.6 },
+      { type: 'vaultkeeper', count: 1, gap: 1, delay: 8.8, finalOnly: true },
+      { type: 'vaultdrake', count: 3, gap: 0.9, delay: 10.8 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 13.2 },
+    ],
+  },
+];
+
 export const W7_LEVEL5: LevelConfig = {
   ...W7_LEVEL4,
   id: 'w7-l5',
@@ -15453,6 +15758,57 @@ export const W7_LEVEL5: LevelConfig = {
   realWords: W7_L5_REAL_WORDS,
   runes: W7_L5_RUNES,
   cutscenes: W7_L5_CUTSCENES,
+  // S-438: the Keeper Throne map, traced from the painting (Dec 24). One rift, the door behind the throne, and one road: down the
+  // throne steps, across the room in one long stretch, and round two bends to the camp (the Rift Anchor). The north wall, the
+  // throne steps and the sunken floor are no-build. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w7_l5_keeper_throne_1798154550000.jpg',
+  pathUv: [
+    [0.5, 0.0639], [0.5, 0.2096], [0.4812, 0.243], [0.425, 0.243], [0.335, 0.243], [0.2788, 0.243],
+    [0.26, 0.2763], [0.26, 0.427], [0.2788, 0.4604], [0.335, 0.4604], [0.6657, 0.4604], [0.722, 0.4604],
+    [0.7407, 0.4937], [0.7407, 0.6483], [0.722, 0.6816], [0.578, 0.6816], [0.5593, 0.7149], [0.5593, 0.8452],
+    [0.578, 0.8785], [0.6786, 0.8785],
+  ],
+  extraPathsUv: [],
+  riftUv: [0.5, 0.0639],
+  extraRiftsUv: [],
+  campUv: [0.6786, 0.8785],
+  wardenUv: [0.615, 0.953],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the sunken floor",
+      points: [
+        [0, 0.7545], [0.0214, 0.7621], [0.0429, 0.7673], [0.0714, 0.7481], [0.0964, 0.7136], [0.1179, 0.7315],
+        [0.1357, 0.7136], [0.15, 0.7545], [0.1786, 0.7647], [0.1914, 0.7072], [0.2036, 0.7647], [0.2143, 0.7992],
+        [0.2357, 0.8184], [0.2643, 0.8312], [0.275, 0.8593], [0.2857, 0.8824], [0.3143, 0.9015], [0.3321, 0.9271],
+        [0.3414, 0.9527], [0.3357, 1], [0, 1],
+      ],
+    },
+    {
+      label: "The north wall",
+      points: [
+        [0, 0], [1, 0], [1, 0.1381], [0, 0.1381],
+      ],
+    },
+    {
+      label: "No tower can stand on the throne steps",
+      points: [
+        [0.3807, 0.1279], [0.6229, 0.1279], [0.6229, 0.2123], [0.3807, 0.2123],
+      ],
+    },
+  ],
+  startCrystals: 880,
+  defenders: [...W7_LEVEL4.defenders, 'phasesniper'],
+  // The first specialty of the Arc Lance, the Gamma Ray, the Ion Beam and the Phase Sniper opens in World 8 (S-144 reward rule).
+  lockedSpecs: { arclance: 'a', gammaray: 'a', ion: 'a', phasesniper: 'a' },
+  // The Chrono Tower does two fifths of its harm here, as at Gilded Crypt and Shifting Sands. Its slow is unchanged.
+  trapPower: { chrono: 0.4 },
+  waves: W7_L5_WAVES,
+  wavesByDifficulty: { easy: W7_L5_WAVES_EASY, normal: W7_L5_WAVES_NORMAL },
+  // S-438: health from the smart plans on the traced map (Dec 24; Expert judged with a 95% reader), and 10% more creatures
+  // on Expert (Mr. Scott's rule for World 7). Do not change without Claude.
+  balance: { easy: 0.2, normal: 0.32, hard: 0.36, expert: 0.38 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Vault Drakes that shots go past, and the Vault Keeper that turns to sand',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

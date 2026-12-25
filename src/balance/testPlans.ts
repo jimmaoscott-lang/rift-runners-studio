@@ -87,6 +87,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   arclance: 'b',
   gammaray: 'b',
   ion: 'b',
+  phasesniper: 'b',
   shocktrap: 'a',
 };
 
@@ -169,6 +170,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-420: the Wraith's card says light and the ion beam; the Twin's says a ring of light.
   sandwraith: ['ion', 'laser', 'prism'],
   shadowtwin: ['lens', 'radar', 'ion'],
+  // S-437: the Drake's card says light, the sniper and the ion beam; the boss card is not a shopping list.
+  vaultdrake: ['ion', 'prism', 'phasesniper'],
+  vaultkeeper: [],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

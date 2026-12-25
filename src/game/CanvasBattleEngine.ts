@@ -19,6 +19,7 @@ import {
   LEVIATHAN_RULES,
   ERUPTION_RULES,
   OVERLORD_RULES,
+  KEEPER_RULES,
   startTargetMode,
   HARPOON_RULES,
   HEALER_RULES,
@@ -301,6 +302,9 @@ interface CreatureRuntime {
   /** S-420: seconds a creature of sand stays solid after an Ion Beam hit (0 or none = sand). solidVis is the look, 0 to 1. */
   solidT?: number;
   solidVis?: number;
+  /** S-437: seconds of Sand Form left (the Vault Keeper). sandVis is the look, 0 (gold and stone) to 1 (sand). */
+  sandT?: number;
+  sandVis?: number;
   /** S-423 look-only: up to 4 loose sand grains trailing behind a Sand Wraith while it is sand (0.6s fade; off in calm motion). */
   sandGrains?: Array<{ x: number; y: number; vx: number; vy: number; age: number; life: number; r: number; color: string }>;
   sandGrainCd?: number;
@@ -572,7 +576,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance' | 'gammaray';
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance' | 'gammaray' | 'phasesniper';
   // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
@@ -2185,8 +2189,15 @@ export class BattleEngine {
   // S-420: the tower whose turn it is, or null outside the tower loop. A tower that cannot hurt a creature of sand skips it.
   private aimingDef: DefenderRuntime | null = null;
 
+  // S-437: is this creature sand right now? Always for a Sand Wraith or a Vault Drake; for a few seconds for the Vault Keeper.
+  private isSand(cr: CreatureRuntime): boolean {
+    return Boolean(CREATURES[cr.type].phase) || (cr.sandT || 0) > 0;
+  }
+
   private canTarget(cr: CreatureRuntime): boolean {
-    if (this.aimingDef && phaseStops(CREATURES[cr.type], DEFENDERS[this.aimingDef.type]?.damageType, (cr.solidT || 0) > 0)) return false;
+    if (this.aimingDef && phaseStops({ phase: this.isSand(cr) }, DEFENDERS[this.aimingDef.type]?.damageType, (cr.solidT || 0) > 0)) return false;
+    // S-437: the Phase Sniper sees hidden creatures by itself. It lights no ring, so other towers still need one.
+    if (this.aimingDef && DEFENDERS[this.aimingDef.type]?.seesHidden) return true;
     // S-204: on Easy a Pirate Wraith is plainly visible and shootable (camoEasyVisible).
     const cd = CREATURES[cr.type];
     return isTargetable(cd.camo && !(cd.camoEasyVisible && this.difficulty === 'easy'), cr.x, cr.y, this.lensRings);
@@ -2551,7 +2562,7 @@ export class BattleEngine {
       (dType === 'fire' && fireCannotHurt(cfg)) ||
       (dType === 'arrow' && hitBy !== 'harpoon' && arrowCannotHurt(cfg)) ||
       (dType === 'rail' && railCannotHurt(cfg)) ||
-      phaseStops(cfg, dType, (cr.solidT || 0) > 0) // S-420: sand
+      phaseStops({ phase: this.isSand(cr) }, dType, (cr.solidT || 0) > 0) // S-420, S-437: sand
     ) {
       // S-376 look: grey stone chips bounce off a Vault Guardian when an arrow or Rail shot does nothing (at most every 0.5s per giant, off in calm motion).
       if (
@@ -2607,7 +2618,7 @@ export class BattleEngine {
     }
 
     // S-420: an Ion Beam hit makes a creature of sand solid for a few seconds. The Balance Lab does the same.
-    const breaksPhase = cfg.phase && opts?.sourceDef ? DEFENDERS[opts.sourceDef.type]?.breaksPhase : undefined;
+    const breaksPhase = this.isSand(cr) && opts?.sourceDef ? DEFENDERS[opts.sourceDef.type]?.breaksPhase : undefined;
     if (breaksPhase) {
       if (!((cr.solidT || 0) > 0)) this.spawnFloatingText(cr.x, cr.y - 74, 'SOLID!', '#ddd6fe', 0.95);
       cr.solidT = Math.max(cr.solidT || 0, breaksPhase);
@@ -2682,8 +2693,8 @@ export class BattleEngine {
     const blast = !opts?.isDot && Boolean((DEFENDERS as Record<string, any>)[hitBy]?.levels?.[2]?.splash);
     const shieldHit = Boolean(cfg.shielded) && dType !== 'electric' && dType !== 'laser' && dType !== 'true' && !blast;
     if (shieldHit) {
-      if (cr.type === 'overlord') {
-        // S-365 and S-367 look: brighten the Overlord's shell ring softly for ~0.3s, at most once a second of real time at
+      if (cr.type === 'overlord' || cr.type === 'vaultkeeper') {
+        // S-365 and S-367 look (S-437: the Vault Keeper too): brighten the Overlord's shell ring softly for ~0.3s, at most once a second of real time at
         // any battle speed, however many towers hit it. In calm motion the ring stays steady.
         if (!this.isCalmMotion() && this.clock - (cr.shellRingAt ?? -9) >= 1) {
           cr.shellRingAt = this.clock;
@@ -2832,6 +2843,10 @@ export class BattleEngine {
           ? '#84cc16'
           : cr.type === 'overlord' || cr.type === 'gunship'
           ? '#93c5fd'
+          : cr.type === 'vaultdrake'
+          ? '#e4c38c'
+          : cr.type === 'vaultkeeper'
+          ? '#fcd34d'
           : '#a3e635';
       if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
@@ -2958,6 +2973,8 @@ export class BattleEngine {
             ? 'THE TITAN FALLS!'
             : cr.type === 'overlord'
             ? 'THE OVERLORD FALLS!'
+            : cr.type === 'vaultkeeper'
+            ? 'THE KEEPER FALLS!'
             : 'THORNKING FALLS!';
         if (cr.type === 'overlord') {
           // S-365 look: the Overlord drops to one knee and breaks apart over ~1s with a soft blue glow (no white screen, no flash).
@@ -3492,7 +3509,13 @@ export class BattleEngine {
         cr.armorShredTimer = Math.max(0, cr.armorShredTimer - dt);
       }
       // S-420: a solid creature of sand turns back to sand. The look follows in about 0.3 s, so nothing blinks.
-      if (CREATURES[cr.type].phase) {
+      if (CREATURES[cr.type].phase || cr.type === 'vaultkeeper') {
+        // S-437: the Vault Keeper's Sand Form runs out. Its look fades to sand and back over about half a second.
+        if ((cr.sandT || 0) > 0) cr.sandT = Math.max(0, (cr.sandT || 0) - dt);
+        if (cr.type === 'vaultkeeper') {
+          const toSand = (cr.sandT || 0) > 0 && !((cr.solidT || 0) > 0);
+          cr.sandVis = Math.max(0, Math.min(1, (cr.sandVis || 0) + (toSand ? dt / 0.5 : -dt / 0.5)));
+        }
         if ((cr.solidT || 0) > 0) cr.solidT = Math.max(0, (cr.solidT || 0) - dt);
         cr.solidVis = Math.max(0, Math.min(1, (cr.solidVis || 0) + ((cr.solidT || 0) > 0 ? dt / 0.3 : -dt / 0.3)));
         // S-423 look: up to 4 loose sand grains trail behind a sand creature while it is sand, fading in 0.6s (off in calm motion).
@@ -3514,7 +3537,7 @@ export class BattleEngine {
             }
           }
           cr.sandGrainCd = Math.max(0, (cr.sandGrainCd || 0) - dt);
-          if (cr.sandGrainCd <= 0 && (cr.solidVis || 0) < 0.7 && cr.freezeTimer <= 0 && (cr.sandGrains?.length || 0) < 4) {
+          if (cr.sandGrainCd <= 0 && (cr.solidVis || 0) < 0.7 && (cr.type !== 'vaultkeeper' || (cr.sandVis || 0) > 0.3) && cr.freezeTimer <= 0 && (cr.sandGrains?.length || 0) < 4) {
             const list = cr.sandGrains || (cr.sandGrains = []);
             const spd = Math.hypot(cr.vx, cr.vy);
             const bx = spd > 1 ? -cr.vx / spd : cr.vx < 0 ? 1 : -1;
@@ -3522,7 +3545,7 @@ export class BattleEngine {
             const palette = ['#f5e1bc', '#e4c38c', '#cfa468'];
             list.push({
               x: cr.x + bx * (8 + Math.random() * 14) + (Math.random() - 0.5) * 10,
-              y: cr.y - 12 - Math.random() * 44,
+              y: cr.y - (cr.type === 'vaultdrake' ? 40 : 12) - Math.random() * (cr.type === 'vaultkeeper' ? 100 : 44),
               vx: bx * (12 + Math.random() * 14) + (Math.random() - 0.5) * 8,
               vy: by * 6 + (Math.random() - 0.5) * 10,
               age: 0,
@@ -4014,6 +4037,15 @@ export class BattleEngine {
             this.spawnBurst(cr.x, cr.y - 60, '#93c5fd', 10);
           }
           this.spawnFloatingText(cr.x, cr.y - 124, 'ESCORT CALL!', '#bfdbfe', 1.1);
+        }
+      } else if (cr.type === 'vaultkeeper') {
+        // S-437 The Vault Keeper. Sand Form: under each share of its health in KEEPER_RULES.sandAt it turns to sand for
+        // sandSeconds, once each. Same rule as the Balance Lab. The look is a slow fade (sandVis), never a flash.
+        const k = cr.summonsUsed;
+        if (k < KEEPER_RULES.sandAt.length && cr.hp / Math.max(1, cr.maxHp) < KEEPER_RULES.sandAt[k]) {
+          cr.summonsUsed += 1;
+          cr.sandT = KEEPER_RULES.sandSeconds;
+          this.spawnFloatingText(cr.x, cr.y - 124, 'TURNS TO SAND!', '#f5e1bc', 1.1);
         }
       } else if (cr.type === 'ashtitan') {
         // S-279 The Ashfall Titan. Eruption: under each share of its health in ERUPTION_RULES.callAt it slams the ground.
@@ -6096,7 +6128,7 @@ export class BattleEngine {
             }
             for (const cr of hits) {
               this.damageCreature(cr, st.dmg || 16, { damageType: 'acid', source: def.type, sourceDef: def });
-              if (phaseStops(CREATURES[cr.type], 'acid', (cr.solidT || 0) > 0)) continue; // S-420: no glow on sand
+              if (phaseStops({ phase: this.isSand(cr) }, 'acid', (cr.solidT || 0) > 0)) continue; // S-420: no glow on sand
               if (!cr.alive) continue;
               const stronger = !((cr.glowT || 0) > 0) || (st.glowDps || 0) >= (cr.glowDps || 0);
               if (stronger) {
@@ -6106,6 +6138,76 @@ export class BattleEngine {
               cr.glowT = Math.max(cr.glowT || 0, st.glowSec || 5);
             }
             sound.sfx('zap', 90);
+          }
+        }
+      } else if (def.type === 'phasesniper') {
+        // S-437 Phase Sniper: one slow, strong shot at one creature, ground or air (Ghost Round: up to pierceCount in a line). The
+        // same shot as the Rail Turret with true damage, so no coat, shield or sand cuts it, and it aims at hidden creatures by
+        // itself (canTarget). The Balance Lab fights the same way (behavior 'rail', damageType 'true'). Change no number here
+        // without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 14) * this.RANGE_UNIT_PX;
+          const primary = this.sortTargetsByPriority(
+            this.creatures.filter(
+              (cr) => cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+            ),
+            def.targetMode,
+            true
+          )[0];
+          if (primary) {
+            def.cd = 1 / (st.rate || 0.55);
+            def.recoil = 0.6;
+            def.facingLeft = primary.x < def.pad.x;
+            const aimY = (c: CreatureRuntime) => c.y - (this.isFlying(c) ? 34 : 24);
+            const muzzleX = def.pad.x + (def.facingLeft ? -26 : 26);
+            const muzzleY = def.pad.y - 62;
+            const dx = primary.x - muzzleX;
+            const dy = aimY(primary) - muzzleY;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const pierceMax = st.pierceCount || 1;
+            const hits: CreatureRuntime[] = [primary];
+            if (pierceMax > 1) {
+              const beamLen = Math.min(rangePx * 1.15, dist + 240);
+              const extras: Array<{ cr: CreatureRuntime; proj: number }> = [];
+              for (const cand of this.creatures) {
+                if (!cand.alive || cand === primary) continue;
+                const rx = cand.x - muzzleX;
+                const ry = aimY(cand) - muzzleY;
+                const proj = rx * ux + ry * uy;
+                if (proj < 16 || proj > beamLen) continue;
+                if (Math.abs(rx * -uy + ry * ux) <= 38) extras.push({ cr: cand, proj });
+              }
+              extras.sort((a, b) => a.proj - b.proj);
+              hits.push(...extras.slice(0, pierceMax - 1).map((x) => x.cr));
+            }
+            // S-437 look: AI Studio may restyle. One thin pale blue line from the barrel to the target, gone in under 0.3 s. No flash.
+            const last = hits[hits.length - 1];
+            this.lightningArcs.push({
+              points: [
+                { x: def.pad.x + (def.facingLeft ? -32 : 32), y: def.pad.y - 88 },
+                hits.length > 1
+                  ? { x: muzzleX + ux * (dist + 95), y: muzzleY + uy * (dist + 95) }
+                  : { x: last.x, y: aimY(last) },
+              ],
+              color: '#7dd3fc',
+              coreColor: '#e0f2fe',
+              width: def.spec === 'b' ? 3 : 1.7 + def.level * 0.2,
+              age: 0,
+              life: 0.26,
+              style: 'phasesniper',
+            });
+            const baseDmg = st.dmg || 41.2;
+            hits.forEach((cr, idx) => {
+              this.damageCreature(cr, idx === 0 ? baseDmg : Math.round(baseDmg * 0.85), {
+                damageType: 'true',
+                source: def.type,
+                sourceDef: def,
+              });
+            });
+            sound.sfx('rail', 70);
           }
         }
       } else if (def.type === 'arclance') {
@@ -8987,7 +9089,7 @@ export class BattleEngine {
         const targetH =
           this.buildSel === 'archer' || this.buildSel === 'lens' || this.buildSel === 'radar' || this.buildSel === 'orbital' || this.buildSel === 'chrono'
             ? 106
-            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray' || this.buildSel === 'ion'
+            : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray' || this.buildSel === 'ion' || this.buildSel === 'phasesniper'
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
             ? 108
@@ -10139,7 +10241,7 @@ export class BattleEngine {
     const targetH =
       def.type === 'archer' || def.type === 'lens' || def.type === 'radar' || def.type === 'orbital' || def.type === 'chrono'
         ? 106
-        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion'
+        : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'phasesniper'
         ? 104
         : def.type === 'tesla' || def.type === 'prism'
         ? 108
@@ -10191,7 +10293,7 @@ export class BattleEngine {
         ctx.rotate(boatTilt);
       }
       if (
-        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'foam' || def.type === 'net')) ||
+        (def.facingLeft && (def.type === 'golem' || def.type === 'rail' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'phasesniper' || def.type === 'foam' || def.type === 'net')) ||
         (!def.facingLeft && def.type === 'acid')
       ) {
         ctx.scale(-recoilSquash, recoilStretch);
@@ -11243,13 +11345,15 @@ export class BattleEngine {
       // S-204 look: AI Studio may restyle. On Easy a Pirate Wraith shimmers (faint, still shootable).
       ctx.globalAlpha = 0.62 + 0.18 * Math.sin(cr.animPhase * 1.7);
     }
+    // S-437 look: AI Studio may restyle. The Vault Keeper fades to a see-through sand look over about half a second, and back.
+    if ((cr.sandVis || 0) > 0) ctx.globalAlpha *= 1 - 0.36 * (cr.sandVis || 0);
 
     const facingLeft = cr.vx < -0.05;
     const isFrozen = cr.freezeTimer > 0;
     const isSlowed = cr.slowTimer > 0;
 
     const shadowR =
-      cr.type === 'ashtitan' || cr.type === 'overlord'
+      cr.type === 'ashtitan' || cr.type === 'overlord' || cr.type === 'vaultkeeper'
         ? 52
         : cr.type === 'thornking' || cr.type === 'ironwarden'
         ? 46
@@ -11285,6 +11389,8 @@ export class BattleEngine {
         ? 42
         : cr.type === 'gunship' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 34
+        : cr.type === 'vaultdrake'
+        ? 26
         : cr.type === 'crystalspider'
         ? 28
         : cr.type === 'sandwraith' || cr.type === 'shadowtwin'
@@ -11333,6 +11439,8 @@ export class BattleEngine {
           ? `rgba(251, 146, 60, ${pulse.toFixed(2)})`
           : cr.type === 'overlord'
           ? 'rgba(147, 197, 253, 0.8)' // S-362: a steady pale blue ring
+          : cr.type === 'vaultkeeper'
+          ? 'rgba(252, 211, 77, 0.8)' // S-437: a steady gold ring
           : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -11361,7 +11469,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -11371,7 +11479,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
+        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -11450,7 +11558,7 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
         ? cr.type === 'airship'
           ? -28
           : -22
@@ -11467,11 +11575,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? -28
         : -28 + Math.sin(cr.animPhase * 0.42) * 3.4
-      : cr.type === 'gunship'
+      : cr.type === 'gunship' || cr.type === 'vaultdrake'
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(this.clock * 2.8 + cr.animPhase * 0.5) * 3.2
-      : cr.type === 'overlord'
+      : cr.type === 'overlord' || cr.type === 'vaultkeeper'
       ? calmLocomotion
         ? 0
         : -Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.72) * 3.4
@@ -11599,11 +11707,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.35) * 0.025
-      : cr.type === 'gunship'
+      : cr.type === 'gunship' || cr.type === 'vaultdrake'
       ? calmLocomotion
         ? 0
         : Math.sin(this.clock * 2.2 + cr.animPhase * 0.4) * 0.024
-      : cr.type === 'overlord'
+      : cr.type === 'overlord' || cr.type === 'vaultkeeper'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.028
@@ -11718,8 +11826,12 @@ export class BattleEngine {
         ? 144
         : cr.type === 'ashtitan' || cr.type === 'overlord'
         ? 150
+        : cr.type === 'vaultkeeper'
+        ? 156
         : cr.type === 'gunship'
         ? 82
+        : cr.type === 'vaultdrake'
+        ? 80
         : cr.type === 'fireelemental'
         ? 92
         : cr.type === 'ironwarden'
@@ -11853,7 +11965,7 @@ export class BattleEngine {
         ctx.restore();
       }
       // S-423 look: loose grains of sand trailing behind a Sand Wraith while it is sand (fade in 0.6s; off in calm motion; max 4).
-      if (CREATURES[cr.type].phase && !calmLocomotion && cr.sandGrains && cr.sandGrains.length > 0) {
+      if (!calmLocomotion && cr.sandGrains && cr.sandGrains.length > 0) {
         const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
         const sandShare = Math.max(0, 1 - sv * 0.9);
         if (sandShare > 0.02) {
@@ -12015,7 +12127,7 @@ export class BattleEngine {
 
       // S-423 look: soft, steady violet-white cached offscreen edge while a sand creature is solid.
       // Fades smoothly with solidVis (0 to 1); stays steady and still shows in calm motion.
-      if (CREATURES[cr.type].phase && (cr.solidVis || 0) > 0.01) {
+      if ((cr.solidVis || 0) > 0.01) {
         const solidEdge = this.getSolidEdgeSprite(sprite.canvas);
         const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
         const padX = (BattleEngine.SOLID_EDGE_PAD / Math.max(1, sprite.canvas.width)) * drawW;
@@ -12507,7 +12619,7 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
         ? -12
@@ -14635,6 +14747,26 @@ export class BattleEngine {
         continue;
       }
 
+      if (arc.style === 'phasesniper') {
+        // S-437 look: AI Studio may restyle. A thin, straight, soft-edged pale blue line that fades out (no shadowBlur, no flash).
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.lineCap = 'round';
+        for (const [color, k, a] of [['#38bdf8', 3, 0.16], [arc.color, 1.3, 0.7], [arc.coreColor, 0.55, 0.9]] as const) {
+          ctx.globalAlpha = alpha * a;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(1, arc.width * k);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+
       if (arc.style === 'gammaray') {
         // S-403 look: thin, straight, soft-edged yellow-green Gamma Ray fading out cleanly under 0.2s (no shadowBlur, no white flash).
         const p0 = arc.points[0];
@@ -16500,10 +16632,12 @@ export class BattleEngine {
     const riftLabelY = this.riftPos.y - 62 < 130 ? this.riftPos.y + 74 : this.riftPos.y - 62;
     // S-363: on Overlord Spire the label sits to the right of the gate, clear of the road and the boss's name bar.
     const riftBesideGate = this.level.id === 'w6-l5';
+    // S-438: on Keeper Throne it sits on the wall to the right of the door, clear of the steps, the road and the boss's name bar.
+    const riftOnWall = this.level.id === 'w7-l5';
     this.drawWorldPill(
       ctx,
-      riftBesideGate ? this.riftPos.x + 400 : this.riftPos.x + 28,
-      riftBesideGate ? this.riftPos.y + 20 : riftLabelY,
+      riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : this.riftPos.x + 28,
+      riftBesideGate ? this.riftPos.y + 20 : riftOnWall ? this.riftPos.y + 42 : riftLabelY,
       riftLabel,
       '#d946ef',
       '#fdf4ff'
@@ -16519,11 +16653,13 @@ export class BattleEngine {
     // S-401: Gilded Crypt has the same lantern; its road runs closer above, so the badge sits a little lower beside the post.
     // S-421: Shifting Sands has the lantern too; the badge sits beside it, as at Gilded Crypt.
     const anchorBesideLamp = this.level.id === 'w7-l2' || this.level.id === 'w7-l3' || this.level.id === 'w7-l4';
+    // S-438: Keeper Throne's road comes in from the left, so there the badge sits to the right of the lamp, over the crates.
+    const anchorRightOfLamp = this.level.id === 'w7-l5';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
-      anchorBesideLamp ? this.campPos.x - 140 : this.campPos.x,
-      anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorBesideLamp ? this.campPos.x - 140 : anchorRightOfLamp ? this.campPos.x + 200 : this.campPos.x,
+      anchorRightOfLamp ? this.campPos.y - 54 : anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

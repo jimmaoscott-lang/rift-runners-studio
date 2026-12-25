@@ -32,6 +32,7 @@ import {
   LEVIATHAN_RULES,
   ERUPTION_RULES,
   OVERLORD_RULES,
+  KEEPER_RULES,
   startTargetMode,
   HERO_POWERS,
   HeroPowerId,
@@ -126,6 +127,8 @@ export const DEFENDER_FIELD_LIMITS: Partial<Record<DefenderType, number>> = {
   sonic: 2,
   // S-373: Chrono Tower, at most 2 (the game reads this list too). Three or four held Expert with only road traps.
   chrono: 2,
+  // S-437: Phase Sniper, at most 3 (the game reads this list too).
+  phasesniper: 3,
 };
 
 export type TargetPriority = 'first' | 'last' | 'strong';
@@ -380,6 +383,8 @@ interface CreatureRuntime {
   groundUntil: number;
   groundNext: number;
   phaseBrokenUntil: number;
+  /** S-437: the Vault Keeper is sand until this time (KEEPER_RULES). */
+  sandUntil?: number;
   supportTrackedBy: Set<string>;
 }
 
@@ -1743,10 +1748,17 @@ class HeadlessBattleSim {
   /** S-420: the tower whose turn it is, so canTarget can skip a creature of sand that this tower cannot hurt. */
   private aimingDef: DefenderRuntime | null = null;
 
+  /** S-437: is this creature sand right now? Always for a Sand Wraith or a Vault Drake; for a few seconds for the Vault Keeper. */
+  private isSand(cr: CreatureRuntime): boolean {
+    return Boolean(cr.cfg.phase) || (cr.sandUntil || 0) > this.simClock;
+  }
+
   private canTarget(cr: CreatureRuntime): boolean {
-    if (cr.cfg.phase && this.aimingDef && phaseStops(cr.cfg, this.getDefenderDef(this.aimingDef.type)?.damageType, cr.phaseBrokenUntil > this.simClock)) return false;
+    if (this.aimingDef && this.isSand(cr) && phaseStops({ phase: true }, this.getDefenderDef(this.aimingDef.type)?.damageType, cr.phaseBrokenUntil > this.simClock)) return false;
     // S-204: on Easy a Pirate Wraith is plainly visible (camoEasyVisible), as in the game.
     if ((cr.cfg as any).camoEasyVisible && this.difficulty === 'easy') return true;
+    // S-437: the Phase Sniper sees hidden creatures by itself.
+    if (this.aimingDef && (this.getDefenderDef(this.aimingDef.type) as { seesHidden?: boolean } | undefined)?.seesHidden) return true;
     return camoVisible(cr, this.detectRings);
   }
 
@@ -1964,9 +1976,10 @@ class HeadlessBattleSim {
       (cr as any).chargeT = CHARGE_RULES.sprintSeconds;
     }
     // S-420: only light or true damage hurts a creature of sand until it is solid, as in the game.
-    if (phaseStops(cfg, dType, cr.phaseBrokenUntil > this.simClock)) return;
+    const sandNow = this.isSand(cr); // S-437
+    if (phaseStops({ phase: sandNow }, dType, cr.phaseBrokenUntil > this.simClock)) return;
     // Fix round 3: an Ion Beam hit makes a phase creature solid for a few seconds (Phase Break).
-    if (cfg.phase && ownerCfg?.breaksPhase) {
+    if (sandNow && ownerCfg?.breaksPhase) {
       cr.phaseBrokenUntil = Math.max(cr.phaseBrokenUntil, this.simClock + ownerCfg.breaksPhase);
     }
     if (ownerCfg?.airBonus && isFlying) dmg = dmg * ownerCfg.airBonus;
@@ -2486,6 +2499,13 @@ class HeadlessBattleSim {
           for (let j = 0; j < OVERLORD_RULES.callCount; j++) {
             this.spawnCreature('gunship', OVERLORD_RULES.callHp, Math.max(0.01, cr.s - 0.02), (j - 0.5) * 22);
           }
+        }
+      } else if (cr.type === 'vaultkeeper') {
+        // S-437 Sand Form (as in the game): under each share in KEEPER_RULES.sandAt it turns to sand for sandSeconds.
+        const k = cr.summonsUsed;
+        if (k < KEEPER_RULES.sandAt.length && cr.hp / Math.max(1, cr.maxHp) < KEEPER_RULES.sandAt[k]) {
+          cr.summonsUsed += 1;
+          cr.sandUntil = this.simClock + KEEPER_RULES.sandSeconds;
         }
       } else if (cr.type === 'ironwarden') {
         // Iron Warden boss: Iron Aegis shield slam + Cinder Imp summons (lines 2238-2278)
@@ -3265,7 +3285,7 @@ class HeadlessBattleSim {
               ? [p.target]
               : [];
             for (const cr of hits) {
-              if (phaseStops(cr.cfg, 'acid', cr.phaseBrokenUntil > this.simClock)) continue; // S-420: no glow on sand
+              if (phaseStops({ phase: this.isSand(cr) }, 'acid', cr.phaseBrokenUntil > this.simClock)) continue; // S-420: no glow on sand
               this.damageCreature(cr, p.dmg, { damageType: 'acid' });
               if (!cr.alive) continue;
               cr.glowDps = Math.max((cr.glowT || 0) > 0 ? cr.glowDps || 0 : 0, p.glowDps);

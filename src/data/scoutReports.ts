@@ -68,6 +68,9 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-422: World 7 Level 4.
   wraith: 'sandwraith',
   twin: 'shadowtwin',
+  // S-439: World 7 Level 5. On Keeper Throne "the drake" is the Vault Drake; the key above still names the World 5 Lava Drake.
+  // Nothing reads this list (the pictures come from each report's own named list).
+  keeper: 'vaultkeeper',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -448,5 +451,38 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'beam', others: ['bow', 'ray'],
       text: 'Sand wraiths will lead the last wave, with shadow twins behind them. A wraith stays solid for just a moment after the ion beam hits it, so set your cannons near the beam. A glass spider or two, a rune golem, a gold beetle or two, jets, hornets and a swarm will come next.',
       named: ['sandwraith', 'shadowtwin', 'crystalspider', 'runegolem', 'gildedbeetle', 'jettrooper', 'gundrone', 'tombswarm'] },
+  ],
+  // S-439 (Claude, Dec 24): Keeper Throne. Text source: docs/W7-L5-ORDERS-AND-SEAL.md section 2. Cause and effect, as in the rest of
+  // World 7. True on every difficulty. Wave 7 has two texts that share one question and one answer: the keeper comes only when the
+  // locks are full (final: true).
+  'w7-l5': [
+    { id: 'w7f02', wave: 2, question: 'Why will you not see a wisp without a ring of light? It is ...', questionEs: '¿Por qué no vas a ver «a wisp» sin un anillo de luz?',
+      answer: 'hidden', others: ['solid', 'slow'],
+      text: 'A sand wraith or two will lead this wave, with jets and a wisp or two after it. A gold beetle will come at the end. A wisp is hidden, so you will not see it without a ring of light or the sniper.',
+      named: ['sandwraith', 'jettrooper', 'glyphwisp', 'gildedbeetle'] },
+    { id: 'w7f03', wave: 3, question: 'Which one can hurt a vault drake?', questionEs: '¿Cuál le hace daño a «a vault drake»?',
+      answer: 'sniper', others: ['spikes', 'blasts'],
+      text: 'A rune golem will lead this wave, and a shadow twin or two will slip in behind it. A vault drake or two and a gold beetle or two will come next. A drake is made of sand and it can fly, so shots and blasts go right past it. Light can hurt it, and the sniper can, too.',
+      named: ['runegolem', 'shadowtwin', 'vaultdrake', 'gildedbeetle'] },
+    { id: 'w7f04', wave: 4, question: 'What will happen to a drake that the ion beam hits? It turns ...', questionEs: '¿Qué le pasa a «a drake» cuando «the ion beam» le da?',
+      answer: 'solid', others: ['invisible', 'faster'],
+      text: 'A sand wraith or two will lead this wave, with a glass spider or two and hornets behind it. A stone giant or two and a vault drake or two will come next. The ion beam makes a wraith or a drake solid for a moment, so each cannon can hit it.',
+      named: ['sandwraith', 'crystalspider', 'gundrone', 'vaultguardian', 'vaultdrake'] },
+    { id: 'w7f05', wave: 5, question: 'Why do you have little time to hit the drakes? They fly ...', questionEs: '¿Por qué tienes poco tiempo para darles a «the drakes»?',
+      answer: 'fast', others: ['low', 'last'],
+      text: 'Vault drakes will lead this wave. They fly fast, so you have little time to hit them. A shadow twin or two, a gold beetle or two, a swarm, a rune golem and jets will come next.',
+      named: ['vaultdrake', 'shadowtwin', 'gildedbeetle', 'tombswarm', 'runegolem', 'jettrooper'] },
+    { id: 'w7f06', wave: 6, question: 'Where can a cannon reach a lot of the road? In the ...', questionEs: '¿Desde dónde alcanza un cañón una gran parte del camino?',
+      answer: 'middle', others: ['corner', 'end'],
+      text: 'Sand wraiths will lead this wave, with shadow twins and a glass spider or two after them. Vault drakes, a stone giant or two and hornets will come next. The road runs in one long stretch across the throne room, so a cannon in the middle can reach a lot of it.',
+      named: ['sandwraith', 'shadowtwin', 'crystalspider', 'vaultdrake', 'vaultguardian', 'gundrone'] },
+    { id: 'w7f07', wave: 7, question: 'Which one can hurt a beast when it is sand?', questionEs: '¿Cuál le hace daño a una bestia cuando es arena?',
+      answer: 'light', others: ['blasts', 'spikes'],
+      text: 'Gold beetles will lead the last wave, with sand wraiths, a rune golem and shadow twins behind them. Vault drakes and jets will come in at the end. A drake is made of sand, so just light or the sniper can hurt it.',
+      named: ['gildedbeetle', 'sandwraith', 'runegolem', 'shadowtwin', 'vaultdrake', 'jettrooper'] },
+    { id: 'w7f07b', wave: 7, final: true, question: 'Which one can hurt a beast when it is sand?', questionEs: '¿Cuál le hace daño a una bestia cuando es arena?',
+      answer: 'light', others: ['blasts', 'spikes'],
+      text: 'Gold beetles will lead the last wave, with sand wraiths, a rune golem and shadow twins behind them. Then the keeper will step down from the throne, and vault drakes and jets will come in right behind it. When the keeper is hurt, it turns to sand for a moment, so just light or the sniper can hurt it then.',
+      named: ['gildedbeetle', 'sandwraith', 'runegolem', 'shadowtwin', 'vaultkeeper', 'vaultdrake', 'jettrooper'] },
   ],
 };

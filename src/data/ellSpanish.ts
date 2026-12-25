@@ -2409,6 +2409,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-437 (Claude). New lines for the Spanish teacher review.
+  phasesniper: {
+    nameEs: 'Francotirador de Fase',
+    descEs: 'Tiene un alcance muy largo y hace un solo disparo fuerte a la vez. Ninguna capa de metal o de oro puede parar el disparo. Puede darle a una bestia hecha de arena. Puede ver a una bestia escondida sin un anillo de luz.',
+    spec: {
+      a: {
+        nameEs: 'Disparo Fantasma',
+        descEs: 'El disparo sigue y les da a tres bestias seguidas.',
+      },
+      b: {
+        nameEs: 'Disparo del Vacío',
+        descEs: 'Un solo disparo enorme. Le pega fuerte al guardián.',
+      },
+    },
+  },
   // S-420 (Claude). New lines for the Spanish teacher review.
   ion: {
     nameEs: 'Rayo de Iones',

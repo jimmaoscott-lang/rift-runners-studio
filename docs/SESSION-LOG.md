@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-439): S-439: Keeper Throne scout reports (studio-code/S-439).
+
+## 2026-12-25 (S-438): S-438: Keeper Throne map, waves and health (studio-code/S-438).
+
+## 2026-12-25 (S-437): S-437: Phase Sniper, Vault Drake and the Vault Keeper (studio-code/S-437).
+
 ## 2026-12-25 (S-436): S-436: Keeper Throne card word clips (words2). Recorded, blind-checked (Leda), normalized, and appended all 26 new clips to words2/sprite.mp3 (11638701 bytes) and words2/manifest.json. check:audio summary: Checked 5001 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 33162477 bytes (closed); words2/sprite.mp3 1090 "en" clips, 1454.76s, 11638701 bytes (11.10 MB); 0 fails on all 26 new keys (198 pre-existing problem clips). Keys needing more than 2 tries: sees (4 tries; tries 1 to 3 blind-transcribed homophone "seize" /siːz/).
 
 ## 2026-12-25 (S-435): S-435: Keeper Throne battle orders and Rift Seal (studio-code/S-435).
