@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -15258,7 +15258,7 @@ export const W7_LEVEL4: LevelConfig = {
     'One road splits in two round a pit of sand, and both roads run to the camp. Hold it while you read words with longer endings and roots.',
   wordsSummary: 'words with longer endings and roots: ac|tion, pic|ture, read|able, re|port, plus runes',
   rewardSummary: 'Shifting Sands held',
-  nextLevelId: undefined,
+  nextLevelId: 'w7-l5', // S-434
   vowels: ['tion_sion', 'ture', 'able', 'roots'],
   runeRate: 0.15,
   realWords: W7_L4_REAL_WORDS,
@@ -15346,6 +15346,115 @@ export const W7_LEVEL4: LevelConfig = {
   enemiesSummary: 'Sand Wraiths that shots go past, and hidden Shadow Twins that split',
 };
 
+// ---------------------------------------------------------------------------
+// S-434 (Claude, Dec 24): World 7 · Level 5, Keeper Throne, the World 7 boss level. The boss review: every word part of World 7.
+// Four locks, one for each level of the world (lockGroups): -ed (Vault Gate: -s, -es, -ed, -ing); -ly (Rune Hall: -er, -est, -ly,
+// -ful, -less, -ness, -ment); re- (Gilded Crypt: un-, re-, pre-, dis-, mis-); -tion and -sion (Shifting Sands: -tion, -sion, -ture,
+// -able, -ible and the roots). Every word and rune comes from W7-L1 to W7-L4 with the same tiles, tap choices, speech rule and
+// clip, so they are picked from those banks by name. Do not add, drop or change a word without Claude. Until the World batch it
+// borrows Shifting Sands' map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W7_L5_REAL_WORDS: WordEntry[] = pickWords(
+  [...W7_L1_REAL_WORDS, ...W7_L2_REAL_WORDS, ...W7_L3_REAL_WORDS, ...W7_L4_REAL_WORDS],
+  [
+  'matches', 'branches', 'signals', 'limits', 'establishes', 'collected', 'protected', 'stopped',
+  'finished', 'attacked', 'planned', 'planning', 'hoping', 'exploding', 'connecting', 'expanding',
+  'strongest', 'happier', 'defender', 'explorer', 'suddenly', 'completely', 'exactly', 'instantly',
+  'powerful', 'successful', 'fearless', 'regardless', 'darkness', 'happiness', 'agreement', 'development',
+  'unexpected', 'unfinished', 'unlimited', 'unstable', 'reconnect', 'reconstruct', 'reappear', 'recharge',
+  'prevent', 'prepare', 'prehistoric', 'prepayment', 'disappear', 'disconnect', 'mislead', 'misunderstand',
+  'protection', 'construction', 'explosion', 'expansion', 'structure', 'adventure', 'creature', 'fracture',
+  'predictable', 'remarkable', 'invisible', 'flexible', 'inspect', 'interrupt', 'contradict', 'distract',
+  ]
+);
+
+export const W7_L5_RUNES: WordEntry[] = pickWords(
+  [...W7_L1_RUNES, ...W7_L2_RUNES, ...W7_L3_RUNES, ...W7_L4_RUNES],
+  [
+  'plishes', 'spoited', 'flimping', 'zumpest', 'zockly', 'vumpful', 'unzump', 'rechib',
+  'misplish', 'flimption', 'zockture', 'prestruct',
+  ]
+);
+
+export const W7_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Keeper Throne',
+    subtitle: 'World 7 · Level 5 Opening',
+    beats: [
+      {
+        id: 'w7-l05-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The last door of the vault. The Keeper sits on its throne, and the rift glows behind it. Use every word part you know, and hold the camp.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'The Vault Is Quiet',
+    subtitle: 'World 7 · Level 5 Victory',
+    beats: [
+      {
+        id: 'w7-l05-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The Keeper has fallen, and the rift is shut. The vault is quiet at last.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 7 · Level 5 Defeat',
+    beats: [
+      {
+        id: 'w7-l05-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W7_LEVEL5: LevelConfig = {
+  ...W7_LEVEL4,
+  id: 'w7-l5',
+  num: 5,
+  name: 'Keeper Throne',
+  headline: 'Hold Keeper Throne',
+  description:
+    'The throne room at the heart of the vault. One door, and one road with a long stretch across the room. Hold the camp while you read words with every part you know.',
+  wordsSummary: 'every word part of the vault: plan|ned, sud|den|ly, re|charge, pro|tec|tion, plus runes',
+  rewardSummary: 'The vault is quiet. World 7 complete',
+  nextLevelId: undefined,
+  vowels: ['ed', 'ly', 're', 'tion_sion'],
+  lockGroups: { s_es: 'ed', ing: 'ed', er_est: 'ly', ful_less: 'ly', ness_ment: 'ly', un: 're', pre: 're', dis_mis: 're', ture: 'tion_sion', able: 'tion_sion', roots: 'tion_sion' },
+  runeRate: 0.15,
+  realWords: W7_L5_REAL_WORDS,
+  runes: W7_L5_RUNES,
+  cutscenes: W7_L5_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -15415,6 +15524,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w7-l2': W7_LEVEL2,
   'w7-l3': W7_LEVEL3,
   'w7-l4': W7_LEVEL4,
+  'w7-l5': W7_LEVEL5,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -15453,6 +15563,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w7-l2',
   'w7-l3',
   'w7-l4',
+  'w7-l5',
 ];
 
 export interface WorldDef {
@@ -15513,7 +15624,7 @@ export const WORLDS: Record<string, WorldDef> = {
     num: 7,
     name: 'World 7: The Sunken Vault',
     subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
-    levelIds: ['w7-l1', 'w7-l2', 'w7-l3', 'w7-l4'],
+    levelIds: ['w7-l1', 'w7-l2', 'w7-l3', 'w7-l4', 'w7-l5'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];

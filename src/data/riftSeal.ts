@@ -244,12 +244,72 @@ const THE_FORTRESS_WENT_DARK: RiftSealPassage = {
   },
 };
 
+// S-435 (Claude, Dec 24): the World 7 Seal. Text source: docs/W7-L5-ORDERS-AND-SEAL.md section 4.
+const THE_LAST_THRONE: RiftSealPassage = {
+  id: 'w7-seal-last-throne',
+  title: 'The Last Throne',
+  sentences: {
+    short: [
+      'The keeper stepped down from the throne.',
+      'Drakes dropped from the darkness behind it.',
+      'We hurt the keeper, and it suddenly turned to sand.',
+      'The ion beam made it solid again.',
+      'One last shot cracked the shell, and the keeper fell.',
+      'The rift shut, and the vault was quiet at last.',
+    ],
+    normal: [
+      'The last wave marched down the long stretch of road.',
+      'Then the keeper stepped down from the throne, huge and slow in a coat of gold.',
+      'Drakes dropped from the darkness right behind it.',
+      'We hurt the keeper, and it suddenly turned to sand.',
+      'Shots and blasts went right past it.',
+      'The ion beam made it solid again, and each cannon hit it.',
+      'The sniper broke the shell with one remarkable shot.',
+      'The keeper fell, and the rift shut with a boom.',
+      'The vault was quiet at last, and the throne was empty.',
+    ],
+    long: [
+      'We had planned for this fight in each level of the vault.',
+      'The last wave marched down the long stretch of road.',
+      'Then the keeper stepped down from the throne, huge and slow in a coat of gold.',
+      'Drakes dropped from the darkness right behind it.',
+      'A hidden twin tried to slip past, but the sniper spotted it instantly.',
+      'We hurt the keeper, and it suddenly turned to sand.',
+      'Shots and blasts went right past it.',
+      'The ion beam made it solid again, and each cannon hit it.',
+      'The sniper broke the shell with one remarkable shot.',
+      'The keeper fell, and the rift shut with a boom.',
+      'The vault was quiet at last, and the throne was empty.',
+      'It was an unexpected end to a long adventure.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 1, key: 'darkness', others: ['rift', 'sky'] },
+      { sentence: 3, key: 'solid', others: ['slow', 'weak'] },
+      { sentence: 5, key: 'quiet', others: ['safe', 'dark'] },
+    ],
+    normal: [
+      { sentence: 1, key: 'gold', others: ['sand', 'stone'] },
+      { sentence: 4, key: 'past', others: ['over', 'off'] },
+      { sentence: 7, key: 'boom', others: ['crack', 'hiss'] },
+    ],
+    long: [
+      { sentence: 0, key: 'planned', others: ['waited', 'hoped'] },
+      { sentence: 4, key: 'twin', others: ['wisp', 'drake'] },
+      { sentence: 8, key: 'remarkable', others: ['powerful', 'perfect'] },
+      { sentence: 11, key: 'adventure', others: ['battle', 'fight'] },
+    ],
+  },
+};
+
 /** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
 export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w3-l6': THE_RIFT_FROZE,
   'w4-l5': THE_DEEP_WENT_STILL,
   'w5-l5': THE_FORGE_WENT_DARK,
   'w6-l5': THE_FORTRESS_WENT_DARK,
+  'w7-l5': THE_LAST_THRONE,
 };
 
 export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {

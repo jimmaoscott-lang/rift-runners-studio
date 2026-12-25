@@ -1022,6 +1022,61 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-435 (Claude, Dec 24): Keeper Throne battle orders, from docs/W7-L5-ORDERS-AND-SEAL.md (48, checked decodable for the boss
+// level with tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l5_orders.py). The Vault Keeper is "the
+// keeper", the Vault Drake "the drake", the Phase Sniper "the sniper", the Rift Anchor "the camp". Do not change an order,
+// key or choice without Claude.
+export const W7_L5_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w7e01', text: "The keeper has stopped at the foot of the throne.", key: 'stopped', others: ['landed', 'rested'] },
+  { id: 'w7e02', text: "We planned for this fight in each level of the vault.", key: 'planned', others: ['hoped', 'waited'] },
+  { id: 'w7e03', text: "The drakes attacked from the sky.", key: 'attacked', others: ['dropped', 'jumped'] },
+  { id: 'w7e04', text: "The keeper is not finished yet. Keep reading.", key: 'finished', others: ['stopped', 'solid'] },
+  { id: 'w7e05', text: "The camp is protected by a ring of light.", key: 'protected', others: ['saved', 'helped'] },
+  { id: 'w7e06', text: "You collected a lot of cash. Spend it now.", key: 'collected', others: ['saved', 'wanted'] },
+  { id: 'w7e07', text: "Each wave matches the scout report.", key: 'matches', others: ['follows', 'fits'] },
+  { id: 'w7e08', text: "The scouts sent three signals from the throne room.", key: 'signals', others: ['reports', 'cards'] },
+  { id: 'w7e09', text: "Know the limits of each cannon.", key: 'limits', others: ['reach', 'strength'] },
+  { id: 'w7e10', text: "Planning beats luck in the throne room.", key: 'planning', others: ['reading', 'thinking'] },
+  { id: 'w7e11', text: "The rift is expanding behind the throne.", key: 'expanding', others: ['glowing', 'opening'] },
+  { id: 'w7e12', text: "Hoping is not a plan. Read and construct.", key: 'hoping', others: ['waiting', 'wishing'] },
+  { id: 'w7e13', text: "The keeper is the strongest beast in the vault.", key: 'strongest', others: ['biggest', 'slowest'] },
+  { id: 'w7e14', text: "Be a defender of the camp to the end.", key: 'defender', others: ['leader', 'helper'] },
+  { id: 'w7e15', text: "An explorer left this map of the throne room.", key: 'explorer', others: ['invader', 'teacher'] },
+  { id: 'w7e16', text: "The keeper suddenly turns to sand.", key: 'suddenly', others: ['slowly', 'quickly'] },
+  { id: 'w7e17', text: "Hit the keeper exactly when it is solid.", key: 'exactly', others: ['quickly', 'directly'] },
+  { id: 'w7e18', text: "The sniper sees a hidden twin instantly.", key: 'instantly', others: ['clearly', 'easily'] },
+  { id: 'w7e19', text: "The rift must be completely shut.", key: 'completely', others: ['safely', 'quickly'] },
+  { id: 'w7e20', text: "The sniper is powerful, but it is slow.", key: 'powerful', others: ['useful', 'helpful'] },
+  { id: 'w7e21', text: "A successful plan has light near the camp.", key: 'successful', others: ['careful', 'useful'] },
+  { id: 'w7e22', text: "Be fearless when the keeper stands up.", key: 'fearless', others: ['careful', 'thankful'] },
+  { id: 'w7e23', text: "The drakes dive out of the darkness.", key: 'darkness', others: ['rift', 'sky'] },
+  { id: 'w7e24', text: "The scouts will be happier when the rift is shut.", key: 'happier', others: ['safer', 'stronger'] },
+  { id: 'w7e25', text: "Expect the unexpected in the last wave.", key: 'unexpected', others: ['unseen', 'unfair'] },
+  { id: 'w7e26', text: "The fight is unfinished until the rift is shut.", key: 'unfinished', others: ['unfair', 'unsafe'] },
+  { id: 'w7e27', text: "The keeper does not have unlimited strength.", key: 'unlimited', others: ['uncommon', 'unbroken'] },
+  { id: 'w7e28', text: "The old steps to the throne are unstable.", key: 'unstable', others: ['uneven', 'unsafe'] },
+  { id: 'w7e29', text: "Recharge your powers before the last wave.", key: 'recharge', others: ['restart', 'reuse'] },
+  { id: 'w7e30', text: "The scouts will reconstruct the wall after the fight.", key: 'reconstruct', others: ['replace', 'restore'] },
+  { id: 'w7e31', text: "Hidden twins reappear inside a ring of light.", key: 'reappear', others: ['rejoin', 'return'] },
+  { id: 'w7e32', text: "You can not prevent the keeper from standing up.", key: 'prevent', others: ['stop', 'keep'] },
+  { id: 'w7e33', text: "Prepare for the keeper before the last wave.", key: 'prepare', others: ['plan', 'wait'] },
+  { id: 'w7e34', text: "The keeper is older than any prehistoric beast.", key: 'prehistoric', others: ['giant', 'sleeping'] },
+  { id: 'w7e35', text: "Do not let a drake disappear past your cannons.", key: 'disappear', others: ['slip', 'escape'] },
+  { id: 'w7e36', text: "Do not let the swarm mislead you. The keeper is the one to fear.", key: 'mislead', others: ['fool', 'trick'] },
+  { id: 'w7e37', text: "Light is your best protection from the drakes.", key: 'protection', others: ['cannon', 'plan'] },
+  { id: 'w7e38', text: "No explosion can hurt the keeper when it is sand.", key: 'explosion', others: ['cannon', 'blast'] },
+  { id: 'w7e39', text: "The throne is the oldest structure in the vault.", key: 'structure', others: ['creature', 'picture'] },
+  { id: 'w7e40', text: "This is the last adventure in the vault.", key: 'adventure', others: ['creature', 'battle'] },
+  { id: 'w7e41', text: "A drake is a creature of sand with wings.", key: 'creature', others: ['picture', 'mixture'] },
+  { id: 'w7e42', text: "Each hit leaves a fracture in the shell of the keeper.", key: 'fracture', others: ['crack', 'dent'] },
+  { id: 'w7e43', text: "The keeper is predictable. It turns to sand twice.", key: 'predictable', others: ['remarkable', 'flexible'] },
+  { id: 'w7e44', text: "The sniper has remarkable reach.", key: 'remarkable', others: ['incredible', 'reasonable'] },
+  { id: 'w7e45', text: "No twin is invisible to the sniper.", key: 'invisible', others: ['visible', 'remarkable'] },
+  { id: 'w7e46', text: "Stay flexible. Shift your plan when the keeper turns to sand.", key: 'flexible', others: ['sensible', 'dependable'] },
+  { id: 'w7e47', text: "Inspect the long stretch. Is each cannon in reach?", key: 'inspect', others: ['respect', 'protect'] },
+  { id: 'w7e48', text: "Do not let the drakes distract you from the keeper.", key: 'distract', others: ['interrupt', 'drag'] },
+];
+
 // S-416 (Claude, Dec 24): Shifting Sands battle orders, from docs/W7-L4-ORDERS.md (48, checked decodable for W7-L4 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l4_orders.py). The Ion Beam is "the ion beam", the Sand
 // Wraith "the wraith", what the beam does to it "solid", the Shadow Twin "the twin", the Rift Anchor "the camp". Do not
@@ -1155,6 +1210,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w7-l2': W7_L2_BATTLE_ORDERS,
   'w7-l3': W7_L3_BATTLE_ORDERS,
   'w7-l4': W7_L4_BATTLE_ORDERS,
+  'w7-l5': W7_L5_BATTLE_ORDERS,
 });
 
 /**

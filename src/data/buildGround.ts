@@ -3360,6 +3360,9 @@ BUILD_GROUND['w7-l4'] = [
     [53, 159],
   ];
 
+// S-434: Keeper Throne (W7-L5) stands in on Shifting Sands' map until the World batch, so it shares that ground.
+BUILD_GROUND['w7-l5'] = BUILD_GROUND['w7-l4'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

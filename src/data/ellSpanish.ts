@@ -2867,6 +2867,16 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   'w7-l02-def-v1-1': [
     'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
   ],
+  // S-434 (Claude). New lines for the Spanish teacher review.
+  'w7-l05-open-v1-1': [
+    'La última puerta de la bóveda. El Guardián está sentado en su trono y el rift brilla detrás de él. Usa todas las partes de palabras que conoces y defiende el campamento.',
+  ],
+  'w7-l05-vic-v1-1': [
+    'El Guardián ha caído y el rift está cerrado. Por fin la bóveda está en silencio.',
+  ],
+  'w7-l05-def-v1-1': [
+    'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
+  ],
   // S-416 (Claude). New lines for the Spanish teacher review.
   'w7-l04-open-v1-1': [
     'Más allá de la sala de oro, la bóveda se llena de arena y hay una puerta abierta. Aquí las palabras tienen terminaciones más largas: -tion, -ture y -able. Algunas tienen una raíz adentro. Busca las partes, léelas en orden y defiende el campamento.',

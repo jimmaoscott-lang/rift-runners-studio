@@ -327,6 +327,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - In Shifting Sands a word with one tile before its ending always lights that tile when the ending was heard and the first part was missed. The lit tile goes dark when the mic opens again. (Mr. Scott and Claude, Dec 24, S-432)
 - A miss the mic placed before a heard ending is a reading slip. It does not count toward the three misses that open the Quick Sound Check. (Mr. Scott and Claude, Dec 24, S-432)
 - A Battle Order or scout report never covers a word in the middle of a try. It waits while the mic is open, a Sound check is up, or the word has been missed and is not forged yet, then opens. (Mr. Scott and Claude, Dec 24, S-433)
+- World 7 Level 5 is Keeper Throne, the World 7 boss level, with 64 real words and 12 made-up words from Claude's list only, all from World 7 Levels 1 to 4, and four Rift Locks: -ed, -ly, re-, and -tion with -sion. (Claude, Dec 25, S-434)
+- The Shifting Sands mic stays as it is. The vowel slips it cannot hear are left to tap mode. Add no extra Sound check and no stricter rule. (Mr. Scott, Dec 24)
+- Keeper Throne: Mr. Scott approved the map, the boss rule (the Vault Keeper turns to sand for 3 seconds at two thirds and at one third of its health, and an Ion Beam hit makes it solid), Keeper health 4,400 to start, the name Phase Sniper, and both looks. No skulls, no bones. (Mr. Scott, Dec 24)
+- Keeper Throne cards call the Vault Keeper "the keeper", the Vault Drake "the vault drake" or "the drake", the Phase Sniper "the sniper", and the Ion Beam "the ion beam". (Claude, Dec 25, S-435)
+- The Keeper Throne Rift Seal is "The Last Throne". (Claude, Dec 25, S-435)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
