@@ -1776,6 +1776,11 @@ export class BattleEngine {
     this.emitSnapshot();
   }
 
+  /** S-449: words left before the next wave starts (0 during a wave). */
+  public wordsLeft(): number {
+    return this.phase === 'build' || this.phase === 'between' ? this.wordsUntilWave : 0;
+  }
+
   public onWordRead(
     allLocksDone: boolean,
     newlyLocked: Array<{ vowel: string; label: string }> = []

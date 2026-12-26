@@ -2054,6 +2054,7 @@ export default function App() {
                   onMegaForge={handleMegaForge}
                   onRuleHold={handleRuleHold}
                   onWordBusy={setForgeWordBusy}
+                  wordsLeft={() => engineRef.current?.wordsLeft() ?? 0}
                   onOpenEll={openEllModal}
                 />
               </div>

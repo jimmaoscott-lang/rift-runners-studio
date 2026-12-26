@@ -1,5 +1,6 @@
 import { isPartPattern, partOf, PART_LOUD_VOWEL, PART_R_VOWEL, PART_TILE_SOUNDS, type PartEnd, type PartWord } from '../data/partWords'; // S-415, S-430, S-425
-import { decidePartCheck } from './tapCheck'; // S-415
+import { decidePartCheck, decideLatinCheck } from './tapCheck'; // S-415, S-447
+import { isLatinPattern, latinOf, LATIN_LOUD_VOWEL, LATIN_R_VOWEL, type LatinPrefix, type LatinWord } from '../data/latinWords'; // S-447
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
 import { decideTapCheck, decideEndingCheck, decidePrefixCheck, TapCheck, AIR_EAR_PARTNERS } from './tapCheck';
@@ -652,7 +653,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit) || isPartPattern(explicit)) return Array.from(keys); // S-368, S-395, S-415
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit) || isPartPattern(explicit) || isLatinPattern(explicit)) return Array.from(keys); // S-368, S-395, S-415, S-447
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -1389,7 +1390,8 @@ const LOUD_VOWEL_GUESS = 95;
 const LOUD_VOWEL_DOUBT = 85;
 const LOUD_VOWEL_MISS = 50;
 export function loudVowelSlip(word: string, ph: HeardSound[], spanishL1: boolean): { want: string; heard: string; lost: boolean; at: number } | null {
-  const spot = PART_LOUD_VOWEL[String(word || '').toLowerCase()];
+  const key = String(word || '').toLowerCase();
+  const spot = PART_LOUD_VOWEL[key] || LATIN_LOUD_VOWEL[key]; // S-447
   if (!spot || ph.length !== spot[1]) return null; // not listed, or the checker split the word another way
   const q = ph[spot[0]];
   const top = topSound(q);
@@ -1412,7 +1414,7 @@ const R_VOWEL_DOUBT = 85;
 const R_VOWEL_MISS = 30;
 export function rVowelSlip(word: string, ph: HeardSound[]): { want: string; heard: string; lost: boolean; at: number } | null {
   let found: { want: string; heard: string; lost: boolean; at: number } | null = null;
-  for (const [at, len] of PART_R_VOWEL[String(word || '').toLowerCase()] || []) {
+  for (const [at, len] of PART_R_VOWEL[String(word || '').toLowerCase()] || LATIN_R_VOWEL[String(word || '').toLowerCase()] || []) {
     const q = ph[at];
     if (ph.length !== len || !q || !R_VOWEL_FAMILY[q.p]) continue; // the checker split the word another way
     const top = topSound(q);
@@ -1470,6 +1472,104 @@ function scorePartWord(
   if (ending && !ending.heard) return miss('ending', { expected: 'ending', heard: '' });
   if (acc < wordMin) return miss('unclear');
   const doubt = lost || loud || clearSoundDoubt(sounds, spanishL1); // S-406's doubt: the word passes, and the Forge asks one Sound check (S-425: the loud vowel too)
+  return {
+    ...base,
+    note: note + doubtNote(doubt ? { ...doubt, score: acc } : null),
+    diagnostic: { ...base.diagnostic, score: acc, ...(doubt ? { doubt: { expected: plainSwapSound(doubt.want), heard: plainSwapSound(doubt.heard) } } : {}) },
+  };
+}
+
+// S-447 (Claude, Dec 25): Rift Edge. A word with a Latin prefix (connect, import, submarine, interrupt, transport) is scored in two
+// pieces: the prefix's own sounds, and the base beat by beat. The weak first vowel (kun-NECT, sub-MIT) and the full one (CON-crete)
+// are both right in every word. inter- may lose its t ("innerstate"). ex- is "eks" or "iks". trans- may end in s or z. A clear base
+// with no prefix heard (port for import) is a miss of the kind 'ending', which the Forge turns into a Sound check, never a miss by
+// itself. A clearly different prefix (export for import) is a plain miss.
+const LATIN_WEAK_O = ['ə', 'ɑ', 'ɔ', 'ʌ', 'ʊ', 'ɪ', 'ɨ', 'ɛ', 'a'];
+const LATIN_WEAK_I = ['ɪ', 'i', 'ə', 'ɨ', 'ɛ', 'e'];
+const LATIN_NASAL = ['n', 'm', 'ŋ'];
+const LATIN_SHAPES: Record<LatinPrefix, string[][]> = {
+  con: [['k', 'g'], LATIN_WEAK_O, LATIN_NASAL],
+  com: [['k', 'g'], LATIN_WEAK_O, LATIN_NASAL],
+  in: [LATIN_WEAK_I, LATIN_NASAL],
+  im: [LATIN_WEAK_I, LATIN_NASAL],
+  ex: [[...LATIN_WEAK_I, 'æ', 'eɪ'], ['k', 'g'], ['s', 'z', 'ʃ']],
+  sub: [['s', 'z'], [...LATIN_WEAK_O, 'u'], ['b', 'p', 'm']],
+  inter: [LATIN_WEAK_I, LATIN_NASAL, ['t', 'd', 'n', 'ɾ', 'θ'], ['ɚ', 'ɝ', 'ə', 'ɹ', 'ɛ', 'ɪ']],
+  trans: [['t', 'tʃ', 'd'], ['ɹ', 'w'], ['æ', 'ɛ', 'ə', 'ɑ', 'a', 'eɪ', 'ʌ'], LATIN_NASAL, ['s', 'z', 'ʃ', 't']],
+};
+/** The sounds that tell a prefix from the others. The t of inter- and the vowels are never asked for alone. */
+const LATIN_KEYS: Record<LatinPrefix, number[]> = { con: [0, 2], com: [0, 2], in: [1], im: [1], ex: [1, 2], sub: [0, 2], inter: [1, 3], trans: [0, 1, 3] };
+
+/** S-447: how many sounds the prefix takes, whether it was heard, and a clearly different sound in its place. Null: another shape. */
+export function readLatinPrefix(
+  raw: HeardSound[],
+  prefix: LatinPrefix,
+  endMin: number
+): { len: number; heard: boolean; wrong: { want: string; heard: string; vowel: boolean } | null; doubt: { want: string; heard: string } | null } | null {
+  const shape = LATIN_SHAPES[prefix];
+  if (raw.length < shape.length + 1 || !shape.every((oks, i) => oks.includes(raw[i].p))) return null;
+  const own = raw.slice(0, shape.length);
+  const ok = own.map((q, i) => shape[i].includes(topSound(q)) || (q.score || 0) >= Math.max(endMin, topSound(q) ? 50 : 0));
+  const clear = (q: HeardSound, i: number) => !ok[i] && Boolean(topSound(q)) && topScore(q) >= 90 && (q.score || 0) < 20;
+  const keys = LATIN_KEYS[prefix];
+  const missing = keys.filter((i) => !ok[i]);
+  // Another prefix in its place (export for import): two different clear strange sounds, one of them where the telling sound sits.
+  // The base starting early (port for import: the p of port sits where the m should be) and a buzz are not another prefix.
+  const early = raw.slice(shape.length, shape.length + 4).map((q) => q.p);
+  const strange = own.map((q, i) => (clear(q, i) && !early.includes(topSound(q)) ? i : -1)).filter((i) => i >= 0);
+  const at = strange.find((i) => keys.includes(i));
+  const wrong = at !== undefined && new Set(strange.map((i) => topSound(own[i]))).size > 1 ? { want: own[at].p, heard: topSound(own[at]), vowel: false } : null;
+  // One strange sound can be a cough or a clipped start: the word may pass, and the Forge asks a Sound check.
+  const odd = own.findIndex((q, i) => !ok[i] && Boolean(topSound(q)) && topScore(q) >= 90 && (q.score || 0) < 40 && !(keys.length > 2 && !keys.includes(i)));
+  const doubt = odd >= 0 ? { want: own[odd].p, heard: topSound(own[odd]) } : null;
+  const n = ok.filter(Boolean).length;
+  const heard = !wrong && missing.length <= (keys.length > 2 ? 1 : 0) && n >= Math.ceil(own.length / 2);
+  return { len: own.length, heard, wrong, doubt };
+}
+
+function scoreLatinWord(
+  target: string,
+  w: { accuracy?: number },
+  ph: HeardSound[],
+  info: LatinWord,
+  endMin: number,
+  wordMin: number,
+  graceActive: boolean,
+  usedProfile: boolean,
+  spanishL1: boolean
+): ReturnType<typeof scoreMultiPartWord> | null {
+  const pre = readLatinPrefix(ph, info.prefix, endMin);
+  if (!pre) return null; // the checker split the word another way
+  const acc = Math.round(w.accuracy || 0);
+  const t = String(target || '').toLowerCase();
+  // connect, command and commit say one n or m for two letters: that sound belongs to the base too. transaction and transit: the s.
+  // Fair to every voice: an a before n or m ("plant", "mand") leans toward e, an h inside a word is only a breath,
+  // a soft d ("indirect") is close to the th of this, and a last l ("exhale") is dark and blurs into m.
+  const itself = (q: HeardSound): HeardSound => ({ ...q, best: [{ p: q.p, score: 100 }] });
+  const from = info.shared ? pre.len - 1 : pre.len;
+  const sounds = ph.slice(from).map((q, i, all) =>
+    (q.p === 'æ' && LATIN_NASAL.includes(all[i + 1]?.p) && ['ɛ', 'eɪ'].includes(topSound(q))) || (q.p === 'h' && !VOWELS.includes(topSound(q))) ||
+    (q.p === 'd' && topSound(q) === 'ð') || (q.p === 'l' && i === all.length - 1 && topSound(q) === 'm') ? { ...itself(q), score: Math.max(q.score || 0, 60) } : q
+  );
+  // The base with the prefix's last sound in front of it, so the first sound of the base is checked as strictly as a middle sound.
+  const joined = [itself(ph[from - 1]), ...sounds];
+  const own = Math.round(sounds.reduce((a, q) => a + (q.score || 0), 0) / Math.max(1, sounds.length));
+  const base = scoreMultiPartWord({ accuracy: pre.heard ? Math.min(own, acc + 15) : own }, sounds, wordMin, endMin, graceActive, usedProfile, false, spanishL1, true);
+  const head = ph.slice(0, pre.len).map((q) => Math.round(q.score || 0)).join('/');
+  const note = `prefix ${info.prefix} ${head}${pre.wrong ? ` (sounded like ${pre.wrong.heard})` : pre.heard ? '' : ' (prefix not heard)'}, base [${base.note}], word ${acc}`;
+  const miss = (kind: SpeechDiagnostic['kind'], more: Partial<SpeechDiagnostic> = {}, tag = '') => ({ outcome: 'miss' as const, note: note + tag, diagnostic: { ...base.diagnostic, kind, score: acc, ...more } });
+  if (base.outcome !== 'match') return { ...base, note };
+  const lost = lostPartSound(sounds);
+  if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard) }, `, lost ${lost.want}`);
+  const loud = loudVowelSlip(t, ph, spanishL1) || rVowelSlip(t, ph);
+  if (loud?.lost) return miss('vowel_swap', { expected: plainSwapSound(loud.want), heard: plainSwapSound(loud.heard) }, `, loud vowel ${loud.want} heard as ${loud.heard}`);
+  const swap = clearSoundSwap(joined, graceActive || usedProfile, spanishL1);
+  if (swap) return miss(swap.vowel ? 'vowel_swap' : 'consonant', { expected: plainSwapSound(swap.want), heard: plainSwapSound(swap.heard) }, swapNote(swap));
+  if (pre.wrong) return miss('consonant', { expected: plainSwapSound(pre.wrong.want), heard: plainSwapSound(pre.wrong.heard) });
+  if (!pre.heard) return miss('ending', { expected: target, heard: info.base || '' });
+  if (acc < wordMin) return miss('unclear');
+  const unsure = clearSoundDoubt(joined, spanishL1);
+  const doubt = lost || loud || (unsure && !(unsure.vowel && unsure.score >= 95) ? unsure : null) || pre.doubt; // S-406's doubt: the word passes, and the Forge asks one Sound check
   return {
     ...base,
     note: note + doubtNote(doubt ? { ...doubt, score: acc } : null),
@@ -1732,6 +1832,13 @@ export function scoreAzureWord(
     const info = partOf(target);
     const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
     const scored = info ? scorePartWord(target, w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null; // S-430: target
+    return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
+  }
+  // S-447: a word with a Latin prefix (import, submarine, interrupt).
+  if (isLatinPattern(explicitKey)) {
+    const info = latinOf(target);
+    const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
+    const scored = info ? scoreLatinWord(target, w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null;
     return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
   }
   // S-368: a word with an ending: its base by the base's own rule, then the ending.
@@ -3554,6 +3661,11 @@ class SpeechVerifier {
           const part = isPartPattern(word.pattern) ? partOf(word.w) : null;
           const partMissed = Boolean(part) && scored.outcome === 'miss' && scored.diagnostic.kind === 'ending';
           const partConfirmed = partMissed && chromeMatched && word.kind !== 'rune';
+          // S-447: import read as "port": the base was clear and the prefix was not heard, so it is a Sound check.
+          const latin = isLatinPattern(word.pattern) ? latinOf(word.w) : null;
+          const latinMissed = Boolean(latin) && scored.outcome === 'miss' && scored.diagnostic.kind === 'ending';
+          const latinConfirmed = latinMissed && chromeMatched && word.kind !== 'rune';
+          const latinCheck = latin && latinMissed && !latinConfirmed && Array.isArray(options?.taughtPatterns) ? decideLatinCheck(word.w, latin, chromeHeard) : null;
           const partCheck = part && partMissed && !partConfirmed && Array.isArray(options?.taughtPatterns) ? decidePartCheck(word.w, part, chromeHeard) : null;
           // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
           const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
@@ -3593,7 +3705,8 @@ class SpeechVerifier {
                 })
               : null) ||
             doubtCheck || // S-406
-            partCheck; // S-415
+            partCheck || // S-415
+            latinCheck; // S-447
           if (scored.outcome === 'match' && tapCheck) {
             this.azureFailures = 0;
             finish({
@@ -3655,7 +3768,7 @@ class SpeechVerifier {
           } else if (
             chromeMatched &&
             word.kind !== 'rune' &&
-            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed || partConfirmed)
+            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed || partConfirmed || latinConfirmed)
           ) {
             this.azureFailures = 0;
             finish({

@@ -1,7 +1,7 @@
-export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7';
+export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7' | 'w8';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -1218,6 +1218,55 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'hoping',
     ruleAudioId: 'rule.drop_e.v1',
     ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
+  },
+  // S-447 (Claude, Dec 25): Rift Edge. Latin prefixes. im_not and n_to_m are cards only, no lock.
+  con_com: {
+    label: 'con- and com-',
+    shortLabel: 'con-, com-',
+    show: 'con | nect',
+    word: 'connect',
+    ruleAudioId: 'rule.con_com.v1',
+    ruleLine: 'con- and com- mean together: connect, combine. In some words the meaning is hard to see.',
+  },
+  in_im: {
+    label: 'in- and im-',
+    shortLabel: 'in-, im-',
+    show: 'in | hale',
+    word: 'inhale',
+    ruleAudioId: 'rule.in_im.v1',
+    ruleLine: 'in- and im- can mean in: inhale, import.',
+  },
+  im_not: {
+    label: 'in- and im- for not',
+    shortLabel: 'in-, im- not',
+    show: 'in | ac | tive',
+    word: 'inactive',
+    ruleAudioId: 'rule.im_not.v1',
+    ruleLine: 'in- and im- can mean not: inactive, impossible.',
+  },
+  n_to_m: {
+    label: 'n turns to m',
+    shortLabel: 'n to m',
+    show: 'com | bine',
+    word: 'combine',
+    ruleAudioId: 'rule.n_to_m.v1',
+    ruleLine: 'Before p, b or m, the n turns to m: import, combine.',
+  },
+  ex_sub: {
+    label: 'ex- and sub-',
+    shortLabel: 'ex-, sub-',
+    show: 'ex | port',
+    word: 'export',
+    ruleAudioId: 'rule.ex_sub.v1',
+    ruleLine: 'ex- means out: exhale, export. sub- means under: submarine, subway.',
+  },
+  inter_trans: {
+    label: 'inter- and trans-',
+    shortLabel: 'inter-, trans-',
+    show: 'trans | port',
+    word: 'transport',
+    ruleAudioId: 'rule.inter_trans.v1',
+    ruleLine: 'inter- means between: intersect, interrupt. trans- means across: transport, transfer.',
   },
   // S-415 (Claude, Dec 24): Shifting Sands. Longer endings and roots. The four root pairs are cards only, no lock.
   tion_sion: {
@@ -15751,7 +15800,7 @@ export const W7_LEVEL5: LevelConfig = {
     'The throne room at the heart of the vault. One door, and one road with a long stretch across the room. Hold the camp while you read words with every part you know.',
   wordsSummary: 'every word part of the vault: plan|ned, sud|den|ly, re|charge, pro|tec|tion, plus runes',
   rewardSummary: 'The vault is quiet. World 7 complete',
-  nextLevelId: undefined,
+  nextLevelId: 'w8-l1', // S-448
   vowels: ['ed', 'ly', 're', 'tion_sion'],
   lockGroups: { s_es: 'ed', ing: 'ed', er_est: 'ly', ful_less: 'ly', ness_ment: 'ly', un: 're', pre: 're', dis_mis: 're', ture: 'tion_sion', able: 'tion_sion', roots: 'tion_sion' },
   runeRate: 0.15,
@@ -15809,6 +15858,175 @@ export const W7_LEVEL5: LevelConfig = {
   balance: { easy: 0.2, normal: 0.32, hard: 0.36, expert: 0.38 },
   countScale: { expert: 1.1 },
   enemiesSummary: 'Vault Drakes that shots go past, and the Vault Keeper that turns to sand',
+};
+
+// ---------------------------------------------------------------------------
+// S-448 (Claude, Dec 25): World 8 · Level 1, Rift Edge. Latin prefixes: con- and com-, in- and im-, ex- and sub-, inter- and trans-
+// (S-447). The prefix is always the first tile, and inter- is one tile; a longer base is split into its beats (sub | ma | rine).
+// The sounds come from src/data/latinWords.ts. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w8l1_list.py in the
+// director's repo: do not add, drop or change a row without Claude. Until the World batch it borrows Shifting Sands' map, towers,
+// waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W8_L1_REAL_WORDS: WordEntry[] = [
+  { w: 'connect', kind: 'real', pattern: 'con_com', tiles: ['con', 'nect'], targetTileIdx: 1, options: ['reconnect', 'condense'], es: 'conectar', cognate: true },
+  { w: 'conclude', kind: 'real', pattern: 'con_com', tiles: ['con', 'clude'], targetTileIdx: 1, options: ['include', 'consult'], es: 'concluir', cognate: true },
+  { w: 'consult', kind: 'real', pattern: 'con_com', tiles: ['con', 'sult'], targetTileIdx: 1, options: ['insult', 'condense'], es: 'consultar', cognate: true },
+  { w: 'confuse', kind: 'real', pattern: 'con_com', tiles: ['con', 'fuse'], targetTileIdx: 1, options: ['refuse', 'conclude'], es: 'confundir', cognate: true },
+  { w: 'convince', kind: 'real', pattern: 'con_com', tiles: ['con', 'vince'], targetTileIdx: 1, options: ['condense', 'consult'], es: 'convencer', cognate: true },
+  { w: 'condense', kind: 'real', pattern: 'con_com', tiles: ['con', 'dense'], targetTileIdx: 1, options: ['dense', 'convince'], es: 'condensar', cognate: true },
+  { w: 'concrete', kind: 'real', pattern: 'con_com', tiles: ['con', 'crete'], targetTileIdx: 1, options: ['complete', 'conclude'], es: 'concreto', cognate: true },
+  { w: 'contain', kind: 'real', pattern: 'con_com', tiles: ['con', 'tain'], targetTileIdx: 1, options: ['retain', 'confuse'], es: 'contener', cognate: true },
+  { w: 'combine', kind: 'real', pattern: 'con_com', tiles: ['com', 'bine'], targetTileIdx: 1, options: ['confine', 'compete'], es: 'combinar', cognate: true },
+  { w: 'compare', kind: 'real', pattern: 'con_com', tiles: ['com', 'pare'], targetTileIdx: 1, options: ['prepare', 'complain'], es: 'comparar', cognate: true },
+  { w: 'complete', kind: 'real', pattern: 'con_com', tiles: ['com', 'plete'], targetTileIdx: 1, options: ['concrete', 'complain'], es: 'completo o completar', cognate: true },
+  { w: 'compete', kind: 'real', pattern: 'con_com', tiles: ['com', 'pete'], targetTileIdx: 1, options: ['complete', 'compute'], es: 'competir', cognate: true },
+  { w: 'compute', kind: 'real', pattern: 'con_com', tiles: ['com', 'pute'], targetTileIdx: 1, options: ['dispute', 'compete'], es: 'calcular' },
+  { w: 'command', kind: 'real', pattern: 'con_com', tiles: ['com', 'mand'], targetTileIdx: 1, options: ['demand', 'commit'], es: 'ordenar o mandar' },
+  { w: 'commit', kind: 'real', pattern: 'con_com', tiles: ['com', 'mit'], targetTileIdx: 1, options: ['submit', 'command'], es: 'comprometerse' },
+  { w: 'complain', kind: 'real', pattern: 'con_com', tiles: ['com', 'plain'], targetTileIdx: 1, options: ['explain', 'complete'], es: 'quejarse' },
+  { w: 'include', kind: 'real', pattern: 'in_im', tiles: ['in', 'clude'], targetTileIdx: 1, options: ['exclude', 'inflate'], es: 'incluir', cognate: true },
+  { w: 'invent', kind: 'real', pattern: 'in_im', tiles: ['in', 'vent'], targetTileIdx: 1, options: ['prevent', 'inspect'], es: 'inventar', cognate: true },
+  { w: 'inflate', kind: 'real', pattern: 'in_im', tiles: ['in', 'flate'], targetTileIdx: 1, options: ['deflate', 'inhale'], es: 'inflar', cognate: true },
+  { w: 'inhale', kind: 'real', pattern: 'in_im', tiles: ['in', 'hale'], targetTileIdx: 1, options: ['exhale', 'inflate'], es: 'inhalar', cognate: true },
+  { w: 'inspect', kind: 'real', pattern: 'in_im', tiles: ['in', 'spect'], targetTileIdx: 1, options: ['respect', 'invent'], es: 'inspeccionar', cognate: true },
+  { w: 'inactive', kind: 'real', pattern: 'in_im', tiles: ['in', 'ac', 'tive'], targetTileIdx: 1, options: ['active', 'indirect'], es: 'inactivo', cognate: true },
+  { w: 'indirect', kind: 'real', pattern: 'in_im', tiles: ['in', 'di', 'rect'], targetTileIdx: 1, options: ['direct', 'inactive'], es: 'indirecto', cognate: true },
+  { w: 'invisible', kind: 'real', pattern: 'in_im', tiles: ['in', 'vis', 'ible'], targetTileIdx: 1, options: ['visible', 'incredible'], es: 'invisible', cognate: true },
+  { w: 'import', kind: 'real', pattern: 'in_im', tiles: ['im', 'port'], targetTileIdx: 1, options: ['export', 'impact'], es: 'importar', cognate: true },
+  { w: 'impress', kind: 'real', pattern: 'in_im', tiles: ['im', 'press'], targetTileIdx: 1, options: ['express', 'impose'], es: 'impresionar' },
+  { w: 'impossible', kind: 'real', pattern: 'in_im', tiles: ['im', 'poss', 'ible'], targetTileIdx: 1, options: ['possible', 'impolite'], es: 'imposible', cognate: true },
+  { w: 'imperfect', kind: 'real', pattern: 'in_im', tiles: ['im', 'per', 'fect'], targetTileIdx: 1, options: ['perfect', 'impolite'], es: 'imperfecto', cognate: true },
+  { w: 'impolite', kind: 'real', pattern: 'in_im', tiles: ['im', 'po', 'lite'], targetTileIdx: 1, options: ['polite', 'imperfect'], es: 'descortés' },
+  { w: 'impact', kind: 'real', pattern: 'in_im', tiles: ['im', 'pact'], targetTileIdx: 1, options: ['pact', 'import'], es: 'impacto', cognate: true },
+  { w: 'impose', kind: 'real', pattern: 'in_im', tiles: ['im', 'pose'], targetTileIdx: 1, options: ['expose', 'impress'], es: 'imponer', cognate: true },
+  { w: 'impulse', kind: 'real', pattern: 'in_im', tiles: ['im', 'pulse'], targetTileIdx: 1, options: ['pulse', 'impact'], es: 'impulso', cognate: true },
+  { w: 'exhale', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'hale'], targetTileIdx: 1, options: ['inhale', 'explode'], es: 'exhalar', cognate: true },
+  { w: 'expand', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'pand'], targetTileIdx: 1, options: ['extend', 'expel'], es: 'expandir', cognate: true },
+  { w: 'extend', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'tend'], targetTileIdx: 1, options: ['intend', 'expand'], es: 'extender', cognate: true },
+  { w: 'explode', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'plode'], targetTileIdx: 1, options: ['implode', 'exclaim'], es: 'explotar', cognate: true },
+  { w: 'exclude', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'clude'], targetTileIdx: 1, options: ['include', 'exclaim'], es: 'excluir', cognate: true },
+  { w: 'exclaim', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'claim'], targetTileIdx: 1, options: ['claim', 'exclude'], es: 'exclamar', cognate: true },
+  { w: 'export', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'port'], targetTileIdx: 1, options: ['import', 'expel'], es: 'exportar', cognate: true },
+  { w: 'expel', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'pel'], targetTileIdx: 1, options: ['compel', 'expand'], es: 'expulsar', cognate: true },
+  { w: 'submarine', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'ma', 'rine'], targetTileIdx: 1, options: ['marine', 'submerge'], es: 'submarino', cognate: true },
+  { w: 'submerge', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'merge'], targetTileIdx: 1, options: ['merge', 'submarine'], es: 'sumergir', cognate: true },
+  { w: 'subtract', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'tract'], targetTileIdx: 1, options: ['distract', 'submit'], es: 'restar' },
+  { w: 'subway', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'way'], targetTileIdx: 1, options: ['way', 'subset'], es: 'metro' },
+  { w: 'submit', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'mit'], targetTileIdx: 1, options: ['commit', 'subset'], es: 'entregar' },
+  { w: 'subzero', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'ze', 'ro'], targetTileIdx: 1, options: ['zero', 'subtitle'], es: 'bajo cero' },
+  { w: 'subset', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'set'], targetTileIdx: 1, options: ['reset', 'submit'], es: 'subconjunto', cognate: true },
+  { w: 'subtitle', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'ti', 'tle'], targetTileIdx: 1, options: ['title', 'subzero'], es: 'subtítulo', cognate: true },
+  { w: 'interact', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'act'], targetTileIdx: 1, options: ['react', 'interject'], es: 'interactuar', cognate: true },
+  { w: 'intersect', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'sect'], targetTileIdx: 1, options: ['insect', 'intercept'], es: 'cruzarse' },
+  { w: 'interlock', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'lock'], targetTileIdx: 1, options: ['unlock', 'internet'], es: 'entrelazar' },
+  { w: 'internet', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'net'], targetTileIdx: 1, options: ['net', 'interact'], es: 'internet', cognate: true },
+  { w: 'intercept', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'cept'], targetTileIdx: 1, options: ['concept', 'intersect'], es: 'interceptar', cognate: true },
+  { w: 'interstate', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'state'], targetTileIdx: 1, options: ['state', 'interact'], es: 'entre estados' },
+  { w: 'interrupt', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'rupt'], targetTileIdx: 1, options: ['erupt', 'interact'], es: 'interrumpir', cognate: true },
+  { w: 'interject', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'ject'], targetTileIdx: 1, options: ['reject', 'intersect'], es: 'interponer' },
+  { w: 'transport', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'port'], targetTileIdx: 1, options: ['import', 'transform'], es: 'transportar', cognate: true },
+  { w: 'transform', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'form'], targetTileIdx: 1, options: ['perform', 'transport'], es: 'transformar', cognate: true },
+  { w: 'transmit', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'mit'], targetTileIdx: 1, options: ['submit', 'transplant'], es: 'transmitir', cognate: true },
+  { w: 'translate', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'late'], targetTileIdx: 1, options: ['relate', 'transplant'], es: 'traducir' },
+  { w: 'transfer', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'fer'], targetTileIdx: 1, options: ['prefer', 'transform'], es: 'transferir', cognate: true },
+  { w: 'transplant', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'plant'], targetTileIdx: 1, options: ['plant', 'translate'], es: 'trasplantar', cognate: true },
+  { w: 'transaction', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'ac', 'tion'], targetTileIdx: 1, options: ['action', 'transplant'], es: 'transacción', cognate: true },
+  { w: 'transit', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'it'], targetTileIdx: 1, options: ['transmit', 'transfer'], es: 'tránsito', cognate: true },
+];
+
+export const W8_L1_RUNES: WordEntry[] = [
+  { w: 'conflimp', kind: 'rune', pattern: 'con_com', tiles: ['con', 'flimp'], targetTileIdx: 1, options: ['reflimp', 'convump'], azureRef: 'conflimp', noSpeak: true },
+  { w: 'comblap', kind: 'rune', pattern: 'con_com', tiles: ['com', 'blap'], targetTileIdx: 1, options: ['unblap', 'convump'], azureRef: 'comblap', noSpeak: true },
+  { w: 'convump', kind: 'rune', pattern: 'con_com', tiles: ['con', 'vump'], targetTileIdx: 1, options: ['prevump', 'conflimp'], azureRef: 'convump', noSpeak: true },
+  { w: 'inshog', kind: 'rune', pattern: 'in_im', tiles: ['in', 'shog'], targetTileIdx: 1, options: ['unshog', 'inchib'], azureRef: 'inshog', noSpeak: true },
+  { w: 'implish', kind: 'rune', pattern: 'in_im', tiles: ['im', 'plish'], targetTileIdx: 1, options: ['misplish', 'inshog'], azureRef: 'implish', noSpeak: true },
+  { w: 'inchib', kind: 'rune', pattern: 'in_im', tiles: ['in', 'chib'], targetTileIdx: 1, options: ['rechib', 'inshog'], azureRef: 'inchib', noSpeak: true },
+  { w: 'exclug', kind: 'rune', pattern: 'ex_sub', tiles: ['ex', 'clug'], targetTileIdx: 1, options: ['disclug', 'exvump'], azureRef: 'exclug', noSpeak: true },
+  { w: 'subflotch', kind: 'rune', pattern: 'ex_sub', tiles: ['sub', 'flotch'], targetTileIdx: 1, options: ['disflotch', 'exclug'], azureRef: 'subflotch', noSpeak: true },
+  { w: 'exvump', kind: 'rune', pattern: 'ex_sub', tiles: ['ex', 'vump'], targetTileIdx: 1, options: ['prevump', 'exclug'], azureRef: 'exvump', noSpeak: true },
+  { w: 'interzump', kind: 'rune', pattern: 'inter_trans', tiles: ['inter', 'zump'], targetTileIdx: 1, options: ['unzump', 'interflimp'], azureRef: 'interzump', noSpeak: true },
+  { w: 'transblap', kind: 'rune', pattern: 'inter_trans', tiles: ['trans', 'blap'], targetTileIdx: 1, options: ['unblap', 'interzump'], azureRef: 'transblap', noSpeak: true },
+  { w: 'interflimp', kind: 'rune', pattern: 'inter_trans', tiles: ['inter', 'flimp'], targetTileIdx: 1, options: ['reflimp', 'interzump'], azureRef: 'interflimp', noSpeak: true },
+];
+
+export const W8_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Rift Edge',
+    subtitle: 'World 8 · Level 1 Opening',
+    beats: [
+      {
+        id: 'w8-l01-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'This is where the rifts begin. The ground is cracked open, and two roads run past the gap to our camp. The words here start with old Latin parts: con-, in-, ex-, sub-, inter- and trans-. Learn the part, and you can read a hundred words. Hold the camp.',
+        ],
+        accent: 'violet',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Rift Edge Held',
+    subtitle: 'World 8 · Level 1 Victory',
+    beats: [
+      {
+        id: 'w8-l01-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The edge is quiet, and the camp is safe. The rift goes deeper from here.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 8 · Level 1 Defeat',
+    beats: [
+      {
+        id: 'w8-l01-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W8_LEVEL1: LevelConfig = {
+  ...W7_LEVEL4,
+  id: 'w8-l1',
+  worldId: 'w8',
+  num: 1,
+  worldName: 'World 8: The Rift Core',
+  name: 'Rift Edge',
+  headline: 'Hold Rift Edge',
+  description:
+    'Two rifts, two roads and a glowing crack between them. Hold the camp while you read words that start with Latin prefixes.',
+  wordsSummary: 'words with Latin prefixes: con|nect, im|port, sub|ma|rine, trans|port, plus runes',
+  rewardSummary: 'Rift Edge held',
+  nextLevelId: undefined,
+  vowels: ['con_com', 'in_im', 'ex_sub', 'inter_trans'],
+  runeRate: 0.15,
+  realWords: W8_L1_REAL_WORDS,
+  runes: W8_L1_RUNES,
+  cutscenes: W8_L1_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -15881,6 +16099,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w7-l3': W7_LEVEL3,
   'w7-l4': W7_LEVEL4,
   'w7-l5': W7_LEVEL5,
+  'w8-l1': W8_LEVEL1,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -15920,6 +16139,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w7-l3',
   'w7-l4',
   'w7-l5',
+  'w8-l1',
 ];
 
 export interface WorldDef {
@@ -15982,5 +16202,13 @@ export const WORLDS: Record<string, WorldDef> = {
     subtitle: 'Words with Endings (-s, -ed, -ing and more) · The Old Vault',
     levelIds: ['w7-l1', 'w7-l2', 'w7-l3', 'w7-l4', 'w7-l5'],
   },
+  // S-448: World 8. More levels join levelIds as they are built.
+  w8: {
+    id: 'w8',
+    num: 8,
+    name: 'World 8: The Rift Core',
+    subtitle: 'Word Parts and Phrases (con-, in-, sub-, trans- and more) · The Last Rift',
+    levelIds: ['w8-l1'],
+  },
 };
-export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'];
+export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'];

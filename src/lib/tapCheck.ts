@@ -201,6 +201,20 @@ export function decidePartCheck(target: string, info: { end?: string; base?: str
   return { target, partner: info.base || '', reason: 'ending', expected: t, heard: info.base || '' };
 }
 
+// S-447 (Claude, Dec 25): Rift Edge. The base was heard and the prefix was not (port for import). When the browser clearly wrote the
+// same base with another prefix (export), that is a reading miss, so there is no Sound check. The partner is the base when it is a
+// word (port). Otherwise it is empty, and the word's own three choices show.
+const LATIN_LIST = ['con', 'com', 'in', 'im', 'ex', 'sub', 'inter', 'trans', 'un', 're', 'pre', 'dis', 'mis', 'de', 'e', 'pro', 'per'];
+export function decideLatinCheck(target: string, info: { prefix: string; base?: string }, heard: string[]): TapCheck | null {
+  const t = String(target || '').toLowerCase();
+  if (!t) return null;
+  const rest = t.slice(info.prefix.length);
+  const others = LATIN_LIST.map((p) => p + rest).filter((x) => x !== t && x !== info.base);
+  const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (words.some((x) => others.includes(x))) return null;
+  return { target, partner: info.base || '', reason: 'ending', expected: t, heard: info.base || '' };
+}
+
 // S-381: from Rune Hall a word can also be read with one of these endings (darker for darkness).
 const MORE_ENDINGS = ['er', 'est', 'ly', 'ful', 'less', 'ness', 'ment'];
 

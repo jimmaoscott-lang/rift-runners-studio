@@ -286,6 +286,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               ? 'bg-violet-300 text-slate-950'
                               : wid === 'w7'
                               ? 'bg-yellow-200 text-slate-950'
+                              : wid === 'w8'
+                              ? 'bg-fuchsia-300 text-slate-950'
                               : 'bg-cyan-400 text-slate-950'
                             : 'text-slate-300 hover:text-white'
                         }`}

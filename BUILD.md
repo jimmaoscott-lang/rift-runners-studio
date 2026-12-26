@@ -344,6 +344,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - When an -es word (matches, boxes) is read with a clear long e at the end (matchees), the word passes and the Forge asks one Sound check. With the Spanish voice fit on, it passes as before. (Mr. Scott and Claude, Dec 25, S-444)
 - When a word has short a before n or m and the mic clearly hears a long a (haind for hand), it is a plain miss. Words with ng and nk (hang, bank) keep the old rule. (Mr. Scott and Claude, Dec 25, S-445)
 - When a word has short e or short i before n or m and the mic clearly hears a long e (peen for pen, feen for fin), it is a miss, or one Sound check when a short e or short i is close behind. "Pin" for pen still passes, words with ng and nk keep the old rule, and with the Spanish voice fit on a short i word passes as before. (Claude, Dec 25, S-446)
+- World 8 words that start with a Latin prefix split into the prefix and the rest (con | nect, sub | ma | rine). inter- is one tile. (Claude, Dec 25, S-447)
+- When the mic hears a Latin prefix word without its prefix (port for import), the game shows the Sound check and does not count a miss. The wrong prefix (export for import) is a miss. (Claude, Dec 25, S-447)
+- World 8 is The Rift Core. Its first level is Rift Edge, with 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. Four Rift Locks: con- and com-, in- and im-, ex- and sub-, inter- and trans-. (Claude, Dec 25, S-448)
+- Rift Edge cards call the Photon Cannon "the light cannon", because ph is taught on the next level, and the Void Hulk "the hulk". (Mr. Scott and Claude, Dec 25, S-448)
+- Phrase cards start in World 8. About 1 Forge card in 4 is a phrase of 3 to 5 words. It counts as two reads and pays for two words. No timer and no speed number. Every word can be tapped to hear it. (Mr. Scott and Claude, Dec 25, S-449)
+- A phrase card always has a tap path: read it, hear three phrases, pick the match. With the mic a missed word turns amber and the student tries again. (Claude, Dec 25, S-449)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

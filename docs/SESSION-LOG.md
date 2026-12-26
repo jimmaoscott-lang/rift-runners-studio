@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-450): S-450: Rift Edge clips: words, made-up words, word parts and seven rule lines (words2). Recorded, blind-checked (Leda), normalized, and appended 75 of 77 new clips to words2/sprite.mp3 (12505581 bytes, 11.93 MB) and words2/manifest.json, plus all 7 new rule lines to ui/sprite.mp3 (11716269 bytes, 11.17 MB, 177 "en" clips) and ui/manifest.json. check:audio summary: Checked 5076 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1165 "en" clips, 1563.12s, 12505581 bytes (11.93 MB); 0 fails on all 75 new words2 keys and all 7 new ui rule keys (294 problem clips total: 198 pre-existing, 2 left out from S-450, and 94 remaining for S-451). Left out after 5 failed blind-check tries: transblap (all 5 takes voiced /z/ as "tranzblap") and syl:ma (all 5 takes opened to /mɑ/ or /ma/ instead of schwa /mə/). Keys needing more than 2 tries: combine (3), complain (3), interact (5), transfer (3), transplant (5), convump (3), exclug (3), subflotch (5), exvump (3), syl:sult (3), syl:crete (3), syl:bine (4).
+
+## 2026-12-25 (S-449): S-449: phrase cards (studio-code/S-449).
+
+## 2026-12-25 (S-448): S-448: World 8 and the Rift Edge words, locks and battle orders (studio-code/S-448).
+
+## 2026-12-25 (S-447): S-447: Latin prefix words: tiles, rule cards and the mic (studio-code/S-447).
+
 ## 2026-12-25 (W8-L1 art): Art bank: added sprite_void_hulk_1798226902733.jpg (not wired in).
 
 ## 2026-12-25 (W8-L1 art): Art bank: added sprite_rift_wraith_1798226765276.jpg (not wired in).

@@ -27,6 +27,10 @@ import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { isPrefixPattern, PREFIX_CARD } from '../data/prefixWords'; // S-395
 import { isPartPattern, partOf, rootCardOf } from '../data/partWords'; // S-415, S-430
+import { isLatinPattern, latinCardOf } from '../data/latinWords'; // S-447
+import { PHRASE_BANKS, type PhraseEntry } from '../data/phrases'; // S-449
+import { PHRASE_WORDS, PhraseDeck } from '../lib/phraseCard'; // S-449
+import { PhraseCard, type PhraseResult } from './PhraseCard'; // S-449
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
 import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
@@ -89,7 +93,9 @@ interface RuneForgePanelProps {
   onWordForged: (pattern: PatternKey, firstTryClean: boolean, stats: ForgeStats) => void;
   onMegaForge: () => void;
   onRuleHold: (hold: boolean) => void;
-  onWordBusy?: (busy: boolean) => void; // S-433: a try is under way on this word
+  onWordBusy?: (busy: boolean) => void;
+  /** S-449: words left before the next wave, read at the moment a card is picked. */
+  wordsLeft?: () => number; // S-433: a try is under way on this word
   onOpenEll: () => void;
 }
 
@@ -109,7 +115,7 @@ function hintSoundName(entry: WordEntry, pat: string): string {
 
 function hintSoundPhrase(entry: WordEntry, pat: string): string {
   if (isEndingPattern(pat)) return 'base word and its ending'; // S-368
-  if (isPrefixPattern(pat)) return 'prefix and its base'; // S-395
+  if (isPrefixPattern(pat) || isLatinPattern(pat)) return 'prefix and its base'; // S-395, S-447
   if (isPartPattern(pat)) return pat === 'roots' ? 'root of the word' : 'ending of the word'; // S-415
   if (isSyllablePattern(pat)) return 'split between the parts'; // S-287
   if (pat === 'soft_c') return 'soft c';
@@ -150,9 +156,16 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   onMegaForge,
   onRuleHold,
   onWordBusy,
+  wordsLeft,
   onOpenEll,
 }) => {
   const [cur, setCur] = useState<WordEntry>(() => placementGuide?.forcedWord || level.realWords[0]);
+  // S-449: the phrase on the card, or null for a single word. cur is then the word of the level inside the phrase.
+  const [phrase, setPhrase] = useState<PhraseEntry | null>(null);
+  const [phraseBusy, setPhraseBusy] = useState(false);
+  const phraseDeckRef = useRef(new PhraseDeck());
+  const wordsLeftRef = useRef(wordsLeft);
+  wordsLeftRef.current = wordsLeft;
   const [choices, setChoices] = useState<string[]>([]);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [eliminated, setEliminated] = useState<number[]>([]);
@@ -216,7 +229,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [tapCheck, setTapCheck] = useState<TapCheck | null>(null);
   // S-433: the mic is open, a Sound check is up, or this word has been missed and is not forged yet. A Battle Order or a
   // scout report waits for this to end, so it never covers a word in the middle of a try.
-  const wordBusy = listening || tapCheck !== null || tries > 0;
+  const wordBusy = listening || tapCheck !== null || tries > 0 || phraseBusy; // S-449
   useEffect(() => {
     onWordBusy?.(wordBusy);
   }, [wordBusy, onWordBusy]);
@@ -261,6 +274,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     recentWordsRef.current = [next.w, ...recentWordsRef.current].slice(0, 6);
     comebackRef.current.noteShown();
     setCur(next);
+    setPhrase(null); // S-449
     setChoices(shuffle([next.w, next.options[0], next.options[1]]));
     setTapCheck(null);
     setSelectedIdx(null);
@@ -290,6 +304,27 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     if (comeback) {
       // S-195: a missed word comes back 3 words later (Easy and Normal).
       next = comeback;
+    } else if (!pg && PHRASE_BANKS[level.id] && phraseDeckRef.current.due() && wordsLeftRef.current?.() !== PHRASE_WORDS) {
+      // S-449: about 1 card in 4 is a phrase. With two words left before a wave it waits, so the last-word warning always shows. It leans toward the open locks the way a word does.
+      const entryOf = (p: PhraseEntry) => level.realWords.find((w) => w.w === p.word);
+      const picked = phraseDeckRef.current.take(
+        PHRASE_BANKS[level.id].filter((p) => entryOf(p)),
+        (list) => {
+          const keep = focusCandidates(
+            list.map((p) => entryOf(p)!),
+            unlockedPatternsRef.current,
+            lockMissesRef.current,
+            level.vowels.length,
+            difficultyRef.current,
+            (w) => lockKeyFor(getWordPattern(w, level.vowels[0]), level.lockGroups),
+            Math.random
+          );
+          return list.filter((p) => keep.some((w) => w.w === p.word));
+        }
+      )!;
+      loadWordEntry(entryOf(picked)!);
+      setPhrase(picked);
+      return;
     } else if (pg && pg.settled && pg.practicePool && pg.practicePool.length > 0) {
       const fresh = pg.practicePool.filter((w) => !recentWordsRef.current.includes(w.w));
       const candidates = fresh.length ? fresh : pg.practicePool;
@@ -321,6 +356,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       next = candidates[Math.floor(Math.random() * candidates.length)];
     }
 
+    phraseDeckRef.current.noteWord(); // S-449
     loadWordEntry(next);
   }, [level, loadWordEntry]);
 
@@ -328,6 +364,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     recentWordsRef.current = [];
     practiceQueueRef.current = [];
     comebackRef.current.clear();
+    phraseDeckRef.current.reset(); // S-449
     spokenMissCountRef.current = {};
     voiceCheckOfferedRef.current.clear();
     setVoiceCheckOffer(null);
@@ -577,6 +614,43 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     ]
   );
 
+  // S-449: a phrase is done. It pays like two words of the same result, counts as two reads toward its word's lock and as two
+  // pips of the Mega Forge streak.
+  const phrasePay = (r: PhraseResult) => PHRASE_WORDS * calcPayout(r.mode, r);
+  const completePhrase = (r: PhraseResult) => {
+    if (!phrase) return;
+    const clean = r.tries === 0 && !r.usedHelp && !r.revealed;
+    let amount = phrasePay(r);
+    const pips = clean ? streak + PHRASE_WORDS : 0;
+    const mega = pips >= FORGE_CONFIG.megaPips;
+    if (mega) amount += FORGE_CONFIG.mega;
+    setStreak(mega ? pips - FORGE_CONFIG.megaPips : pips);
+    const st = statsRef.current;
+    st.forged += PHRASE_WORDS;
+    st.crystals += amount;
+    st.misses += r.tries;
+    if (clean) st.firstTry += PHRASE_WORDS;
+    if (r.usedHelp) st.help += 1;
+    if (!clean && !st.practice.includes(cur.w)) st.practice.push(cur.w);
+    setRecent((prev) =>
+      [{ word: phrase.text, how: r.revealed ? 'shown' : r.usedHelp ? 'heard it first' : r.tries > 0 ? 'second try' : 'first try', amount }, ...prev].slice(0, 4)
+    );
+    onPay(amount);
+    const pattern = getWordPattern(cur, level.vowels[0]);
+    logForgedWord({ w: cur.w, pattern, kind: 'real', firstTry: clean, checker: r.mode === 'tap' ? 'tap' : 'azure' });
+    for (let i = 0; i < PHRASE_WORDS; i++) onWordForged(pattern, clean, { ...st, practice: [...st.practice] });
+    setFeedbackTone('default');
+    if (mega) {
+      setFeedback(`Mega Forge! Radiant light blasts every rift creature (+${FORGE_CONFIG.mega} crystals).`);
+      sound.speakUI('forge.mega', 'Mega Forge! Light blasts the rift creatures.');
+      onMegaForge();
+    } else {
+      sound.sfx(clean ? 'hit' : 'select');
+      setFeedback(clean ? 'Smooth. That phrase counts as two words.' : r.revealed ? 'Forged. You will see it again.' : 'Forged. That phrase counts as two words.');
+    }
+    pickNextWord();
+  };
+
   const playtestMode: 'speak' | 'tap' = canUseMic ? 'speak' : 'tap';
   const playtestPayouts = {
     first: calcPayout(playtestMode, { tries: 0, usedHelp: false, revealed: false }),
@@ -586,6 +660,10 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
   const handlePlaytestWord = (outcome: 'first' | 'second' | 'missed2') => {
     if (disabled || listening) return;
+    if (phrase) {
+      completePhrase({ mode: playtestMode, tries: outcome === 'first' ? 0 : outcome === 'second' ? 1 : 2, usedHelp: false, revealed: outcome === 'missed2' }); // S-449
+      return;
+    }
     if (outcome === 'second') {
       statsRef.current.misses += Math.max(0, 1 - tries);
       completeForge(playtestMode, false, { tries: 1, usedHelp: false, revealed: false });
@@ -644,7 +722,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     const lockPat = getWordPattern(cur, level.vowels[0]);
     // S-368: the ending's own card first. Once that has been seen, a word that doubles a letter or drops an e shows that card.
     // S-415: a root word shows the card for its own root once the roots card has been seen.
-    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : lockPat === 'roots' ? rootCardOf(cur.w) : undefined;
+    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : lockPat === 'roots' ? rootCardOf(cur.w) : isLatinPattern(lockPat) ? latinCardOf(cur.w) : undefined; // S-447: im- that means not, n to m
     // S-395: a prefix word shows the card that says what a prefix is once, before its own card.
     const firstPrefix = isPrefixPattern(lockPat) && !ruleSeenRef.current[PREFIX_CARD];
     const p: PatternKey = firstPrefix ? PREFIX_CARD : spelling && ruleSeenRef.current[lockPat] ? spelling : lockPat;
@@ -914,7 +992,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   // Keyboard shortcuts (1, 2, 3, F, M, H)
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (disabled || ruleModal || voiceCheckModal || heatLeft > 0) return;
+      if (disabled || ruleModal || voiceCheckModal || heatLeft > 0 || phrase) return; // S-449: the phrase card has its own keys
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
       if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
         if (!hideTapChoices) handlePickSound(Number(ev.key) - 1);
@@ -1063,6 +1141,30 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
         {/* Target Word Box + SAY IT + Sound Choices + Forge wrapped for spotlight tutorial Step 6 */}
         <div data-tut="forge-controls" className="shrink-0">
+        {phrase ? (
+          <PhraseCard
+            key={phrase.id}
+            phrase={phrase}
+            lockLabel={getPatternRule(getWordPattern(cur, level.vowels[0])).label}
+            disabled={disabled || ruleModal !== null || voiceCheckModal !== null}
+            heat={heatLeft > 0}
+            micAllowed={canUseMic}
+            speakFirst={settings.speakFirst}
+            textSize={settings.textSize}
+            spanishRules={settings.spanishRules}
+            payFor={phrasePay}
+            onBusy={setPhraseBusy}
+            onFeedback={(line) => {
+              setFeedbackTone('default');
+              setFeedback(line);
+            }}
+            onDetail={setScoreDetail}
+            onHelp={() => logHeardWord(cur.w)}
+            onWrong={triggerOverheatIfSpamming}
+            onDone={completePhrase}
+          />
+        ) : (
+          <>
         {/* Target Word Box (Zero Timers, Compact & Crisp) */}
         <div className="mt-2 flex flex-col items-center justify-center rounded-2xl border-2 border-purple-400/60 bg-[#1c1540] px-3 py-2.5 shadow-inner shrink-0">
           <div className="flex w-full items-center justify-between gap-2">
@@ -1344,6 +1446,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
               <span className="font-tabular text-xs">+{currentPayout(tapCheck ? 'speak' : 'tap')}</span>
             </button>
           </div>
+        )}
+          </>
         )}
         </div>
 

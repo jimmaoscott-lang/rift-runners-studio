@@ -1022,6 +1022,61 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-448 (Claude, Dec 25): Rift Edge battle orders, from docs/W8-L1-ORDERS.md (48, checked decodable for W8-L1 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l1_orders.py). The Photon Cannon is "the light cannon", the
+// Rift Wraith "the wraith", the Void Hulk "the hulk", the glowing gap "the crack", the Rift Anchor "the camp". Do not change an
+// order, key or choice without Claude.
+export const W8_L1_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w8a01', text: "Connect your plan to the scout report.", key: 'connect', others: ['compare', 'submit'] },
+  { id: 'w8a02', text: "Do not conclude that the wave is over.", key: 'conclude', others: ['complain', 'exclaim'] },
+  { id: 'w8a03', text: "Consult the scout card before each wave.", key: 'consult', others: ['inspect', 'translate'] },
+  { id: 'w8a04', text: "The two roads can confuse a new scout.", key: 'confuse', others: ['convince', 'impress'] },
+  { id: 'w8a05', text: "A smart plan will convince the scouts.", key: 'convince', others: ['impress', 'include'] },
+  { id: 'w8a06', text: "Condense your plan to one line.", key: 'condense', others: ['transmit', 'connect'] },
+  { id: 'w8a07', text: "A concrete wall will not stop a wraith.", key: 'concrete', others: ['broken', 'stone'] },
+  { id: 'w8a08', text: "Contain the wave at the last bend.", key: 'contain', others: ['interrupt', 'extend'] },
+  { id: 'w8a09', text: "Combine the ion beam with the light cannon.", key: 'combine', others: ['compare', 'replace'] },
+  { id: 'w8a10', text: "Compare the two roads before you build.", key: 'compare', others: ['combine', 'connect'] },
+  { id: 'w8a11', text: "Complete your plan before you start the wave.", key: 'complete', others: ['compare', 'submit'] },
+  { id: 'w8a12', text: "Commit to one plan and stick with it.", key: 'commit', others: ['connect', 'submit'] },
+  { id: 'w8a13', text: "Include a ring of light in your plan.", key: 'include', others: ['invent', 'inspect'] },
+  { id: 'w8a14', text: "Invent a plan that no beast expects.", key: 'invent', others: ['submit', 'include'] },
+  { id: 'w8a15', text: "Inspect the crack between the two roads.", key: 'inspect', others: ['expand', 'extend'] },
+  { id: 'w8a16', text: "An inactive cannon will not protect the camp.", key: 'inactive', others: ['invisible', 'imperfect'] },
+  { id: 'w8a17', text: "The outside road is the indirect way to the camp.", key: 'indirect', others: ['invisible', 'impossible'] },
+  { id: 'w8a18', text: "A twin is invisible until it is in a ring of light.", key: 'invisible', others: ['inactive', 'safe'] },
+  { id: 'w8a19', text: "The scouts import parts for each cannon.", key: 'import', others: ['export', 'invent'] },
+  { id: 'w8a20', text: "The size of a void hulk will impress you.", key: 'impress', others: ['confuse', 'convince'] },
+  { id: 'w8a21', text: "It is impossible to outrun a rift wraith.", key: 'impossible', others: ['sensible', 'possible'] },
+  { id: 'w8a22', text: "An imperfect plan can still win.", key: 'imperfect', others: ['impossible', 'indirect'] },
+  { id: 'w8a23', text: "The impact of the light cannon will reach two roads.", key: 'impact', others: ['sound', 'blast'] },
+  { id: 'w8a24', text: "Do not act on impulse. Stop and plan.", key: 'impulse', others: ['command', 'impact'] },
+  { id: 'w8a25', text: "Inhale. Exhale. Then start the wave.", key: 'exhale', others: ['explode', 'expand'] },
+  { id: 'w8a26', text: "Expand your reach with a second cannon.", key: 'expand', others: ['inflate', 'share'] },
+  { id: 'w8a27', text: "Extend the beam past the crack.", key: 'extend', others: ['transport', 'submerge'] },
+  { id: 'w8a28', text: "The last blast made the hulk explode.", key: 'explode', others: ['exhale', 'expand'] },
+  { id: 'w8a29', text: "Do not exclude light from your plan.", key: 'exclude', others: ['expect', 'transmit'] },
+  { id: 'w8a30', text: "The scouts exclaim when the hulk drops.", key: 'exclaim', others: ['submit', 'complain'] },
+  { id: 'w8a31', text: "The void hulk is the size of a submarine.", key: 'submarine', others: ['planet', 'subway'] },
+  { id: 'w8a32', text: "Thick fog will submerge the road.", key: 'submerge', others: ['intersect', 'transform'] },
+  { id: 'w8a33', text: "Subtract the price of the cannon from your total.", key: 'subtract', others: ['transfer', 'report'] },
+  { id: 'w8a34', text: "The roads run side by side like subway lines.", key: 'subway', others: ['interstate', 'power'] },
+  { id: 'w8a35', text: "Submit your plan, then start the wave.", key: 'submit', others: ['interrupt', 'translate'] },
+  { id: 'w8a36', text: "Rift wraiths are a subset of all the wraiths.", key: 'subset', others: ['mixture', 'picture'] },
+  { id: 'w8a37', text: "The two roads do not intersect until the camp.", key: 'intersect', others: ['compete', 'interact'] },
+  { id: 'w8a38', text: "The stones of the camp wall interlock.", key: 'interlock', others: ['explode', 'intersect'] },
+  { id: 'w8a39', text: "The internet does not reach the rift edge.", key: 'internet', others: ['subway', 'interstate'] },
+  { id: 'w8a40', text: "Intercept the wraiths before the last bend.", key: 'intercept', others: ['inspect', 'transport'] },
+  { id: 'w8a41', text: "The road is the size of an interstate.", key: 'interstate', others: ['ocean', 'island'] },
+  { id: 'w8a42', text: "Do not let a hornet interrupt your plan.", key: 'interrupt', others: ['complete', 'condense'] },
+  { id: 'w8a43', text: "The crew will transport a new cannon to the edge.", key: 'transport', others: ['connect', 'transplant'] },
+  { id: 'w8a44', text: "The ion beam can transform a wraith into a solid beast.", key: 'transform', others: ['transport', 'crush'] },
+  { id: 'w8a45', text: "Scouts transmit a report before each wave.", key: 'transmit', others: ['compute', 'translate'] },
+  { id: 'w8a46', text: "Can you translate the runes on the wall?", key: 'translate', others: ['inspect', 'complete'] },
+  { id: 'w8a47', text: "You can not transfer a cannon to the other road.", key: 'transfer', others: ['connect', 'compare'] },
+  { id: 'w8a48', text: "The beasts are in transit. Set up fast.", key: 'transit', others: ['trouble', 'place'] },
+];
+
 // S-435 (Claude, Dec 24): Keeper Throne battle orders, from docs/W7-L5-ORDERS-AND-SEAL.md (48, checked decodable for the boss
 // level with tools/word_plan/check_passages.py; keys from tools/battle-orders/w7l5_orders.py). The Vault Keeper is "the
 // keeper", the Vault Drake "the drake", the Phase Sniper "the sniper", the Rift Anchor "the camp". Do not change an order,
@@ -1211,6 +1266,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w7-l3': W7_L3_BATTLE_ORDERS,
   'w7-l4': W7_L4_BATTLE_ORDERS,
   'w7-l5': W7_L5_BATTLE_ORDERS,
+  'w8-l1': W8_L1_BATTLE_ORDERS,
 });
 
 /**
