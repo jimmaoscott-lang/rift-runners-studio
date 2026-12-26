@@ -4660,6 +4660,374 @@
     "syl:rine": [
       1561.963,
       0.827
+    ],
+    "refuse": [
+      1563.448,
+      1.15
+    ],
+    "dense": [
+      1564.89,
+      0.823
+    ],
+    "retain": [
+      1566.002,
+      1.272
+    ],
+    "confine": [
+      1567.571,
+      1.102
+    ],
+    "dispute": [
+      1568.951,
+      6.372
+    ],
+    "demand": [
+      1575.616,
+      1.154
+    ],
+    "deflate": [
+      1577.063,
+      0.991
+    ],
+    "active": [
+      1578.338,
+      0.885
+    ],
+    "express": [
+      1579.506,
+      1.34
+    ],
+    "polite": [
+      1581.139,
+      1.275
+    ],
+    "pact": [
+      1582.691,
+      0.778
+    ],
+    "expose": [
+      1583.773,
+      1.155
+    ],
+    "intend": [
+      1585.212,
+      1.041
+    ],
+    "implode": [
+      1586.531,
+      0.925
+    ],
+    "compel": [
+      1587.733,
+      0.839
+    ],
+    "marine": [
+      1588.861,
+      1.209
+    ],
+    "concept": [
+      1590.364,
+      1.261
+    ],
+    "relate": [
+      1591.912,
+      0.844
+    ],
+    "prefer": [
+      1593.034,
+      0.975
+    ],
+    "plant": [
+      1594.311,
+      0.719
+    ],
+    "press": [
+      1595.31,
+      1.033
+    ],
+    "about": [
+      1596.621,
+      1.042
+    ],
+    "bent": [
+      1597.954,
+      0.753
+    ],
+    "between": [
+      1599,
+      1.157
+    ],
+    "drops": [
+      1600.445,
+      0.803
+    ],
+    "early": [
+      1601.532,
+      0.972
+    ],
+    "expects": [
+      1602.786,
+      1.248
+    ],
+    "hulk": [
+      1604.32,
+      0.882
+    ],
+    "island": [
+      1605.483,
+      0.864
+    ],
+    "lines": [
+      1606.632,
+      1.289
+    ],
+    "moved": [
+      1608.378,
+      0.823
+    ],
+    "ocean": [
+      1609.484,
+      0.76
+    ],
+    "outrun": [
+      1610.522,
+      1.052
+    ],
+    "packed": [
+      1612.058,
+      0.696
+    ],
+    "parts": [
+      1613.038,
+      1.042
+    ],
+    "plates": [
+      1614.357,
+      1.097
+    ],
+    "sends": [
+      1615.733,
+      1.05
+    ],
+    "shakes": [
+      1617.063,
+      0.886
+    ],
+    "total": [
+      1618.225,
+      1.153
+    ],
+    "track": [
+      1619.67,
+      0.783
+    ],
+    "trouble": [
+      1620.735,
+      0.826
+    ],
+    "under": [
+      1621.845,
+      1.187
+    ],
+    "void": [
+      1623.309,
+      0.857
+    ],
+    "wider": [
+      1624.455,
+      1.063
+    ],
+    "connect the two roads": [
+      1625.802,
+      1.569
+    ],
+    "inspect the two roads": [
+      1627.642,
+      2.121
+    ],
+    "connect the two runes": [
+      1630.057,
+      2.064
+    ],
+    "a concrete wall": [
+      1632.398,
+      1.829
+    ],
+    "a complete wall": [
+      1634.539,
+      1.421
+    ],
+    "a concrete well": [
+      1636.245,
+      1.604
+    ],
+    "complete the last wave": [
+      1638.141,
+      1.714
+    ],
+    "compare the last wave": [
+      1640.132,
+      1.725
+    ],
+    "complete the lost wave": [
+      1642.136,
+      2.187
+    ],
+    "compare each scout report": [
+      1644.601,
+      2.161
+    ],
+    "prepare each scout report": [
+      1647.202,
+      2.196
+    ],
+    "compare each short report": [
+      1649.691,
+      2.416
+    ],
+    "an invisible beast": [
+      1652.385,
+      2.284
+    ],
+    "an incredible beast": [
+      1654.946,
+      3.113
+    ],
+    "an invisible blast": [
+      1658.346,
+      2.148
+    ],
+    "inspect the dark crack": [
+      1660.788,
+      2.458
+    ],
+    "expect the dark crack": [
+      1663.525,
+      2.449
+    ],
+    "inspect the dark track": [
+      1666.254,
+      2.27
+    ],
+    "an impossible jump": [
+      1668.814,
+      1.751
+    ],
+    "an invisible jump": [
+      1670.843,
+      1.962
+    ],
+    "an impossible job": [
+      1673.089,
+      1.669
+    ],
+    "the impact of a blast": [
+      1675.041,
+      2.05
+    ],
+    "the impulse of a blast": [
+      1677.374,
+      2.017
+    ],
+    "the impact of a beast": [
+      1679.702,
+      2.69
+    ],
+    "extend the ion beam": [
+      1682.71,
+      2.174
+    ],
+    "expand the ion beam": [
+      1685.168,
+      1.654
+    ],
+    "extend the iron beam": [
+      1687.105,
+      2.281
+    ],
+    "explode near the camp": [
+      1689.677,
+      1.683
+    ],
+    "exhale near the camp": [
+      1691.655,
+      1.919
+    ],
+    "explode near the cliff": [
+      1693.862,
+      1.807
+    ],
+    "a subway under the camp": [
+      1695.963,
+      2.625
+    ],
+    "a submarine under the camp": [
+      1698.883,
+      2.486
+    ],
+    "a subway under the ramp": [
+      1701.653,
+      2.116
+    ],
+    "submerge the low road": [
+      1704.058,
+      2.356
+    ],
+    "submit the low road": [
+      1706.701,
+      1.793
+    ],
+    "submerge the long road": [
+      1708.799,
+      2.041
+    ],
+    "intercept the last wraith": [
+      1711.126,
+      2.159
+    ],
+    "interrupt the last wraith": [
+      1713.573,
+      1.947
+    ],
+    "intercept the lost wraith": [
+      1715.81,
+      2.307
+    ],
+    "intersect at the camp": [
+      1718.396,
+      2.173
+    ],
+    "interlock at the camp": [
+      1720.865,
+      2.017
+    ],
+    "intersect at the lamp": [
+      1723.17,
+      2.261
+    ],
+    "transport a big cannon": [
+      1725.773,
+      2.037
+    ],
+    "transform a big cannon": [
+      1728.104,
+      2.214
+    ],
+    "transport a bent cannon": [
+      1730.605,
+      2.131
+    ],
+    "transmit the next report": [
+      1733.02,
+      2.018
+    ],
+    "translate the next report": [
+      1735.323,
+      1.702
+    ],
+    "transmit the new report": [
+      1737.308,
+      1.81
     ]
   },
   "es": {}
