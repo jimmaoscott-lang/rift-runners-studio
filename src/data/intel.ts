@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-452 (Claude, W8-L1 brief). New Spanish lines for the Spanish teacher review.
+  riftwraith: {
+    id: 'riftwraith',
+    does: 'A fast wraith from inside the rift. Shots and blasts go right past it.',
+    beats: 'Light can hurt it, and the ion beam makes it solid for a moment. It has more health than a sand wraith.',
+    esDoes: 'Un espectro rápido que viene de dentro de la grieta. Los disparos y las explosiones lo atraviesan sin hacerle daño.',
+    esBeats: 'La luz le hace daño, y el rayo de iones lo vuelve sólido por un momento. Tiene más vida que un espectro de arena.',
+  },
+  voidhulk: {
+    id: 'voidhulk',
+    does: 'A giant beast with thick plates from head to foot. It is slow, and frost can not slow it much more.',
+    beats: 'The light cannon goes right through the plates. Start to hit it early and do not stop.',
+    esDoes: 'Una bestia gigante con placas gruesas de la cabeza a los pies. Es lenta, y la escarcha no puede frenarla mucho más.',
+    esBeats: 'El cañón de luz atraviesa las placas. Empieza a pegarle pronto y no pares.',
+  },
   // S-437 (Claude, W7-L5 brief). New Spanish lines for the Spanish teacher review.
   vaultkeeper: {
     id: 'vaultkeeper',

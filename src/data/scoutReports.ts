@@ -71,6 +71,8 @@ export const SCOUT_CREATURE: Record<string, string> = {
   // S-439: World 7 Level 5. On Keeper Throne "the drake" is the Vault Drake; the key above still names the World 5 Lava Drake.
   // Nothing reads this list (the pictures come from each report's own named list).
   keeper: 'vaultkeeper',
+  // S-454: World 8 Level 1.
+  hulk: 'voidhulk',
 };
 
 export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
@@ -484,5 +486,33 @@ export const SCOUT_REPORTS: Record<string, ScoutReport[]> = {
       answer: 'light', others: ['blasts', 'spikes'],
       text: 'Gold beetles will lead the last wave, with sand wraiths, a rune golem and shadow twins behind them. Then the keeper will step down from the throne, and vault drakes and jets will come in right behind it. When the keeper is hurt, it turns to sand for a moment, so just light or the sniper can hurt it then.',
       named: ['gildedbeetle', 'sandwraith', 'runegolem', 'shadowtwin', 'vaultkeeper', 'vaultdrake', 'jettrooper'] },
+  ],
+  // S-454 (Claude, Dec 25): Rift Edge. Text source: docs/W8-L1-ORDERS.md in the director's repo. World 8 rule: each report leaves one
+  // thing unsaid, and its question asks the student to work it out from the clues. True on every difficulty.
+  'w8-l1': [
+    { id: 'w8a02', wave: 2, question: 'The ground shakes with each step. What can you tell about the hulk? It is ...', questionEs: 'El suelo tiembla con cada paso. ¿Qué puedes saber de «the hulk»?',
+      answer: 'heavy', others: ['quick', 'weak'],
+      text: 'Jets will lead this wave, with a gold beetle or two and a sand wraith or two after them. Then a void hulk will come down the inside road, alone. The ground shakes with each step it takes.',
+      named: ['jettrooper', 'gildedbeetle', 'sandwraith', 'voidhulk'] },
+    { id: 'w8a03', wave: 3, question: 'Why did the scout run back to camp? The bow did not ... the wraiths.', questionEs: '¿Por qué volvió corriendo al campamento «the scout»?',
+      answer: 'hurt', others: ['reach', 'wake'],
+      text: 'A rift wraith or two will lead this wave. The last scout went out with just a bow. That scout ran back to camp without one hit. A rune golem, a shadow twin or two, hornets and a gold beetle will come next.',
+      named: ['riftwraith', 'runegolem', 'shadowtwin', 'gundrone', 'gildedbeetle'] },
+    { id: 'w8a04', wave: 4, question: 'The glass spiders will run past one beast. Which one is it? The ...', questionEs: '«The glass spiders» van a pasar corriendo a una bestia. ¿A cuál?',
+      answer: 'hulk', others: ['beetle', 'drake'],
+      text: 'A void hulk will lead this wave, and it takes one slow step at a time. Glass spiders, a rift wraith or two and a vault drake will rush in behind it. Each of those is much faster than the hulk. A gold beetle or two will come last.',
+      named: ['voidhulk', 'crystalspider', 'riftwraith', 'vaultdrake', 'gildedbeetle'] },
+    { id: 'w8a05', wave: 5, question: 'Which beast do the scouts think you will not see? The ...', questionEs: '¿Qué bestia creen «the scouts» que no vas a ver?',
+      answer: 'twin', others: ['jet', 'swarm'],
+      text: 'Rift wraiths will lead this wave, with a swarm behind them. A shadow twin or two, a void hulk and jets will come next. The scouts want a ring of light on each road before you start.',
+      named: ['riftwraith', 'tombswarm', 'shadowtwin', 'voidhulk', 'jettrooper'] },
+    { id: 'w8a06', wave: 6, question: 'What had just hit the sand wraith when it turned solid? The ion ...', questionEs: '¿Qué le acababa de dar a «the sand wraith» cuando se volvió sólido?',
+      answer: 'beam', others: ['storm', 'blast'],
+      text: 'A void hulk or two will lead this wave, with a sand wraith or two behind it. The last time, a sand wraith turned solid in the middle of the road, and then each blast hit it. Glass spiders, a stone giant or two, shadow twins and hornets will come next.',
+      named: ['voidhulk', 'sandwraith', 'crystalspider', 'vaultguardian', 'shadowtwin', 'gundrone'] },
+    { id: 'w8a07', wave: 7, question: 'What kind of fight do the scouts expect? A ... fight.', questionEs: '¿Qué clase de pelea esperan «the scouts»?',
+      answer: 'hard', others: ['short', 'safe'],
+      text: 'A rune golem or two will lead the last wave, with rift wraiths and glass spiders behind it. A void hulk or two, shadow twins, a vault drake or two and jets will come next. The scouts packed up the tents and moved them far back from the road.',
+      named: ['runegolem', 'riftwraith', 'crystalspider', 'voidhulk', 'shadowtwin', 'vaultdrake', 'jettrooper'] },
   ],
 };

@@ -2494,6 +2494,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-452 (Claude). New lines for the Spanish teacher review.
+  photon: {
+    nameEs: 'Cañón de Fotones',
+    descEs: 'Lanza una explosión ancha de luz que puede alcanzar dos caminos. Las placas gruesas no paran la explosión, y puede hacerle daño a un espectro o a un jet. Tarda mucho en cargar, así que ponlo donde pasan muchas bestias.',
+    spec: {
+      a: {
+        nameEs: 'Estallido de Fotones',
+        descEs: 'Una explosión mucho más ancha.',
+      },
+      b: {
+        nameEs: 'Lanza de Fotones',
+        descEs: 'Una explosión estrecha con el doble de fuerza.',
+      },
+    },
+  },
   // S-437 (Claude). New lines for the Spanish teacher review.
   phasesniper: {
     nameEs: 'Francotirador de Fase',

@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-454): S-454: Rift Edge scout reports (studio-code/S-454).
+
+## 2026-12-25 (S-453): S-453: Rift Edge map, waves and health (studio-code/S-453).
+
+## 2026-12-25 (S-452): S-452: Photon Cannon, Rift Wraith and Void Hulk (studio-code/S-452).
+
 ## 2026-12-25 (S-451): S-451: Rift Edge clips: tap choices, card words and phrases (words2). Recorded, blind-checked (Leda), normalized, and appended 92 of 94 new clips (21 of 22 tap choices, 23 of 24 card words, and all 48 phrases) to words2/sprite.mp3 (13916397 bytes, 13.27 MB) and words2/manifest.json. check:audio summary: Checked 5168 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1257 "en" clips, 1739.47s, 13916397 bytes (13.27 MB); 0 fails on all 92 new keys (202 problem clips total: 198 pre-existing, 2 left out from S-450, and 2 left out from S-451). Left out after 5 failed blind-check tries: insult (all 5 takes stressed the first syllable /ˈɪnsʌlt/ instead of verb stress /ɪnˈsʌlt/) and tents (all 5 takes were heard as "tense" /tɛns/ without a clear /t/). Keys needing more than 2 tries: confine (4), sends (4).
 
 ## 2026-12-25 (S-450): S-450: Rift Edge clips: words, made-up words, word parts and seven rule lines (words2). Recorded, blind-checked (Leda), normalized, and appended 75 of 77 new clips to words2/sprite.mp3 (12505581 bytes, 11.93 MB) and words2/manifest.json, plus all 7 new rule lines to ui/sprite.mp3 (11716269 bytes, 11.17 MB, 177 "en" clips) and ui/manifest.json. check:audio summary: Checked 5076 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1165 "en" clips, 1563.12s, 12505581 bytes (11.93 MB); 0 fails on all 75 new words2 keys and all 7 new ui rule keys (294 problem clips total: 198 pre-existing, 2 left out from S-450, and 94 remaining for S-451). Left out after 5 failed blind-check tries: transblap (all 5 takes voiced /z/ as "tranzblap") and syl:ma (all 5 takes opened to /mɑ/ or /ma/ instead of schwa /mə/). Keys needing more than 2 tries: combine (3), complain (3), interact (5), transfer (3), transplant (5), convump (3), exclug (3), subflotch (5), exvump (3), syl:sult (3), syl:crete (3), syl:bine (4).

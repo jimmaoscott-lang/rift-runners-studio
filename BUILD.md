@@ -350,6 +350,14 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Edge cards call the Photon Cannon "the light cannon", because ph is taught on the next level, and the Void Hulk "the hulk". (Mr. Scott and Claude, Dec 25, S-448)
 - Phrase cards start in World 8. About 1 Forge card in 4 is a phrase of 3 to 5 words. It counts as two reads and pays for two words. No timer and no speed number. Every word can be tapped to hear it. (Mr. Scott and Claude, Dec 25, S-449)
 - A phrase card always has a tap path: read it, hear three phrases, pick the match. With the mic a missed word turns amber and the student tries again. (Claude, Dec 25, S-449)
+- The Photon Cannon sends one slow, wide blast of light, on the ground and in the air. No coat, shell or sand takes anything off it. No limit on how many. Both of its specialties, Photon Burst and Photon Lance, are open from the start. (Mr. Scott and Claude, Dec 25, S-452)
+- The Rift Wraith follows the Sand Wraith rule: only light, true damage and Meteor hurt it until an Ion Beam hit makes it solid. Health 420. (Claude, Dec 25, S-452)
+- The Void Hulk has 1,500 health, walks very slowly and wears thick plates. A slow does half as much to it. (Claude, Dec 25, S-452)
+- Rift Edge has two rifts and two roads that run side by side with a glowing crack between them. They meet only at the camp. No tower stands on the crack or over the open rift. (Mr. Scott and Claude, Dec 25, S-453)
+- Rift Edge health: Easy 0.12 with half the creatures, Normal 0.30, Hard 0.36, Expert 0.38 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here. (Claude, Dec 25, smart plans on the traced map, S-453)
+- World 8 opens Arc Spear, Gamma Burst, Ion Storm and Ghost Round. Nothing is locked on Rift Edge. (Mr. Scott's reward rule, Dec 9; S-453)
+- On Rift Edge the Rift label sits to the right of the first road, and the Rift Anchor badge up and to the left of the lamp. (Claude, Dec 25, S-453)
+- World 8 scout reports ask inference questions: each report leaves one thing unsaid, and the student works it out from the clues. (Claude, Dec 25, S-454)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

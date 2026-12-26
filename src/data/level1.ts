@@ -151,7 +151,8 @@ export type DefenderType =
   | 'arclance'
   | 'gammaray'
   | 'ion'
-  | 'phasesniper';
+  | 'phasesniper'
+  | 'photon';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -251,7 +252,9 @@ export type CreatureType =
   | 'sandwraith'
   | 'shadowtwin'
   | 'vaultdrake'
-  | 'vaultkeeper';
+  | 'vaultkeeper'
+  | 'riftwraith'
+  | 'voidhulk';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2790,6 +2793,41 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-452: Photon Cannon (World 8 Level 1). A slow, wide blast of light that can reach two roads, ground and air. Its damage is true
+  // damage: no coat, shell or sand takes anything off it. Both specialties open with the tower. The planned numbers (Power Plan,
+  // locked Dec 9). The Balance Lab fights it as behavior 'ember' with true damage. Do not change without Claude.
+  photon: {
+    id: 'photon',
+    name: 'Photon Cannon',
+    shortName: 'Photon',
+    desc: 'It sends out a wide blast of light that can reach two roads. Thick plates do not stop the blast, and it can hurt a wraith or a jet. It takes a long time to load, so set it where a lot of beasts pass.',
+    kind: 'tower',
+    cost: 260,
+    up: [175, 260],
+    behavior: 'ember',
+    damageType: 'true',
+    levels: [
+      { dmg: 47, range: 11, rate: 0.45, splash: 3.0 },
+      { dmg: 67.7, range: 11, rate: 0.45, splash: 3.0 },
+      { dmg: 94, range: 11, rate: 0.45, splash: 3.0 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Photon Burst',
+        desc: 'A much wider blast.',
+        cost: 340,
+        stats: { dmg: 94, range: 11.5, rate: 0.48, splash: 4.0 },
+      },
+      b: {
+        id: 'b',
+        name: 'Photon Lance',
+        desc: 'A tight blast with twice the power.',
+        cost: 340,
+        stats: { dmg: 188.1, range: 12, rate: 0.42, splash: 1.8 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -3015,6 +3053,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'gammaray',
   'ion',
   'phasesniper',
+  'photon',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -3877,6 +3916,32 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     armor: 0.55,
     shielded: true,
     noHold: true,
+  },
+  // S-452: World 8 Level 1 creatures, the planned numbers (Power Plan, locked Dec 9). The Rift Wraith follows the Sand Wraith rule
+  // (phase): only light or true damage hurts it until an Ion Beam makes it solid. The Void Hulk is slow and thickly plated, and a
+  // slow does half as much to it. Do not change without Claude.
+  riftwraith: {
+    id: 'riftwraith',
+    name: 'Rift Wraith',
+    hp: 420,
+    speed: 1.4,
+    anchor: 3,
+    shards: 9,
+    hit: 18,
+    size: 1.2,
+    phase: true,
+  },
+  voidhulk: {
+    id: 'voidhulk',
+    name: 'Void Hulk',
+    hp: 1500,
+    speed: 0.6,
+    anchor: 6,
+    shards: 26,
+    hit: 18,
+    size: 1.2,
+    slowResist: 0.5,
+    armor: 0.55,
   },
 };
 
@@ -16009,6 +16074,155 @@ export const W8_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-453 (Claude, Dec 25): Rift Edge waves. path: 0 is the outside road, 1 the inside road, 'both' splits the group. The first Rift
+// Wraith comes alone at the end of Wave 1, and the first Void Hulk alone at the end of Wave 2. Easy has its own list (half the
+// counts). Source: tools/power-plan/step9w8l1/waves_traced.json in the director's repo. Do not change without Claude.
+export const W8_L1_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 8, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 2.2, path: 'both' },
+      { type: 'riftwraith', count: 1, gap: 1, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 5, gap: 0.6, path: 'both' },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 2.2, path: 'both' },
+      { type: 'sandwraith', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'riftwraith', count: 2, gap: 1, path: 'both' },
+      { type: 'runegolem', count: 1, gap: 2, delay: 2.2, path: 0 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 4.4, path: 'both' },
+      { type: 'gundrone', count: 5, gap: 0.7, delay: 6.6, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 8.8, path: 1 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'voidhulk', count: 1, gap: 3, path: 0 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'riftwraith', count: 2, gap: 1, delay: 4.4, path: 'both' },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 6.6, path: 1 },
+      { type: 'gildedbeetle', count: 2, gap: 1.9, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riftwraith', count: 3, gap: 1, path: 'both' },
+      { type: 'tombswarm', count: 10, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 4.4, path: 'both' },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 6.6, path: 0 },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'voidhulk', count: 2, gap: 3, path: 'both' },
+      { type: 'sandwraith', count: 2, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'vaultguardian', count: 2, gap: 1.8, delay: 6.6, path: 'both' },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 8.8, path: 'both' },
+      { type: 'gundrone', count: 6, gap: 0.7, delay: 11, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'runegolem', count: 2, gap: 2, path: 'both' },
+      { type: 'riftwraith', count: 4, gap: 1, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'voidhulk', count: 2, gap: 3, delay: 6.6, path: 'both' },
+      { type: 'shadowtwin', count: 3, gap: 1, delay: 8.8, path: 'both' },
+      { type: 'vaultdrake', count: 2, gap: 0.9, delay: 11, path: 'both' },
+      { type: 'jettrooper', count: 6, gap: 0.6, delay: 13.2, path: 'both' },
+    ],
+  },
+];
+
+export const W8_L1_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 4, gap: 0.4, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 2.2, path: 0 },
+      { type: 'riftwraith', count: 1, gap: 1, delay: 10.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 2, gap: 0.6, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 2.2, path: 1 },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 4.4, path: 0 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'riftwraith', count: 1, gap: 1, path: 1 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 2.2, path: 0 },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 4.4, path: 1 },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 6.6, path: 'both' },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 8.8, path: 0 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'voidhulk', count: 1, gap: 3, path: 1 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 2.2, path: 'both' },
+      { type: 'riftwraith', count: 1, gap: 1, delay: 4.4, path: 0 },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 6.6, path: 1 },
+      { type: 'gildedbeetle', count: 1, gap: 1.9, delay: 8.8, path: 0 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'riftwraith', count: 2, gap: 1, path: 'both' },
+      { type: 'tombswarm', count: 5, gap: 0.4, delay: 2.2, path: 'both' },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 4.4, path: 1 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 6.6, path: 0 },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 8.8, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'voidhulk', count: 1, gap: 3, path: 1 },
+      { type: 'sandwraith', count: 1, gap: 0.9, delay: 2.2, path: 0 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'vaultguardian', count: 1, gap: 1.8, delay: 6.6, path: 1 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 8.8, path: 'both' },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 11, path: 'both' },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'runegolem', count: 1, gap: 2, path: 0 },
+      { type: 'riftwraith', count: 2, gap: 1, delay: 2.2, path: 'both' },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 4.4, path: 'both' },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 6.6, path: 1 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 8.8, path: 'both' },
+      { type: 'vaultdrake', count: 1, gap: 0.9, delay: 11, path: 0 },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 13.2, path: 'both' },
+    ],
+  },
+];
+
 export const W8_LEVEL1: LevelConfig = {
   ...W7_LEVEL4,
   id: 'w8-l1',
@@ -16027,6 +16241,69 @@ export const W8_LEVEL1: LevelConfig = {
   realWords: W8_L1_REAL_WORDS,
   runes: W8_L1_RUNES,
   cutscenes: W8_L1_CUTSCENES,
+  // S-453: the Rift Edge map, traced from the painting (Dec 25). Two rifts and two roads with the glowing crack between them. They run
+  // side by side and meet only at the camp (the Rift Anchor). The crack, the open rift and the north edge are no-build. Do not change
+  // a point without Claude.
+  backdropImage: '/src/assets/images/map_w8_l1_rift_edge_1798226082343.jpg',
+  pathUv: [
+    [0.2429, 0.0921], [0.2429, 0.2275], [0.2616, 0.2609], [0.3179, 0.2609], [0.4125, 0.2609], [0.5071, 0.2609],
+    [0.5634, 0.2609], [0.5821, 0.2942], [0.5821, 0.4884], [0.6009, 0.5217], [0.6571, 0.5217], [0.7236, 0.5217],
+    [0.7798, 0.5217], [0.7986, 0.5551], [0.7986, 0.6551], [0.7986, 0.726], [0.7986, 0.826], [0.7798, 0.8593],
+    [0.633, 0.8593], [0.596, 0.8516], [0.5264, 0.8223],
+  ],
+  extraPathsUv: [
+    [
+      [0.0321, 0.3414], [0.1769, 0.3414], [0.3217, 0.3414], [0.4664, 0.3414], [0.5227, 0.3414], [0.5414, 0.3748],
+      [0.5414, 0.5651], [0.5602, 0.5985], [0.6164, 0.5985], [0.6879, 0.5985], [0.7441, 0.5985], [0.7629, 0.6318],
+      [0.7629, 0.7518], [0.7441, 0.7852], [0.6116, 0.7852], [0.575, 0.7952], [0.5264, 0.8223],
+    ],
+  ],
+  riftUv: [0.2429, 0.0921],
+  extraRiftsUv: [[0.0321, 0.3414]],
+  campUv: [0.5264, 0.8223],
+  wardenUv: [0.47, 0.885],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand on the rift edge",
+      points: [
+        [0, 0], [1, 0], [1, 0.0946], [0.7893, 0.0972], [0.78, 0.1151], [0.77, 0.0972],
+        [0, 0.0972],
+      ],
+    },
+    {
+      label: "No tower can stand over the rift",
+      points: [
+        [0, 0.6074], [0.0179, 0.6266], [0.0464, 0.6266], [0.0571, 0.6138], [0.0857, 0.6036], [0.1229, 0.6074],
+        [0.1429, 0.6368], [0.1714, 0.6586], [0.2, 0.6483], [0.2321, 0.6394], [0.25, 0.6483], [0.2657, 0.6777],
+        [0.275, 0.7289], [0.2821, 0.7379], [0.3086, 0.7072], [0.2943, 0.7673], [0.3071, 0.7762], [0.3229, 0.7954],
+        [0.3264, 0.8146], [0.3143, 0.8632], [0.3229, 0.8951], [0.3393, 0.9335], [0.3414, 1], [0, 1],
+      ],
+    },
+    {
+      label: "No tower can stand over the rift",
+      points: [
+        [0.2357, 0.2928], [0.5657, 0.2928], [0.5657, 0.5512], [0.785, 0.5512], [0.785, 0.8274], [0.575, 0.8274],
+        [0.575, 0.8095], [0.775, 0.8095], [0.775, 0.5691], [0.5557, 0.5691], [0.5557, 0.3107], [0.2357, 0.3107],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  startCrystals: 820,
+  defenders: [...W7_LEVEL5.defenders, 'photon'],
+  // World 8 opens Arc Spear, Gamma Burst, Ion Storm and Ghost Round (S-144 reward rule). The Photon Cannon has both of its own.
+  lockedSpecs: {},
+  // The Chrono Tower does two fifths of its harm here, as in World 7. Its slow is unchanged.
+  trapPower: { chrono: 0.4 },
+  waves: W8_L1_WAVES,
+  wavesByDifficulty: { easy: W8_L1_WAVES_EASY },
+  // S-453: health from the smart plans on the traced map (Dec 25; Expert judged with a 95% reader), and 10% more creatures on
+  // Expert. Do not change without Claude.
+  balance: { easy: 0.12, normal: 0.3, hard: 0.36, expert: 0.38 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Rift Wraiths that shots go past, and slow Void Hulks with thick plates',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
