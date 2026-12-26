@@ -3549,6 +3549,9 @@ BUILD_GROUND['w8-l1'] = [
     [55, 147],
   ];
 
+// S-466: Null Field (W8-L2) stands in on Rift Edge's map until the World batch, so it shares that ground.
+BUILD_GROUND['w8-l2'] = BUILD_GROUND['w8-l1'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

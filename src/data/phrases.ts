@@ -32,6 +32,27 @@ export const W8_L1_PHRASES: PhraseEntry[] = [
   { id: 'w8p16', word: 'transmit', text: 'transmit the next report', others: ['translate the next report', 'transmit the new report'] },
 ];
 
+// S-466 (Claude, Dec 26): Null Field (docs/W8-L2-ORDERS.md in the director's repo).
+export const W8_L2_PHRASES: PhraseEntry[] = [
+  { id: 'w8q01', word: 'telescope', text: 'a telescope on the wall', others: ['a telephone on the wall', 'a telescope on the hill'] },
+  { id: 'w8q02', word: 'telegram', text: 'a telegram for the camp', others: ['a telegraph for the camp', 'a telegram for the crew'] },
+  { id: 'w8q03', word: 'automatic', text: 'an automatic gate lock', others: ['an electric gate lock', 'an automatic gate latch'] },
+  { id: 'w8q04', word: 'autograph', text: 'autograph the last scout report', others: ['photograph the last scout report', 'autograph the last scout record'] },
+  { id: 'w8q05', word: 'photon', text: 'a photon hits each beast', others: ['a spark hits each beast', 'a photon hits each knight'] },
+  { id: 'w8q06', word: 'photograph', text: 'photograph the knight up close', others: ['telegraph the knight up close', 'photograph the knight up high'] },
+  { id: 'w8q07', word: 'microscope', text: 'a microscope in the tent', others: ['a microphone in the tent', 'a microscope in the tank'] },
+  { id: 'w8q08', word: 'microphone', text: 'speak into the microphone', others: ['shout into the microphone', 'speak into the telephone'] },
+  { id: 'w8q09', word: 'biology', text: 'the biology of a swarm', others: ['the geology of a swarm', 'the biology of a storm'] },
+  { id: 'w8q10', word: 'geography', text: 'geography of the null zone', others: ['geometry of the null zone', 'geography of the next zone'] },
+  { id: 'w8q11', word: 'bionic', text: 'a bionic arm of steel', others: ['a biometric arm of steel', 'a bionic arm of stone'] },
+  { id: 'w8q12', word: 'ecology', text: 'the ecology of the rift', others: ['the geology of the rift', 'the ecology of the reef'] },
+  { id: 'w8q13', word: 'graph', text: 'graph the wave speed', others: ['check the wave speed', 'graph the wave size'] },
+  { id: 'w8q14', word: 'thermometer', text: 'a thermometer in the wind', others: ['a speedometer in the wind', 'a thermometer in the wave'] },
+  { id: 'w8q15', word: 'kilometer', text: 'one kilometer from the camp', others: ['one centimeter from the camp', 'one kilometer from the cliff'] },
+  { id: 'w8q16', word: 'diameter', text: 'diameter of the blast ring', others: ['perimeter of the blast ring', 'diameter of the blast zone'] },
+];
+
 export const PHRASE_BANKS: Record<string, PhraseEntry[]> = {
   'w8-l1': W8_L1_PHRASES,
+  'w8-l2': W8_L2_PHRASES,
 };

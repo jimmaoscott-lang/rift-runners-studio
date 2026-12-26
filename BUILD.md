@@ -363,6 +363,11 @@ Settled. Do not change them unless Mr. Scott says so.
 - A Mega Forge pays a flat 115 crystals in every world, in the game and in the Balance Lab. The world's reading pay scale applies to the word, never to the Mega Forge bonus. Lab robot v3.3. Lab numbers from before v3.3 for Worlds 4 to 8 are not compared with newer ones. (Claude, Dec 26, S-460)
 - The Loadout window shows its defenders in groups by what they do: Light, Blast, Zap, Shots, Slow, Acid, On the road, See hidden. The groups and their members live in src/data/loadoutGroups.ts; a new defender is added to a group there by Claude. (Mr. Scott, Dec 26, S-461)
 - The scout report question has its own Hear button and the line "Tap any word to hear it." under it; the same line on the report is bold with a speaker icon. (Mr. Scott, Dec 26, S-462)
+- World 8 words built from Greek parts split at the parts (tele | scope, bio | lo | gy, cen | ti | meter). A part tile plays its clear form; a tap on the word plays the word as it is said. (Claude, Dec 26, S-465)
+- On the mic a Greek word as said is right. Read part by part with the strong beat in the wrong place, or without its first part (scope for telescope), it opens the Sound check. Another word part (geology for biology) is a miss. (Claude, Dec 26, S-465)
+- Null Field is World 8 Level 2, with 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. Four Rift Locks: tele- and auto-, photo- and micro-, bio- and geo-, graph and -meter. (Claude, Dec 26, S-466)
+- Null Field cards say "the photon mast" for the Photon Spire and "the glass knight" for the Mirror Knight, because spire and mirror can not be read yet. (Mr. Scott and Claude, Dec 26, S-466)
+- Phrase cards stay at 3 to 5 words on Null Field. (Mr. Scott, Dec 26, S-466)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

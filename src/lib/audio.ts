@@ -3,6 +3,7 @@ import { endingOf, endingSoundKey, isEndingPattern } from '../data/endingWords';
 import { isPrefixPattern, prefixOf, prefixTileKey } from '../data/prefixWords'; // S-395
 import { isPartPattern, partOf, PART_PATTERNS, ROOT_CARDS } from '../data/partWords'; // S-415
 import { isLatinPattern, latinOf, LATIN_PATTERNS, LATIN_CARDS } from '../data/latinWords'; // S-447
+import { isGreekPattern, greekOf, GREEK_PATTERNS, GREEK_CARDS } from '../data/greekWords'; // S-465
 
 // S-337: a clip from a later words pack carries its own sound file as a third item.
 type ManifestEntry = string | [number, number] | [number, number, string];
@@ -172,7 +173,7 @@ export function isSilentETile(tiles: string[], idx: number, pattern?: string): b
 // and i before a vowel says ee (the di in radio).
 // S-368 (Claude, Dec 22): Vault Gate adds endings. The tiles are the base and the ending (jump | s, stopp | ed, hop | ing).
 // The base tile plays the base word (base:hope for hoping, the word's own clip); the ending tile plays its sound in that word.
-export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e', 'er_est', 'ly', 'ful_less', 'ness_ment', 'dbl_er', 'drop_e_er', 'y_to_i', 'un', 're', 'pre', 'dis_mis', 'prefix', ...PART_PATTERNS, ...ROOT_CARDS, ...LATIN_PATTERNS, ...LATIN_CARDS]; // S-381: Rune Hall (dark | ness). S-395: Gilded Crypt (un | lock)
+export const SYLLABLE_PATTERNS = ['compound', 'vccv', 'open', 'flex', 'y_e', 'cle', 'vcccv', 'multi3', 'v_v', 's_es', 'ed', 'ing', 'dbl', 'drop_e', 'er_est', 'ly', 'ful_less', 'ness_ment', 'dbl_er', 'drop_e_er', 'y_to_i', 'un', 're', 'pre', 'dis_mis', 'prefix', ...PART_PATTERNS, ...ROOT_CARDS, ...LATIN_PATTERNS, ...LATIN_CARDS, ...GREEK_PATTERNS, ...GREEK_CARDS]; // S-381: Rune Hall (dark | ness). S-395: Gilded Crypt (un | lock)
 /** S-326: patterns with a split mark before every part after the first. */
 export const MULTI_PART_PATTERNS = ['multi3', 'v_v'];
 export function isMultiPartPattern(pattern?: string): boolean {
@@ -232,6 +233,9 @@ export function tileSoundKey(
     // S-447: a Latin prefix and its base (trans | port, sub | ma | rine): every tile has its own sound key.
     const latin = isLatinPattern(pat) ? latinOf(tiles.join('')) : null;
     if (latin && latin.sounds.length === tiles.length) return latin.sounds[idx];
+    // S-465: Greek parts (tele | scope, bio | lo | gy): every tile has its own sound key, the clear form of the part.
+    const greek = isGreekPattern(pat) ? greekOf(tiles.join('')) : null;
+    if (greek && greek.sounds.length === tiles.length) return greek.sounds[idx];
     // S-326: a part said the way it sounds in the word (an | i | mal plays syl:i_soft).
     const said = isMultiPartPattern(pat) ? PART_SOUNDS[tiles.join('').toLowerCase()]?.[idx] : undefined;
     if (said) return `syl:${said}`;

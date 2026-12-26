@@ -1,5 +1,6 @@
 import { isPartPattern, partOf, PART_LOUD_VOWEL, PART_R_VOWEL, PART_TILE_SOUNDS, type PartEnd, type PartWord } from '../data/partWords'; // S-415, S-430, S-425
-import { decidePartCheck, decideLatinCheck } from './tapCheck'; // S-415, S-447
+import { decidePartCheck, decideLatinCheck, decideGreekCheck } from './tapCheck'; // S-415, S-447, S-465
+import { isGreekPattern, greekOf, GREEK_LOUD_VOWEL, GREEK_R_VOWEL, type GreekWord } from '../data/greekWords'; // S-465
 import { isLatinPattern, latinOf, LATIN_LOUD_VOWEL, LATIN_R_VOWEL, type LatinPrefix, type LatinWord } from '../data/latinWords'; // S-447
 import { SPEECH_SCORE_CONFIG, WordEntry } from '../data/level1';
 import { isStaticHosting } from './assetUrl';
@@ -653,7 +654,7 @@ export function inferWordPatterns(target: string, explicitPattern?: string): str
   const explicit = normalizePatternKey(explicitPattern);
   if (explicit) keys.add(explicit);
   // S-287: a two-syllable word (compound, VC/CV) is checked as a whole word; no single-sound key applies.
-  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit) || isPartPattern(explicit) || isLatinPattern(explicit)) return Array.from(keys); // S-368, S-395, S-415, S-447
+  if (TWO_SYLLABLE_KEYS.includes(explicit) || MULTI_PART_KEYS.includes(explicit) || isEndingPattern(explicit) || isPrefixPattern(explicit) || isPartPattern(explicit) || isLatinPattern(explicit) || isGreekPattern(explicit)) return Array.from(keys); // S-368, S-395, S-415, S-447, S-465
   const t = String(target || '').toLowerCase();
   if (t.includes('sh')) keys.add('sh');
   if (t.includes('ch')) keys.add('ch');
@@ -1391,7 +1392,7 @@ const LOUD_VOWEL_DOUBT = 85;
 const LOUD_VOWEL_MISS = 50;
 export function loudVowelSlip(word: string, ph: HeardSound[], spanishL1: boolean): { want: string; heard: string; lost: boolean; at: number } | null {
   const key = String(word || '').toLowerCase();
-  const spot = PART_LOUD_VOWEL[key] || LATIN_LOUD_VOWEL[key]; // S-447
+  const spot = PART_LOUD_VOWEL[key] || LATIN_LOUD_VOWEL[key] || GREEK_LOUD_VOWEL[key]; // S-447, S-465
   if (!spot || ph.length !== spot[1]) return null; // not listed, or the checker split the word another way
   const q = ph[spot[0]];
   const top = topSound(q);
@@ -1414,7 +1415,7 @@ const R_VOWEL_DOUBT = 85;
 const R_VOWEL_MISS = 30;
 export function rVowelSlip(word: string, ph: HeardSound[]): { want: string; heard: string; lost: boolean; at: number } | null {
   let found: { want: string; heard: string; lost: boolean; at: number } | null = null;
-  for (const [at, len] of PART_R_VOWEL[String(word || '').toLowerCase()] || LATIN_R_VOWEL[String(word || '').toLowerCase()] || []) {
+  for (const [at, len] of PART_R_VOWEL[String(word || '').toLowerCase()] || LATIN_R_VOWEL[String(word || '').toLowerCase()] || GREEK_R_VOWEL[String(word || '').toLowerCase()] || []) {
     const q = ph[at];
     if (ph.length !== len || !q || !R_VOWEL_FAMILY[q.p]) continue; // the checker split the word another way
     const top = topSound(q);
@@ -1570,6 +1571,101 @@ function scoreLatinWord(
   if (acc < wordMin) return miss('unclear');
   const unsure = clearSoundDoubt(joined, spanishL1);
   const doubt = lost || loud || (unsure && !(unsure.vowel && unsure.score >= 95) ? unsure : null) || pre.doubt; // S-406's doubt: the word passes, and the Forge asks one Sound check
+  return {
+    ...base,
+    note: note + doubtNote(doubt ? { ...doubt, score: acc } : null),
+    diagnostic: { ...base.diagnostic, score: acc, ...(doubt ? { doubt: { expected: plainSwapSound(doubt.want), heard: plainSwapSound(doubt.heard) } } : {}) },
+  };
+}
+
+// S-465 (Claude, Dec 26): Null Field. A word built from Greek parts (telescope, biology, thermometer) is checked beat by beat, as a
+// long word is, then sound by sound. The word as people say it is right (by-OL-uh-jee). Three answers are a Sound check and never a
+// miss by themselves: every part read in its clear form with the strong beat not moved yet (by-oh-LOH-jee), the first part not
+// heard (scope for telescope), and one odd sound. Another part in its place (geology for biology) is a miss.
+const GREEK_FULL_O = ['oʊ', 'o', 'ɔ'];
+function scoreGreekWord(
+  target: string,
+  w: { accuracy?: number },
+  raw: HeardSound[],
+  info: GreekWord,
+  endMin: number,
+  wordMin: number,
+  graceActive: boolean,
+  usedProfile: boolean,
+  spanishL1: boolean
+): ReturnType<typeof scoreMultiPartWord> {
+  const acc = Math.round(w.accuracy || 0);
+  const t = String(target || '').toLowerCase();
+  const spot = GREEK_LOUD_VOWEL[t];
+  const strong = info.shift && spot && raw.length === spot[1] ? raw[spot[0]] : undefined;
+  // The strong beat not moved yet: the o of bio, geo, photo or lo said long where the word says a short o.
+  const clearForm = Boolean(strong && strong.p === 'ɑ' && GREEK_FULL_O.includes(topSound(strong)) && topScore(strong) >= 85 && (strong.score || 0) < 60);
+  const clipped = Boolean(raw[0] && VOWELS.includes(raw[0].p) && topSound(raw[0]) && !VOWELS.includes(topSound(raw[0])) && (raw[0].score || 0) < 60);
+  const itself = (q: HeardSound): HeardSound => ({ ...q, score: Math.max(q.score || 0, 60), best: [{ p: q.p, score: 100 }] });
+  // Sounds that a right reading often blurs: they pass, and the Forge asks one Sound check.
+  let blurred: { want: string; heard: string } | null = null;
+  const blur = (q: HeardSound): HeardSound => {
+    if ((q.score || 0) < 60) blurred = blurred || { want: q.p, heard: topSound(q) };
+    return itself(q);
+  };
+  const vowelAt = (i: number) => VOWELS.includes(raw[i]?.p || '');
+  const ph = raw.map((q, i) => {
+    const top = topSound(q);
+    const next = raw[i + 1]?.p;
+    if (q === strong && clearForm) return itself(q);
+    // Fair to every voice: an a before n or m leans toward e, a last l is dark, and in a weak beat any vowel is a right one.
+    if (q.p === 'æ' && ['n', 'm'].includes(next) && ['ɛ', 'eɪ'].includes(top)) return itself(q);
+    if (q.p === 'l' && i === raw.length - 1 && top === 'm') return itself(q);
+    // tele- with an open or a long e names the same part. A word that starts with a vowel (auto) can lose its start to the mic.
+    if (i === 1 && info.part === 'tele' && ['æ', 'eɪ'].includes(top)) return itself(q);
+    if (i === 0 && clipped) return ['θ', 'b', 'v', 'h'].includes(top) ? itself(q) : blur(q); // f: photo-, t: tele-
+    // The checker expects "mahs" at the end of biomass; people say "mass", which also pulls its m down.
+    if (t === 'biomass' && i > 2 && raw.some((x) => x.p === 'ɑ' && ['æ', 'ɛ'].includes(topSound(x)) && topScore(x) >= 90)) return itself(q);
+    if (i === 0 && q.p === 'dʒ' && ['d', 'ð', 'tʃ'].includes(top)) return itself(q); // the start of geo-
+    if (q.p === 'm' && top === 'n' && info.part === 'meter') return itself(q); // no other word part is near -meter
+    if (i > 0 && ((q.p === 'm' && ['n', 'ŋ'].includes(top)) || (q.p === 'n' && ['m', 'ŋ'].includes(top)))) return blur(q);
+    if (q.p === 't' && vowelAt(i - 1) && vowelAt(i + 1) && ['d', 'ð', 'v', 'l'].includes(top)) return t === 'auto' ? blur(q) : itself(q); // audio is a word too // the quick t of photo and meter
+    // An o that is not the strong beat relaxes (by-uh-mass, foe-tuh-copy).
+    if (q.p === 'oʊ' && i < raw.length - 1 && !(spot && raw.length === spot[1] && spot[0] === i) && LONG_WEAK_VOWELS.includes(top)) return itself(q);
+    if (['ə', 'ɚ'].includes(q.p) && VOWELS.includes(top)) return itself(q);
+    return q;
+  });
+  // One sound that is only half off, in a long word that is clear everywhere else, is a Sound check and not a miss.
+  const half = clearSoundSwap(ph, graceActive || usedProfile, spanishL1);
+  if (half && half.score >= 40 && acc >= 80 && raw.length >= 6) {
+    const at = ph.findIndex((q) => q.p === half.want && topSound(q) === half.heard && Math.round(q.score || 0) === half.score);
+    if (at >= 0) ph[at] = blur(ph[at]);
+  }
+  const base = scoreMultiPartWord({ accuracy: clearForm ? Math.max(acc, wordMin) : acc }, ph, wordMin, endMin, graceActive, usedProfile, false, spanishL1, true);
+  const note = `greek ${info.part} [${base.note}]${clearForm ? ' (clear parts)' : ''}`;
+  const miss = (kind: SpeechDiagnostic['kind'], more: Partial<SpeechDiagnostic> = {}, tag = '') => ({ outcome: 'miss' as const, note: note + tag, diagnostic: { ...base.diagnostic, kind, score: acc, ...more } });
+
+  // The first Greek part not heard at all, and the rest clear (scope for telescope).
+  const n = info.first && raw.length > info.first + 1 ? info.first : 0;
+  if (n && info.base) {
+    const avg = (xs: HeardSound[]) => xs.reduce((a, q) => a + (q.score || 0), 0) / Math.max(1, xs.length);
+    const head = raw.slice(0, n);
+    const rest = ph.slice(n);
+    // Where the first part should be, the checker hears sounds of the rest of the word, or one odd noise. Two odd sounds are another part.
+    const strange = head.filter((q) => topSound(q) && topSound(q) !== q.p && topScore(q) >= 90 && (q.score || 0) < 20 && !rest.some((x) => x.p === topSound(q)));
+    if (avg(head) < 40 && avg(rest.slice(1)) >= 45 && new Set(strange.map((q) => topSound(q))).size < 2) return miss('ending', { expected: target, heard: info.base }, ' (first part not heard)');
+  }
+  if (base.outcome !== 'match') return { ...base, note };
+  // A whole beat that is not there (graph for graphite): its full vowel scored nothing and a consonant sits in its place.
+  const gone = ph.find((q) => VOWELS.includes(q.p) && !LONG_WEAK_VOWELS.includes(q.p) && q.p !== 'i' && (q.score || 0) < 10 && topSound(q) && !VOWELS.includes(topSound(q)) && topScore(q) >= 95);
+  if (gone) return miss('unclear', {}, `, beat ${gone.p} not heard`);
+  const lost = lostPartSound(ph);
+  if (lost?.lost) return miss('consonant', { expected: plainSwapSound(lost.want), heard: plainSwapSound(lost.heard) }, `, lost ${lost.want}`);
+  const loud = loudVowelSlip(t, ph, spanishL1) || rVowelSlip(t, ph);
+  if (loud?.lost) return miss('vowel_swap', { expected: plainSwapSound(loud.want), heard: plainSwapSound(loud.heard) }, `, loud vowel ${loud.want} heard as ${loud.heard}`);
+  if (acc < wordMin && !clearForm) return miss('unclear');
+  if (clearForm) return miss('ending', { expected: target, heard: '' }, ' (strong beat not moved)');
+  // auto for photo: a clear vowel where the word starts with a consonant.
+  if (!VOWELS.includes(raw[0].p) && VOWELS.includes(topSound(raw[0])) && topScore(raw[0]) >= 95 && (raw[0].score || 0) < 70) blurred = blurred || { want: raw[0].p, heard: topSound(raw[0]) };
+  // The end of the word hardly heard (graphic for graph, automat for automatic).
+  const end = raw[raw.length - 1];
+  if (raw.length > 3 && (end.score || 0) < 45 && !['t', 'd'].includes(end.p)) blurred = blurred || { want: end.p, heard: topSound(end) };
+  const doubt = lost || loud || clearSoundDoubt(ph, spanishL1) || (blurred as { want: string; heard: string } | null); // S-406's doubt: the word passes, and the Forge asks one Sound check
   return {
     ...base,
     note: note + doubtNote(doubt ? { ...doubt, score: acc } : null),
@@ -1833,6 +1929,14 @@ export function scoreAzureWord(
     const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
     const scored = info ? scorePartWord(target, w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish) : null; // S-430: target
     return scored || scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
+  }
+  // S-465: a word built from Greek parts (telescope, biology, thermometer).
+  if (isGreekPattern(explicitKey)) {
+    const info = greekOf(target);
+    const spanish = opts?.spanishL1 ?? getSpanishL1Mode();
+    return info
+      ? scoreGreekWord(target, w, ph, info, consAvgMin, wordMin, graceActive, Boolean(activeProfile), spanish)
+      : scoreMultiPartWord(w, ph, wordMin, consAvgMin, graceActive, Boolean(activeProfile), false, spanish, true);
   }
   // S-447: a word with a Latin prefix (import, submarine, interrupt).
   if (isLatinPattern(explicitKey)) {
@@ -3725,6 +3829,11 @@ class SpeechVerifier {
           const latinMissed = Boolean(latin) && scored.outcome === 'miss' && scored.diagnostic.kind === 'ending';
           const latinConfirmed = latinMissed && chromeMatched && word.kind !== 'rune';
           const latinCheck = latin && latinMissed && !latinConfirmed && Array.isArray(options?.taughtPatterns) ? decideLatinCheck(word.w, latin, chromeHeard) : null;
+          // S-465: telescope read as "scope", or biology with the strong beat not moved yet: a Sound check.
+          const greek = isGreekPattern(word.pattern) ? greekOf(word.w) : null;
+          const greekMissed = Boolean(greek) && scored.outcome === 'miss' && scored.diagnostic.kind === 'ending';
+          const greekConfirmed = greekMissed && chromeMatched && word.kind !== 'rune';
+          const greekCheck = greek && greekMissed && !greekConfirmed && Array.isArray(options?.taughtPatterns) ? decideGreekCheck(word.w, greek, scored.diagnostic.heard || '', chromeHeard) : null;
           const partCheck = part && partMissed && !partConfirmed && Array.isArray(options?.taughtPatterns) ? decidePartCheck(word.w, part, chromeHeard) : null;
           // S-368: a clear base with no ending heard is a Sound check for everyone, not only with the Spanish voice fit.
           const ending = isEndingPattern(word.pattern) ? endingOf(word.w) : null;
@@ -3765,7 +3874,8 @@ class SpeechVerifier {
               : null) ||
             doubtCheck || // S-406
             partCheck || // S-415
-            latinCheck; // S-447
+            latinCheck || // S-447
+            greekCheck; // S-465
           if (scored.outcome === 'match' && tapCheck) {
             this.azureFailures = 0;
             finish({
@@ -3827,7 +3937,7 @@ class SpeechVerifier {
           } else if (
             chromeMatched &&
             word.kind !== 'rune' &&
-            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed || partConfirmed || latinConfirmed)
+            (scored.alignmentDrop || scored.nasalSchwa || endingConfirmed || partConfirmed || latinConfirmed || greekConfirmed)
           ) {
             this.azureFailures = 0;
             finish({

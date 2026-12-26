@@ -1022,6 +1022,60 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-466 (Claude, Dec 26): Null Field battle orders, from docs/W8-L2-ORDERS.md (48, checked decodable for W8-L2 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l2_orders.py). The Photon Spire is "the photon mast", the Mirror
+// Knight "the glass knight", the Rift Anchor "the camp". Do not change an order, key or choice without Claude.
+export const W8_L2_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w8b01', text: "Use the telescope to spot a null swarm early.", key: 'telescope', others: ['microscope', 'thermometer'] },
+  { id: 'w8b02', text: "The scouts telephone the camp before each wave.", key: 'telephone', others: ['photograph', 'inspect'] },
+  { id: 'w8b03', text: "A telegraph sent the first report from the null zone.", key: 'telegraph', others: ['scout', 'photon'] },
+  { id: 'w8b04', text: "The telegram from the scouts was short and clear.", key: 'telegram', others: ['report', 'autograph'] },
+  { id: 'w8b05', text: "A telephoto lens can zoom in on a far swarm.", key: 'telephoto', others: ['microscopic', 'photographic'] },
+  { id: 'w8b06', text: "A photon can not teleport. It jumps from beast to beast.", key: 'teleport', others: ['explode', 'submerge'] },
+  { id: 'w8b07', text: "The scouts telecast each wave back to the camp.", key: 'telecast', others: ['telegraph', 'transport'] },
+  { id: 'w8b08', text: "A null swarm turns so fast that it seems telepathic.", key: 'telepathic', others: ['automatic', 'magnetic'] },
+  { id: 'w8b09', text: "The scouts parked the auto behind the camp wall.", key: 'auto', others: ['telescope', 'graph'] },
+  { id: 'w8b10', text: "The photon mast is automatic. It will pick a target for you.", key: 'automatic', others: ['telepathic', 'photogenic'] },
+  { id: 'w8b11', text: "Each scout will autograph the last report.", key: 'autograph', others: ['photograph', 'telegraph'] },
+  { id: 'w8b12', text: "Do not play on autopilot. Read each scout report.", key: 'autopilot', others: ['impulse', 'automatic'] },
+  { id: 'w8b13', text: "A photo of a null swarm is just a blur.", key: 'photo', others: ['graph', 'photocopy'] },
+  { id: 'w8b14', text: "A photon is a tiny bit of light.", key: 'photon', others: ['microbe', 'meter'] },
+  { id: 'w8b15', text: "Photograph the glass knight before it gets close.", key: 'photograph', others: ['telegraph', 'intercept'] },
+  { id: 'w8b16', text: "Keep a photocopy of each scout report.", key: 'photocopy', others: ['photograph', 'graph'] },
+  { id: 'w8b17', text: "One scout has a photographic mind and can draw the road.", key: 'photographic', others: ['telepathic', 'perfect'] },
+  { id: 'w8b18', text: "A glass knight is photogenic, but do not stop to stare.", key: 'photogenic', others: ['microscopic', 'bionic'] },
+  { id: 'w8b19', text: "Photography is hard in the dark of the null zone.", key: 'photography', others: ['geography', 'geometry'] },
+  { id: 'w8b20', text: "A microscope will not help you spot a hulk.", key: 'microscope', others: ['telescope', 'speedometer'] },
+  { id: 'w8b21', text: "Speak into the microphone and read each word.", key: 'microphone', others: ['telephone', 'phonograph'] },
+  { id: 'w8b22', text: "A microchip runs each photon mast.", key: 'microchip', others: ['microbe', 'meter'] },
+  { id: 'w8b23', text: "Each beast in a null swarm is not much bigger than a microbe.", key: 'microbe', others: ['photon', 'microchip'] },
+  { id: 'w8b24', text: "The beasts in a null swarm are close to microscopic.", key: 'microscopic', others: ['invisible', 'automatic'] },
+  { id: 'w8b25', text: "Biology can not explain a null swarm.", key: 'biology', others: ['geology', 'technology'] },
+  { id: 'w8b26', text: "A scout wrote a biography of the first rift runner.", key: 'biography', others: ['photograph', 'graph'] },
+  { id: 'w8b27', text: "The camp biologist wants to study a null swarm.", key: 'biologist', others: ['geologist', 'scout'] },
+  { id: 'w8b28', text: "The scouts joke that the glass knight is bionic.", key: 'bionic', others: ['telepathic', 'photogenic'] },
+  { id: 'w8b29', text: "A biometric lock keeps the camp safe.", key: 'biometric', others: ['geometric', 'magnetic'] },
+  { id: 'w8b30', text: "The rift has no biodiversity. Each beast wants the same thing.", key: 'biodiversity', others: ['geography', 'biology'] },
+  { id: 'w8b31', text: "The geology of the null zone is not like the rest of the rift.", key: 'geology', others: ['geography', 'geometry'] },
+  { id: 'w8b32', text: "Study the geography of the road before you build.", key: 'geography', others: ['geometry', 'geology'] },
+  { id: 'w8b33', text: "Use geometry to find the best spot for a photon mast.", key: 'geometry', others: ['biology', 'graphics'] },
+  { id: 'w8b34', text: "Ask the geologist which rocks will hold a mast.", key: 'geologist', others: ['biologist', 'crew'] },
+  { id: 'w8b35', text: "Geothermal heat keeps the camp warm.", key: 'geothermal', others: ['automatic', 'electric'] },
+  { id: 'w8b36', text: "The ecology of the rift is a puzzle.", key: 'ecology', others: ['geology', 'biology'] },
+  { id: 'w8b37', text: "Graph the size of each wave.", key: 'graph', others: ['report', 'subtract'] },
+  { id: 'w8b38', text: "The scout report has a graphic of the road.", key: 'graphic', others: ['photo', 'graph'] },
+  { id: 'w8b39', text: "The graphics on the scout card are sharp.", key: 'graphics', others: ['photos', 'runes'] },
+  { id: 'w8b40', text: "The scout wrote the report in graphite.", key: 'graphite', others: ['ink', 'code'] },
+  { id: 'w8b41', text: "A phonograph plays an old song at the camp.", key: 'phonograph', others: ['telephone', 'scout'] },
+  { id: 'w8b42', text: "The infographic sums up each wave at a glance.", key: 'infographic', others: ['telegram', 'graph'] },
+  { id: 'w8b43', text: "No polygraph can tell what a null swarm will do.", key: 'polygraph', others: ['telescope', 'biologist'] },
+  { id: 'w8b44', text: "A thermometer will tell you how cold the null zone is.", key: 'thermometer', others: ['speedometer', 'telescope'] },
+  { id: 'w8b45', text: "The speedometer shows that a null swarm is fast.", key: 'speedometer', others: ['thermometer', 'graph'] },
+  { id: 'w8b46', text: "A null swarm can cross a kilometer in no time.", key: 'kilometer', others: ['centimeter', 'meter'] },
+  { id: 'w8b47', text: "A glass knight will not give up a centimeter.", key: 'centimeter', others: ['kilometer', 'millimeter'] },
+  { id: 'w8b48', text: "The scouts check the perimeter of the camp each night.", key: 'perimeter', others: ['diameter', 'geography'] },
+];
+
 // S-448 (Claude, Dec 25): Rift Edge battle orders, from docs/W8-L1-ORDERS.md (48, checked decodable for W8-L1 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l1_orders.py). The Photon Cannon is "the light cannon", the
 // Rift Wraith "the wraith", the Void Hulk "the hulk", the glowing gap "the crack", the Rift Anchor "the camp". Do not change an
@@ -1267,6 +1321,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w7-l4': W7_L4_BATTLE_ORDERS,
   'w7-l5': W7_L5_BATTLE_ORDERS,
   'w8-l1': W8_L1_BATTLE_ORDERS,
+  'w8-l2': W8_L2_BATTLE_ORDERS,
 });
 
 /**

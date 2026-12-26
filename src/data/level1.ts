@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7' | 'w8';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | 'w8-l2' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -1221,6 +1221,71 @@ export const PATTERN_RULES: Record<string, PatternRule> = {
     word: 'hoping',
     ruleAudioId: 'rule.drop_e.v1',
     ruleLine: 'If the base ends in a silent e, drop the e, then add -ed or -ing. Hope, hoped, hoping. One p: the o stays long.',
+  },
+  // S-465 (Claude, Dec 26): Null Field. Greek word parts. ology, ph_f, strong_beat and ch_k are cards only, no lock.
+  tele_auto: {
+    label: 'tele- and auto-',
+    shortLabel: 'tele-, auto-',
+    show: 'tele | scope',
+    word: 'telescope',
+    ruleAudioId: 'rule.tele_auto.v1',
+    ruleLine: 'tele- means far: telephone, telescope. auto- means self: automatic, autograph.',
+  },
+  photo_micro: {
+    label: 'photo- and micro-',
+    shortLabel: 'photo-, micro-',
+    show: 'photo | graph',
+    word: 'photograph',
+    ruleAudioId: 'rule.photo_micro.v1',
+    ruleLine: 'photo- means light: photograph, photon. micro- means tiny: microscope, microchip.',
+  },
+  bio_geo: {
+    label: 'bio- and geo-',
+    shortLabel: 'bio-, geo-',
+    show: 'bio | mass',
+    word: 'biomass',
+    ruleAudioId: 'rule.bio_geo.v1',
+    ruleLine: 'bio- means life: biology, biography. geo- means earth: geology, geography.',
+  },
+  graph_meter: {
+    label: 'graph and -meter',
+    shortLabel: 'graph, -meter',
+    show: 'cen | ti | meter',
+    word: 'centimeter',
+    ruleAudioId: 'rule.graph_meter.v1',
+    ruleLine: 'graph means write or draw: telegraph, photograph. -meter means measure: thermometer, speedometer.',
+  },
+  ology: {
+    label: '-ology',
+    shortLabel: '-ology',
+    show: 'ec | ology',
+    word: 'ecology',
+    ruleAudioId: 'rule.ology.v1',
+    ruleLine: '-ology means the study of: biology, ecology.',
+  },
+  ph_f: {
+    label: 'ph says f',
+    shortLabel: 'ph says f',
+    show: 'photo',
+    word: 'photo',
+    ruleAudioId: 'rule.ph_f.v1',
+    ruleLine: 'ph says f: photo, graph, phone.',
+  },
+  strong_beat: {
+    label: 'the strong beat moves',
+    shortLabel: 'strong beat',
+    show: 'photo | gra | phy',
+    word: 'photography',
+    ruleAudioId: 'rule.strong_beat.v1',
+    ruleLine: 'The strong beat can move in a long word: photograph, photography.',
+  },
+  ch_k: {
+    label: 'ch can say k',
+    shortLabel: 'ch says k',
+    show: 'tech | no | lo | gy',
+    word: 'technology',
+    ruleAudioId: 'rule.ch_k.v1',
+    ruleLine: 'ch can say k in Greek words: technology, chemist.',
   },
   // S-447 (Claude, Dec 25): Rift Edge. Latin prefixes. im_not and n_to_m are cards only, no lock.
   con_com: {
@@ -16235,7 +16300,7 @@ export const W8_LEVEL1: LevelConfig = {
     'Two rifts, two roads and a glowing crack between them. Hold the camp while you read words that start with Latin prefixes.',
   wordsSummary: 'words with Latin prefixes: con|nect, im|port, sub|ma|rine, trans|port, plus runes',
   rewardSummary: 'Rift Edge held',
-  nextLevelId: undefined,
+  nextLevelId: 'w8-l2', // S-466
   vowels: ['con_com', 'in_im', 'ex_sub', 'inter_trans'],
   runeRate: 0.15,
   realWords: W8_L1_REAL_WORDS,
@@ -16304,6 +16369,172 @@ export const W8_LEVEL1: LevelConfig = {
   balance: { easy: 0.12, normal: 0.3, hard: 0.4, expert: 0.38 },
   countScale: { expert: 1.1 },
   enemiesSummary: 'Rift Wraiths that shots go past, and slow Void Hulks with thick plates',
+};
+
+// ---------------------------------------------------------------------------
+// S-466 (Claude, Dec 26): World 8 · Level 2, Null Field. Greek word parts: tele- and auto-, photo- and micro-, bio- and geo-, graph and
+// -meter (S-465). The Greek part is one tile; a longer rest is split into its beats (bio | lo | gy). The sounds come from
+// src/data/greekWords.ts. Runes are tap only (noSpeak). Rows written by tools/studio-tests/w8l2_list.py in the director's repo: do not
+// add, drop or change a row without Claude. Until the World batch it borrows Rift Edge's map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W8_L2_REAL_WORDS: WordEntry[] = [
+  { w: 'telephone', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'phone'], targetTileIdx: 0, options: ['microphone', 'telescope'], es: 'teléfono', cognate: true },
+  { w: 'telegraph', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'graph'], targetTileIdx: 0, options: ['photograph', 'telegram'], es: 'telégrafo', cognate: true },
+  { w: 'telescope', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'scope'], targetTileIdx: 0, options: ['microscope', 'telegraph'], es: 'telescopio', cognate: true },
+  { w: 'telegram', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'gram'], targetTileIdx: 0, options: ['program', 'telephone'], es: 'telegrama', cognate: true },
+  { w: 'telephoto', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'photo'], targetTileIdx: 0, options: ['photo', 'telephone'], es: 'teleobjetivo' },
+  { w: 'teleport', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'port'], targetTileIdx: 0, options: ['transport', 'telegraph'], es: 'teletransportar' },
+  { w: 'telecast', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'cast'], targetTileIdx: 0, options: ['cast', 'telescope'], es: 'transmisión de televisión' },
+  { w: 'telepathic', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'path', 'ic'], targetTileIdx: 0, options: ['photographic', 'telephoto'], es: 'telepático', cognate: true },
+  { w: 'auto', kind: 'real', pattern: 'tele_auto', tiles: ['auto'], targetTileIdx: 0, options: ['audio', 'photo'], es: 'auto o automóvil', cognate: true },
+  { w: 'automatic', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'mat', 'ic'], targetTileIdx: 0, options: ['telepathic', 'automotive'], es: 'automático', cognate: true },
+  { w: 'autograph', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'graph'], targetTileIdx: 0, options: ['telegraph', 'automate'], es: 'autógrafo', cognate: true },
+  { w: 'autopilot', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'pi', 'lot'], targetTileIdx: 0, options: ['pilot', 'autograph'], es: 'piloto automático' },
+  { w: 'automate', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'mate'], targetTileIdx: 0, options: ['automatic', 'autograph'], es: 'automatizar', cognate: true },
+  { w: 'automation', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'ma', 'tion'], targetTileIdx: 0, options: ['station', 'automatic'], es: 'automatización', cognate: true },
+  { w: 'automotive', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'mo', 'tive'], targetTileIdx: 0, options: ['automatic', 'automation'], es: 'automotriz', cognate: true },
+  { w: 'autobiography', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'bio', 'gra', 'phy'], targetTileIdx: 0, options: ['biography', 'autograph'], es: 'autobiografía', cognate: true },
+  { w: 'photo', kind: 'real', pattern: 'photo_micro', tiles: ['photo'], targetTileIdx: 0, options: ['auto', 'photon'], es: 'foto', cognate: true },
+  { w: 'photon', kind: 'real', pattern: 'photo_micro', tiles: ['pho', 'ton'], targetTileIdx: 0, options: ['button', 'photo'], es: 'fotón', cognate: true },
+  { w: 'photograph', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'graph'], targetTileIdx: 0, options: ['telegraph', 'photocopy'], es: 'fotografía (una foto)', cognate: true },
+  { w: 'photocopy', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'cop', 'y'], targetTileIdx: 0, options: ['copy', 'photograph'], es: 'fotocopia', cognate: true },
+  { w: 'photographic', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'graph', 'ic'], targetTileIdx: 0, options: ['infographic', 'photogenic'], es: 'fotográfico', cognate: true },
+  { w: 'photogenic', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'gen', 'ic'], targetTileIdx: 0, options: ['photographic', 'photocopy'], es: 'fotogénico', cognate: true },
+  { w: 'photography', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'gra', 'phy'], targetTileIdx: 0, options: ['geography', 'photocopy'], es: 'fotografía (el arte)', cognate: true },
+  { w: 'photoelectric', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'e', 'lec', 'tric'], targetTileIdx: 0, options: ['electric', 'photographic'], es: 'fotoeléctrico', cognate: true },
+  { w: 'microscope', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'scope'], targetTileIdx: 0, options: ['telescope', 'microphone'], es: 'microscopio', cognate: true },
+  { w: 'microphone', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'phone'], targetTileIdx: 0, options: ['telephone', 'microscope'], es: 'micrófono', cognate: true },
+  { w: 'microwave', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'wave'], targetTileIdx: 0, options: ['wave', 'microphone'], es: 'microondas', cognate: true },
+  { w: 'microchip', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'chip'], targetTileIdx: 0, options: ['chip', 'microwave'], es: 'microchip', cognate: true },
+  { w: 'microbe', kind: 'real', pattern: 'photo_micro', tiles: ['mi', 'crobe'], targetTileIdx: 0, options: ['globe', 'microchip'], es: 'microbio', cognate: true },
+  { w: 'microfilm', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'film'], targetTileIdx: 0, options: ['film', 'microphone'], es: 'microfilme', cognate: true },
+  { w: 'microscopic', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'scop', 'ic'], targetTileIdx: 0, options: ['microscope', 'microbiology'], es: 'microscópico', cognate: true },
+  { w: 'microbiology', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'bio', 'lo', 'gy'], targetTileIdx: 0, options: ['biology', 'microscopic'], es: 'microbiología', cognate: true },
+  { w: 'biology', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'lo', 'gy'], targetTileIdx: 0, options: ['geology', 'biography'], es: 'biología', cognate: true },
+  { w: 'biography', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'gra', 'phy'], targetTileIdx: 0, options: ['geography', 'biology'], es: 'biografía', cognate: true },
+  { w: 'biologist', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'lo', 'gist'], targetTileIdx: 0, options: ['geologist', 'biology'], es: 'biólogo o bióloga', cognate: true },
+  { w: 'biomass', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'mass'], targetTileIdx: 0, options: ['mass', 'biometric'], es: 'biomasa', cognate: true },
+  { w: 'bionic', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'nic'], targetTileIdx: 0, options: ['sonic', 'biology'], es: 'biónico', cognate: true },
+  { w: 'biometric', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'met', 'ric'], targetTileIdx: 0, options: ['geometric', 'bionic'], es: 'biométrico', cognate: true },
+  { w: 'biodiversity', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'di', 'ver', 'si', 'ty'], targetTileIdx: 0, options: ['diversity', 'biography'], es: 'biodiversidad', cognate: true },
+  { w: 'biochemist', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'chem', 'ist'], targetTileIdx: 0, options: ['chemist', 'biologist'], es: 'bioquímico', cognate: true },
+  { w: 'geology', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'lo', 'gy'], targetTileIdx: 0, options: ['biology', 'geography'], es: 'geología', cognate: true },
+  { w: 'geography', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'gra', 'phy'], targetTileIdx: 0, options: ['biography', 'geometry'], es: 'geografía', cognate: true },
+  { w: 'geometry', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'me', 'try'], targetTileIdx: 0, options: ['geometric', 'geography'], es: 'geometría', cognate: true },
+  { w: 'geologist', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'lo', 'gist'], targetTileIdx: 0, options: ['biologist', 'geology'], es: 'geólogo o geóloga', cognate: true },
+  { w: 'geothermal', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'ther', 'mal'], targetTileIdx: 0, options: ['thermal', 'geometric'], es: 'geotérmico', cognate: true },
+  { w: 'geometric', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'met', 'ric'], targetTileIdx: 0, options: ['biometric', 'geothermal'], es: 'geométrico', cognate: true },
+  { w: 'ecology', kind: 'real', pattern: 'bio_geo', tiles: ['ec', 'ology'], targetTileIdx: 1, options: ['geology', 'biology'], es: 'ecología', cognate: true },
+  { w: 'technology', kind: 'real', pattern: 'bio_geo', tiles: ['tech', 'no', 'lo', 'gy'], targetTileIdx: 0, options: ['ecology', 'technical'], es: 'tecnología', cognate: true },
+  { w: 'graph', kind: 'real', pattern: 'graph_meter', tiles: ['graph'], targetTileIdx: 0, options: ['grab', 'graphic'], es: 'gráfica', cognate: true },
+  { w: 'graphic', kind: 'real', pattern: 'graph_meter', tiles: ['graph', 'ic'], targetTileIdx: 0, options: ['graph', 'graphite'], es: 'gráfico', cognate: true },
+  { w: 'graphics', kind: 'real', pattern: 'graph_meter', tiles: ['graph', 'ics'], targetTileIdx: 0, options: ['graphic', 'graphing'], es: 'gráficos', cognate: true },
+  { w: 'graphite', kind: 'real', pattern: 'graph_meter', tiles: ['graph', 'ite'], targetTileIdx: 0, options: ['graphic', 'graphing'], es: 'grafito', cognate: true },
+  { w: 'graphing', kind: 'real', pattern: 'graph_meter', tiles: ['graph', 'ing'], targetTileIdx: 0, options: ['graphic', 'graph'], es: 'hacer gráficas' },
+  { w: 'phonograph', kind: 'real', pattern: 'graph_meter', tiles: ['pho', 'no', 'graph'], targetTileIdx: 2, options: ['photograph', 'telegraph'], es: 'fonógrafo', cognate: true },
+  { w: 'polygraph', kind: 'real', pattern: 'graph_meter', tiles: ['pol', 'y', 'graph'], targetTileIdx: 2, options: ['autograph', 'telegraph'], es: 'polígrafo', cognate: true },
+  { w: 'infographic', kind: 'real', pattern: 'graph_meter', tiles: ['in', 'fo', 'graph', 'ic'], targetTileIdx: 2, options: ['photographic', 'graphic'], es: 'infografía', cognate: true },
+  { w: 'meter', kind: 'real', pattern: 'graph_meter', tiles: ['meter'], targetTileIdx: 0, options: ['metal', 'motor'], es: 'metro o medidor', cognate: true },
+  { w: 'thermometer', kind: 'real', pattern: 'graph_meter', tiles: ['ther', 'mo', 'meter'], targetTileIdx: 2, options: ['speedometer', 'thermal'], es: 'termómetro', cognate: true },
+  { w: 'speedometer', kind: 'real', pattern: 'graph_meter', tiles: ['speed', 'o', 'meter'], targetTileIdx: 2, options: ['thermometer', 'speed'], es: 'velocímetro' },
+  { w: 'kilometer', kind: 'real', pattern: 'graph_meter', tiles: ['ki', 'lo', 'meter'], targetTileIdx: 2, options: ['centimeter', 'millimeter'], es: 'kilómetro', cognate: true },
+  { w: 'centimeter', kind: 'real', pattern: 'graph_meter', tiles: ['cen', 'ti', 'meter'], targetTileIdx: 2, options: ['millimeter', 'kilometer'], es: 'centímetro', cognate: true },
+  { w: 'millimeter', kind: 'real', pattern: 'graph_meter', tiles: ['mil', 'li', 'meter'], targetTileIdx: 2, options: ['centimeter', 'kilometer'], es: 'milímetro', cognate: true },
+  { w: 'diameter', kind: 'real', pattern: 'graph_meter', tiles: ['di', 'a', 'meter'], targetTileIdx: 2, options: ['perimeter', 'thermometer'], es: 'diámetro', cognate: true },
+  { w: 'perimeter', kind: 'real', pattern: 'graph_meter', tiles: ['per', 'i', 'meter'], targetTileIdx: 2, options: ['diameter', 'centimeter'], es: 'perímetro', cognate: true },
+];
+
+export const W8_L2_RUNES: WordEntry[] = [
+  { w: 'teleflimp', kind: 'rune', pattern: 'tele_auto', tiles: ['tele', 'flimp'], targetTileIdx: 0, options: ['geoflimp', 'televump'], azureRef: 'teleflimp', noSpeak: true },
+  { w: 'autoblap', kind: 'rune', pattern: 'tele_auto', tiles: ['auto', 'blap'], targetTileIdx: 0, options: ['unblap', 'autograph'], azureRef: 'autoblap', noSpeak: true },
+  { w: 'televump', kind: 'rune', pattern: 'tele_auto', tiles: ['tele', 'vump'], targetTileIdx: 0, options: ['biovump', 'teleflimp'], azureRef: 'televump', noSpeak: true },
+  { w: 'photoshog', kind: 'rune', pattern: 'photo_micro', tiles: ['photo', 'shog'], targetTileIdx: 0, options: ['unshog', 'photozump'], azureRef: 'photoshog', noSpeak: true },
+  { w: 'microplish', kind: 'rune', pattern: 'photo_micro', tiles: ['micro', 'plish'], targetTileIdx: 0, options: ['misplish', 'microchip'], azureRef: 'microplish', noSpeak: true },
+  { w: 'photozump', kind: 'rune', pattern: 'photo_micro', tiles: ['photo', 'zump'], targetTileIdx: 0, options: ['unzump', 'photoshog'], azureRef: 'photozump', noSpeak: true },
+  { w: 'bioclug', kind: 'rune', pattern: 'bio_geo', tiles: ['bio', 'clug'], targetTileIdx: 0, options: ['disclug', 'biovump'], azureRef: 'bioclug', noSpeak: true },
+  { w: 'geoflimp', kind: 'rune', pattern: 'bio_geo', tiles: ['geo', 'flimp'], targetTileIdx: 0, options: ['teleflimp', 'geothermal'], azureRef: 'geoflimp', noSpeak: true },
+  { w: 'biovump', kind: 'rune', pattern: 'bio_geo', tiles: ['bio', 'vump'], targetTileIdx: 0, options: ['televump', 'bioclug'], azureRef: 'biovump', noSpeak: true },
+  { w: 'blapgraph', kind: 'rune', pattern: 'graph_meter', tiles: ['blap', 'graph'], targetTileIdx: 1, options: ['zumpgraph', 'clugmeter'], azureRef: 'blapgraph', noSpeak: true },
+  { w: 'clugmeter', kind: 'rune', pattern: 'graph_meter', tiles: ['clug', 'meter'], targetTileIdx: 1, options: ['meter', 'blapgraph'], azureRef: 'clugmeter', noSpeak: true },
+  { w: 'zumpgraph', kind: 'rune', pattern: 'graph_meter', tiles: ['zump', 'graph'], targetTileIdx: 1, options: ['blapgraph', 'clugmeter'], azureRef: 'zumpgraph', noSpeak: true },
+];
+
+export const W8_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Null Field',
+    subtitle: 'World 8 · Level 2 Opening',
+    beats: [
+      {
+        id: 'w8-l02-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l2_opening_1797259812463.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'This is the Null Field. One road crosses over itself on the way to our camp, and no tower can stand on the black null glass. The words here are built from old Greek parts: tele-, auto-, photo-, micro-, bio-, geo-, graph and -meter. Learn the part, and you can read a hundred words. Hold the camp.',
+        ],
+        accent: 'violet',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Null Field Held',
+    subtitle: 'World 8 · Level 2 Victory',
+    beats: [
+      {
+        id: 'w8-l02-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l2_victory_1797259813410.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The field is quiet, and the camp is safe. The road goes on, deeper into the rift.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 8 · Level 2 Defeat',
+    beats: [
+      {
+        id: 'w8-l02-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W8_LEVEL2: LevelConfig = {
+  ...W8_LEVEL1,
+  id: 'w8-l2',
+  num: 2,
+  name: 'Null Field',
+  headline: 'Hold the Null Field',
+  description:
+    'One road that crosses over itself, and black null glass where no tower can stand. Hold the camp while you read words built from Greek parts.',
+  wordsSummary: 'words built from Greek parts: tele|scope, photo|graph, bio|lo|gy, cen|ti|meter, plus runes',
+  rewardSummary: 'Null Field held',
+  nextLevelId: undefined,
+  vowels: ['tele_auto', 'photo_micro', 'bio_geo', 'graph_meter'],
+  runeRate: 0.15,
+  realWords: W8_L2_REAL_WORDS,
+  runes: W8_L2_RUNES,
+  cutscenes: W8_L2_CUTSCENES,
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
@@ -16377,6 +16608,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w7-l4': W7_LEVEL4,
   'w7-l5': W7_LEVEL5,
   'w8-l1': W8_LEVEL1,
+  'w8-l2': W8_LEVEL2,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -16417,6 +16649,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w7-l4',
   'w7-l5',
   'w8-l1',
+  'w8-l2',
 ];
 
 export interface WorldDef {
@@ -16484,8 +16717,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w8',
     num: 8,
     name: 'World 8: The Rift Core',
-    subtitle: 'Word Parts and Phrases (con-, in-, sub-, trans- and more) · The Last Rift',
-    levelIds: ['w8-l1'],
+    subtitle: 'Word Parts and Phrases (sub-, trans-, tele-, bio- and more) · The Last Rift',
+    levelIds: ['w8-l1', 'w8-l2'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'];

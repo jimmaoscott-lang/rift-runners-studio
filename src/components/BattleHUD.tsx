@@ -200,6 +200,10 @@ const VOWEL_LOCK_STYLES: Record<string, { icon: string; filled: string; btn: str
   in_im: LOCK_STYLE_PALETTE[4], // S-447
   ex_sub: LOCK_STYLE_PALETTE[2], // S-447
   inter_trans: LOCK_STYLE_PALETTE[0], // S-447
+  tele_auto: LOCK_STYLE_PALETTE[1], // S-465
+  photo_micro: LOCK_STYLE_PALETTE[4], // S-465
+  bio_geo: LOCK_STYLE_PALETTE[2], // S-465
+  graph_meter: LOCK_STYLE_PALETTE[0], // S-465
 };
 
 function getLockStyle(pattern: PatternKey, index: number) {

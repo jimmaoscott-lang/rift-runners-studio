@@ -28,6 +28,7 @@ import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { isPrefixPattern, PREFIX_CARD } from '../data/prefixWords'; // S-395
 import { isPartPattern, partOf, rootCardOf } from '../data/partWords'; // S-415, S-430
 import { isLatinPattern, latinCardOf } from '../data/latinWords'; // S-447
+import { isGreekPattern, greekCardOf } from '../data/greekWords'; // S-465
 import { PHRASE_BANKS, type PhraseEntry } from '../data/phrases'; // S-449
 import { PHRASE_WORDS, PhraseDeck } from '../lib/phraseCard'; // S-449
 import { PhraseCard, type PhraseResult } from './PhraseCard'; // S-449
@@ -116,6 +117,7 @@ function hintSoundName(entry: WordEntry, pat: string): string {
 function hintSoundPhrase(entry: WordEntry, pat: string): string {
   if (isEndingPattern(pat)) return 'base word and its ending'; // S-368
   if (isPrefixPattern(pat) || isLatinPattern(pat)) return 'prefix and its base'; // S-395, S-447
+  if (isGreekPattern(pat)) return 'parts of the word'; // S-465
   if (isPartPattern(pat)) return pat === 'roots' ? 'root of the word' : 'ending of the word'; // S-415
   if (isSyllablePattern(pat)) return 'split between the parts'; // S-287
   if (pat === 'soft_c') return 'soft c';
@@ -722,7 +724,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     const lockPat = getWordPattern(cur, level.vowels[0]);
     // S-368: the ending's own card first. Once that has been seen, a word that doubles a letter or drops an e shows that card.
     // S-415: a root word shows the card for its own root once the roots card has been seen.
-    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : lockPat === 'roots' ? rootCardOf(cur.w) : isLatinPattern(lockPat) ? latinCardOf(cur.w) : undefined; // S-447: im- that means not, n to m
+    const spelling = isEndingPattern(lockPat) ? endingOf(cur.w)?.rule : lockPat === 'roots' ? rootCardOf(cur.w) : isLatinPattern(lockPat) ? latinCardOf(cur.w) : isGreekPattern(lockPat) ? greekCardOf(cur.w) : undefined; // S-447: im- that means not, n to m
     // S-395: a prefix word shows the card that says what a prefix is once, before its own card.
     const firstPrefix = isPrefixPattern(lockPat) && !ruleSeenRef.current[PREFIX_CARD];
     const p: PatternKey = firstPrefix ? PREFIX_CARD : spelling && ruleSeenRef.current[lockPat] ? spelling : lockPat;

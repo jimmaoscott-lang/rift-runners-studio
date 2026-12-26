@@ -215,6 +215,21 @@ export function decideLatinCheck(target: string, info: { prefix: string; base?: 
   return { target, partner: info.base || '', reason: 'ending', expected: t, heard: info.base || '' };
 }
 
+// S-465 (Claude, Dec 26): Null Field. The first Greek part was not heard (scope for telescope), or the strong beat was not moved yet
+// (by-oh-LOH-jee for biology; heardAs is then empty). When the browser clearly wrote another word built on the same rest
+// (microscope for telescope, geology for biology), that is a reading miss, so there is no Sound check.
+const GREEK_LIST = ['tele', 'auto', 'photo', 'micro', 'bio', 'geo', 'peri', 'dia', 'centi', 'milli', 'kilo', 'thermo', 'speedo', 'phono', 'poly'];
+export function decideGreekCheck(target: string, info: { part: string; base?: string }, heardAs: string, heard: string[]): TapCheck | null {
+  const t = String(target || '').toLowerCase();
+  if (!t) return null;
+  const first = GREEK_LIST.find((p) => t.startsWith(p)) || '';
+  const rest = t.slice(first.length);
+  const others = first ? GREEK_LIST.map((p) => p + rest).filter((x) => x !== t && x !== info.base) : [];
+  const words = heard.join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (words.some((x) => others.includes(x))) return null;
+  return { target, partner: heardAs ? info.base || '' : '', reason: 'ending', expected: t, heard: heardAs };
+}
+
 // S-381: from Rune Hall a word can also be read with one of these endings (darker for darkness).
 const MORE_ENDINGS = ['er', 'est', 'ly', 'ful', 'less', 'ness', 'ment'];
 
