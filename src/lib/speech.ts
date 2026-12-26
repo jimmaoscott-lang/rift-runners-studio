@@ -3068,7 +3068,54 @@ class SpeechVerifier {
     return this.speechApiBase;
   }
 
-  private async ensureWarmPipeline(): Promise<{ sampleRate: number }> {
+  // S-463: one mic opening at a time. A second caller waits for the first opening and shares its mic.
+  private warmOpening: Promise<{ sampleRate: number }> | null = null;
+
+  private ensureWarmPipeline(): Promise<{ sampleRate: number }> {
+    if (this.warmOpening) return this.warmOpening;
+    const opening: Promise<{ sampleRate: number }> = this.openWarmPipeline().finally(() => {
+      if (this.warmOpening === opening) this.warmOpening = null;
+    });
+    this.warmOpening = opening;
+    return opening;
+  }
+
+  /**
+   * S-463: lends the Forge's mic to a phrase read, so the mic is not closed and opened again between a word and a phrase.
+   * Opens the mic first if it is not open. onFrame gets every mic frame until release() is called. lead: the sound just before.
+   */
+  async lendMic(
+    onFrame: (chunk: Float32Array, rms: number) => void
+  ): Promise<{ sampleRate: number; lead: Float32Array[]; release: () => void }> {
+    const { sampleRate } = await this.ensureWarmPipeline();
+    const lead = this.preRollChunks;
+    this.preRollChunks = [];
+    this.preRollSamples = 0;
+    this.busy = true;
+    this.activeFrameHandler = onFrame;
+    return {
+      sampleRate,
+      lead,
+      release: () => {
+        if (this.activeFrameHandler !== onFrame) return;
+        this.activeFrameHandler = null;
+        this.busy = false;
+        this.scheduleMicRelease();
+      },
+    };
+  }
+
+  /** S-463: opens the mic when a phrase card shows, so it is ready before SAY IT is pressed. Does nothing in Tap only mode. */
+  prepareMic(): void {
+    if (this.tapOnly || this.busy || !this.canRecord) return;
+    this.ensureWarmPipeline()
+      .then(() => {
+        if (!this.busy) this.scheduleMicRelease();
+      })
+      .catch(() => {});
+  }
+
+  private async openWarmPipeline(): Promise<{ sampleRate: number }> {
     if (this.tapOnly) throw new Error('Tap only mode');
     clearTimeout(this.warmIdleTimer);
 
@@ -3096,38 +3143,50 @@ class SpeechVerifier {
     // counts as failed, the listen ends as "down", and the student taps. A mic that arrives late is let go.
     const stream = await new Promise<MediaStream>((resolve, reject) => {
       let settled = false;
+      let retryTimer = 0;
       const openTimer = window.setTimeout(() => {
         if (settled) return;
         settled = true;
+        window.clearTimeout(retryTimer);
         const late = new Error('The microphone did not open in time');
         late.name = 'MicOpenTimeout';
         reject(late);
       }, 10000);
-      navigator.mediaDevices
-        .getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: false,
-            autoGainControl: false,
-          },
-        })
-        .then(
-          (s) => {
-            if (settled) {
-              s.getTracks().forEach((t) => t.stop());
-              return;
+      const ask = () => {
+        navigator.mediaDevices
+          .getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          })
+          .then(
+            (s) => {
+              if (settled) {
+                s.getTracks().forEach((t) => t.stop());
+                return;
+              }
+              settled = true;
+              window.clearTimeout(openTimer);
+              window.clearTimeout(retryTimer);
+              resolve(s);
+            },
+            (err) => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(openTimer);
+              window.clearTimeout(retryTimer);
+              reject(err);
             }
-            settled = true;
-            window.clearTimeout(openTimer);
-            resolve(s);
-          },
-          (err) => {
-            if (settled) return;
-            settled = true;
-            window.clearTimeout(openTimer);
-            reject(err);
-          }
-        );
+          );
+      };
+      ask();
+      // S-463: a request the browser has not answered in 4 seconds is asked once more. The first mic to arrive is used
+      // and a late one is let go. (Mr. Scott, Dec 26: twice the mic did not open in 10 seconds, and opened at once on the next press.)
+      retryTimer = window.setTimeout(() => {
+        if (!settled) ask();
+      }, 4000);
     });
     // S-342: a teacher turned Tap only mode on while the mic was opening. Let the mic go.
     if (this.tapOnly) {

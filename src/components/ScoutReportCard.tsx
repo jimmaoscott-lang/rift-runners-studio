@@ -75,12 +75,15 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   const hideBonus = scoutHideBonus(level, speakMode);
   const [activeTokenIdx, setActiveTokenIdx] = useState<number | null>(null);
   const [playingAll, setPlayingAll] = useState(false);
+  const [activeQuestionTokenIdx, setActiveQuestionTokenIdx] = useState<number | null>(null);
+  const [playingQuestion, setPlayingQuestion] = useState(false);
   const [missedChoices, setMissedChoices] = useState<string[]>([]);
   const [tryAgainMsg, setTryAgainMsg] = useState(false);
   const [outcome, setOutcome] = useState<ScoutOutcome | null>(null);
   const [spriteBank, setSpriteBank] = useState<GameSpriteBank | null>(null);
 
   const seqRef = useRef(0);
+  const questionSeqRef = useRef(0);
   const readPaidRef = useRef(false);
   const readAmountRef = useRef(0);
   const questionPaidRef = useRef(false);
@@ -93,6 +96,11 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   const questionText = report.question ?? SCOUT_QUESTION;
   const questionTokens = useMemo(() => scoutTokens(questionText), [questionText]);
   const choices = useMemo(() => scoutChoices(report), [report]);
+
+  // S-464: fetch every word's clip when the card opens, so Hear and a tap do not wait on the network word by word.
+  useEffect(() => {
+    void sound.preloadWords([...tokens, ...questionTokens].map((t) => t.word || '').filter(Boolean));
+  }, [tokens, questionTokens]);
 
   useEffect(() => {
     let mounted = true;
@@ -109,7 +117,9 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
   const stopAudio = useCallback(() => {
     seqRef.current += 1;
     setPlayingAll(false);
+    setPlayingQuestion(false);
     setActiveTokenIdx(null);
+    setActiveQuestionTokenIdx(null);
     sound.stopSpeaking();
   }, []);
 
@@ -167,6 +177,35 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
       setActiveTokenIdx(null);
     }
   }, [playingAll, stopAudio, tokens]);
+
+  // S-462: reads the question's words in order (never the three choices), lighting up each word as it plays.
+  const handleHearQuestion = useCallback(async () => {
+    if (playingQuestion) {
+      stopAudio();
+      return;
+    }
+    const mySeq = ++seqRef.current;
+    questionSeqRef.current = mySeq;
+    setPlayingAll(false);
+    setActiveTokenIdx(null);
+    setPlayingQuestion(true);
+    try {
+      for (let i = 0; i < questionTokens.length; i++) {
+        const tok = questionTokens[i];
+        if (!tok.word) continue;
+        if (seqRef.current !== mySeq) return;
+        setActiveQuestionTokenIdx(i);
+        await sound.speakWord(tok.word);
+        if (seqRef.current !== mySeq) return;
+        await sleep(75);
+      }
+    } finally {
+      if (questionSeqRef.current === mySeq) {
+        setPlayingQuestion(false);
+        setActiveQuestionTokenIdx(null);
+      }
+    }
+  }, [playingQuestion, questionTokens, stopAudio]);
 
   // S-302: one step of the bonus card. Pays what the step pays and moves the card on.
   const bonusStep = useCallback(
@@ -364,7 +403,13 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           <button
             type="button"
             data-testid="scout-report-hear-all"
-            onClick={() => void handleHearAll()}
+            onClick={() => {
+              if (playingQuestion) {
+                setPlayingQuestion(false);
+                setActiveQuestionTokenIdx(null);
+              }
+              void handleHearAll();
+            }}
             aria-label={playingAll ? 'Stop reading report' : 'Hear report'}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               playingAll
@@ -387,7 +432,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           data-look-back={bonus.lookBack ? 'true' : undefined}
           className={`rounded-2xl border-2 shadow-inner ${
             isLookBackQuestion
-              ? 'mt-2 min-h-[72px] flex-1 overflow-y-auto px-3 py-2 border-amber-300/80 bg-[#251e13] shadow-[inset_0_0_16px_rgba(251,191,36,0.12)]'
+              ? 'mt-1.5 min-h-[64px] flex-1 overflow-y-auto px-3 py-2 border-amber-300/80 bg-[#251e13] shadow-[inset_0_0_16px_rgba(251,191,36,0.12)]'
               : isChooseStep
               ? 'mt-2.5 max-h-[185px] overflow-y-auto shrink-0 px-3.5 py-3 border-teal-400/60 bg-[#132438]'
               : bonus.lookBack
@@ -424,7 +469,13 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
               const wordNode = (
                 <button
                   type="button"
-                  onClick={() => handleTapWord(tok.word!, idx)}
+                  onClick={() => {
+                    if (playingQuestion) {
+                      setPlayingQuestion(false);
+                      setActiveQuestionTokenIdx(null);
+                    }
+                    handleTapWord(tok.word!, idx);
+                  }}
                   className={`inline rounded-md px-0.5 py-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 ${
                     bonus.lookBack
                       ? isActive
@@ -454,10 +505,16 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
           </p>
 
           {step === 'read' && (
-            <div className="mt-2.5 border-t border-teal-400/25 pt-2 text-[11px] font-medium text-teal-200/85">
-              <div>Tap any word to hear it.</div>
+            <div
+              data-testid="scout-report-tap-hint"
+              className="mt-2.5 border-t border-teal-400/30 pt-2 font-reading text-sm font-bold text-teal-100 leading-snug"
+            >
+              <div className="flex items-center gap-1.5">
+                <Volume2 className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                <span>Tap any word to hear it.</span>
+              </div>
               {spanishCaptions && (
-                <div className="mt-0.5 text-cyan-200/90">
+                <div lang="es" className="mt-0.5 pl-[22px] text-sm font-bold text-cyan-200 leading-snug">
                   Toca cualquier palabra para oírla.
                 </div>
               )}
@@ -587,52 +644,100 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
 
       {/* Step 2: Question */}
       {step === 'question' && (
-        <div className={`flex flex-col ${isLookBackQuestion ? 'mt-2 shrink-0 gap-1.5' : 'mt-3 flex-1 gap-2.5'}`}>
+        <div className={`flex flex-col ${isLookBackQuestion ? 'mt-1.5 shrink-0 gap-1.5' : 'mt-3 flex-1 gap-2.5'}`}>
           <div
-            className={`rounded-xl border bg-[#122234] px-3 text-sm font-semibold text-teal-100 leading-snug shrink-0 ${
-              isLookBackQuestion ? 'border-teal-400/40 py-1.5' : 'border-teal-400/40 py-2'
+            className={`rounded-xl border border-teal-400/40 bg-[#122234] px-3 text-sm font-semibold text-teal-100 leading-snug shrink-0 ${
+              isLookBackQuestion ? 'py-1.5' : 'py-2'
             }`}
           >
-            <div className="font-reading" data-testid="scout-report-question">
-              {questionTokens.map((tok, idx) => {
-                if (tok.word === null) {
-                  const prevTok = idx > 0 ? questionTokens[idx - 1] : null;
-                  if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
-                    return null;
-                  }
-                  return <span key={idx}>{tok.text}</span>;
-                }
-                const nextTok = questionTokens[idx + 1];
-                const trailing =
-                  nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
-                const wordNode = (
-                  <button
-                    type="button"
-                    onClick={() => handleTapWord(tok.word!, null)}
-                    className="inline rounded-md px-0.5 transition-colors cursor-pointer hover:bg-teal-400/20 hover:text-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-                  >
-                    {tok.text}
-                  </button>
-                );
-                if (trailing) {
-                  return (
-                    <React.Fragment key={idx}>
-                      <span className="whitespace-nowrap">
-                        {wordNode}
-                        {trailing.marks}
-                      </span>
-                      {trailing.rest ? <span>{trailing.rest}</span> : null}
-                    </React.Fragment>
-                  );
-                }
-                return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
-              })}
-            </div>
-            {spanishCaptions && (
-              <div className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">
-                {report.questionEs ?? '¿Qué va a venir primero?'}
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="font-reading" data-testid="scout-report-question">
+                  {questionTokens.map((tok, idx) => {
+                    if (tok.word === null) {
+                      const prevTok = idx > 0 ? questionTokens[idx - 1] : null;
+                      if (prevTok && prevTok.word !== null && splitTrailingMarks(tok.text)) {
+                        return null;
+                      }
+                      return <span key={idx}>{tok.text}</span>;
+                    }
+                    const isActive = activeQuestionTokenIdx === idx;
+                    const nextTok = questionTokens[idx + 1];
+                    const trailing =
+                      nextTok && nextTok.word === null ? splitTrailingMarks(nextTok.text) : null;
+                    const wordNode = (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (playingQuestion) {
+                            setPlayingQuestion(false);
+                            setActiveQuestionTokenIdx(null);
+                          }
+                          handleTapWord(tok.word!, null);
+                        }}
+                        className={`inline rounded-md px-0.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
+                          isActive
+                            ? 'bg-teal-400/35 text-cyan-100 ring-1 ring-teal-300'
+                            : 'hover:bg-teal-400/20 hover:text-cyan-100'
+                        }`}
+                      >
+                        {tok.text}
+                      </button>
+                    );
+                    if (trailing) {
+                      return (
+                        <React.Fragment key={idx}>
+                          <span className="whitespace-nowrap">
+                            {wordNode}
+                            {trailing.marks}
+                          </span>
+                          {trailing.rest ? <span>{trailing.rest}</span> : null}
+                        </React.Fragment>
+                      );
+                    }
+                    return <React.Fragment key={idx}>{wordNode}</React.Fragment>;
+                  })}
+                </div>
+                {spanishCaptions && (
+                  <div lang="es" className="mt-0.5 font-reading text-xs font-medium text-cyan-200/90">
+                    {report.questionEs ?? '¿Qué va a venir primero?'}
+                  </div>
+                )}
               </div>
-            )}
+
+              <button
+                type="button"
+                data-testid="scout-report-hear-question"
+                onClick={() => void handleHearQuestion()}
+                aria-label="Hear the question"
+                aria-pressed={playingQuestion}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                  playingQuestion
+                    ? 'border-cyan-300 bg-cyan-500/25 text-cyan-100'
+                    : 'border-teal-400/65 bg-[#15283d] text-teal-200 hover:border-cyan-300 hover:text-white'
+                }`}
+              >
+                <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{playingQuestion ? 'Stop' : 'Hear'}</span>
+              </button>
+            </div>
+
+            <div
+              data-testid="scout-report-question-tap-hint"
+              className={`border-t border-teal-400/25 font-reading text-sm font-bold text-teal-100 leading-snug ${
+                isLookBackQuestion ? 'mt-1 pt-1' : 'mt-1.5 pt-1.5'
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                <Volume2 className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                <span>Tap any word to hear it.</span>
+              </div>
+              {spanishCaptions && (
+                <div lang="es" className="mt-0.5 pl-[22px] text-sm font-bold text-cyan-200 leading-snug">
+                  Toca cualquier palabra para oírla.
+                </div>
+              )}
+            </div>
           </div>
 
           {bonus.lookBack && bonus.phase === 'question' && (
@@ -686,7 +791,13 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                   <button
                     type="button"
                     aria-label={`Hear ${word}`}
-                    onClick={() => handleTapWord(word, null)}
+                    onClick={() => {
+                      if (playingQuestion) {
+                        setPlayingQuestion(false);
+                        setActiveQuestionTokenIdx(null);
+                      }
+                      handleTapWord(word, null);
+                    }}
                     className={`flex shrink-0 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-[#14293f] text-cyan-200 hover:border-cyan-300 hover:bg-[#1c3854] hover:text-white cursor-pointer ${
                       isLookBackQuestion ? 'h-[42px] w-[42px]' : 'h-[46px] w-[46px]'
                     } ${isMissed ? 'opacity-65' : ''}`}

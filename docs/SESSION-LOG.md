@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-26 (S-464): S-464: word sounds retry a failed download, a backup voice, and scout report clips fetched when the card opens (Claude's prewritten code).
+
+## 2026-12-26 (S-463): S-463: phrase reads keep the first word, share the Forge's mic, and judge quiet by the reader's voice (Claude's prewritten code).
+
+## 2026-12-26 (S-462): S-462: scout report hearing help (hint and a Hear button on the question).
+
 ## 2026-12-26 (S-461): S-461: the Loadout window in groups.
 
 ## 2026-12-26 (S-460): S-460: the Lab pays the flat Mega Forge bonus (robot v3.3).

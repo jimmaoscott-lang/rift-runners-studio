@@ -16,6 +16,15 @@ export const PHRASE_REST = 6;
 export const PHRASE_SMALL_WORDS = ['a', 'an', 'the', 'of', 'at', 'to', 'in', 'on'];
 /** The mic sends itself after this much quiet once a voice was heard. Long, so a pause between words is safe. */
 export const PHRASE_QUIET_MS = 4000;
+/**
+ * S-463: sound softer than this share of the reader's own voice counts as quiet. A TV or a classmate across the room is far
+ * softer at the mic than the reader, so the 4 seconds of quiet can still come in a noisy room.
+ */
+export const PHRASE_VOICE_SHARE = 0.3;
+/** S-463: how fast the reader's loudness is learned, per mic frame: up slowly (a knock on the desk barely moves it), down slower. */
+export const PHRASE_LOUD_UP = 0.1;
+export const PHRASE_LOUD_DOWN = 0.02;
+export const PHRASE_LOUD_FADE = 0.002;
 
 /** Counts the words between phrases and picks the next phrase. One per battle. */
 export class PhraseDeck {
@@ -75,13 +84,17 @@ export function phraseMisses(marks: SealWordMark[]): number[] {
 export class PhraseQuiet {
   private floor = new NoiseFloor();
   private lastVoice = 0;
+  private loud = 0; // S-463: the reader's own loudness
 
   /** rms: the newest loudness. now: the clock in ms. True once: send the recording. */
   hear(rms: number, now: number): boolean {
-    if (this.floor.ready() && rms >= this.floor.voiceThreshold()) {
+    const line = Math.max(this.floor.voiceThreshold(), this.loud * PHRASE_VOICE_SHARE);
+    if (this.floor.ready() && rms >= line) {
       this.lastVoice = now;
+      this.loud += (rms - this.loud) * (rms > this.loud ? PHRASE_LOUD_UP : PHRASE_LOUD_DOWN);
       return false;
     }
+    this.loud -= this.loud * PHRASE_LOUD_FADE;
     this.floor.update(rms);
     if (this.lastVoice > 0 && now - this.lastVoice >= PHRASE_QUIET_MS) {
       this.lastVoice = 0;

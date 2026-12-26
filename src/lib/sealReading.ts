@@ -310,6 +310,15 @@ export interface SealReaderCallbacks {
   onDone: (result: SealReadResult) => void;
 }
 
+/** S-463: how a phrase card reads. The Rift Seal and the Rift Scan pass nothing and read as before. */
+export interface SealReadOptions {
+  /**
+   * A phrase card in the Forge. The read uses the Forge's own mic (no close and reopen), listening starts the moment the mic
+   * is open, and the first half second is kept, so a reader who starts speaking at the press loses nothing.
+   */
+  phrase?: boolean;
+}
+
 export interface SealReader {
   /** The student's Next button: ends the current sentence (the last one ends the read). */
   next: () => void;
@@ -390,7 +399,7 @@ const refWordsOf = (sentence: string) => (sentence.toLowerCase().match(/[a-z]+/g
  * Call from the student's tap on "Read it aloud" (the browser wants a tap before the mic opens). Then call
  * next() each time the student taps Next. Wait for onDone before showing a score.
  */
-export function startSealRead(sentences: string[], cb: SealReaderCallbacks): SealReader {
+export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts: SealReadOptions = {}): SealReader {
   const c = SEAL_READING_CONFIG;
   const refs = sentences.map(refWordsOf);
   let done = false;
@@ -407,6 +416,9 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
   let segFirst = -1;
   let segLast = -1;
   let settleLeft = 0;
+  // S-463 (phrase reads only): the loudness of each frame kept while the room noise is learned, and the borrowed mic's release.
+  let settleRms: number[] = [];
+  let releaseMic: (() => void) | null = null;
   const floor = new NoiseFloor();
   const reads: Array<SealSentenceRead | null> = refs.map(() => null);
   let queue: Promise<void> = Promise.resolve();
@@ -422,9 +434,12 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
       if (gainNode) gainNode.disconnect();
       if (stream) stream.getTracks().forEach((t) => t.stop());
       if (ctx) ctx.close().catch(() => {});
+      if (releaseMic) releaseMic();
     } catch {
       // ignore
     }
+    releaseMic = null;
+    settleRms = [];
     stream = null;
     ctx = null;
     proc = null;
@@ -485,8 +500,49 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
     });
   };
 
+  // S-463 (phrase reads only): the room noise is learned. Any voice in the frames kept so far marks where the reading began.
+  const closeSettle = () => {
+    settleLeft = 0;
+    const line = floor.voiceThreshold();
+    for (let i = 0; i < settleRms.length; i++) {
+      if (settleRms[i] >= line) {
+        if (segFirst < 0) segFirst = i;
+        segLast = i;
+      }
+    }
+    settleRms = [];
+  };
+
+  // S-463 (phrase reads only): one mic frame from the Forge's mic. Nothing is thrown away before the first voice is found.
+  const phraseFrame = (copy: Float32Array, rms: number) => {
+    if (done || !listening) return;
+    cb.onLevel?.(rms);
+    if (settleLeft > 0) {
+      floor.update(rms);
+      segChunks.push(copy);
+      settleRms.push(rms);
+      settleLeft--;
+      if (settleLeft === 0) closeSettle();
+      return;
+    }
+    const leadChunks = Math.ceil(c.leadMs / chunkMs);
+    if (segFirst < 0) {
+      while (segChunks.length > leadChunks) segChunks.shift();
+    } else if (segChunks.length - Math.max(0, segFirst - leadChunks) > Math.ceil((c.clipMaxMs + c.tailMs) / chunkMs)) {
+      return;
+    }
+    segChunks.push(copy);
+    if (rms >= floor.voiceThreshold()) {
+      if (segFirst < 0) segFirst = segChunks.length - 1;
+      segLast = segChunks.length - 1;
+    } else {
+      floor.update(rms);
+    }
+  };
+
   const endSentence = () => {
     if (done || !listening) return;
+    if (settleLeft > 0) closeSettle();
     const idx = si;
     if (segFirst >= 0) {
       const lead = Math.ceil(c.leadMs / chunkMs);
@@ -538,14 +594,47 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
     return reader;
   }
 
+  if (opts.phrase) {
+    // S-463: a phrase read borrows the Forge's mic. The mic is not closed and opened again, and listening starts at once.
+    speech.stop();
+    speech
+      .lendMic(phraseFrame)
+      .then((mic) => {
+        if (done) {
+          mic.release();
+          return;
+        }
+        releaseMic = mic.release;
+        rate = mic.sampleRate;
+        chunkMs = (1024 / rate) * 1000;
+        settleLeft = Math.ceil(c.settleMs / chunkMs);
+        for (const lead of mic.lead) {
+          let sumSq = 0;
+          for (let i = 0; i < lead.length; i++) sumSq += lead[i] * lead[i];
+          segChunks.push(lead);
+          settleRms.push(Math.sqrt(sumSq / Math.max(1, lead.length)));
+        }
+        listening = true;
+        cb.onSentence?.(0);
+      })
+      .catch((err) => {
+        if (speech.isTapOnly()) fail('tap-only');
+        else fail(err && err.name === 'MicOpenTimeout' ? 'no-mic' : 'mic-blocked');
+      });
+    return reader;
+  }
+
   // The Forge's warm mic is let go first, so only one mic stream is open at a time.
   speech.stop();
   speech.releaseMicStream();
 
   // S-342: an unanswered permission bubble must not leave "Opening microphone..." up. After 10 seconds
   // the read ends as "no-mic" and the tap path shows. A mic that arrives late is stopped below (done is true).
+  // S-463: only a mic that never opened ends the read. Before this the check also fired when the mic had opened, the read was
+  // over and the checker's answer came after the 10 second mark: a good read ended as "no-mic".
+  let micOpened = false;
   window.setTimeout(() => {
-    if (!done && !stream) fail('no-mic');
+    if (!done && !micOpened) fail('no-mic');
   }, 10000);
 
   navigator.mediaDevices
@@ -557,6 +646,7 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks): Sea
         return;
       }
       stream = s;
+      micOpened = true;
       ctx = new AC() as AudioContext;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       rate = ctx.sampleRate;

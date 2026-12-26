@@ -69,6 +69,22 @@ export function parseMp3Layout(b: Uint8Array, totalBytes?: number): Mp3Layout | 
   return { dataStart, frameBytes: first.bytes, frameSec: first.samples / first.rate, delaySec: (encDelay + MP3_DECODER_DELAY) / first.rate };
 }
 
+// S-464 (Claude, Dec 26): one part of a sound file, asked for up to three times. A download that drops, or a server error,
+// is tried again after a short wait. Before this a single dropped download meant a silent word.
+export const CLIP_RETRY_WAITS_MS = [300, 900];
+export async function fetchRangeRetry(url: string, range: string, waits: number[] = CLIP_RETRY_WAITS_MS): Promise<Response> {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(url, { headers: { Range: range } });
+      if ((res.status < 500 && res.status !== 429 && res.status !== 408) || i >= waits.length) return res;
+      res.body?.cancel().catch(() => {});
+    } catch (err) {
+      if (i >= waits.length) throw err;
+    }
+    await new Promise((r) => setTimeout(r, waits[i]));
+  }
+}
+
 /** The byte range to fetch for a clip, and where the clip starts inside the decoded piece. Four frames of lead-in: a frame may borrow up to 511 bytes from the frames before it. */
 export function mp3ClipRange(L: Mp3Layout, startSec: number, durSec: number) {
   const k0 = Math.max(0, Math.floor((startSec + L.delaySec) / L.frameSec) - 4);
@@ -623,7 +639,7 @@ class SoundManager {
     if (existing) return existing;
     const promise = (async () => {
       try {
-        const res = await fetch(assetUrl(spriteUrl), { headers: { Range: 'bytes=0-4095' } });
+        const res = await fetchRangeRetry(assetUrl(spriteUrl), 'bytes=0-4095');
         if (res.status !== 206) {
           res.body?.cancel().catch(() => {});
           return null;
@@ -654,7 +670,7 @@ class SoundManager {
         const ctx = this.getCtx();
         if (!ctx) return null;
         const r = mp3ClipRange(layout, startSec, durSec);
-        const res = await fetch(assetUrl(spriteUrl), { headers: { Range: `bytes=${r.from}-${r.to}` } });
+        const res = await fetchRangeRetry(assetUrl(spriteUrl), `bytes=${r.from}-${r.to}`);
         if (res.status !== 206) {
           res.body?.cancel().catch(() => {});
           throw new Error('no range');
@@ -949,7 +965,11 @@ class SoundManager {
       const key = lang === 'en' ? word.toLowerCase() : word;
       const rel = map[key] || map[word];
       if (rel) {
-        await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+        const played = await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+        // S-464: the clip could not be fetched after three tries. The browser's own voice says the word, so no word is silent.
+        if (!played && myToken === this.seqToken) {
+          await this.speakFallback(lang === 'en' ? this.wordFallbackText(word) : word, lang === 'en' ? 'en-US' : 'es-MX');
+        }
       } else if (lang === 'en') {
         const spoken = this.wordFallbackText(word);
         const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -964,6 +984,39 @@ class SoundManager {
       }
     } finally {
       release();
+    }
+  }
+
+  /**
+   * S-464: fetches the clips of these words ahead of time, four at a time, at most 60 words. A scout report calls it when its card
+   * opens, so Hear and a tap do not wait on the network word by word. Plays nothing. A word with no clip is skipped.
+   */
+  async preloadWords(words: string[]): Promise<void> {
+    try {
+      await this.init();
+      const seen = new Set<string>();
+      const jobs: Array<() => Promise<void>> = [];
+      for (const w of words) {
+        const key = String(w || '').toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const rel = this.wordManifest.en[key];
+        if (!rel || typeof rel === 'string') continue;
+        const spriteUrl = rel[2] || this.wordManifest.sprite;
+        if (!spriteUrl) continue;
+        jobs.push(async () => {
+          const layout = await this.loadSpriteLayout(spriteUrl).catch(() => null);
+          if (layout) await this.loadSpriteClip(spriteUrl, layout, rel[0], rel[1]);
+        });
+        if (jobs.length >= 60) break;
+      }
+      let next = 0;
+      const run = async () => {
+        while (next < jobs.length) await jobs[next++]();
+      };
+      await Promise.all([run(), run(), run(), run()]);
+    } catch {
+      // a preload that fails changes nothing: the word is fetched when it is needed
     }
   }
 

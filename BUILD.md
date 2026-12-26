@@ -362,6 +362,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Each world from World 2 on has its own dark edge color behind the map. Give a new world its own color, never World 1's green. (Claude, Dec 25, S-457)
 - A Mega Forge pays a flat 115 crystals in every world, in the game and in the Balance Lab. The world's reading pay scale applies to the word, never to the Mega Forge bonus. Lab robot v3.3. Lab numbers from before v3.3 for Worlds 4 to 8 are not compared with newer ones. (Claude, Dec 26, S-460)
 - The Loadout window shows its defenders in groups by what they do: Light, Blast, Zap, Shots, Slow, Acid, On the road, See hidden. The groups and their members live in src/data/loadoutGroups.ts; a new defender is added to a group there by Claude. (Mr. Scott, Dec 26, S-461)
+- The scout report question has its own Hear button and the line "Tap any word to hear it." under it; the same line on the report is bold with a speaker icon. (Mr. Scott, Dec 26, S-462)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
@@ -433,6 +434,7 @@ Spoken reading is checked live via `/api/speech/check` in `server.ts`, which pro
 - **Instant SFX Mute**: Opening the mic immediately silences ringing Web Audio battle SFX via `fxMasterGain` (`duck(2)` in `src/lib/audio.ts`) so game sounds never trigger the mic.
 - **VAD Hardening**: 80ms pre-roll buffer, ignore first 90ms click transient, 6-frame cold-mic warmup, require 3 consecutive voice frames to start, `650ms` trailing silence (`endSilenceMs`), and `4200ms` max capture (`maxListenMs`).
 - **Alignment-Drop Protection**: If Azure returns a forced-alignment collapse or clipped onset (`word <= 30`, `vowel <= 30`, `maxCons <= 35`, `minCons <= 5`), trigger a clean zero-penalty retry (`again`) that preserves the student's streak and crystals.
+- Phrase reads (S-463): a phrase card borrows the Forge's mic (speech.lendMic) and never opens its own; the card opens the mic when it shows (speech.prepareMic); nothing said after the press is thrown away; the read sends itself after 4 seconds of sound softer than 0.3 of the reader's own loudness; only a mic that never opened ends a read as "no-mic". Do not change these without Claude.
 
 ### B. Multi-Voice Pre-Ship Benchmark Protocol
 
@@ -488,6 +490,7 @@ Before marking any new phonics target complete, test spoken words against live A
 - **Rune TTS Overrides**: Register phonetic TTS overrides in `src/lib/audio.ts` whenever a nonsense rune might be misread by TTS.
 - Tile sounds come from tileSoundKey; vowelSound is the sound of the target tile (c or g for soft c and soft g, the vowel for long_closed). (Claude, Dec 6, S-116)
 - S-180 (Dec 12): snd:a, snd:o, snd:a_e and snd:o_e are spoken vowels cut from the game's own at, odd, ate and oat clips (Mr. Scott's picks), appended as ready-made frames from studio-code/S-180. Sound clips are spoken, never held on one note.
+- Word sounds (S-464): a clip download that fails is tried twice more (fetchRangeRetry, 0.3 and 0.9 seconds); if all three fail, the browser's voice says the word; a scout report fetches its clips when the card opens (sound.preloadWords). A word is never skipped in silence.
 
 ## 6. Repository Hygiene and GitHub Sync Rules
 

@@ -5,6 +5,7 @@ import { PHRASE_LINE, PHRASE_LINE_ES } from '../data/phrases';
 import { sound } from '../lib/audio';
 import { phraseMisses, PhraseQuiet, phraseWords } from '../lib/phraseCard';
 import { canReadSealAloud, startSealRead, type SealReader } from '../lib/sealReading';
+import { speech } from '../lib/speech';
 
 // S-449 (Claude, Dec 25): the phrase card in the Rune Forge. The student reads a phrase of 3 to 5 words. With the mic: read it aloud,
 // and a missed word turns amber. By tap: read it, hear three phrases, pick the match. No timer and no speed number, ever.
@@ -92,6 +93,12 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     onBusy(listening || tries > 0);
   }, [listening, tries, onBusy]);
 
+  // S-463: the mic is opened when the card shows, so it is ready before SAY IT is pressed and no first word is lost.
+  useEffect(() => {
+    if (canMic) speech.prepareMic();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phrase.id, canMic]);
+
   // Leaving the card (or the battle) lets go of the mic and gives the game its sound back.
   useEffect(
     () => () => {
@@ -149,7 +156,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     sound.duck(2);
     setPhase('opening');
     setLevel(0);
-    onFeedback('Opening mic...');
+    onFeedback('Wait. The mic is opening.');
     const quiet = new PhraseQuiet();
     readerRef.current = startSealRead([phrase.text], {
       onSentence: () => {
@@ -198,7 +205,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         if (next === 1) onFeedback('Look at the amber words. Then read the whole phrase again.');
         else showAnswer();
       },
-    });
+    }, { phrase: true });
   };
 
   const pick = (i: number) => {
@@ -303,7 +310,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         >
           <span className="flex items-center gap-2">
             <Mic className="h-4 w-4" />
-            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'STARTING MIC...' : 'SAY IT'}</span>
+            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : 'SAY IT'}</span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{payFor({ mode: 'speak', tries, usedHelp, revealed })}</span>}
           </span>
           {listening && (
