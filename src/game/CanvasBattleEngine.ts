@@ -8886,6 +8886,12 @@ export class BattleEngine {
         ? '#0b252b'
         : this.level.worldId === 'w5'
         ? '#1f1614'
+        : this.level.worldId === 'w6'
+        ? '#141c2b'
+        : this.level.worldId === 'w7'
+        ? '#1a1512'
+        : this.level.worldId === 'w8'
+        ? '#1c0a26'
         : '#1b3a22';
     ctx.fillRect(0, 0, this.viewW, this.viewH);
 
@@ -17510,12 +17516,12 @@ export class BattleEngine {
     const riftBesideGate = this.level.id === 'w6-l5';
     // S-438: on Keeper Throne it sits on the wall to the right of the door, clear of the steps, the road and the boss's name bar.
     const riftOnWall = this.level.id === 'w7-l5';
-    // S-453: on Rift Edge it sits to the right of the road that leaves the first rift.
-    const riftRightOfRoad = this.level.id === 'w8-l1';
+    // S-457: on Rift Edge it sits on the bare rock to the left of the first rift, above the second road, so it covers no creature.
+    const riftOnRock = this.level.id === 'w8-l1';
     this.drawWorldPill(
       ctx,
-      riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : riftRightOfRoad ? this.riftPos.x + 206 : this.riftPos.x + 28,
-      riftBesideGate ? this.riftPos.y + 20 : riftOnWall ? this.riftPos.y + 42 : riftRightOfRoad ? riftLabelY + 20 : riftLabelY,
+      riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : riftOnRock ? this.riftPos.x - 189 : this.riftPos.x + 28,
+      riftBesideGate ? this.riftPos.y + 20 : riftOnWall ? this.riftPos.y + 42 : riftOnRock ? riftLabelY - 19 : riftLabelY,
       riftLabel,
       '#d946ef',
       '#fdf4ff'

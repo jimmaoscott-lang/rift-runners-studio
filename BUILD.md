@@ -356,8 +356,10 @@ Settled. Do not change them unless Mr. Scott says so.
 - Rift Edge has two rifts and two roads that run side by side with a glowing crack between them. They meet only at the camp. No tower stands on the crack or over the open rift. (Mr. Scott and Claude, Dec 25, S-453)
 - Rift Edge health: Easy 0.12 with half the creatures, Normal 0.30, Hard 0.36, Expert 0.38 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here. (Claude, Dec 25, smart plans on the traced map, S-453)
 - World 8 opens Arc Spear, Gamma Burst, Ion Storm and Ghost Round. Nothing is locked on Rift Edge. (Mr. Scott's reward rule, Dec 9; S-453)
-- On Rift Edge the Rift label sits to the right of the first road, and the Rift Anchor badge up and to the left of the lamp. (Claude, Dec 25, S-453)
+- On Rift Edge the Rift label sits on the bare rock to the left of the first rift, and the Rift Anchor badge up and to the left of the lamp. (Claude, Dec 25, S-457; replaces S-453)
 - World 8 scout reports ask inference questions: each report leaves one thing unsaid, and the student works it out from the clues. (Claude, Dec 25, S-454)
+- Before packing, check the length of each new clip. A one-word clip of 2.2 seconds or more, or a phrase clip of 4 seconds or more, has extra talking in it: record it again. (Claude, Dec 25, S-456)
+- Each world from World 2 on has its own dark edge color behind the map. Give a new world its own color, never World 1's green. (Claude, Dec 25, S-457)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

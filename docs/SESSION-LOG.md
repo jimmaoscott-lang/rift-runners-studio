@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-457): S-457: Rift label off the road, edge color for Worlds 6 to 8 (studio-code/S-457).
+
+## 2026-12-25 (S-456): S-456: dispute recorded again; insult, tents, transblap and syl:ma recorded (words2). Recorded, blind-checked (Leda), normalized, length-checked (all under 2.2s), and packed 4 of 5 keys into words2/sprite.mp3 (13962285 bytes, 13.32 MB, 1260 "en" clips) and words2/manifest.json: dispute (0.841s, 2 tries; replaced the 6.372s take), insult (1.147s, 1 try), tents (0.923s, 1 try), transblap (1.121s, 1 try). Left out after 5 failed blind-check tries: syl:ma (tries 1 and 3 hummed "mmm" without a vowel; tries 2, 4, and 5 opened to "mah" /mɑ/ instead of short neutral "muh" /mə/ or /mʌ/). check:audio summary: Checked 5171 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1260 "en" clips, 1745.21s, 13962285 bytes (13.32 MB); 0 fails on all 4 packed keys (199 problem clips total: 198 pre-existing and 1 left out, syl:ma).
+
 ## 2026-12-25 (S-455): S-455: Rift Edge looks.
 
 ## 2026-12-25 (S-454): S-454: Rift Edge scout reports (studio-code/S-454).
