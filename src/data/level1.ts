@@ -16300,8 +16300,8 @@ export const W8_LEVEL1: LevelConfig = {
   waves: W8_L1_WAVES,
   wavesByDifficulty: { easy: W8_L1_WAVES_EASY },
   // S-453: health from the smart plans on the traced map (Dec 25; Expert judged with a 95% reader), and 10% more creatures on
-  // Expert. Do not change without Claude.
-  balance: { easy: 0.12, normal: 0.3, hard: 0.36, expert: 0.38 },
+  // Expert. Do not change without Claude. S-459 (Dec 26): Hard 0.40, was 0.36 (Mr. Scott won Hard with a full Anchor; Test 205).
+  balance: { easy: 0.12, normal: 0.3, hard: 0.4, expert: 0.38 },
   countScale: { expert: 1.1 },
   enemiesSummary: 'Rift Wraiths that shots go past, and slow Void Hulks with thick plates',
 };

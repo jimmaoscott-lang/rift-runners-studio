@@ -17,6 +17,7 @@ import {
   PatternKey,
 } from './data/level1';
 import { SPANISH_DEFENDERS } from './data/ellSpanish';
+import { groupLoadout } from './data/loadoutGroups';
 import {
   advancePlacementRun,
   buildPlacementReport,
@@ -2604,66 +2605,91 @@ export default function App() {
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {otherDefenders.map((id) => {
-                const def = DEFENDERS[id];
-                const esDef = SPANISH_DEFENDERS[id];
-                const canAfford = snap.crystals >= def.cost;
-                const thumb = defenderThumbs[id];
-                const allTimeTotal = getAllTimeDefenderTotal(progress.weaponTotals, id);
+            <div className="mt-4 space-y-5">
+              {groupLoadout(otherDefenders).map(({ group, ids }) => (
+                <section key={`${group.id}-${group.name}`}>
+                  <div className="mb-2.5 border-b border-purple-500/35 pb-1.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <h3 className="font-reading text-base font-bold leading-snug text-amber-200">
+                        {group.name}
+                      </h3>
+                      {group.hint && (
+                        <span className="font-reading text-xs leading-snug text-slate-300">
+                          {group.hint}
+                        </span>
+                      )}
+                    </div>
+                    {settings.spanishCaptions && (
+                      <p lang="es" className="mt-0.5 font-reading text-xs leading-snug text-cyan-200/90">
+                        <span className="font-bold text-cyan-100">{group.nameEs}</span>
+                        {group.hintEs ? `: ${group.hintEs}` : ''}
+                      </p>
+                    )}
+                  </div>
 
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectFromLoadout(id)}
-                    className={`flex items-start gap-3 rounded-xl border-2 p-2.5 text-left transition-all cursor-pointer ${
-                      canAfford
-                        ? 'border-cyan-400/75 bg-[#1b1642] text-white hover:border-amber-300 hover:bg-[#241d58]'
-                        : 'border-purple-500/45 bg-[#120e2b] text-slate-200 opacity-80 hover:opacity-100 hover:border-amber-300/75'
-                    }`}
-                  >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#0c091d] border border-purple-500/30">
-                      {thumb ? (
-                        <img src={thumb} alt={def.name} className="h-10 w-10 object-contain" />
-                      ) : (
-                        <div className="h-8 w-8 rounded bg-purple-900/60" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-white truncate">
-                          {def.name}
-                        </span>
-                        <span className="inline-flex items-center rounded-md bg-cyan-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shrink-0">
-                          Select
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                        <span className="inline-flex items-center gap-0.5 font-tabular text-cyan-300">
-                          <Gem className="h-3 w-3 fill-cyan-300/30" />
-                          {def.cost}
-                        </span>
-                        <span className="text-slate-400">·</span>
-                        <span className="text-purple-200/85">
-                          {def.kind === 'tower' ? 'Open ground' : 'On trail'}
-                        </span>
-                        <span className="text-slate-400">·</span>
-                        <span className="font-tabular text-amber-200">
-                          Total {allTimeTotal}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] leading-snug text-slate-300">{def.desc}</p>
-                      {settings.spanishCaptions && esDef && (
-                        <p className="mt-0.5 text-[10px] leading-snug text-cyan-200/90">
-                          <span className="font-bold text-cyan-100">{esDef.nameEs}:</span>{' '}
-                          {esDef.descEs}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {ids.map((id) => {
+                      const def = DEFENDERS[id];
+                      const esDef = SPANISH_DEFENDERS[id];
+                      const canAfford = snap.crystals >= def.cost;
+                      const thumb = defenderThumbs[id];
+                      const allTimeTotal = getAllTimeDefenderTotal(progress.weaponTotals, id);
+
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleSelectFromLoadout(id)}
+                          className={`flex items-start gap-3 rounded-xl border-2 p-2.5 text-left transition-all cursor-pointer ${
+                            canAfford
+                              ? 'border-cyan-400/75 bg-[#1b1642] text-white hover:border-amber-300 hover:bg-[#241d58]'
+                              : 'border-purple-500/45 bg-[#120e2b] text-slate-200 opacity-80 hover:opacity-100 hover:border-amber-300/75'
+                          }`}
+                        >
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#0c091d] border border-purple-500/30">
+                            {thumb ? (
+                              <img src={thumb} alt={def.name} className="h-10 w-10 object-contain" />
+                            ) : (
+                              <div className="h-8 w-8 rounded bg-purple-900/60" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-extrabold text-white truncate">
+                                {def.name}
+                              </span>
+                              <span className="inline-flex items-center rounded-md bg-cyan-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shrink-0">
+                                Select
+                              </span>
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                              <span className="inline-flex items-center gap-0.5 font-tabular text-cyan-300">
+                                <Gem className="h-3 w-3 fill-cyan-300/30" />
+                                {def.cost}
+                              </span>
+                              <span className="text-slate-400">·</span>
+                              <span className="text-purple-200/85">
+                                {def.kind === 'tower' ? 'Open ground' : 'On trail'}
+                              </span>
+                              <span className="text-slate-400">·</span>
+                              <span className="font-tabular text-amber-200">
+                                Total {allTimeTotal}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] leading-snug text-slate-300">{def.desc}</p>
+                            {settings.spanishCaptions && esDef && (
+                              <p className="mt-0.5 text-[10px] leading-snug text-cyan-200/90">
+                                <span className="font-bold text-cyan-100">{esDef.nameEs}:</span>{' '}
+                                {esDef.descEs}
+                              </p>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-purple-500/30 pt-3">

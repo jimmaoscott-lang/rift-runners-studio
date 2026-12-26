@@ -18,7 +18,7 @@ import type {
   PowerPlanSeedPart,
 } from './powerPlanRunner';
 
-export const LAB_ROBOT_VERSION = 'v3.2 (S-212, Dec 13 2026)';
+export const LAB_ROBOT_VERSION = 'v3.3 (S-460, Dec 26 2026)';
 
 // S-212 (Mr. Scott, Dec 13): Expert is judged with a 95% reader, so the top column reads 95% (it was 100%).
 export const LAB_ACCURACIES: readonly ReadingAccuracy[] = [0.4, 0.6, 0.8, 0.95];

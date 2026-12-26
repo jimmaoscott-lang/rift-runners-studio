@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-26 (S-461): S-461: the Loadout window in groups.
+
+## 2026-12-26 (S-460): S-460: the Lab pays the flat Mega Forge bonus (robot v3.3).
+
+## 2026-12-26 (S-459): S-459: Rift Edge Hard health 0.40 (was 0.36).
+
 ## 2026-12-26 (S-458): S-458: syl:ma cut from the mub clip (words2). Extracted 0.49s syl:ma from public/assets/audio/words/sprite.mp3 (mub clip, 268.7669s to 269.1369s, fade out + 0.12s pad) and appended as 24,000 Hz mono 64 kbps CBR MP3 frames to words2/sprite.mp3 (13970733 bytes, 13.32 MB, 1261 "en" clips) with manifest span [1745.505, 0.49] (peak -4.35 dB, lead 0.0083s, tail -120.00 dB rel). check:audio summary: Checked 5172 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1261 "en" clips, 1746.27s, 13970733 bytes (13.32 MB); 0 fails on syl:ma and 0 missing clips (198 pre-existing problem clips total).
 
 ## 2026-12-25 (S-457): S-457: Rift label off the road, edge color for Worlds 6 to 8 (studio-code/S-457).

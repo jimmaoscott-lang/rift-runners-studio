@@ -354,12 +354,14 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Rift Wraith follows the Sand Wraith rule: only light, true damage and Meteor hurt it until an Ion Beam hit makes it solid. Health 420. (Claude, Dec 25, S-452)
 - The Void Hulk has 1,500 health, walks very slowly and wears thick plates. A slow does half as much to it. (Claude, Dec 25, S-452)
 - Rift Edge has two rifts and two roads that run side by side with a glowing crack between them. They meet only at the camp. No tower stands on the crack or over the open rift. (Mr. Scott and Claude, Dec 25, S-453)
-- Rift Edge health: Easy 0.12 with half the creatures, Normal 0.30, Hard 0.36, Expert 0.38 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here. (Claude, Dec 25, smart plans on the traced map, S-453)
+- Rift Edge health: Easy 0.12 with half the creatures, Normal 0.30, Hard 0.40, Expert 0.38 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here. Hard was 0.36 until Mr. Scott won it with a full Anchor. (Claude, Dec 26, S-459; replaces S-453)
 - World 8 opens Arc Spear, Gamma Burst, Ion Storm and Ghost Round. Nothing is locked on Rift Edge. (Mr. Scott's reward rule, Dec 9; S-453)
 - On Rift Edge the Rift label sits on the bare rock to the left of the first rift, and the Rift Anchor badge up and to the left of the lamp. (Claude, Dec 25, S-457; replaces S-453)
 - World 8 scout reports ask inference questions: each report leaves one thing unsaid, and the student works it out from the clues. (Claude, Dec 25, S-454)
 - Before packing, check the length of each new clip. A one-word clip of 2.2 seconds or more, or a phrase clip of 4 seconds or more, has extra talking in it: record it again. (Claude, Dec 25, S-456)
 - Each world from World 2 on has its own dark edge color behind the map. Give a new world its own color, never World 1's green. (Claude, Dec 25, S-457)
+- A Mega Forge pays a flat 115 crystals in every world, in the game and in the Balance Lab. The world's reading pay scale applies to the word, never to the Mega Forge bonus. Lab robot v3.3. Lab numbers from before v3.3 for Worlds 4 to 8 are not compared with newer ones. (Claude, Dec 26, S-460)
+- The Loadout window shows its defenders in groups by what they do: Light, Blast, Zap, Shots, Slow, Acid, On the road, See hidden. The groups and their members live in src/data/loadoutGroups.ts; a new defender is added to a group there by Claude. (Mr. Scott, Dec 26, S-461)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

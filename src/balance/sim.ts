@@ -1308,6 +1308,7 @@ class HeadlessBattleSim {
       this.totalWordsRead += 1;
 
       let pay: number;
+      let megaBonus = 0;
       if (isClean) {
         this.totalCleanReads += 1;
         // Real Forge pay: Rune (25), Speak (18), or Tap (12) — RuneForgePanel.tsx lines 409-414
@@ -1321,7 +1322,7 @@ class HeadlessBattleSim {
         this.streak += 1;
         if (this.streak >= FORGE_CONFIG.megaPips) {
           this.streak = 0;
-          pay += FORGE_CONFIG.mega;
+          megaBonus = FORGE_CONFIG.mega;
           this.megaForges += 1;
         }
       } else {
@@ -1334,6 +1335,9 @@ class HeadlessBattleSim {
       if (this.powerPlanRules) {
         pay = Math.round(pay * this.payMult);
       }
+      // S-460: the Mega Forge bonus is the same in every world, as in the game (RuneForgePanel.tsx adds FORGE_CONFIG.mega
+      // after the world's reading pay scale). The Lab used to scale it with the world. Do not change without Claude.
+      pay += megaBonus;
       pay = forgeWordPay(pay, forgeState);
       this.crystals += pay;
       readingCrystals += pay;
