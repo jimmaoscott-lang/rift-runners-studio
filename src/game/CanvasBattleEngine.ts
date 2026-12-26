@@ -487,6 +487,8 @@ interface RingEffect {
   sonicStyle?: 'base' | 'shockwave' | 'resonator';
   /** S-403 look-only flag: soft yellow-green spreading ring for Gamma Burst. */
   gammaStyle?: boolean;
+  /** S-455 look-only flag: soft pale-gold expanding ring with light gold wash for Photon Cannon blast. */
+  photonStyle?: boolean;
 }
 
 interface NetCastFX {
@@ -789,6 +791,8 @@ export class BattleEngine {
   private airshipBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; bobY: number }> = [];
   private overlordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private keeperBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private wraithBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; solidVis: number }> = [];
+  private hulkBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2856,7 +2860,7 @@ export class BattleEngine {
           : cr.type === 'riftwraith' || cr.type === 'voidhulk'
           ? '#a78bfa'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -3046,6 +3050,25 @@ export class BattleEngine {
           });
           this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
         }
+      } else if (cr.type === 'riftwraith') {
+        // S-455 look: Rift Wraith breaks up softly into violet mist over ~0.6s (no bright flash).
+        this.wraithBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.62,
+          solidVis: Math.max(0, Math.min(1, cr.solidVis || 0)),
+        });
+      } else if (cr.type === 'voidhulk') {
+        // S-455 look: Void Hulk settles and crumbles softly over ~0.6s (no bright flash, no screen shake).
+        this.hulkBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.62,
+        });
       } else {
         this.spawnExplosion(cr.x, cr.y - 14, 34, cr.type === 'cinderimp' ? 'fire' : 'plasma', {
           shake: 0,
@@ -3313,6 +3336,8 @@ export class BattleEngine {
     this.airshipBreakups = [];
     this.overlordBreakups = [];
     this.keeperBreakups = [];
+    this.wraithBreakups = [];
+    this.hulkBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -3551,7 +3576,7 @@ export class BattleEngine {
               } else {
                 g.x += g.vx * dt;
                 g.y += g.vy * dt;
-                g.vy += 16 * dt;
+                g.vy += (cr.type === 'riftwraith' ? -5 : 16) * dt;
               }
             }
           }
@@ -3562,19 +3587,20 @@ export class BattleEngine {
             const spd = Math.hypot(cr.vx, cr.vy);
             const bx = spd > 1 ? -cr.vx / spd : cr.vx < 0 ? 1 : -1;
             const by = spd > 1 ? -cr.vy / spd : 0;
-            // S-452 look: a Rift Wraith leaves violet wisps in place of sand.
-            const palette = cr.type === 'riftwraith' ? ['#ddd6fe', '#a78bfa', '#7c6bd6'] : ['#f5e1bc', '#e4c38c', '#cfa468'];
+            // S-455 look (was S-452 look): a Rift Wraith trails up to 4 soft violet wisps that drift and fade in 0.6s.
+            const isRiftWraith = cr.type === 'riftwraith';
+            const palette = isRiftWraith ? ['#c4b5fd', '#a78bfa', '#7c3aed'] : ['#f5e1bc', '#e4c38c', '#cfa468'];
             list.push({
               x:
                 cr.x +
-                bx * (cr.type === 'vaultkeeper' ? 14 + Math.random() * 24 : 8 + Math.random() * 14) +
+                bx * (cr.type === 'vaultkeeper' ? 14 + Math.random() * 24 : isRiftWraith ? 10 + Math.random() * 14 : 8 + Math.random() * 14) +
                 (Math.random() - 0.5) * (cr.type === 'vaultkeeper' ? 26 : 10),
-              y: cr.y - (cr.type === 'vaultdrake' ? 36 : cr.type === 'vaultkeeper' ? 16 : 12) - Math.random() * (cr.type === 'vaultkeeper' ? 114 : 46),
-              vx: bx * (12 + Math.random() * 14) + (Math.random() - 0.5) * 8,
-              vy: by * 6 + (Math.random() - 0.5) * 10,
+              y: cr.y - (cr.type === 'vaultdrake' ? 36 : cr.type === 'vaultkeeper' ? 16 : isRiftWraith ? 18 : 12) - Math.random() * (cr.type === 'vaultkeeper' ? 114 : isRiftWraith ? 48 : 46),
+              vx: bx * (isRiftWraith ? 14 + Math.random() * 12 : 12 + Math.random() * 14) + (Math.random() - 0.5) * 7,
+              vy: by * 6 + (isRiftWraith ? -6 - Math.random() * 8 : (Math.random() - 0.5) * 10),
               age: 0,
               life: 0.6,
-              r: cr.type === 'vaultkeeper' ? 1.9 + Math.random() * 1.2 : 1.6 + Math.random() * 1.1,
+              r: cr.type === 'vaultkeeper' ? 1.9 + Math.random() * 1.2 : isRiftWraith ? 5.2 + Math.random() * 2.8 : 1.6 + Math.random() * 1.1,
               color: palette[Math.floor(Math.random() * palette.length)],
             });
             cr.sandGrainCd = cr.type === 'vaultkeeper' ? 0.085 + Math.random() * 0.045 : 0.16 + Math.random() * 0.08;
@@ -4323,24 +4349,35 @@ export class BattleEngine {
         }
       }
 
-      // S-376 look: Vault Guardian kicks up a little stone dust at its feet on each heavy step (off in calm motion).
+      // S-376 / S-455 look: Vault Guardian and Void Hulk kick up a small puff of stone dust at the foot on each heavy step (off in calm motion, no screen shake).
       if ((cr.type === 'vaultguardian' || cr.type === 'voidhulk') && !this.isCalmMotion() && !this.focusMode && cr.freezeTimer <= 0 && !cr.heldBy) {
-        const stepIdx = Math.floor((cr.animPhase * 0.42) / Math.PI);
+        const isHulk = cr.type === 'voidhulk';
+        const strideRate = isHulk ? 0.34 : 0.42;
+        const stepIdx = Math.floor((cr.animPhase * strideRate) / Math.PI);
         if (cr.lastStepIdx !== undefined && stepIdx !== cr.lastStepIdx) {
-          const footOx = stepIdx % 2 === 0 ? -10 : 10;
-          const dustColors = ['#a8a29e', '#94a3b8', '#d6d3d1'];
-          for (let d = 0; d < 3; d++) {
+          const facingSign = cr.vx < -0.05 ? -1 : 1;
+          const hulkFeet = [-24, 20, -10, 28];
+          const footOx = isHulk
+            ? hulkFeet[((stepIdx % 4) + 4) % 4] * facingSign
+            : stepIdx % 2 === 0
+            ? -10
+            : 10;
+          const dustColors = isHulk
+            ? ['#78716c', '#57534e', '#a8a29e', '#64748b']
+            : ['#a8a29e', '#94a3b8', '#d6d3d1'];
+          const puffCount = isHulk ? 4 : 3;
+          for (let d = 0; d < puffCount; d++) {
             this.pushParticle({
-              x: cr.x + footOx + (Math.random() - 0.5) * 10,
-              y: cr.y + 2 + (Math.random() - 0.5) * 4,
-              vx: (Math.random() - 0.5) * 34,
-              vy: -6 - Math.random() * 14,
-              r: 2.6 + Math.random() * 1.8,
+              x: cr.x + footOx + (Math.random() - 0.5) * (isHulk ? 14 : 10),
+              y: cr.y + (isHulk ? 3 : 2) + (Math.random() - 0.5) * 4,
+              vx: (Math.random() - 0.5) * (isHulk ? 42 : 34),
+              vy: isHulk ? -4 - Math.random() * 11 : -6 - Math.random() * 14,
+              r: (isHulk ? 3.2 : 2.6) + Math.random() * 1.9,
               color: dustColors[d % dustColors.length],
               age: 0,
-              life: 0.36 + Math.random() * 0.16,
+              life: (isHulk ? 0.42 : 0.36) + Math.random() * 0.16,
               kind: 'smoke',
-              drag: 0.92,
+              drag: 0.91,
             });
           }
         }
@@ -4734,9 +4771,13 @@ export class BattleEngine {
             def.cd = 1 / (st.rate || 0.45);
             def.recoil = 0.6;
             def.facingLeft = target.x < def.pad.x;
-            // S-452 look: the ball starts at the mouth of the barrel.
-            const mx = def.pad.x + (def.facingLeft ? -20 : 20);
-            const my = def.pad.y - 70;
+            // S-455 look (was S-452 look): the ball leaves the exact center of the cannon mouth (left or right, any upgrade tier).
+            const tierScale = 1 + (def.level - 1) * 0.08 + (def.spec ? 0.06 : 0);
+            const photonDrawH = 104 * tierScale;
+            const photonSprite = this.sprites?.sprites['photon'];
+            const photonDrawW = photonDrawH * (photonSprite ? photonSprite.width / Math.max(1, photonSprite.height) : 0.693);
+            const mx = def.pad.x + (def.facingLeft ? -1 : 1) * (0.206 * photonDrawW);
+            const my = def.pad.y + 6 - 0.7 * photonDrawH;
             this.projectiles.push({
               kind: 'photon',
               sourceDef: def,
@@ -4753,6 +4794,7 @@ export class BattleEngine {
               dmg: st.dmg || 47,
               splashRadius: (st.splash || 3) * this.RANGE_UNIT_PX,
               color: '#fde68a',
+              trailPts: [{ x: mx, y: my }],
             });
             sound.sfx('cannonFire', 60);
           }
@@ -7387,20 +7429,21 @@ export class BattleEngine {
         } else if (p.kind === 'photon') {
           // S-452: the light bursts. Every creature within the splash, ground or air, takes true damage.
           const r = p.splashRadius || 0;
-          // S-452 look: AI Studio may restyle. One soft gold ring opens to the exact edge of the blast and fades in half a second.
-          // No flash, no shake. Calm motion: a plain thin ring that does not move.
+          // S-455 look (was S-452 look): one soft gold ring opens to the exact edge of the blast and fades in 0.5s, with a light gold wash inside.
+          // No white flash, no screen shake. Calm motion: one thin ring that does not move.
           const calm = this.isCalmMotion();
           this.rings.push({
             x: p.tx,
             y: p.ty,
-            r0: calm ? r : 14,
+            r0: calm ? r : Math.min(18, r * 0.16),
             r1: r,
-            color: '#fcd98a',
-            lineWidth: calm ? 2 : 4,
+            color: '#fde68a',
+            lineWidth: calm ? 1.8 : 3.6,
             age: 0,
             life: 0.5,
             fillAlpha: calm ? 0 : 0.14,
             still: calm,
+            photonStyle: true,
           });
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
@@ -8375,11 +8418,11 @@ export class BattleEngine {
         }
         p.x = px;
         p.y = py;
-        // S-243 / S-281 look: record curved trail points for Seeker Flak and short glowing trail for Plasma Cannon (skipped in calm motion)
-        if ((p.look === 'flak_b' || p.kind === 'plasma') && p.trailPts && !this.isCalmMotion()) {
+        // S-243 / S-281 / S-455 look: record curved trail points for Seeker Flak, short glowing trail for Plasma Cannon, and short soft gold tail for Photon Cannon (skipped in calm motion)
+        if ((p.look === 'flak_b' || p.kind === 'plasma' || p.kind === 'photon') && p.trailPts && !this.isCalmMotion()) {
           const last = p.trailPts[p.trailPts.length - 1];
-          const minStep = p.kind === 'plasma' ? 6 : 8;
-          const maxPts = p.kind === 'plasma' ? 7 : 10;
+          const minStep = p.kind === 'photon' ? 5 : p.kind === 'plasma' ? 6 : 8;
+          const maxPts = p.kind === 'photon' ? 6 : p.kind === 'plasma' ? 7 : 10;
           if (!last || Math.hypot(px - last.x, py - last.y) >= minStep) {
             p.trailPts.push({ x: px, y: py });
             if (p.trailPts.length > maxPts) p.trailPts.shift();
@@ -8722,6 +8765,22 @@ export class BattleEngine {
       fx.age += dt;
       if (fx.age >= fx.life) {
         this.keeperBreakups.splice(i, 1);
+      }
+    }
+
+    for (let i = this.wraithBreakups.length - 1; i >= 0; i--) {
+      const fx = this.wraithBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.wraithBreakups.splice(i, 1);
+      }
+    }
+
+    for (let i = this.hulkBreakups.length - 1; i >= 0; i--) {
+      const fx = this.hulkBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.hulkBreakups.splice(i, 1);
       }
     }
 
@@ -9518,6 +9577,14 @@ export class BattleEngine {
 
     for (const fx of this.keeperBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawKeeperBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.wraithBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawWraithBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.hulkBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawHulkBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -11032,6 +11099,97 @@ export class BattleEngine {
     return off;
   }
 
+  // S-455 look: pre-bake one thin, steady pale-lavender readability rim for Rift Wraith offscreen (zero per-frame blur or shadowBlur).
+  private static readonly WRAITH_RIM_PAD = 12;
+  private wraithRimCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getRiftWraithRimSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.wraithRimCache.get(src);
+    if (cached) return cached;
+
+    const sw = src.width;
+    const sh = src.height;
+    const pad = BattleEngine.WRAITH_RIM_PAD;
+
+    const makeSil = (fill: string): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silOuter = makeSil('#a78bfa');
+    const silInner = makeSil('#e0e7ff');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI * 2) / 8;
+      ctx.globalAlpha = 0.14;
+      ctx.drawImage(silOuter, pad + Math.cos(ang) * 7, pad + Math.sin(ang) * 7);
+      ctx.globalAlpha = 0.2;
+      ctx.drawImage(silInner, pad + Math.cos(ang) * 3, pad + Math.sin(ang) * 3);
+    }
+    ctx.globalAlpha = 1;
+
+    this.wraithRimCache.set(src, off);
+    return off;
+  }
+
+  // S-455 look: pre-bake soft-edged pale gold Photon Cannon light orbs once per variant (base, burst 'a', lance 'b') and stamp every frame.
+  private photonOrbCache = new Map<'base' | 'a' | 'b', HTMLCanvasElement>();
+  private getPhotonOrbSprite(variant: 'base' | 'a' | 'b'): HTMLCanvasElement {
+    const cached = this.photonOrbCache.get(variant);
+    if (cached) return cached;
+
+    const radius = variant === 'a' ? 30 : variant === 'b' ? 19 : 23;
+    const size = radius * 2 + 4;
+    const mid = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+
+    // Soft outer pale-gold halo fading smoothly to zero at the edge (no hard outline, no blinking)
+    const outer = c.createRadialGradient(mid, mid, radius * 0.1, mid, mid, radius);
+    if (variant === 'b') {
+      // Photon Lance: smaller, brighter warm-ivory/gold ball
+      outer.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      outer.addColorStop(0.28, 'rgba(255, 251, 235, 0.96)');
+      outer.addColorStop(0.52, 'rgba(254, 240, 138, 0.72)');
+      outer.addColorStop(0.76, 'rgba(251, 191, 36, 0.24)');
+      outer.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    } else if (variant === 'a') {
+      // Photon Burst: bigger, broad soft pale-gold ball
+      outer.addColorStop(0, 'rgba(255, 253, 240, 0.96)');
+      outer.addColorStop(0.32, 'rgba(254, 243, 199, 0.9)');
+      outer.addColorStop(0.58, 'rgba(253, 224, 116, 0.56)');
+      outer.addColorStop(0.82, 'rgba(245, 158, 11, 0.18)');
+      outer.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    } else {
+      // Base Photon Cannon: round ball of pale gold light with soft edge
+      outer.addColorStop(0, 'rgba(255, 252, 238, 0.96)');
+      outer.addColorStop(0.3, 'rgba(254, 243, 199, 0.88)');
+      outer.addColorStop(0.56, 'rgba(253, 224, 116, 0.54)');
+      outer.addColorStop(0.8, 'rgba(245, 158, 11, 0.16)');
+      outer.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    }
+    c.fillStyle = outer;
+    c.beginPath();
+    c.arc(mid, mid, radius, 0, Math.PI * 2);
+    c.fill();
+
+    this.photonOrbCache.set(variant, off);
+    return off;
+  }
+
   // S-389 look: draw the eight carved teal rune glyphs once to offscreen canvases and reuse every frame.
   private runeGlyphCanvases: HTMLCanvasElement[] | null = null;
   private getRuneGlyphCanvases(): HTMLCanvasElement[] {
@@ -11565,6 +11723,191 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-455 look: Rift Wraith breaks up softly into violet mist over ~0.6s (no bright flash; calm motion fades gently in place).
+  private drawWraithBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number; solidVis: number }
+  ) {
+    const sprite = this.sprites?.sprites['riftwraith'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 98;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const bodyAlpha = Math.max(0, Math.pow(1 - p, 1.45)) * (0.86 + 0.14 * fx.solidVis);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow fading gently
+    ctx.fillStyle = `rgba(36, 18, 66, ${(0.3 * (1 - p)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 24 * (1 - p * 0.25), 9 * (1 - p * 0.25), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (calm) {
+      // Calm motion: still soft violet mist halo + sprite fading smoothly in place
+      const mistA = Math.sin(p * Math.PI) * 0.26;
+      if (mistA > 0.005) {
+        ctx.fillStyle = `rgba(124, 58, 237, ${mistA.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, -drawH * 0.48, 26, 32, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (bodyAlpha > 0.005) {
+        ctx.save();
+        ctx.translate(0, -5);
+        if (fx.facingLeft) ctx.scale(-1, 1);
+        ctx.globalAlpha = bodyAlpha;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Dissolving wraith body drifting gently upward as it breaks into mist
+    if (bodyAlpha > 0.005) {
+      ctx.save();
+      ctx.translate(0, -10 - p * 12);
+      if (fx.facingLeft) ctx.scale(-1, 1);
+      ctx.scale(1 + p * 0.12, 1 + p * 0.06);
+      ctx.globalAlpha = bodyAlpha * 0.85;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Seven soft violet mist puffs drifting gently apart and fading smoothly (no bright flash)
+    const dir = fx.facingLeft ? 1 : -1;
+    const puffs: Array<[number, number, number, number, number, string]> = [
+      [-12 * dir, -drawH * 0.72, -16 * dir, -18, 13, '#6d28d9'],
+      [8 * dir, -drawH * 0.64, 14 * dir, -22, 11, '#8b5cf6'],
+      [-2 * dir, -drawH * 0.52, -8 * dir, -14, 15, '#4c1d95'],
+      [14 * dir, -drawH * 0.44, 18 * dir, -12, 10, '#a78bfa'],
+      [-16 * dir, -drawH * 0.36, -20 * dir, -8, 12, '#7c3aed'],
+      [4 * dir, -drawH * 0.28, 10 * dir, -10, 11, '#5b21b6'],
+      [-6 * dir, -drawH * 0.58, 4 * dir, -24, 9, '#c4b5fd'],
+    ];
+    for (const [x0, y0, dx, dy, r0, col] of puffs) {
+      const fade = Math.sin(Math.min(1, p * 1.05) * Math.PI) * (1 - p * 0.35);
+      if (fade <= 0.005) continue;
+      const ease = 1 - Math.pow(1 - p, 2);
+      const px = x0 + dx * ease;
+      const py = y0 + dy * ease;
+      const rad = r0 * (0.75 + ease * 0.65);
+      ctx.globalAlpha = fade * 0.42;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rad * 1.18, rad * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // S-455 look: Void Hulk settles and crumbles softly over ~0.6s (no bright flash, no screen shake; calm motion fades gently in place).
+  private drawHulkBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['voidhulk'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 130;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const ease = p * p;
+    const bodyAlpha = Math.max(0, 1 - ease);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Wide heavy ground shadow widening slightly as the hulk settles, then fading out
+    ctx.fillStyle = `rgba(15, 10, 24, ${(0.52 * bodyAlpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 52 * (1 + ease * 0.14), 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft basalt rubble and ash mound settling at its feet (rises quietly, then fades out)
+    const moundAlpha = Math.sin(Math.min(1, Math.max(0, (p - 0.12) / 0.88)) * Math.PI) * 0.46;
+    if (moundAlpha > 0.01) {
+      ctx.fillStyle = `rgba(54, 49, 58, ${moundAlpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 38 + ease * 22, 9 + ease * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(113, 106, 118, ${(moundAlpha * 0.6).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 24 + ease * 14, 5 + ease * 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (bodyAlpha > 0.005) {
+        ctx.globalAlpha = bodyAlpha;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Three heavy volcanic-plate tiers settling downward and crumbling apart
+    if (bodyAlpha > 0.005) {
+      const tiers: Array<{ clipY0: number; clipY1: number; delay: number; drop: number; spreadX: number }> = [
+        { clipY0: -drawH * 0.94, clipY1: -drawH * 0.54, delay: 0.0, drop: 28, spreadX: -7 },
+        { clipY0: -drawH * 0.54, clipY1: -drawH * 0.22, delay: 0.1, drop: 18, spreadX: 8 },
+        { clipY0: -drawH * 0.22, clipY1: drawH * 0.14, delay: 0.2, drop: 8, spreadX: -3 },
+      ];
+      for (const tier of tiers) {
+        const localT = Math.max(0, Math.min(1, (p - tier.delay) / Math.max(0.1, 1 - tier.delay)));
+        const localEase = localT * localT;
+        const tAlpha = Math.max(0, 1 - localEase);
+        if (tAlpha <= 0.005) continue;
+
+        ctx.save();
+        ctx.translate(tier.spreadX * localEase, tier.drop * localEase);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.58, tier.clipY0, drawW * 1.16, tier.clipY1 - tier.clipY0);
+        ctx.clip();
+        ctx.globalAlpha = tAlpha;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    // Falling dark volcanic rock chips and two faint violet core specks settling to the ground
+    const chips: Array<[number, number, number, number, number, string]> = [
+      [-28, -drawH * 0.72, -16, 0.02, 4.0, '#27272a'],
+      [22, -drawH * 0.76, 15, 0.05, 3.6, '#3f3f46'],
+      [-8, -drawH * 0.62, -10, 0.08, 4.4, '#57534e'],
+      [32, -drawH * 0.52, 18, 0.12, 3.4, '#27272a'],
+      [-34, -drawH * 0.44, -14, 0.10, 3.8, '#52525b'],
+      [12, -drawH * 0.42, 11, 0.16, 3.5, '#3f3f46'],
+      [-18, -drawH * 0.30, -9, 0.18, 3.2, '#71717a'],
+      [4, -drawH * 0.56, 6, 0.06, 2.5, '#7c3aed'],
+      [-14, -drawH * 0.48, -6, 0.14, 2.2, '#8b5cf6'],
+    ];
+    for (const [cx0, cy0, driftX, delay, rad, col] of chips) {
+      const cp = Math.max(0, Math.min(1, (p - delay) / Math.max(0.15, 0.94 - delay)));
+      if (cp <= 0 || cp >= 1) continue;
+      const cAlpha = Math.sin(cp * Math.PI) * 0.85;
+      const cx = cx0 + driftX * cp;
+      const cy = cy0 + (5 - cy0) * (cp * cp);
+      ctx.globalAlpha = cAlpha;
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad + 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -11589,8 +11932,8 @@ export class BattleEngine {
     if (CREATURES[cr.type].phase) {
       // S-423 look (replaces S-420 look): sand is a little see-through; solid fades smoothly to plain and full via solidVis.
       const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
-      // S-452 look: the Rift Wraith is dark, so it is drawn a little less see-through and shows up on the grey rock.
-      const seeThrough = cr.type === 'riftwraith' ? 0.8 : 0.64;
+      // S-455 look (was S-452 look): the Rift Wraith is dark, so it stays clearly visible on both grey volcanic rock and pale stone roads.
+      const seeThrough = cr.type === 'riftwraith' ? 0.86 : 0.64;
       ctx.globalAlpha = seeThrough + (1 - seeThrough) * sv;
     } else if (cr.type === 'cloudray' || cr.type === 'glyphwisp' || cr.type === 'shadowtwin') {
       if (!(CREATURES[cr.type].camoEasyVisible && this.difficulty === 'easy')) {
@@ -11612,7 +11955,7 @@ export class BattleEngine {
       cr.type === 'ashtitan' || cr.type === 'overlord' || cr.type === 'vaultkeeper'
         ? 52
         : cr.type === 'voidhulk'
-        ? 48
+        ? 52
         : cr.type === 'thornking' || cr.type === 'ironwarden'
         ? 46
         : cr.type === 'rockcharger'
@@ -11745,8 +12088,10 @@ export class BattleEngine {
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
-        : cr.type === 'sandwraith' || cr.type === 'riftwraith'
+        : cr.type === 'sandwraith'
         ? 'rgba(38, 30, 22, 0.30)'
+        : cr.type === 'riftwraith'
+        ? 'rgba(36, 18, 66, 0.34)'
         : cr.type === 'ashtitan'
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
@@ -11838,10 +12183,14 @@ export class BattleEngine {
         ? -14
         : cr.type === 'smokephantom'
         ? -9
-        : cr.type === 'sandwraith' || cr.type === 'riftwraith'
+        : cr.type === 'sandwraith'
         ? calmLocomotion
           ? 0
           : -7
+        : cr.type === 'riftwraith'
+        ? calmLocomotion
+          ? -5
+          : -10
         : 0
       : cr.type === 'airship'
       ? calmLocomotion
@@ -11925,10 +12274,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 1.5 - Math.abs(Math.sin(cr.animPhase * 2.2)) * 1.35
-      : cr.type === 'sandwraith' || cr.type === 'riftwraith'
+      : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
         : -7 + Math.sin(cr.animPhase * 0.36) * 2.8
+      : cr.type === 'riftwraith'
+      ? calmLocomotion
+        ? -5
+        : -10 + Math.sin(cr.animPhase * 0.32) * 3.4
       : cr.type === 'shadowtwin'
       ? calmLocomotion
         ? 0
@@ -11941,10 +12294,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 3.0 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.34)), 0.55) * 4.4
-      : cr.type === 'vaultguardian' || cr.type === 'voidhulk'
+      : cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : 2.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.65) * 3.8
+      : cr.type === 'voidhulk'
+      ? calmLocomotion
+        ? 0
+        : 4.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.34)), 0.52) * 5.8
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -12063,10 +12420,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 2.2) * 0.032
-      : cr.type === 'sandwraith' || cr.type === 'riftwraith'
+      : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
         : (facingLeft ? -0.045 : 0.045) + Math.sin(cr.animPhase * 0.28) * 0.028
+      : cr.type === 'riftwraith'
+      ? calmLocomotion
+        ? 0
+        : (facingLeft ? -0.075 : 0.075) + Math.sin(cr.animPhase * 0.24) * 0.036
       : cr.type === 'shadowtwin'
       ? calmLocomotion
         ? 0
@@ -12079,10 +12440,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.34) * 0.032
-      : cr.type === 'vaultguardian' || cr.type === 'voidhulk'
+      : cr.type === 'vaultguardian'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.034
+      : cr.type === 'voidhulk'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.34) * 0.036
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -12163,7 +12528,7 @@ export class BattleEngine {
         : cr.type === 'riftwraith'
         ? 98
         : cr.type === 'voidhulk'
-        ? 122
+        ? 130
         : cr.type === 'shadowtwin'
         ? 80
         : cr.type === 'glyphwisp'
@@ -12268,16 +12633,31 @@ export class BattleEngine {
             if (rem <= 0) continue;
             const gx = g.x - drawX;
             const gy = g.y - drawY;
-            const rad = g.r * (0.65 + 0.35 * rem);
-            ctx.globalAlpha = rem * sandShare * 0.88;
-            ctx.fillStyle = cr.type === 'riftwraith' ? '#2e2550' : '#5c4427';
-            ctx.beginPath();
-            ctx.arc(gx, gy, rad + 0.6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = g.color;
-            ctx.beginPath();
-            ctx.arc(gx, gy, rad, 0, Math.PI * 2);
-            ctx.fill();
+            if (cr.type === 'riftwraith') {
+              // S-455 look: soft elongated violet mist wisps trailing behind Rift Wraith (max 4, fade in 0.6s, off in calm motion).
+              const rad = g.r * (0.72 + 0.55 * (1 - rem));
+              ctx.globalAlpha = rem * sandShare * 0.34;
+              ctx.fillStyle = '#5b21b6';
+              ctx.beginPath();
+              ctx.ellipse(gx, gy, rad * 1.45, rad * 0.82, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalAlpha = rem * sandShare * 0.48;
+              ctx.fillStyle = g.color;
+              ctx.beginPath();
+              ctx.ellipse(gx, gy, rad * 0.92, rad * 0.54, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              const rad = g.r * (0.65 + 0.35 * rem);
+              ctx.globalAlpha = rem * sandShare * 0.88;
+              ctx.fillStyle = '#5c4427';
+              ctx.beginPath();
+              ctx.arc(gx, gy, rad + 0.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = g.color;
+              ctx.beginPath();
+              ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
           ctx.restore();
         }
@@ -12331,6 +12711,12 @@ export class BattleEngine {
       // Cinder Imp source art faces left; mirror when moving right so it sprints head-first
       const flipX = cr.type === 'cinderimp' ? !facingLeft : facingLeft;
       if (flipX) ctx.scale(-1, 1);
+
+      // S-455 look: heavy weight-compression as each of Void Hulk's four legs presses into a step (off in calm motion and when frozen).
+      if (cr.type === 'voidhulk' && !calmLocomotion && !isFrozen) {
+        const press = Math.pow(1 - Math.abs(Math.sin(cr.animPhase * 0.34)), 2);
+        ctx.scale(1 + press * 0.038, 1 - press * 0.042);
+      }
 
       // S-310 look: two small blue jet flames under the Jet Trooper's pack nozzles (steady in calm motion, no flashing)
       if (cr.type === 'jettrooper' && !isFrozen) {
@@ -12410,6 +12796,25 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha * 0.72 * Math.min(1, (cr.glowT || 0) / 0.5);
         ctx.drawImage(
           glowCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
+      // S-455 look: subtle steady pale-lavender readability rim on Rift Wraith so it stays clear on dark grey rock and pale roads;
+      // fades smoothly into the solidVis edge when Ion Beam makes it solid.
+      if (cr.type === 'riftwraith' && (cr.solidVis || 0) < 0.98) {
+        const rimCanvas = this.getRiftWraithRimSprite(sprite.canvas);
+        const sv = Math.max(0, Math.min(1, cr.solidVis || 0));
+        const padX = (BattleEngine.WRAITH_RIM_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.WRAITH_RIM_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.38 * (1 - sv);
+        ctx.drawImage(
+          rimCanvas,
           -drawW * 0.5 - padX,
           -drawH * 0.9 - padY,
           drawW + padX * 2,
@@ -13104,25 +13509,42 @@ export class BattleEngine {
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
       if (p.kind === 'photon') {
-        // S-452 look: AI Studio may restyle. A pale gold ball of light with a soft, steady edge. It never blinks.
-        const size = p.sourceDef?.spec === 'a' ? 1.2 : p.sourceDef?.spec === 'b' ? 0.85 : 1;
+        // S-455 look (was S-452 look): slow, round ball of pale gold light with a soft edge and a short soft tail (no tail in calm motion).
+        // Photon Burst (spec 'a'): bigger ball. Photon Lance (spec 'b'): smaller, brighter ball. Never blinks.
+        const calm = this.isCalmMotion();
+        const variant: 'base' | 'a' | 'b' =
+          p.sourceDef?.spec === 'a' ? 'a' : p.sourceDef?.spec === 'b' ? 'b' : 'base';
+        const tailScale = variant === 'a' ? 1.28 : variant === 'b' ? 0.78 : 1.0;
         ctx.save();
-        ctx.translate(p.x, p.y);
-        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 22 * size);
-        glow.addColorStop(0, '#fffbeb');
-        glow.addColorStop(0.4, 'rgba(253, 230, 138, 0.85)');
-        glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22 * size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fffbeb';
-        ctx.strokeStyle = '#d99a2b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, 9 * size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        if (!calm && p.trailPts && p.trailPts.length >= 2) {
+          const pts = p.trailPts;
+          ctx.lineCap = 'round';
+          for (let i = 1; i < pts.length; i++) {
+            const frac = i / pts.length;
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(frac * 0.22).toFixed(3)})`;
+            ctx.lineWidth = (2.6 + frac * 10.5) * tailScale;
+            ctx.beginPath();
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(255, 251, 235, ${(frac * (variant === 'b' ? 0.56 : 0.42)).toFixed(3)})`;
+            ctx.lineWidth = (1.1 + frac * 4.8) * tailScale;
+            ctx.beginPath();
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+          }
+          const last = pts[pts.length - 1];
+          ctx.strokeStyle = variant === 'b' ? 'rgba(255, 251, 235, 0.58)' : 'rgba(254, 243, 199, 0.46)';
+          ctx.lineWidth = 5.4 * tailScale;
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+        const orb = this.getPhotonOrbSprite(variant);
+        ctx.drawImage(orb, p.x - orb.width * 0.5, p.y - orb.height * 0.5);
         ctx.restore();
         continue;
       }
@@ -16221,6 +16643,51 @@ export class BattleEngine {
       const rad = r.still ? r.r1 : r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - t, 3));
       const alpha = Math.max(0, 1 - t);
       ctx.save();
+      if (r.photonStyle) {
+        // S-455 look: one soft pale-gold ring opening to the exact blast radius r1 and fading in 0.5s, with a light gold wash inside.
+        // No white flash, no shadowBlur. Calm motion (r.still): one thin static ring at exact r1.
+        const fade = Math.max(0, 1 - t * t);
+        ctx.shadowBlur = 0;
+        if (r.still) {
+          ctx.globalAlpha = fade * 0.72;
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = r.lineWidth;
+          ctx.beginPath();
+          ctx.arc(rx, ry, r.r1, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          if (r.fillAlpha && rad > 2) {
+            ctx.globalAlpha = fade * r.fillAlpha;
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Soft outer warm-gold halo
+          ctx.globalAlpha = fade * 0.24;
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = r.lineWidth + 4.4;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          // Main soft pale-gold ring at exact blast radius
+          ctx.globalAlpha = fade * 0.82;
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = Math.max(1.4, r.lineWidth * (1 - t * 0.35));
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          // Gentle warm-cream inner edge (soft, no bright flash)
+          ctx.globalAlpha = fade * 0.36;
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(rx, ry, Math.max(1, rad - 1.2), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (r.gammaStyle) {
         // S-403 look: Gamma Burst soft yellow-green ring that spreads once where the ray lands and fades (no shadowBlur, no flash).
         const fade = Math.max(0, 1 - t * t);

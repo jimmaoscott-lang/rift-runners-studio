@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-25 (S-455): S-455: Rift Edge looks.
+
 ## 2026-12-25 (S-454): S-454: Rift Edge scout reports (studio-code/S-454).
 
 ## 2026-12-25 (S-453): S-453: Rift Edge map, waves and health (studio-code/S-453).
