@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-26 (W8-L2 art): Art bank: added sprite_mirror_knight_1798314786137.jpg (not wired in).
+
+## 2026-12-26 (W8-L2 art): Art bank: added sprite_null_swarm_1798314681570.jpg (not wired in).
+
+## 2026-12-26 (W8-L2 art): Art bank: added sprite_photon_spire_1798314556808.jpg (not wired in).
+
 ## 2026-12-26 (W8-L2 art): Art bank: added map_w8_l2_null_field_1798314298586.jpg (not wired in).
 
 ## 2026-12-26 (S-464): S-464: word sounds retry a failed download, a backup voice, and scout report clips fetched when the card opens (Claude's prewritten code).
