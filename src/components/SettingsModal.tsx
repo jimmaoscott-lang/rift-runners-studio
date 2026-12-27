@@ -59,6 +59,7 @@ import {
   baselinePartsDone,
   skipDueScan,
 } from '../lib/riftScan';
+import { StartFreshPanel } from './StartFreshPanel';
 import {
   copyReportText,
   getStudentCode,
@@ -1913,6 +1914,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     )}
                   </>
                 )}
+
+                {/* S-473: Builder Mode only. */}
+                {builderMode && <StartFreshPanel />}
 
                 {/* Builder-only Difficulty Dials */}
                 {builderMode && (
