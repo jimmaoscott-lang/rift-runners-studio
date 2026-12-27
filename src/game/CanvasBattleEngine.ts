@@ -16074,7 +16074,15 @@ export class BattleEngine {
         ctx.shadowBlur = 0;
         ctx.lineCap = 'round';
         if (calm) {
-          ctx.globalAlpha = 0.78;
+          // S-476 look: the same dark brown edge, steady
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = '#5c3508';
+          ctx.lineWidth = Math.max(1.25, arc.width) + 4.4;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+          ctx.globalAlpha = 0.95;
           ctx.strokeStyle = '#f5d27a';
           ctx.lineWidth = Math.max(1.25, arc.width);
           ctx.beginPath();
@@ -16103,10 +16111,15 @@ export class BattleEngine {
           ctx.strokeStyle = arc.color;
           ctx.lineWidth = arc.width * 1.75;
           traceChain();
+          // S-476 look: a dark brown edge just outside the center line, so the chain shows on the pale road
+          ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * 0.9;
+          ctx.strokeStyle = '#5c3508';
+          ctx.lineWidth = arc.width + 4.4;
+          traceChain();
           // Crisp ivory-gold center filament
-          ctx.globalAlpha = fade * 0.88;
+          ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * 0.95;
           ctx.strokeStyle = arc.coreColor;
-          ctx.lineWidth = arc.width * 0.78;
+          ctx.lineWidth = arc.width;
           traceChain();
 
           // Small soft dot at the spire star origin on the first hop

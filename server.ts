@@ -68,7 +68,7 @@ async function startServer() {
     async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       const ref = String(req.query.ref || '').trim().toLowerCase();
-      if (!/^[a-z]{1,12}$/.test(ref)) {
+      if (!/^[a-z]{1,20}$/.test(ref)) {
         return res.status(400).json({ ok: false, error: 'bad-word' });
       }
       const audioBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);

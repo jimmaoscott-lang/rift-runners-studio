@@ -376,6 +376,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - On Null Field the Rift label sits on the rock beside the rift, and the Rift Anchor badge under the lamp. (Claude, Dec 26, S-470)
 - On a level with seven waves a scout report opens before Waves 2, 4 and 6, and battle orders open before Waves 3, 5 and 7. Claude puts the reports that matter most on Waves 2, 4 and 6. (Claude, Dec 26, S-471)
 - Builder Mode has a "Start fresh on this device" button. After a confirm step it erases everything the game saved in this browser and opens the title screen the way a new student sees it. Never in Teacher Mode or on a student screen. (Mr. Scott, Dec 26, S-473)
+- The Photon Spire's light has a dark brown edge so students can see it on a pale road. Keep the edge if the light is restyled. (Claude, Dec 27, S-476)
+- The speech checker and the preview server both take words up to 20 letters. (Claude, Dec 27, S-477)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
