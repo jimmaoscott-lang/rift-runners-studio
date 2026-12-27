@@ -981,7 +981,7 @@ export function getPatternLocks(
     const done = Boolean(entry?.locked) || (slice.length >= windowSize && correct >= need);
     return {
       vowel: p,
-      label: getPatternRule(p).label,
+      label: (levelId && LEVELS[levelId]?.lockNames?.[p]?.label) || getPatternRule(p).label, // S-478
       recentCount: done ? windowSize : slice.length,
       recentCorrect: done ? need : correct,
       need,

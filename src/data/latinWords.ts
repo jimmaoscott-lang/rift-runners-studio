@@ -96,10 +96,33 @@ export const LATIN_WORDS: Record<string, LatinWord> = {
   interzump: { prefix: 'inter', sounds: ['syl:inter', 'base:zump'] },
   transblap: { prefix: 'trans', sounds: ['syl:trans', 'base:blap'] },
   interflimp: { prefix: 'inter', sounds: ['syl:inter', 'base:flimp'] },
+  // S-478 (Claude, Dec 27): W8-L3 Hydra Pools, new words
+  confirm: { prefix: 'con', base: 'firm', sounds: ['syl:con', 'base:firm'] },
+  confess: { prefix: 'con', sounds: ['syl:con', 'syl:fess'] },
+  comment: { prefix: 'com', shared: true, sounds: ['syl:com', 'syl:ment'] },
+  compose: { prefix: 'com', base: 'pose', sounds: ['syl:com', 'syl:pose'] },
+  insist: { prefix: 'in', sounds: ['syl:in', 'syl:sist'] },
+  inform: { prefix: 'in', base: 'form', sounds: ['syl:in', 'base:form'] },
+  incomplete: { prefix: 'in', base: 'complete', sounds: ['syl:in', 'syl:com', 'syl:plete'] },
+  imbalance: { prefix: 'im', base: 'balance', sounds: ['syl:im', 'syl:bal', 'syl:ance'] },
+  explain: { prefix: 'ex', base: 'plain', sounds: ['syl:ex', 'syl:plain'] },
+  extinct: { prefix: 'ex', sounds: ['syl:ex', 'syl:tinct'] },
+  subside: { prefix: 'sub', base: 'side', sounds: ['base:sub', 'base:side'] },
+  subplot: { prefix: 'sub', base: 'plot', sounds: ['base:sub', 'base:plot'] },
+  interpret: { prefix: 'inter', sounds: ['syl:inter', 'syl:pret'] },
+  interval: { prefix: 'inter', sounds: ['syl:inter', 'syl:val'] },
+  translation: { prefix: 'trans', sounds: ['syl:trans', 'base:lay', 'syl:tion'] },
+  transatlantic: { prefix: 'trans', base: 'atlantic', sounds: ['syl:trans', 'syl:at', 'syl:lan', 'syl:tic'] },
+  conshog: { prefix: 'con', sounds: ['syl:con', 'base:shog'] },
+  imflotch: { prefix: 'im', sounds: ['syl:im', 'base:flotch'] },
+  inzump: { prefix: 'in', sounds: ['syl:in', 'base:zump'] },
+  exflimp: { prefix: 'ex', sounds: ['syl:ex', 'base:flimp'] },
+  subshog: { prefix: 'sub', sounds: ['base:sub', 'base:shog'] },
+  transclug: { prefix: 'trans', sounds: ['syl:trans', 'base:clug'] },
 };
 
 /** in- and im- mean not in these words. */
-export const LATIN_NOT_WORDS = ['inactive', 'indirect', 'invisible', 'impossible', 'imperfect', 'impolite'];
+export const LATIN_NOT_WORDS = ['inactive', 'indirect', 'invisible', 'impossible', 'imperfect', 'impolite', 'incomplete', 'imbalance']; // S-478: the last two
 
 // The loud vowel of the base, as [its place among the checker's sounds, how many sounds the word has]. The mic uses it the way
 // Shifting Sands does (S-425, S-431): a clear other vowel there is a miss or a Sound check.
@@ -114,10 +137,15 @@ export const LATIN_LOUD_VOWEL: Record<string, [number, number]> = {
   subtitle: [4, 8], interact: [5, 8], intersect: [5, 8], interlock: [5, 7], internet: [5, 7], intercept: [5, 8],
   interstate: [6, 8], interrupt: [5, 8], interject: [5, 8], transmit: [6, 8], translate: [6, 8], transplant: [7, 10],
   transaction: [5, 10], transit: [5, 7],
+  // S-478
+  confess: [4, 6], comment: [3, 6], compose: [4, 6], insist: [3, 6], incomplete: [7, 9], imbalance: [3, 8],
+  explain: [5, 7], extinct: [4, 8], subside: [4, 6], subplot: [5, 7], translation: [6, 10], transatlantic: [8, 13],
 };
 export const LATIN_R_VOWEL: Record<string, [number, number][]> = {
   import: [[3, 5]], imperfect: [[3, 8]], export: [[4, 6]], submerge: [[4, 6]], transport: [[6, 8]], transform: [[6, 8]],
   transfer: [[6, 7]],
+  // S-478
+  confirm: [[4, 6]], inform: [[3, 5]],
 };
 
 export function latinOf(word?: string): LatinWord | null {

@@ -75,6 +75,16 @@ export function phraseWords(text: string): string[] {
   return (String(text || '').toLowerCase().match(/[a-z]+/g) || []) as string[];
 }
 
+/** S-479: the words as the card shows them, with the capital letter and the marks: "Explain it," the captain said. One for each word. */
+export function phraseTokens(text: string): string[] {
+  return String(text || '').split(/\s+/).filter((t) => /[a-z]/i.test(t));
+}
+
+/** S-479: the name of a phrase's or a sentence's recorded clip: its words in small letters, no marks (explain it the captain said). */
+export function phraseClip(text: string): string {
+  return phraseWords(text).join(' ');
+}
+
 /** Which words the mic missed (their places). None: the phrase was read right. */
 export function phraseMisses(marks: SealWordMark[]): number[] {
   return marks.map((m, i) => (m.ok || (!m.skipped && PHRASE_SMALL_WORDS.includes(m.w)) ? -1 : i)).filter((i) => i >= 0);

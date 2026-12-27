@@ -2,6 +2,22 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-481): S-481: Hydra Pools clips 1: words, made-up words, word parts and five mark lines (words2). Recorded, blind-checked (Leda), cleaned and normalized, length-checked (all 51 words2 clips under 2.2s, max 2.092s), and appended 51 new "en" clips (29 real words, 10 made-up words, 12 word parts) to public/assets/audio/words2/sprite.mp3 (17093997 bytes, 16.30 MB, 1492 "en" clips) and words2/manifest.json, plus 5 new mark rule lines (rule.mark_period.v1, rule.mark_comma.v1, rule.mark_question.v1, rule.mark_exclamation.v1, rule.mark_quote.v1) to public/assets/audio/ui/sprite.mp3 (12361005 bytes, 11.79 MB, 190 "en" clips) and ui/manifest.json. Left out after hitting the try cap: imflotch (8 tries, flat vowel /æ/), transclug (8 tries, voiced /z/ instead of /s/), syl:bal (5 tries, heard bell/bowel), syl:ance (5 tries, heard ons/ants/ans; Claude will cut from an existing clip). Keys needing more than 2 tries (passed): rule.mark_exclamation.v1 (3), bioplish (3), syl:lan (4), syl:val (4), inzump (5), flimpmeter (5), geoshog (7). check:audio summary: Checked 5403 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1492 "en" clips, 2136.67s, 17093997 bytes (16.30 MB); 0 fails on all 56 newly packed keys (295 problem clips total: pre-existing words/ tails, S-482 clips not yet recorded, and the 4 left-out keys).
+
+## 2026-12-27 (S-480): S-480: Hydra Pools words, locks, battle orders and sentences (studio-code/S-480).
+
+## 2026-12-27 (S-479): S-479: sentence cards (studio-code/S-479).
+
+## 2026-12-27 (S-478): S-478: Hydra Pools word parts: new words and lock names (studio-code/S-478).
+
+## 2026-12-27 (S-488): S-488: a short first sound in an l or r blend opens the Sound check (studio-code/S-488).
+
+## 2026-12-26 (W8-L3 art): Art bank: added sprite_starfall_array_1798351321044.jpg (not wired in).
+
+## 2026-12-26 (W8-L3 art): Art bank: added sprite_shade_lord_1798350759774.jpg (not wired in).
+
+## 2026-12-26 (W8-L3 art): Art bank: added sprite_rift_hydra_1798350593989.jpg (not wired in).
+
 ## 2026-12-26 (W8-L3 art): Art bank: added map_w8_l3_hydra_pools_1798349751704.jpg (not wired in).
 
 ## 2026-12-26 (S-477): S-477: the preview server takes long words on the mic (studio-code/S-477).

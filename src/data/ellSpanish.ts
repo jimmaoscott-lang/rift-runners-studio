@@ -1426,6 +1426,38 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   collect: { es: 'coleccionar o recoger', enDef: 'To pick up and keep things.' },
   connect: { es: 'conectar', enDef: 'To join or link things.' },
   follow: { es: 'seguir', enDef: 'To go after someone.' },
+  // S-480: World 8 Level 3, Hydra Pools (Claude, Dec 27). New lines for the Spanish teacher review.
+  confirm: { es: 'confirmar', enDef: 'To make sure, or say for sure, that something is true.' },
+  confess: { es: 'confesar', enDef: 'To admit that you did something wrong.' },
+  comment: { es: 'comentario', enDef: 'Something you say or write about a topic.' },
+  compose: { es: 'componer', enDef: 'To write or make something, like a song or a letter.' },
+  insist: { es: 'insistir', enDef: 'To say something firmly and not give in.' },
+  incomplete: { es: 'incompleto', enDef: 'Not finished; a part is missing.' },
+  imbalance: { es: 'desequilibrio', enDef: 'When two sides are not equal.' },
+  extinct: { es: 'extinto', enDef: 'Gone forever, with none left alive.' },
+  subside: { es: 'disminuir', enDef: 'To calm down or get less strong.' },
+  subplot: { es: 'trama secundaria', enDef: 'A smaller story inside a bigger story.' },
+  interpret: { es: 'interpretar', enDef: 'To work out or tell what something means.' },
+  interval: { es: 'intervalo', enDef: 'The time or space between two things.' },
+  translation: { es: 'traducción', enDef: 'Words changed from one language into another.' },
+  transatlantic: { es: 'transatlántico', enDef: 'Going across the Atlantic Ocean.' },
+  telescopic: { es: 'telescópico', enDef: 'Able to make far things look near, like a telescope.' },
+  telethon: { es: 'teletón', enDef: 'A long TV show that raises money.' },
+  automated: { es: 'automatizado', enDef: 'Run by machines, with little help from people.' },
+  autonomy: { es: 'autonomía', enDef: 'The freedom to make your own choices.' },
+  photographer: { es: 'fotógrafo', enDef: 'A person who takes pictures with a camera.' },
+  photons: { es: 'fotones', enDef: 'Tiny bits of light.' },
+  microbes: { es: 'microbios', enDef: 'Living things too tiny to see without a microscope.' },
+  microscopes: { es: 'microscopios', enDef: 'Tools that make tiny things look big.' },
+  biome: { es: 'bioma', enDef: 'A big area with its own weather, plants and animals, like a desert.' },
+  biotech: { es: 'biotecnología', enDef: 'The use of living things to make products.' },
+  geographic: { es: 'geográfico', enDef: 'About places on the earth.' },
+  geographer: { es: 'geógrafo', enDef: 'A person who studies the earth and its places.' },
+  zoology: { es: 'zoología', enDef: 'The study of animals.' },
+  methodology: { es: 'metodología', enDef: 'The set of steps used to study or do something.' },
+  odometer: { es: 'odómetro', enDef: 'The tool in a car that shows how far it has gone.' },
+  graphical: { es: 'gráfico', enDef: 'Shown with pictures or graphs.' },
+
   // S-466: World 8 Level 2, Null Field (Claude, Dec 26). New lines for the Spanish teacher review.
   telephone: { es: 'teléfono', enDef: 'A tool for talking to someone who is far away.' },
   telegraph: { es: 'telégrafo', enDef: 'An old machine that sent messages far away by wire.' },
@@ -3101,6 +3133,16 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
     'Las runas se apagaron y las dos puertas están cerradas. El campamento está a salvo.',
   ],
   'w7-l02-def-v1-1': [
+    'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
+  ],
+  // S-480 (Claude). New lines for the Spanish teacher review.
+  'w8-l03-open-v1-1': [
+    'Estas son las Pozas de la Hidra. Un camino rodea una poza larga hasta nuestro campamento, y ninguna torre puede estar en el agua. Ya conoces estas partes de palabras, así que puedes leer palabras que no has visto antes. También leerás oraciones completas. Deja que los signos le digan a tu voz qué hacer. Defiende el campamento.',
+  ],
+  'w8-l03-vic-v1-1': [
+    'El agua está quieta y el campamento está a salvo. El corazón del rift ya está cerca.',
+  ],
+  'w8-l03-def-v1-1': [
     'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
   ],
   // S-466 (Claude). New lines for the Spanish teacher review.

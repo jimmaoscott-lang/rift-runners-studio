@@ -1022,6 +1022,60 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-480 (Claude, Dec 27): Hydra Pools battle orders, from docs/W8-L3-ORDERS.md (48, checked decodable for W8-L3 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l3_orders.py). 15 are dialogue. The Starfall Array is "the star
+// tower", the Rift Hydra "the hydra", the Rift Anchor "the camp". Do not change an order, key or choice without Claude.
+export const W8_L3_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w8c01', text: "\"Do not complain about the cost,\" the captain said. \"The star tower is worth it.\"", key: 'complain', others: ['compose', 'subtract'] },
+  { id: 'w8c02', text: "Wait for the command to start the wave.", key: 'command', others: ['impact', 'photon'] },
+  { id: 'w8c03', text: "\"You can not convince a hydra to turn back,\" the scout said.", key: 'convince', others: ['inspect', 'compose'] },
+  { id: 'w8c04', text: "Do not conclude that the job is over when a hydra drops.", key: 'conclude', others: ['complain', 'transmit'] },
+  { id: 'w8c05', text: "Inspect the road round the pool before you build.", key: 'inspect', others: ['submerge', 'explode'] },
+  { id: 'w8c06', text: "A shade lord is invisible until a radar finds it.", key: 'invisible', others: ['impossible', 'incomplete'] },
+  { id: 'w8c07', text: "\"It is impossible to build in the pool,\" the scout said.", key: 'impossible', others: ['invisible', 'automatic'] },
+  { id: 'w8c08', text: "The impact of a star bolt can reach a wide patch of road.", key: 'impact', others: ['imbalance', 'autograph'] },
+  { id: 'w8c09', text: "\"Can you confirm that the hydra split?\" the captain asked.", key: 'confirm', others: ['command', 'compose'] },
+  { id: 'w8c10', text: "\"I confess, I did not see the shade lord,\" the scout said.", key: 'confess', others: ['inspect', 'subtract'] },
+  { id: 'w8c11', text: "The captain had one comment on the plan: \"Radar first.\"", key: 'comment', others: ['imbalance', 'photon'] },
+  { id: 'w8c12', text: "Insist on a radar before the first shade lord comes.", key: 'insist', others: ['comment', 'confess'] },
+  { id: 'w8c13', text: "\"Three more!\" the scouts exclaim each time a hydra drops.", key: 'exclaim', others: ['subtract', 'submerge'] },
+  { id: 'w8c14', text: "Each bolt will explode when it hits the road.", key: 'explode', others: ['exclaim', 'interpret'] },
+  { id: 'w8c15', text: "The pool would submerge a photon mast, so build on dry ground.", key: 'submerge', others: ['exclaim', 'subtract'] },
+  { id: 'w8c16', text: "Subtract the cost of a radar before you save for the star tower.", key: 'subtract', others: ['submerge', 'intercept'] },
+  { id: 'w8c17', text: "\"Do not interrupt a scout in the middle of a report,\" the captain said.", key: 'interrupt', others: ['submerge', 'explode'] },
+  { id: 'w8c18', text: "Intercept the three tiny beasts before they reach the camp.", key: 'intercept', others: ['interpret', 'subtract'] },
+  { id: 'w8c19', text: "\"Transmit the report now!\" the captain yelled. \"A shade lord is on the road!\"", key: 'transmit', others: ['explode', 'submerge'] },
+  { id: 'w8c20', text: "A truck can transport one star tower at a time.", key: 'transport', others: ['transmit', 'interpret'] },
+  { id: 'w8c21', text: "Can a scout explain why zap did not hurt the three tiny beasts?", key: 'explain', others: ['intercept', 'subtract'] },
+  { id: 'w8c22', text: "The scouts wish that the hydra was extinct.", key: 'extinct', others: ['invisible', 'incomplete'] },
+  { id: 'w8c23', text: "Wait for the splash to subside, then count the beasts.", key: 'subside', others: ['exclaim', 'transmit'] },
+  { id: 'w8c24', text: "The interval between star bolts is long, so make each one count.", key: 'interval', others: ['translation', 'imbalance'] },
+  { id: 'w8c25', text: "\"Hand me the telescope,\" the captain said. \"I think the hydra just split.\"", key: 'telescope', others: ['microscope', 'thermometer'] },
+  { id: 'w8c26', text: "Telephone the camp when the first hydra drops.", key: 'telephone', others: ['photograph', 'autograph'] },
+  { id: 'w8c27', text: "The star tower is automatic, but it can not hit what it can not see.", key: 'automatic', others: ['extinct', 'invisible'] },
+  { id: 'w8c28', text: "\"Will the shade lord autograph my report?\" a scout joked.", key: 'autograph', others: ['photograph', 'submerge'] },
+  { id: 'w8c29', text: "You can not photograph a shade lord without a radar.", key: 'photograph', others: ['telephone', 'autograph'] },
+  { id: 'w8c30', text: "The shell of a shade lord can not stop a photon.", key: 'photon', others: ['microbe', 'telescope'] },
+  { id: 'w8c31', text: "A microscope will not help you find a shade lord.", key: 'microscope', others: ['radar', 'sniper'] },
+  { id: 'w8c32', text: "\"Speak into the microphone!\" the captain yelled. \"The star tower is too loud!\"", key: 'microphone', others: ['telescope', 'microscope'] },
+  { id: 'w8c33', text: "The scout has a telescopic lens to watch the far side of the pool.", key: 'telescopic', others: ['microscopic', 'geographic'] },
+  { id: 'w8c34', text: "The camp held a telethon to pay for one star tower.", key: 'telethon', others: ['telephone', 'telescope'] },
+  { id: 'w8c35', text: "The radar is automated, so it scans the road with no help.", key: 'automated', others: ['impossible', 'incomplete'] },
+  { id: 'w8c36', text: "The star tower has no autonomy. It needs a radar to see a shade lord.", key: 'autonomy', others: ['microphone', 'autograph'] },
+  { id: 'w8c37', text: "Biology tells us that a beast can not split into three. The hydra did not read that book.", key: 'biology', others: ['geology', 'geography'] },
+  { id: 'w8c38', text: "\"My biography will have a whole page on this hydra,\" the captain said.", key: 'biography', others: ['geometry', 'thermometer'] },
+  { id: 'w8c39', text: "The geology of the pool is strange: no rock, just rift water.", key: 'geology', others: ['zoology', 'geometry'] },
+  { id: 'w8c40', text: "Use geometry to aim the star tower at the far side of the pool.", key: 'geometry', others: ['biology', 'zoology'] },
+  { id: 'w8c41', text: "The graph of each wave has a spike when a hydra splits.", key: 'graph', others: ['biography', 'thermometer'] },
+  { id: 'w8c42', text: "The scout card has a graphic of the pool and the road round it.", key: 'graphic', others: ['kilometer', 'biography'] },
+  { id: 'w8c43', text: "\"Check the thermometer,\" the scout said. \"The rift water is close to ice.\"", key: 'thermometer', others: ['odometer', 'telescope'] },
+  { id: 'w8c44', text: "\"I ran a kilometer to bring you this report,\" the scout said.", key: 'kilometer', others: ['graph', 'geographer'] },
+  { id: 'w8c45', text: "The hydra pool is a cold, wet biome.", key: 'biome', others: ['graph', 'kilometer'] },
+  { id: 'w8c46', text: "Who drew the pool and the road? Ask the camp geographer.", key: 'geographer', others: ['thermometer', 'telescope'] },
+  { id: 'w8c47', text: "A zoology book has no page on the rift hydra.", key: 'zoology', others: ['geometry', 'geology'] },
+  { id: 'w8c48', text: "The odometer on the scout truck shows a lot of laps round the pool.", key: 'odometer', others: ['thermometer', 'autograph'] },
+];
+
 // S-466 (Claude, Dec 26): Null Field battle orders, from docs/W8-L2-ORDERS.md (48, checked decodable for W8-L2 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l2_orders.py). The Photon Spire is "the photon mast", the Mirror
 // Knight "the glass knight", the Rift Anchor "the camp". Do not change an order, key or choice without Claude.
@@ -1322,6 +1376,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w7-l5': W7_L5_BATTLE_ORDERS,
   'w8-l1': W8_L1_BATTLE_ORDERS,
   'w8-l2': W8_L2_BATTLE_ORDERS,
+  'w8-l3': W8_L3_BATTLE_ORDERS,
 });
 
 /**

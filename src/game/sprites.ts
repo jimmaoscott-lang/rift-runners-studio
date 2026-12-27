@@ -163,6 +163,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w7-l5': '/src/assets/images/map_w7_l5_keeper_throne_1798154550000.jpg', // S-438
   'w8-l1': '/src/assets/images/map_w8_l1_rift_edge_1798226082343.jpg', // S-453
   'w8-l2': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-470
+  'w8-l3': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-480: stand-in until the World batch
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {

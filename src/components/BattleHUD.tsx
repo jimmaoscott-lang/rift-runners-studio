@@ -921,7 +921,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             {locks.map((lk, idx) => {
               const st = getLockStyle(lk.vowel, idx);
               const fillCount = lk.done ? lk.need : Math.min(lk.need, lk.recentCorrect);
-              const shortTag = getPatternRule(lk.vowel).shortLabel || lk.vowel;
+              const shortTag = level.lockNames?.[lk.vowel]?.shortLabel || getPatternRule(lk.vowel).shortLabel || lk.vowel; // S-478
               const justSealed = Boolean(lockBonusFlash?.patterns.includes(lk.vowel));
               const statusContent = (
                 <>

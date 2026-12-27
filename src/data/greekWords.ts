@@ -98,6 +98,29 @@ export const GREEK_WORDS: Record<string, GreekWord> = {
   blapgraph: { part: 'graph', sounds: ['base:blap', 'base:graph'] },
   clugmeter: { part: 'meter', sounds: ['base:clug', 'base:meter'] },
   zumpgraph: { part: 'graph', sounds: ['base:zump', 'base:graph'] },
+  // S-478 (Claude, Dec 27): W8-L3 Hydra Pools, new words
+  telescopic: { part: 'tele', sounds: ['syl:tele', 'syl:scop', 'syl:ic'] },
+  telethon: { part: 'tele', sounds: ['syl:tele', 'syl:thon'] },
+  automated: { part: 'auto', sounds: ['base:auto', 'base:may', 'syl:ted'] },
+  autonomy: { part: 'auto', card: 'strong_beat', shift: true, sounds: ['base:auto', 'syl:no', 'syl:my'] },
+  photographer: { part: 'photo', card: 'strong_beat', shift: true, sounds: ['base:photo', 'syl:gra', 'syl:fer'] },
+  photons: { part: 'photo', card: 'ph_f', sounds: ['syl:fo', 'syl:tons'] },
+  microbes: { part: 'micro', sounds: ['base:my', 'syl:crobes'] },
+  microscopes: { part: 'micro', first: 5, base: 'scopes', sounds: ['syl:micro', 'base:scopes'] },
+  biome: { part: 'bio', sounds: ['base:by', 'syl:ome'] },
+  biotech: { part: 'bio', first: 3, base: 'tech', card: 'ch_k', sounds: ['syl:bio', 'syl:tech'] },
+  geographic: { part: 'geo', first: 3, base: 'graphic', card: 'ph_f', sounds: ['syl:geo', 'base:graph', 'syl:ic'] },
+  geographer: { part: 'geo', card: 'strong_beat', shift: true, sounds: ['syl:geo', 'syl:gra', 'syl:fer'] },
+  zoology: { part: 'ology', card: 'ology', sounds: ['syl:zo', 'syl:ology'] },
+  methodology: { part: 'ology', card: 'ology', sounds: ['base:method', 'syl:ology'] },
+  odometer: { part: 'meter', card: 'strong_beat', shift: true, sounds: ['syl:o', 'syl:do', 'base:meter'] },
+  graphical: { part: 'graph', card: 'ph_f', sounds: ['base:graph', 'syl:i_soft', 'syl:cal'] },
+  telezump: { part: 'tele', sounds: ['syl:tele', 'base:zump'] },
+  autoclug: { part: 'auto', sounds: ['base:auto', 'base:clug'] },
+  microvump: { part: 'micro', sounds: ['syl:micro', 'base:vump'] },
+  geoshog: { part: 'geo', sounds: ['syl:geo', 'base:shog'] },
+  bioplish: { part: 'bio', sounds: ['syl:bio', 'base:plish'] },
+  flimpmeter: { part: 'meter', sounds: ['base:flimp', 'base:meter'] },
 };
 
 // The loud vowel of the word, as [its place among the checker's sounds, how many sounds the word has]. The mic uses it the way
@@ -114,6 +137,10 @@ export const GREEK_LOUD_VOWEL: Record<string, [number, number]> = {
   graphics: [2, 7], graphite: [2, 6], graphing: [2, 6], phonograph: [1, 8], polygraph: [1, 8], infographic: [6, 10],
   meter: [1, 4], thermometer: [3, 8], speedometer: [4, 9], kilometer: [3, 8], centimeter: [1, 9], millimeter: [1, 8],
   diameter: [2, 7], perimeter: [3, 8],
+  // S-478
+  telescopic: [6, 10], telethon: [1, 7], automated: [0, 8], autonomy: [2, 7], photographer: [3, 9], photons: [1, 6],
+  microbes: [1, 7], microscopes: [1, 10], biome: [1, 4], biotech: [1, 6], geographic: [5, 9], geographer: [2, 8],
+  zoology: [2, 7], methodology: [5, 10], odometer: [2, 7], graphical: [2, 8],
 };
 export const GREEK_R_VOWEL: Record<string, [number, number][]> = {
   biodiversity: [[6, 11]], geothermal: [[4, 8]],

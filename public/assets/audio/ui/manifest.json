@@ -740,6 +740,26 @@
     "rule.ch_k.v1": [
       1513.7663,
       5.7687
+    ],
+    "rule.mark_period.v1": [
+      1520.1121,
+      4.6842
+    ],
+    "rule.mark_comma.v1": [
+      1525.097,
+      3.4353
+    ],
+    "rule.mark_question.v1": [
+      1528.8217,
+      4.5126
+    ],
+    "rule.mark_exclamation.v1": [
+      1533.6277,
+      5.0507
+    ],
+    "rule.mark_quote.v1": [
+      1538.9626,
+      5.7879
     ]
   },
   "es": {

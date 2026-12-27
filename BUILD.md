@@ -378,6 +378,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - Builder Mode has a "Start fresh on this device" button. After a confirm step it erases everything the game saved in this browser and opens the title screen the way a new student sees it. Never in Teacher Mode or on a student screen. (Mr. Scott, Dec 26, S-473)
 - The Photon Spire's light has a dark brown edge so students can see it on a pale road. Keep the edge if the light is restyled. (Claude, Dec 27, S-476)
 - The speech checker and the preview server both take words up to 20 letters. (Claude, Dec 27, S-477)
+- A word that starts with an l or r blend (blast, clock, grin) is not refused for a short first sound when the rest of the word is clear. It passes and the Forge asks one Sound check. (Claude, from Mr. Scott's mic tries, Dec 27, S-488)
+- A level may group two older locks into one (lockGroups) and give that lock its own name (lockNames). The words keep their older rule cards, tiles and mic rules. (Claude, Dec 27, S-478)
+- Sentence cards are whole sentences of 4 or 5 words with their marks. The marks are taught and never scored: the mic checks the words only. (Mr. Scott and Claude, Dec 27, S-479)
+- After a sentence is read right on the mic, the card plays the recorded sentence once so the student hears the mark. One tap goes on. (Mr. Scott, Dec 27, S-479)
+- Hydra Pools is World 8 Level 3, with 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. No new word part: four Rift Locks mix the parts of Rift Edge and Null Field, half words that come back and half new words. (Claude, Dec 27, S-480)
+- Hydra Pools cards say "the star tower" for the Starfall Array, because starfall and array can not be read yet. (Mr. Scott, Dec 27, S-480)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Sparkles, Volume2 } from 'lucide-react';
 import type { PhraseEntry } from '../data/phrases';
-import { PHRASE_LINE, PHRASE_LINE_ES } from '../data/phrases';
+import { MARK_LINES, PHRASE_LINE, PHRASE_LINE_ES } from '../data/phrases';
 import { sound } from '../lib/audio';
-import { phraseMisses, PhraseQuiet, phraseWords } from '../lib/phraseCard';
+import { phraseClip, phraseMisses, PhraseQuiet, phraseTokens, phraseWords } from '../lib/phraseCard';
 import { canReadSealAloud, startSealRead, type SealReader } from '../lib/sealReading';
 import { speech } from '../lib/speech';
 
 // S-449 (Claude, Dec 25): the phrase card in the Rune Forge. The student reads a phrase of 3 to 5 words. With the mic: read it aloud,
 // and a missed word turns amber. By tap: read it, hear three phrases, pick the match. No timer and no speed number, ever.
+// S-479 (Claude, Dec 27): an entry with a mark is a sentence card. It shows the capital letter and the marks and the line for its mark.
+// The mic checks the words and never the marks. After a right read aloud the recorded sentence plays once, so the student hears what
+// the mark sounds like; one tap goes on. By tap the choices already play it.
 // AI Studio may change how it looks. The rules, the words and the order of the steps are Claude's.
 
 export interface PhraseResult {
@@ -65,6 +68,9 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
   onDone,
 }) => {
   const words = useMemo(() => phraseWords(phrase.text), [phrase.text]);
+  const shown = useMemo(() => (phrase.mark ? phraseTokens(phrase.text) : words), [phrase, words]); // S-479
+  const noun = phrase.mark ? 'sentence' : 'phrase'; // S-479
+  const lines = phrase.mark ? MARK_LINES[phrase.mark] : [{ id: 'rule.phrase.v1', line: PHRASE_LINE, es: PHRASE_LINE_ES }]; // S-479
   const choices = useMemo(() => mix([phrase.text, ...phrase.others]), [phrase]);
   const [tries, setTries] = useState(0);
   const [speakTries, setSpeakTries] = useState(0);
@@ -74,17 +80,18 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
   const [missed, setMissed] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [out, setOut] = useState<number[]>([]);
-  const [phase, setPhase] = useState<'idle' | 'opening' | 'reading' | 'checking'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'opening' | 'reading' | 'checking' | 'model'>('idle'); // S-479: model, the recorded sentence plays
   const [level, setLevel] = useState(0);
   const readerRef = useRef<SealReader | null>(null);
   const doneRef = useRef(false);
+  const modelRef = useRef(false); // S-479
 
   const canMic = micAllowed && canReadSealAloud();
   const listening = phase !== 'idle';
   const hideChoices = canMic && !revealed && speakTries < speakFirst;
 
   useEffect(() => {
-    onFeedback(canMic ? 'Read the whole phrase aloud.' : 'Read the phrase. Tap each number to hear a phrase, and pick the match.');
+    onFeedback(canMic ? `Read the whole ${noun} aloud.` : `Read the ${noun}. Tap each number to hear a ${noun}, and pick the match.`);
     onDetail('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phrase.id]);
@@ -108,6 +115,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         readerRef.current = null;
         sound.duck(0);
       }
+      if (modelRef.current) sound.stopSpeaking(); // S-479
       onBusy(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,11 +131,28 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     [onDone, revealed, tries, usedHelp]
   );
 
+  // S-479: the sentence was read right on the mic. Its recorded clip plays once, then the card is done. No clip: done at once.
+  const hearModel = () => {
+    const clip = phraseClip(phrase.text);
+    if (!phrase.mark || !sound.hasWordClip(clip)) {
+      finish('speak');
+      return;
+    }
+    const goOn = () => {
+      modelRef.current = false;
+      finish('speak');
+    };
+    modelRef.current = true;
+    setPhase('model');
+    onFeedback('Right! Now hear how the marks sound.');
+    void Promise.race([sound.speakWord(clip), new Promise((r) => window.setTimeout(r, 6000))]).then(goOn, goOn);
+  };
+
   const showAnswer = () => {
     setRevealed(true);
     setSelected(choices.indexOf(phrase.text));
-    onFeedback(canMic ? 'Listen to the phrase, then say it or tap Forge.' : 'Listen to the phrase, then tap Forge.');
-    void sound.speakWord(phrase.text);
+    onFeedback(canMic ? `Listen to the ${noun}, then say it or tap Forge.` : `Listen to the ${noun}, then tap Forge.`);
+    void sound.speakWord(phraseClip(phrase.text));
   };
 
   const hearWord = (w: string) => {
@@ -142,13 +167,20 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     setUsedHelp(true);
     onHelp();
     sound.sfx('tap');
-    void sound.speakWord(phrase.text);
+    void sound.speakWord(phraseClip(phrase.text));
   };
 
   const sayIt = () => {
     if (disabled || heat || !canMic) return;
     if (phase === 'reading') {
       readerRef.current?.next();
+      return;
+    }
+    if (phase === 'model') {
+      // S-479: a tap skips the rest of the recorded sentence.
+      modelRef.current = false;
+      sound.stopSpeaking();
+      finish('speak');
       return;
     }
     if (listening) return;
@@ -161,7 +193,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     readerRef.current = startSealRead([phrase.text], {
       onSentence: () => {
         setPhase('reading');
-        onFeedback('Read the whole phrase. Tap the button when you are done.');
+        onFeedback(`Read the whole ${noun}. Tap the button when you are done.`);
       },
       onLevel: (rms) => {
         setLevel(Math.min(1, rms * 9));
@@ -185,7 +217,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
             onFeedback('The mic could not check that one. Use the sound choices below.');
           } else {
             setNoScore((n) => n + 1);
-            onFeedback(res.why === 'quiet' ? 'The mic caught no words. Press SAY IT and read the phrase.' : 'The checker missed that one. Press SAY IT and read it again.');
+            onFeedback(res.why === 'quiet' ? `The mic caught no words. Press SAY IT and read the ${noun}.` : 'The checker missed that one. Press SAY IT and read it again.');
           }
           return;
         }
@@ -194,7 +226,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         onDetail(`phrase: ${marks.map((m) => m.w + (m.ok ? '' : m.skipped ? ' (skipped)' : ' (missed)')).join(' ')}`);
         setMissed(miss);
         if (miss.length === 0) {
-          finish('speak');
+          hearModel(); // S-479
           return;
         }
         const next = tries + 1;
@@ -202,7 +234,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         setSpeakTries((n) => n + 1);
         sound.sfx('soft');
         onWrong();
-        if (next === 1) onFeedback('Look at the amber words. Then read the whole phrase again.');
+        if (next === 1) onFeedback(`Look at the amber words. Then read the whole ${noun} again.`);
         else showAnswer();
       },
     }, { phrase: true });
@@ -212,7 +244,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     if (disabled || heat || listening || out.includes(i)) return;
     setSelected(i);
     sound.sfx('tap');
-    void sound.speakWord(choices[i]);
+    void sound.speakWord(phraseClip(choices[i]));
   };
 
   const forge = () => {
@@ -230,7 +262,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     setTries(next);
     sound.sfx('soft');
     onWrong();
-    if (next === 1) onFeedback('One word was different. Look at the amber word and read the phrase again.');
+    if (next === 1) onFeedback(`One word was different. Look at the amber word and read the ${noun} again.`);
     else showAnswer();
   };
 
@@ -258,12 +290,12 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     <div data-phrase-card="true" className="mt-2">
       <div className="flex flex-col items-center rounded-2xl border-2 border-cyan-400/60 bg-[#1c1540] px-3 py-2.5 shadow-inner">
         <div className="flex w-full items-center justify-between gap-2">
-          <div className="truncate text-[11px] font-bold text-cyan-200">Phrase · {lockLabel}</div>
+          <div className="truncate text-[11px] font-bold text-cyan-200">{phrase.mark ? 'Sentence' : 'Phrase'} · {lockLabel}</div>
           <button
             type="button"
             onClick={hearPhrase}
-            title="Hear the phrase. You still get crystals."
-            aria-label="Hear the phrase"
+            title={`Hear the ${noun}. You still get crystals.`}
+            aria-label={`Hear the ${noun}`}
             className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-purple-400/60 bg-[#2a2159] text-cyan-300 hover:border-cyan-300 hover:text-white"
           >
             <Volume2 className="h-3.5 w-3.5" />
@@ -281,21 +313,26 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
                 missed.includes(i) ? 'bg-amber-500/25 text-amber-200 underline decoration-amber-400 underline-offset-4' : 'text-white hover:text-cyan-200'
               }`}
             >
-              {w}
+              {shown[i] ?? w}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => void sound.speakUI('rule.phrase.v1', PHRASE_LINE)}
-          className="mt-1.5 inline-flex cursor-pointer items-start gap-1.5 text-left text-[11px] leading-snug text-purple-100/90 hover:text-white"
-        >
-          <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-cyan-300" />
-          <span>
-            {PHRASE_LINE}
-            {spanishRules && <span className="block text-cyan-200/95">{PHRASE_LINE_ES}</span>}
-          </span>
-        </button>
+        {lines.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            data-phrase-line={l.id}
+            disabled={phase === 'model'}
+            onClick={() => void sound.speakUI(l.id, l.line)}
+            className="mt-1.5 inline-flex cursor-pointer items-start gap-1.5 text-left text-[11px] leading-snug text-purple-100/90 hover:text-white"
+          >
+            <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-cyan-300" />
+            <span>
+              {l.line}
+              {spanishRules && <span className="block text-cyan-200/95">{l.es}</span>}
+            </span>
+          </button>
+        ))}
       </div>
 
       {canMic && (
@@ -305,15 +342,15 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
           onClick={sayIt}
           data-phrase-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
-            listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
+            phase === 'model' ? 'border-cyan-300 bg-cyan-700 text-white' : listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
           } ${off ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
             <Mic className="h-4 w-4" />
-            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : 'SAY IT'}</span>
+            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : phase === 'model' ? 'LISTEN (TAP TO GO ON)' : 'SAY IT'}</span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{payFor({ mode: 'speak', tries, usedHelp, revealed })}</span>}
           </span>
-          {listening && (
+          {listening && phase !== 'model' && (
             <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-rose-950/70">
               <span className="block h-full bg-amber-300" style={{ width: `${Math.max(6, Math.round(level * 100))}%` }} />
             </span>
@@ -331,7 +368,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
                 data-phrase-choice={i + 1}
                 disabled={off || listening || out.includes(i)}
                 onClick={() => pick(i)}
-                aria-label={`Phrase ${i + 1}`}
+                aria-label={`${phrase.mark ? 'Sentence' : 'Phrase'} ${i + 1}`}
                 className={`flex items-center justify-center gap-1.5 rounded-xl border-2 py-2 transition-colors ${
                   out.includes(i)
                     ? 'cursor-not-allowed border-purple-900/50 bg-[#100c24] text-slate-600'

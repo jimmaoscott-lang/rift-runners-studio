@@ -343,7 +343,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   ? `Boss · ${lv.vowels.length > 3 ? `All ${lv.vowels.length}` : lv.vowels.join(' · ')}`
                   : lv.vowels.length >= 5
                   ? `All ${lv.vowels.length}`
-                  : lv.vowels.map((k) => getPatternRule(k).shortLabel || k).join(' · ');
+                  : lv.vowels.map((k) => lv.lockNames?.[k]?.shortLabel || getPatternRule(k).shortLabel || k).join(' · '); // S-478
 
                 return (
                   <button

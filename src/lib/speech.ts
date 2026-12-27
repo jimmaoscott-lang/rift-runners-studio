@@ -1163,6 +1163,15 @@ const BLEND_LEAD_CLEAN_LIQUID_FLOOR = 75;
 const BLEND_LEAD_NEAR_SWAPS: Record<string, string[]> = {
   b: ['p', 'd'], p: ['b'], d: ['b', 't'], t: ['d'], k: ['g'], g: ['k'], f: ['v', 'θ'], s: ['ʃ', 'z'],
 };
+// S-488 (Claude, Dec 27): the first sound of an l or r blend (the b of blast) is very short in normal speech. Mr. Scott's
+// right readings of blast and blend were refused 5 times in 13 unless he stressed the b: the rest of the word scored 85 or
+// more and only the checker's first guess for the b was another sound. His planned wrong reading "last" passed with the
+// same scores, so that first guess cannot tell the two apart. When the first sound scored at least BLEND_LEAD_DOUBT_LEAD,
+// the l or r is clean, the whole word scored well and the checker did not write the word without its first sound, this
+// is no longer a miss. It is a doubt, as in S-406: the word passes and the Forge asks one Sound check.
+const BLEND_LEAD_DOUBT_LEAD = 40;
+const BLEND_LEAD_DOUBT_LIQUID = 84;
+const BLEND_LEAD_DOUBT_WORD = 85;
 
 // S-368 (Claude, Dec 22): Vault Gate. A word with an ending (jumped, boxes, hoping) is scored in two pieces. The base's
 // sounds go through the base word's own rule from its earlier level, so hoped and hopped are told apart by the vowel. The
@@ -2411,6 +2420,7 @@ export function scoreAzureWord(
   }
 
   // Catch initial L-blend and R-blend drops or l/r swaps (bl, cl, fr, gr, etc.) while honoring Personal Voice Profiles.
+  let blendLeadDoubt: { expected: string; heard: string } | null = null; // S-488
   const initBlendMatch = targetLower.match(/^(bl|cl|fl|gl|pl|sl|br|cr|dr|fr|gr|pr|tr)/);
   if (initBlendMatch && !digraphSwapMiss && consPh.length >= 2) {
     const blendKey = initBlendMatch[1];
@@ -2476,11 +2486,25 @@ export function scoreAzureWord(
         (mismatchedLead && !leadSwallowedByLiquid && leadSc < leadOtherFloor) ||
         (leadSwallowedByLiquid && (leadSc < BLEND_LEAD_SWALLOW_FLOOR || heardDroppedLead))
       ) {
-        digraphSwapMiss = true;
-        digraphBorderlineMiss = !mismatchedLead && leadSc >= 20;
-        digraphExpected = blendKey;
-        digraphHeard = ipaToPlainSound(leadTop);
-        digraphScore = Math.round(leadSc);
+        // S-488: a short first sound with a clean rest of the word is a doubt (a Sound check), not a miss.
+        const leadUnsure =
+          mismatchedLead &&
+          leadSc >= BLEND_LEAD_DOUBT_LEAD &&
+          liqSc >= BLEND_LEAD_DOUBT_LIQUID &&
+          !mismatchedLiquid &&
+          Math.round(w.accuracy || 0) >= BLEND_LEAD_DOUBT_WORD &&
+          !heardDroppedLead &&
+          !heardSingleWord;
+        if (leadUnsure) {
+          blendLeadDoubt = { expected: blendKey, heard: ipaToPlainSound(leadTop) || String(leadTop || '') };
+          digraphDetail += ' (lead unsure)';
+        } else {
+          digraphSwapMiss = true;
+          digraphBorderlineMiss = !mismatchedLead && leadSc >= 20;
+          digraphExpected = blendKey;
+          digraphHeard = ipaToPlainSound(leadTop);
+          digraphScore = Math.round(leadSc);
+        }
       }
     }
   }
@@ -2924,7 +2948,11 @@ export function scoreAzureWord(
   if (passed) {
     diagnostic = {
       kind: 'pass',
-      ...(vowelDoubt || orDoubt || longENear ? { doubt: { expected: rControlled ? explicitKey : ipaToPlainSound(want) || want, heard: doubtHeard } } : {}),
+      ...(vowelDoubt || orDoubt || longENear
+        ? { doubt: { expected: rControlled ? explicitKey : ipaToPlainSound(want) || want, heard: doubtHeard } }
+        : blendLeadDoubt
+        ? { doubt: blendLeadDoubt } // S-488
+        : {}),
       score: Math.round(w.accuracy || 0),
       usedGrace: graceActive,
       usedProfile: Boolean(activeProfile || usedSpanishL1),

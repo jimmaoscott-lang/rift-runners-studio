@@ -3643,6 +3643,9 @@ BUILD_GROUND['w8-l2'] = [
     [53, 147],
   ];
 
+// S-480: Hydra Pools (W8-L3) stands in on Null Field's map until the World batch, so it shares that ground.
+BUILD_GROUND['w8-l3'] = BUILD_GROUND['w8-l2'];
+
 // Painted build pads, centre in px on the 1600 x 900 map (W2-L5's twelve rune pads).
 export const BUILD_PADS: Record<string, Array<[number, number]>> = {
   'w2-l5': [

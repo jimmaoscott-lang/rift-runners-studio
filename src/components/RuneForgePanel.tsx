@@ -30,7 +30,7 @@ import { isPartPattern, partOf, rootCardOf } from '../data/partWords'; // S-415,
 import { isLatinPattern, latinCardOf } from '../data/latinWords'; // S-447
 import { isGreekPattern, greekCardOf } from '../data/greekWords'; // S-465
 import { PHRASE_BANKS, type PhraseEntry } from '../data/phrases'; // S-449
-import { PHRASE_WORDS, PhraseDeck } from '../lib/phraseCard'; // S-449
+import { PHRASE_WORDS, phraseClip, PhraseDeck } from '../lib/phraseCard'; // S-449, S-479
 import { PhraseCard, type PhraseResult } from './PhraseCard'; // S-449
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
@@ -648,7 +648,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       onMegaForge();
     } else {
       sound.sfx(clean ? 'hit' : 'select');
-      setFeedback(clean ? 'Smooth. That phrase counts as two words.' : r.revealed ? 'Forged. You will see it again.' : 'Forged. That phrase counts as two words.');
+      const noun = phrase.mark ? 'sentence' : 'phrase'; // S-479
+      setFeedback(clean ? `Smooth. That ${noun} counts as two words.` : r.revealed ? 'Forged. You will see it again.' : `Forged. That ${noun} counts as two words.`);
     }
     pickNextWord();
   };
@@ -1516,7 +1517,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 >
                   <button
                     type="button"
-                    onClick={() => sound.speakWord(r.word)}
+                    onClick={() => sound.speakWord(/\s/.test(r.word) ? phraseClip(r.word) : r.word)} // S-479: a sentence plays its own clip
                     className="font-reading font-extrabold text-amber-300 hover:text-cyan-300 cursor-pointer"
                   >
                     {r.word}
