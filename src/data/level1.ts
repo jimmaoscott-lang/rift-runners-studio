@@ -153,7 +153,8 @@ export type DefenderType =
   | 'ion'
   | 'phasesniper'
   | 'photon'
-  | 'photonspire';
+  | 'photonspire'
+  | 'starfall';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -257,7 +258,9 @@ export type CreatureType =
   | 'riftwraith'
   | 'voidhulk'
   | 'nullswarm'
-  | 'mirrorknight';
+  | 'mirrorknight'
+  | 'rifthydra'
+  | 'shadelord';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2934,6 +2937,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-483: Starfall Array (World 8 Level 3). Photon bolts fall from the sky on a wide patch of road, ground and air, from very far
+  // away. Its damage is true damage: no coat, shell, glass or sand takes anything off it. Its blast hurts a hidden creature that
+  // stands near one it can see; it can not aim at a hidden creature. Both specialties open with the tower. The planned numbers (Power
+  // Plan, locked Dec 9). The Balance Lab fights it as behavior 'ember' with true damage. Do not change without Claude.
+  starfall: {
+    id: 'starfall',
+    name: 'Starfall Array',
+    shortName: 'Starfall',
+    desc: 'It rains photon bolts from the sky on a wide patch of road. It has a very long reach, so it can hit the far side of the map. Plates and shells do not make it weak. It can not hit what it can not see.',
+    kind: 'tower',
+    cost: 290,
+    up: [195, 290],
+    behavior: 'ember',
+    damageType: 'true',
+    levels: [
+      { dmg: 30.6, range: 13, rate: 0.7, splash: 3.6 },
+      { dmg: 44, range: 13, rate: 0.7, splash: 3.6 },
+      { dmg: 61.1, range: 13, rate: 0.7, splash: 3.6 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Meteor Rain',
+        desc: 'A wider rain of bolts.',
+        cost: 370,
+        stats: { dmg: 64.5, range: 14, rate: 0.72, splash: 4.6 },
+      },
+      b: {
+        id: 'b',
+        name: 'Star Spear',
+        desc: 'One much harder bolt on a tiny spot.',
+        cost: 370,
+        stats: { dmg: 129, range: 14, rate: 0.6, splash: 2.4 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -3161,6 +3200,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'phasesniper',
   'photon',
   'photonspire',
+  'starfall',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -4075,6 +4115,33 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     size: 1.2,
     armor: 0.4,
     laserResist: 1,
+    shielded: true,
+  },
+  // S-483: World 8 Level 3 creatures, the planned numbers (Power Plan, locked Dec 9). When a Rift Hydra falls, three Null Swarm come out
+  // where it was (the Airship rule). The Shade Lord is hidden until a Radar Tower or a Sentinel Lens shows it (the Phase Sniper sees it
+  // alone), wears a shield (the Obsidian Knight rule) and is plainly visible on Easy. Do not change without Claude.
+  rifthydra: {
+    id: 'rifthydra',
+    name: 'Rift Hydra',
+    hp: 900,
+    speed: 0.9,
+    anchor: 4,
+    shards: 18,
+    hit: 18,
+    size: 1.2,
+    splitsInto: { type: 'nullswarm', count: 3 },
+  },
+  shadelord: {
+    id: 'shadelord',
+    name: 'Shade Lord',
+    hp: 600,
+    speed: 1.2,
+    anchor: 4,
+    shards: 14,
+    hit: 18,
+    size: 1.2,
+    camo: true,
+    camoEasyVisible: true,
     shielded: true,
   },
 };
@@ -16940,6 +17007,157 @@ export const W8_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-484 (Claude, Dec 27): Hydra Pools waves, one road. The first Rift Hydra comes alone at the end of Wave 1, and the first Shade Lord
+// alone at the end of Wave 2. Easy has its own list (half the counts, and one Rift Wraith, in Wave 6 only). Source:
+// tools/power-plan/step9w8l3/waves_traced.json in the director's repo. Do not change without Claude.
+export const W8_L3_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 10, gap: 0.4 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 8.2 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 4, gap: 0.6 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 2.2 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 4.4 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 12.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'rifthydra', count: 1, gap: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'nullswarm', count: 6, gap: 0.5, delay: 4.4 },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 6.6 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'rifthydra', count: 2, gap: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 4.4 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 6.6 },
+      { type: 'tombswarm', count: 6, gap: 0.4, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'rifthydra', count: 2, gap: 2.2 },
+      { type: 'shadelord', count: 3, gap: 1.4, delay: 2.2 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 4.4 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'rifthydra', count: 2, gap: 2.2 },
+      { type: 'shadelord', count: 3, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 2, gap: 1.8, delay: 4.4 },
+      { type: 'riftwraith', count: 2, gap: 1, delay: 6.6 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 8.8 },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'rifthydra', count: 3, gap: 2.2 },
+      { type: 'shadelord', count: 4, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 2, gap: 1.8, delay: 4.4 },
+      { type: 'shadowtwin', count: 2, gap: 1, delay: 6.6 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 8.8 },
+      { type: 'nullswarm', count: 10, gap: 0.5, delay: 11 },
+      { type: 'runegolem', count: 2, gap: 2, delay: 13.2 },
+      { type: 'crystalspider', count: 3, gap: 0.9, delay: 15.4 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 17.6 },
+    ],
+  },
+];
+
+export const W8_L3_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 8.2 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 2, gap: 0.6 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 2.2 },
+      { type: 'nullswarm', count: 2, gap: 0.5, delay: 4.4 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 12.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'rifthydra', count: 1, gap: 2.2 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 2.2 },
+      { type: 'nullswarm', count: 3, gap: 0.5, delay: 4.4 },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 6.6 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'rifthydra', count: 1, gap: 2.2 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 4.4 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 6.6 },
+      { type: 'tombswarm', count: 3, gap: 0.4, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'rifthydra', count: 1, gap: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 4.4 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6 },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'rifthydra', count: 1, gap: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 4.4 },
+      { type: 'riftwraith', count: 1, gap: 1, delay: 6.6 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 8.8 },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'rifthydra', count: 2, gap: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 4.4 },
+      { type: 'shadowtwin', count: 1, gap: 1, delay: 6.6 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 8.8 },
+      { type: 'nullswarm', count: 5, gap: 0.5, delay: 11 },
+      { type: 'runegolem', count: 1, gap: 2, delay: 13.2 },
+      { type: 'crystalspider', count: 2, gap: 0.9, delay: 15.4 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 17.6 },
+    ],
+  },
+];
+
 export const W8_LEVEL3: LevelConfig = {
   ...W8_LEVEL2,
   id: 'w8-l3',
@@ -16963,6 +17181,57 @@ export const W8_LEVEL3: LevelConfig = {
   realWords: W8_L3_REAL_WORDS,
   runes: W8_L3_RUNES,
   cutscenes: W8_L3_CUTSCENES,
+  // S-484: the Hydra Pools map, traced from the painting (Dec 27). One rift and one road that runs three quarters of the way round a long
+  // pool, hooks round and comes down to the camp. The pool with its stone rim and the open rift are no-build. Do not change a point
+  // without Claude.
+  backdropImage: '/src/assets/images/map_w8_l3_hydra_pools_1798349751704.jpg',
+  pathUv: [
+    [0.3607, 0.0895], [0.3607, 0.1918], [0.3607, 0.2724], [0.3571, 0.3197], [0.3379, 0.3478], [0.2871, 0.3683],
+    [0.2329, 0.39], [0.1886, 0.4373], [0.1736, 0.5192], [0.2064, 0.5895], [0.2579, 0.6279], [0.3079, 0.6483],
+    [0.3629, 0.6662], [0.4143, 0.6726], [0.4657, 0.6726], [0.5214, 0.6701], [0.5721, 0.6586], [0.6271, 0.6381],
+    [0.6743, 0.6023], [0.715, 0.546], [0.7279, 0.4859], [0.7229, 0.4284], [0.7, 0.3747], [0.6893, 0.3261],
+    [0.7036, 0.3005], [0.7557, 0.2928], [0.7964, 0.3018], [0.8193, 0.3478], [0.8279, 0.4003], [0.8329, 0.4923],
+    [0.8321, 0.5754], [0.8229, 0.665], [0.7929, 0.7289],
+  ],
+  extraPathsUv: [],
+  riftUv: [0.3607, 0.0895],
+  extraRiftsUv: [],
+  campUv: [0.7929, 0.7289],
+  wardenUv: [0.88, 0.83],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand over the rift",
+      points: [
+        [0, 0], [1, 0], [1, 0.1023], [0, 0.1023],
+      ],
+    },
+    {
+      label: "No tower can stand in the pool",
+      points: [
+        [0.35, 0.3708], [0.3714, 0.3581], [0.4, 0.3542], [0.4571, 0.3568], [0.5, 0.3542], [0.5429, 0.3581],
+        [0.5714, 0.367], [0.5929, 0.3721], [0.6214, 0.3772], [0.6464, 0.3772], [0.6714, 0.3811], [0.7, 0.3747],
+        [0.7229, 0.4284], [0.7279, 0.4859], [0.715, 0.546], [0.6743, 0.6023], [0.6271, 0.6381], [0.5721, 0.6586],
+        [0.5214, 0.6701], [0.4657, 0.6726], [0.4143, 0.6726], [0.3629, 0.6662], [0.3079, 0.6483], [0.2579, 0.6279],
+        [0.2064, 0.5895], [0.1736, 0.5192], [0.1886, 0.4373], [0.2329, 0.39], [0.2871, 0.3683], [0.3379, 0.3478],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  startCrystals: 820,
+  defenders: [...W8_LEVEL2.defenders, 'starfall'],
+  lockedSpecs: {},
+  // The Chrono Tower does two fifths of its harm here, as on Null Field (its slow is unchanged). The Gamma Ray's glow does half.
+  trapPower: { chrono: 0.4, gammaray: 0.5 },
+  waves: W8_L3_WAVES,
+  wavesByDifficulty: { easy: W8_L3_WAVES_EASY },
+  // S-484: health from the smart plans on the traced map (Dec 27; Expert judged with a 95% reader), and 10% more creatures on
+  // Expert. Do not change without Claude.
+  balance: { easy: 0.28, normal: 0.42, hard: 0.56, expert: 0.56 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Rift Hydras that split into three Null Swarm, and hidden Shade Lords',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

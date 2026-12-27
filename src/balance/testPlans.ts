@@ -90,6 +90,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   phasesniper: 'b',
   photon: 'a',
   photonspire: 'a',
+  starfall: 'a',
   shocktrap: 'a',
 };
 
@@ -181,6 +182,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-469: the Swarm's card says a photon chain; the Knight's says a photon. The rest are the ones that work in the Lab.
   nullswarm: ['photonspire', 'prism', 'chrono'],
   mirrorknight: ['photonspire', 'arclance', 'phasesniper'],
+  // S-483: a blast or a chain for the Hydra's three small ones; a way to see the Shade Lord first, then a zap that passes its shield.
+  rifthydra: ['starfall', 'mortar', 'photonspire'],
+  shadelord: ['radar', 'phasesniper', 'tesla'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

@@ -2118,7 +2118,7 @@ class HeadlessBattleSim {
         const childHpMult = Math.max(1, cr.maxHp / Math.max(1, cfg.hp));
         const count = cfg.splitsInto.count;
         for (let i = 0; i < count; i++) {
-          const offset = cr.type === 'crystalspider' ? (i - 1) * 18 : count === 1 ? 0 : i === 0 ? -18 : 18; // S-400, as in the game
+          const offset = cr.type === 'crystalspider' || cr.type === 'rifthydra' ? (i - 1) * 18 : count === 1 ? 0 : i === 0 ? -18 : 18; // S-400, as in the game
           this.spawnCreature(
             cfg.splitsInto.type as CreatureType,
             childHpMult,

@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-483 (Claude, W8-L3 brief). New Spanish lines for the Spanish teacher review.
+  rifthydra: {
+    id: 'rifthydra',
+    does: 'A big, slow beast of the rift. When it drops, it splits into three tiny beasts, and those three are a null swarm.',
+    beats: 'Zap can not hurt a null swarm. So a hydra is two jobs: drop the big beast, then stop the three.',
+    esDoes: 'Una bestia grande y lenta de la grieta. Cuando cae, se divide en tres bestias diminutas, y esas tres son un enjambre nulo.',
+    esBeats: 'La descarga eléctrica no le hace daño a un enjambre nulo. Así que una hidra son dos trabajos: tumbar a la bestia grande y luego parar a las tres.',
+  },
+  shadelord: {
+    id: 'shadelord',
+    does: 'A hidden beast that is fairly quick. You can not see it or aim at it until the radar or the lens shows it. The sniper can hit it with no help.',
+    beats: 'The shell makes plain shots and darts weak. Blasts, zap, beams and photons go right past the shell.',
+    esDoes: 'Una bestia oculta bastante rápida. No puedes verla ni apuntarle hasta que el radar o la lente la muestre. El francotirador puede darle sin ayuda.',
+    esBeats: 'El escudo debilita los disparos simples y los dardos. Las explosiones, las descargas, los rayos y los fotones pasan el escudo.',
+  },
   // S-469 (Claude, W8-L2 brief). New Spanish lines for the Spanish teacher review.
   nullswarm: {
     id: 'nullswarm',

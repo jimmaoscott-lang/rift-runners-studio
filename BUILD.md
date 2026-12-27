@@ -384,6 +384,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - After a sentence is read right on the mic, the card plays the recorded sentence once so the student hears the mark. One tap goes on. (Mr. Scott, Dec 27, S-479)
 - Hydra Pools is World 8 Level 3, with 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. No new word part: four Rift Locks mix the parts of Rift Edge and Null Field, half words that come back and half new words. (Claude, Dec 27, S-480)
 - Hydra Pools cards say "the star tower" for the Starfall Array, because starfall and array can not be read yet. (Mr. Scott, Dec 27, S-480)
+- The Starfall Array rains bolts on a wide patch of road from very far away, on the ground and in the air. No coat, shell or shield takes anything off it. It can not aim at a hidden creature. No limit on how many. Both of its specialties, Meteor Rain and Star Spear, are open from the start. (Mr. Scott and Claude, Dec 27, S-483)
+- The Rift Hydra is big and slow. When it falls, three Null Swarm come out side by side. (Mr. Scott and Claude, Dec 27, S-483)
+- The Shade Lord is hidden until a Radar Tower or a Sentinel Lens shows it, and it has a shield. The Phase Sniper can hit it with no help. On Easy it is plainly visible. (Mr. Scott and Claude, Dec 27, S-483)
+- Hydra Pools has one rift and one road that runs most of the way round a long pool and then hooks round to the camp. No tower stands in the pool. (Mr. Scott and Claude, Dec 27, S-484)
+- Hydra Pools health: Easy 0.28 with its own smaller waves, Normal 0.42, Hard 0.56, Expert 0.56 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 27, smart plans on the traced map, S-484)
+- On Hydra Pools the Rift label sits on the rock beside the rift. (Claude, Dec 27, S-484)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

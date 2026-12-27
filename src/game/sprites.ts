@@ -60,6 +60,9 @@ export type SpriteKey =
   | 'photonspire'
   | 'nullswarm'
   | 'mirrorknight'
+  | 'starfall'
+  | 'rifthydra'
+  | 'shadelord'
   | 'gildedbeetle'
   | 'crystalspider'
   | 'ashtitan'
@@ -163,7 +166,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w7-l5': '/src/assets/images/map_w7_l5_keeper_throne_1798154550000.jpg', // S-438
   'w8-l1': '/src/assets/images/map_w8_l1_rift_edge_1798226082343.jpg', // S-453
   'w8-l2': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-470
-  'w8-l3': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-480: stand-in until the World batch
+  'w8-l3': '/src/assets/images/map_w8_l3_hydra_pools_1798349751704.jpg', // S-484
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -226,6 +229,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   photonspire: '/src/assets/images/sprite_photon_spire_1798314556808.jpg', // S-469
   nullswarm: '/src/assets/images/sprite_null_swarm_1798314681570.jpg', // S-469
   mirrorknight: '/src/assets/images/sprite_mirror_knight_1798314786137.jpg', // S-469
+  starfall: '/src/assets/images/sprite_starfall_array_1798351321044.jpg', // S-483
+  rifthydra: '/src/assets/images/sprite_rift_hydra_1798350593989.jpg', // S-483
+  shadelord: '/src/assets/images/sprite_shade_lord_1798350759774.jpg', // S-483
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',

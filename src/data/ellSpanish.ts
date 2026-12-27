@@ -2632,6 +2632,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-483 (Claude). New lines for the Spanish teacher review.
+  starfall: {
+    nameEs: 'Lluvia de Estrellas',
+    descEs: 'Hace llover rayos de fotones del cielo sobre un tramo ancho del camino. Tiene un alcance muy largo, así que puede darle al otro lado del mapa. Las placas y los escudos no la debilitan. No puede darle a lo que no puede ver.',
+    spec: {
+      a: {
+        nameEs: 'Lluvia de Meteoros',
+        descEs: 'Una lluvia de rayos más ancha.',
+      },
+      b: {
+        nameEs: 'Lanza Estelar',
+        descEs: 'Un solo rayo mucho más fuerte en un punto pequeño.',
+      },
+    },
+  },
   // S-469 (Claude). New lines for the Spanish teacher review.
   photonspire: {
     nameEs: 'Torre de Fotones',
