@@ -17165,7 +17165,7 @@ export const W8_LEVEL3: LevelConfig = {
   name: 'Hydra Pools',
   headline: 'Hold the Hydra Pools',
   description:
-    'One road that runs round a long pool, where no tower can stand. Hold the camp while you read whole sentences and words built from parts you know.',
+    'One road that runs round a long pool, where only a Net Boat can float. Hold the camp while you read whole sentences and words built from parts you know.',
   wordsSummary: 'words built from parts you know: con|firm, trans|la|tion, tele|scop|ic, bio|tech, plus runes and whole sentences',
   rewardSummary: 'Hydra Pools held',
   nextLevelId: undefined,
@@ -17219,9 +17219,25 @@ export const W8_LEVEL3: LevelConfig = {
     },
   ],
   bridgePolys: [],
-  waterPolys: [],
+  // S-490: the pool is deep water, traced from the painting (32 points on the water line). Only the Net Boat can float there. The
+  // stone rim stays no-build for every tower. Do not change a point without Claude.
+  waterPolys: [
+    {
+      label: 'The pool',
+      points: [
+        [0.6930, 0.5117], [0.6875, 0.5336], [0.6711, 0.5541], [0.6485, 0.5730], [0.6185, 0.5894], [0.5918, 0.6092],
+        [0.5460, 0.6171], [0.5046, 0.6336], [0.4530, 0.6309], [0.4046, 0.6259], [0.3566, 0.6209], [0.3174, 0.6069],
+        [0.2727, 0.5963], [0.2533, 0.5743], [0.2266, 0.5557], [0.2126, 0.5341], [0.2050, 0.5117], [0.2097, 0.4890],
+        [0.2329, 0.4689], [0.2525, 0.4488], [0.2867, 0.4336], [0.3278, 0.4237], [0.3573, 0.4033], [0.4067, 0.4025],
+        [0.4530, 0.3971], [0.5042, 0.3907], [0.5407, 0.4122], [0.5902, 0.4153], [0.6380, 0.4248], [0.6681, 0.4442],
+        [0.6802, 0.4675], [0.6913, 0.4894],
+      ],
+    },
+  ],
   startCrystals: 820,
-  defenders: [...W8_LEVEL2.defenders, 'starfall'],
+  // S-490: the Net Boat comes back for this level only (Mr. Scott, Dec 27). A later level must build its list from W8_LEVEL2, plus
+  // 'starfall', unless it has deep water of its own.
+  defenders: [...W8_LEVEL2.defenders, 'net', 'starfall'],
   lockedSpecs: {},
   // The Chrono Tower does two fifths of its harm here, as on Null Field (its slow is unchanged). The Gamma Ray's glow does half.
   trapPower: { chrono: 0.4, gammaray: 0.5 },

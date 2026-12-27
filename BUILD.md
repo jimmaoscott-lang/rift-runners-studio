@@ -390,6 +390,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Hydra Pools has one rift and one road that runs most of the way round a long pool and then hooks round to the camp. No tower stands in the pool. (Mr. Scott and Claude, Dec 27, S-484)
 - Hydra Pools health: Easy 0.28 with its own smaller waves, Normal 0.42, Hard 0.56, Expert 0.56 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 27, smart plans on the traced map, S-484)
 - On Hydra Pools the Rift label sits on the rock beside the rift. (Claude, Dec 27, S-484)
+- The Net Boat comes back in Hydra Pools (W8-L3), on the pool, at most 2. Other levels get it only when they have deep water. (Mr. Scott, Dec 27, S-490)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

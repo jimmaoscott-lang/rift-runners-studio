@@ -1032,7 +1032,7 @@ export const W8_L3_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w8c04', text: "Do not conclude that the job is over when a hydra drops.", key: 'conclude', others: ['complain', 'transmit'] },
   { id: 'w8c05', text: "Inspect the road round the pool before you build.", key: 'inspect', others: ['submerge', 'explode'] },
   { id: 'w8c06', text: "A shade lord is invisible until a radar finds it.", key: 'invisible', others: ['impossible', 'incomplete'] },
-  { id: 'w8c07', text: "\"It is impossible to build in the pool,\" the scout said.", key: 'impossible', others: ['invisible', 'automatic'] },
+  { id: 'w8c07', text: "\"It is impossible to build a road in the pool,\" the scout said.", key: 'impossible', others: ['invisible', 'automatic'] },
   { id: 'w8c08', text: "The impact of a star bolt can reach a wide patch of road.", key: 'impact', others: ['imbalance', 'autograph'] },
   { id: 'w8c09', text: "\"Can you confirm that the hydra split?\" the captain asked.", key: 'confirm', others: ['command', 'compose'] },
   { id: 'w8c10', text: "\"I confess, I did not see the shade lord,\" the scout said.", key: 'confess', others: ['inspect', 'subtract'] },
