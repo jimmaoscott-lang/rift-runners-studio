@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-26 (S-475): S-475: biovump recorded again (words2). Recorded and blind-checked biovump with Leda on gemini-4-live (3 tries, 1.090s, span [2063.989, 1.09]), cleaned to 24,000 Hz mono at -3 dB peak, and appended raw 192-byte CBR frames to words2/sprite.mp3 (16524141 bytes, 15.76 MB, 1441 "en" clips) while updating only manifest.en.biovump in words2/manifest.json. check:audio summary: Checked 5352 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1441 "en" clips, 2065.44s, 16524141 bytes (15.76 MB); 0 fails on biovump and 0 missing clips across every words manifest (198 pre-existing problem clips total).
+
+## 2026-12-26 (S-472): S-472: Null Field looks.
+
 ## 2026-12-26 (S-471): S-471: Null Field scout reports (studio-code/S-471).
 
 ## 2026-12-26 (S-470): S-470: Null Field map, waves and health (studio-code/S-470).

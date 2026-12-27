@@ -587,6 +587,8 @@ interface LightningArcFX {
   laserBright?: boolean;
   laserSpot?: boolean;
   laserHeat?: number;
+  // S-472 look-only: mark the first hop from the Photon Spire's star tip
+  spireOrigin?: boolean;
 }
 
 interface SpawnTicket {
@@ -793,6 +795,8 @@ export class BattleEngine {
   private keeperBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private wraithBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; solidVis: number }> = [];
   private hulkBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private nullSwarmBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private mirrorKnightBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2879,7 +2883,7 @@ export class BattleEngine {
           : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight'
           ? '#a78bfa'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -3082,6 +3086,24 @@ export class BattleEngine {
       } else if (cr.type === 'voidhulk') {
         // S-455 look: Void Hulk settles and crumbles softly over ~0.6s (no bright flash, no screen shake).
         this.hulkBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.62,
+        });
+      } else if (cr.type === 'nullswarm') {
+        // S-472 look: Null Swarm comes apart softly into a few dark fading shards (no bright flash).
+        this.nullSwarmBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.56,
+        });
+      } else if (cr.type === 'mirrorknight') {
+        // S-472 look: Mirror Knight sinks to one knee and its mirrored plates crumble softly over ~0.6s (no bright flash).
+        this.mirrorKnightBreakups.push({
           x: cr.x,
           y: cr.y,
           facingLeft: cr.vx < -0.05,
@@ -3367,6 +3389,8 @@ export class BattleEngine {
     this.keeperBreakups = [];
     this.wraithBreakups = [];
     this.hulkBreakups = [];
+    this.nullSwarmBreakups = [];
+    this.mirrorKnightBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -4819,10 +4843,13 @@ export class BattleEngine {
               if (!next) break;
               struck.push(next);
             }
-            // S-469 look: AI Studio may restyle. One thin pale gold line from the star at the top of the spire to each creature in
-            // turn, gone in a quarter of a second. No flash, no shake.
+            // S-472 look (replaces S-469 look): thin pale gold light from the star at the top of the spire to each creature in turn,
+            // fading once over ~0.25s. Photon Web (spec A) uses thinner lines across its 6 hits; Photon Arc (spec B) uses a slightly thicker line.
             let px = def.pad.x;
             let py = def.pad.y - 86;
+            const baseWidth = def.spec === 'b' ? 3.5 : def.spec === 'a' ? 1.85 : 2.4;
+            const hopTaper = def.spec === 'b' ? 0.16 : def.spec === 'a' ? 0.1 : 0.14;
+            const minWidth = def.spec === 'b' ? 2.4 : def.spec === 'a' ? 1.25 : 1.6;
             struck.forEach((cr, hop) => {
               const ty = cr.y - (this.isFlying(cr) ? 34 : 22);
               this.lightningArcs.push({
@@ -4832,10 +4859,11 @@ export class BattleEngine {
                 ],
                 color: '#fcd98a',
                 coreColor: '#fffbeb',
-                width: (def.spec === 'b' ? 3.4 : 2.6) - hop * 0.2,
+                width: Math.max(minWidth, baseWidth - hop * hopTaper),
                 age: 0,
                 life: 0.25,
                 style: 'photonspire',
+                spireOrigin: hop === 0,
               });
               px = cr.x;
               py = ty;
@@ -8879,6 +8907,22 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.nullSwarmBreakups.length - 1; i >= 0; i--) {
+      const fx = this.nullSwarmBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.nullSwarmBreakups.splice(i, 1);
+      }
+    }
+
+    for (let i = this.mirrorKnightBreakups.length - 1; i >= 0; i--) {
+      const fx = this.mirrorKnightBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.mirrorKnightBreakups.splice(i, 1);
+      }
+    }
+
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.age += dt;
@@ -9686,6 +9730,14 @@ export class BattleEngine {
 
     for (const fx of this.hulkBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawHulkBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.nullSwarmBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawNullSwarmBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.mirrorKnightBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawMirrorKnightBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -11244,6 +11296,50 @@ export class BattleEngine {
     return off;
   }
 
+  // S-472 look: pre-bake a crisp pale-blue-white readability rim for Null Swarm offscreen so 14 tight clouds stay clear on dark grey-brown rock and pale roads (zero per-frame blur or shadowBlur).
+  private static readonly SWARM_RIM_PAD = 10;
+  private nullSwarmRimCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getNullSwarmRimSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.nullSwarmRimCache.get(src);
+    if (cached) return cached;
+
+    const sw = src.width;
+    const sh = src.height;
+    const pad = BattleEngine.SWARM_RIM_PAD;
+
+    const makeSil = (fill: string): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silOuter = makeSil('#a78bfa');
+    const silInner = makeSil('#e0f2fe');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI * 2) / 8;
+      ctx.globalAlpha = 0.16;
+      ctx.drawImage(silOuter, pad + Math.cos(ang) * 6, pad + Math.sin(ang) * 6);
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(silInner, pad + Math.cos(ang) * 3, pad + Math.sin(ang) * 3);
+    }
+    ctx.globalAlpha = 1;
+
+    this.nullSwarmRimCache.set(src, off);
+    return off;
+  }
+
   // S-455 look: pre-bake soft-edged pale gold Photon Cannon light orbs once per variant (base, burst 'a', lance 'b') and stamp every frame.
   private photonOrbCache = new Map<'base' | 'a' | 'b', HTMLCanvasElement>();
   private getPhotonOrbSprite(variant: 'base' | 'a' | 'b'): HTMLCanvasElement {
@@ -12009,6 +12105,201 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-472 look: Null Swarm comes apart softly into a few dark fading shards (no bright flash; calm motion fades gently in place).
+  private drawNullSwarmBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['nullswarm'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 52;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow fading smoothly
+    ctx.fillStyle = `rgba(18, 12, 34, ${(0.38 * (1 - p)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 18 * (1 - p * 0.2), 7.5 * (1 - p * 0.2), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (calm) {
+      const bodyAlpha = Math.max(0, 1 - p);
+      if (bodyAlpha > 0.005) {
+        ctx.save();
+        ctx.translate(0, -3);
+        if (fx.facingLeft) ctx.scale(-1, 1);
+        ctx.globalAlpha = bodyAlpha;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Main cloud body fades quickly as it separates into shards
+    const cloudAlpha = Math.max(0, 1 - p * 2.1);
+    if (cloudAlpha > 0.005) {
+      ctx.save();
+      ctx.translate(0, -3);
+      if (fx.facingLeft) ctx.scale(-1, 1);
+      ctx.scale(1 + p * 0.16, 1 + p * 0.08);
+      ctx.globalAlpha = cloudAlpha * 0.85;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Seven small dark glass shards drifting gently apart and fading softly (no bright flash)
+    const dir = fx.facingLeft ? -1 : 1;
+    const shards: Array<[number, number, number, number, number, number, string, string]> = [
+      [-10 * dir, -28, -16 * dir, -8, 4.4, 0.35, '#131020', '#6d28d9'],
+      [8 * dir, -32, 16 * dir, -10, 4.0, -0.55, '#1e1b2e', '#94a3b8'],
+      [14 * dir, -22, 22 * dir, -2, 3.8, 0.9, '#0f0d1a', '#7c3aed'],
+      [-14 * dir, -18, -19 * dir, 4, 3.6, -0.8, '#1e1b2e', '#5b21b6'],
+      [2 * dir, -25, 6 * dir, 9, 4.2, 1.3, '#131020', '#a78bfa'],
+      [-5 * dir, -34, -8 * dir, -14, 3.2, -1.2, '#2e1065', '#cbd5e1'],
+      [10 * dir, -15, 13 * dir, 10, 3.3, 0.65, '#181426', '#6d28d9'],
+    ];
+    const ease = 1 - Math.pow(1 - p, 2);
+    const shardAlpha = Math.max(0, (1 - p) * Math.min(1, p * 5.5 + 0.35));
+    if (shardAlpha > 0.005) {
+      for (const [x0, y0, dx, dy, sz, rot0, fill, edge] of shards) {
+        const sx = x0 + dx * ease;
+        const sy = y0 + dy * ease + p * p * 9;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rot0 + ease * 0.9 * dir);
+        ctx.globalAlpha = shardAlpha * 0.92;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(sz, 0);
+        ctx.lineTo(-sz * 0.65, -sz * 0.48);
+        ctx.lineTo(-sz * 0.35, 0);
+        ctx.lineTo(-sz * 0.65, sz * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // S-472 look: Mirror Knight sinks to one knee and its mirrored plates crumble softly over ~0.6s (no bright flash; calm motion fades gently in place).
+  private drawMirrorKnightBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['mirrorknight'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 102;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const fadeOut = Math.max(0, 1 - p * p);
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow widens slightly as the knight sinks to one knee, then fades softly
+    ctx.fillStyle = `rgba(15, 10, 24, ${(0.52 * fadeOut).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 26 * (1 + p * 0.16), 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = fadeOut;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Phase 1: sink cleanly onto one knee (0..0.42), then Phase 2: plates separate and crumble downward softly
+    const kneel = Math.min(1, p / 0.42);
+    const kneelEase = kneel * (2 - kneel);
+    const sinkY = kneelEase * 17;
+    const leanAng = kneelEase * 0.11;
+    const squashY = 1 - kneelEase * 0.13;
+
+    if (fadeOut > 0.005) {
+      const tiers: Array<{ clipY0: number; clipY1: number; delay: number; drop: number; spreadX: number; tilt: number }> = [
+        { clipY0: -drawH * 0.94, clipY1: -drawH * 0.56, delay: 0.24, drop: 24, spreadX: 6, tilt: 0.1 },
+        { clipY0: -drawH * 0.56, clipY1: -drawH * 0.24, delay: 0.32, drop: 15, spreadX: -6, tilt: -0.07 },
+        { clipY0: -drawH * 0.24, clipY1: drawH * 0.14, delay: 0.40, drop: 6, spreadX: 2, tilt: 0.03 },
+      ];
+      for (const tier of tiers) {
+        const localT = Math.max(0, Math.min(1, (p - tier.delay) / Math.max(0.12, 1 - tier.delay)));
+        const localEase = localT * localT;
+        const tAlpha = Math.max(0, 1 - localEase);
+        if (tAlpha <= 0.005) continue;
+
+        ctx.save();
+        ctx.translate(tier.spreadX * localEase, sinkY + tier.drop * localEase);
+        ctx.rotate(leanAng + tier.tilt * localEase);
+        ctx.scale(1 + kneelEase * 0.04, squashY);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.56, tier.clipY0, drawW * 1.12, tier.clipY1 - tier.clipY0);
+        ctx.clip();
+        ctx.globalAlpha = tAlpha;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    // Eight small mirrored-plate and dark-violet armor fragments crumbling softly to the ground (no bright flash)
+    const plates: Array<[number, number, number, number, number, number, string, string]> = [
+      [-12, -drawH * 0.68, -12, 0.22, 4.6, 0.4, '#64748b', '#cbd5e1'],
+      [14, -drawH * 0.62, 14, 0.26, 5.0, -0.5, '#94a3b8', '#e2e8f0'],
+      [18, -drawH * 0.44, 16, 0.30, 5.4, 0.25, '#475569', '#c4b5fd'],
+      [-16, -drawH * 0.48, -14, 0.32, 4.2, -0.7, '#2e1065', '#a78bfa'],
+      [4, -drawH * 0.52, 8, 0.28, 4.4, 0.9, '#64748b', '#e2e8f0'],
+      [-6, -drawH * 0.34, -9, 0.36, 4.0, -0.35, '#1e1b2e', '#94a3b8'],
+      [11, -drawH * 0.28, 12, 0.40, 3.8, 0.6, '#475569', '#cbd5e1'],
+      [-2, -drawH * 0.72, 4, 0.24, 3.4, -0.8, '#6d28d9', '#ddd6fe'],
+    ];
+    for (const [px0, py0, driftX, delay, sz, rot0, fill, sheen] of plates) {
+      const cp = Math.max(0, Math.min(1, (p - delay) / Math.max(0.16, 0.96 - delay)));
+      if (cp <= 0 || cp >= 1) continue;
+      const cAlpha = Math.sin(cp * Math.PI) * 0.86;
+      const cx = px0 + driftX * cp;
+      const cy = py0 + sinkY * 0.55 + (5 - (py0 + sinkY * 0.55)) * (cp * cp);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot0 + cp * 1.4);
+      ctx.globalAlpha = cAlpha;
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-sz, -sz * 0.55);
+      ctx.lineTo(sz * 0.9, -sz * 0.4);
+      ctx.lineTo(sz * 0.7, sz * 0.6);
+      ctx.lineTo(-sz * 0.8, sz * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = sheen;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.55, -sz * 0.25);
+      ctx.lineTo(sz * 0.45, -sz * 0.15);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -12197,6 +12488,8 @@ export class BattleEngine {
         ? 'rgba(38, 30, 22, 0.30)'
         : cr.type === 'riftwraith'
         ? 'rgba(36, 18, 66, 0.34)'
+        : cr.type === 'nullswarm'
+        ? 'rgba(18, 12, 34, 0.48)'
         : cr.type === 'ashtitan'
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
@@ -12296,6 +12589,8 @@ export class BattleEngine {
         ? calmLocomotion
           ? -5
           : -10
+        : cr.type === 'nullswarm'
+        ? -3
         : 0
       : cr.type === 'airship'
       ? calmLocomotion
@@ -12367,14 +12662,22 @@ export class BattleEngine {
       ? calmLocomotion
         ? -9
         : -10 + Math.sin(cr.animPhase * 1.05) * 4.5
-      : cr.type === 'obsidianknight' || cr.type === 'mirrorknight'
+      : cr.type === 'obsidianknight'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
-      : cr.type === 'glyphwisp' || cr.type === 'nullswarm'
+      : cr.type === 'mirrorknight'
+      ? calmLocomotion
+        ? 0
+        : 1.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.44)), 0.55) * 2.2
+      : cr.type === 'glyphwisp'
       ? calmLocomotion
         ? -9
         : -9 + Math.sin(cr.animPhase * 0.48) * 3.0
+      : cr.type === 'nullswarm'
+      ? calmLocomotion
+        ? -3
+        : -3 + Math.sin(cr.animPhase * 1.7) * 1.4
       : cr.type === 'crystalspider'
       ? calmLocomotion
         ? 0
@@ -12513,14 +12816,22 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.7) * 0.05
-      : cr.type === 'obsidianknight' || cr.type === 'mirrorknight'
+      : cr.type === 'obsidianknight'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
-      : cr.type === 'glyphwisp' || cr.type === 'nullswarm'
+      : cr.type === 'mirrorknight'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.44) * 0.011
+      : cr.type === 'glyphwisp'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.035
+      : cr.type === 'nullswarm'
+      ? calmLocomotion
+        ? 0
+        : (facingLeft ? -0.045 : 0.045) + Math.sin(cr.animPhase * 1.5) * 0.024
       : cr.type === 'crystalspider'
       ? calmLocomotion
         ? 0
@@ -12930,6 +13241,23 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha;
       }
 
+      // S-472 look: steady cached offscreen pale-blue-white readability rim on Null Swarm so 14 close clouds stay easy to read on grey-brown rock and pale roads (zero per-frame blur).
+      if (cr.type === 'nullswarm') {
+        const rimCanvas = this.getNullSwarmRimSprite(sprite.canvas);
+        const padX = (BattleEngine.SWARM_RIM_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.SWARM_RIM_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.56;
+        ctx.drawImage(
+          rimCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
       // S-423 look: soft, steady violet-white cached offscreen edge while a sand creature is solid.
       // Fades smoothly with solidVis (0 to 1); stays steady and still shows in calm motion.
       if ((cr.solidVis || 0) > 0.01) {
@@ -13037,6 +13365,37 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha;
       } else {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+
+      // S-472 look: a few small dark glass shards drift gently inside the Null Swarm cloud (completely still in calm motion or while frozen; zero shadowBlur).
+      if (cr.type === 'nullswarm' && !calmLocomotion && !isFrozen) {
+        const t = this.clock * 3.8 + cr.animPhase * 1.4;
+        const motes: Array<[number, number, number, number, number, string, string]> = [
+          [-drawW * 0.14, -drawH * 0.56, 3.2, 2.1, 3.0, '#131020', '#a78bfa'],
+          [drawW * 0.1, -drawH * 0.48, 2.8, 2.4, 2.7, '#1e1b2e', '#bae6fd'],
+          [-drawW * 0.04, -drawH * 0.36, 3.4, 1.8, 2.8, '#0f0d1a', '#7c3aed'],
+          [drawW * 0.18, -drawH * 0.42, 2.4, 2.0, 2.5, '#2e1065', '#cbd5e1'],
+          [-drawW * 0.2, -drawH * 0.44, 2.6, 1.9, 2.4, '#181426', '#94a3b8'],
+        ];
+        ctx.save();
+        for (let i = 0; i < motes.length; i++) {
+          const [bx, by, rx, ry, sz, fill, edge] = motes[i];
+          const ph = t + i * 1.26;
+          const mx = bx + Math.cos(ph) * rx;
+          const my = by + Math.sin(ph * 1.15) * ry;
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(mx + sz, my);
+          ctx.lineTo(mx - sz * 0.55, my - sz * 0.48);
+          ctx.lineTo(mx - sz * 0.25, my);
+          ctx.lineTo(mx - sz * 0.55, my + sz * 0.48);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // S-365 look: Escort Gunship's two turbine intakes spin smoothly (zero turbine spin in calm motion or while frozen).
@@ -13272,7 +13631,7 @@ export class BattleEngine {
           ctx.stroke();
           ctx.restore();
         } else {
-          // S-255 look: sleek volcanic-glass diagonal sheen gliding across the Obsidian Knight's tower shield (no flashing; off in calm motion)
+          // S-255 / S-472 look: sleek glass diagonal sheen gliding across Obsidian Knight's and Mirror Knight's front shield (no brighter, no flashing; off in calm motion)
           const sx = drawW * 0.14;
           const sy = -drawH * 0.43;
           const sw = drawW * 0.19;
@@ -15706,31 +16065,81 @@ export class BattleEngine {
       }
 
       if (arc.style === 'photonspire') {
-        // S-469 look: AI Studio may restyle. A thin gold line with a soft edge and a small dot where it lands. It only fades; in calm
-        // motion it holds steady for its quarter second.
+        // S-472 look (replaces S-469 look): thin pale gold light chain with a soft edge and a small soft dot where it lands.
+        // Fades softly once over ~0.25s with no flash; in calm motion draws plain thin lines with no fade.
         const p0 = arc.points[0];
         const p1 = arc.points[arc.points.length - 1];
-        const a = this.isCalmMotion() ? 0.8 : alpha;
+        const calm = this.isCalmMotion();
         ctx.save();
         ctx.shadowBlur = 0;
-        for (const [color, width, share] of [
-          [arc.color, arc.width * 2.6, 0.28],
-          ['#b7791f', arc.width * 1.5, 0.75],
-          [arc.coreColor, arc.width * 0.8, 0.95],
-        ] as Array<[string, number, number]>) {
-          ctx.globalAlpha = a * share;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (calm) {
+          ctx.globalAlpha = 0.78;
+          ctx.strokeStyle = '#f5d27a';
+          ctx.lineWidth = Math.max(1.25, arc.width);
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, Math.max(2.1, arc.width * 1.1), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const fade = Math.max(0, Math.min(1, alpha * alpha));
+          const traceChain = () => {
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          };
+          // Wide soft pale-gold outer feather (no shadowBlur)
+          ctx.globalAlpha = fade * 0.18;
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = arc.width * 3.1;
+          traceChain();
+          // Warm pale-gold mid edge
+          ctx.globalAlpha = fade * 0.44;
+          ctx.strokeStyle = arc.color;
+          ctx.lineWidth = arc.width * 1.75;
+          traceChain();
+          // Crisp ivory-gold center filament
+          ctx.globalAlpha = fade * 0.88;
+          ctx.strokeStyle = arc.coreColor;
+          ctx.lineWidth = arc.width * 0.78;
+          traceChain();
+
+          // Small soft dot at the spire star origin on the first hop
+          if (arc.spireOrigin) {
+            ctx.globalAlpha = fade * 0.22;
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(p0.x, p0.y, Math.max(3.2, arc.width * 1.55), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = fade * 0.58;
+            ctx.fillStyle = arc.coreColor;
+            ctx.beginPath();
+            ctx.arc(p0.x, p0.y, Math.max(1.7, arc.width * 0.72), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Small soft dot where the chain lands on each creature
+          ctx.globalAlpha = fade * 0.24;
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, Math.max(3.6, arc.width * 2.15), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = fade * 0.62;
+          ctx.fillStyle = arc.color;
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, Math.max(2.2, arc.width * 1.22), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = fade * 0.84;
+          ctx.fillStyle = arc.coreColor;
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, Math.max(1.2, arc.width * 0.58), 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.globalAlpha = a * 0.8;
-        ctx.fillStyle = arc.color;
-        ctx.beginPath();
-        ctx.arc(p1.x, p1.y, arc.width * 1.7, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
         continue;
       }
