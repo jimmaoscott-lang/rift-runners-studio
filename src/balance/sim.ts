@@ -2122,7 +2122,7 @@ class HeadlessBattleSim {
           this.spawnCreature(
             cfg.splitsInto.type as CreatureType,
             childHpMult,
-            Math.min(0.95, Math.max(0.02, cr.s)),
+            Math.min(0.95, Math.max(0.02, cr.s + (cr.type === 'rifthydra' ? (1 - i) * 0.022 : 0))), // S-491, as in the game
             Math.max(-24, Math.min(24, cr.lane + offset)),
             true
           );

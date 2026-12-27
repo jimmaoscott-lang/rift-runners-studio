@@ -1628,6 +1628,8 @@ function scoreGreekWord(
     // tele- with an open or a long e names the same part. A word that starts with a vowel (auto) can lose its start to the mic.
     if (i === 1 && info.part === 'tele' && ['æ', 'eɪ'].includes(top)) return itself(q);
     if (i === 0 && clipped) return ['θ', 'b', 'v', 'h'].includes(top) ? itself(q) : blur(q); // f: photo-, t: tele-
+    // S-492: the first beat of autonomy is weak, so people say it lightly (uh-TON-uh-mee). Any relaxed vowel there is right.
+    if (i === 0 && t === 'autonomy' && ['ə', 'ʌ', 'ɑ', 'ɝ', 'ɚ'].includes(top)) return itself(q);
     // The checker expects "mahs" at the end of biomass; people say "mass", which also pulls its m down.
     if (t === 'biomass' && i > 2 && raw.some((x) => x.p === 'ɑ' && ['æ', 'ɛ'].includes(topSound(x)) && topScore(x) >= 90)) return itself(q);
     if (i === 0 && q.p === 'dʒ' && ['d', 'ð', 'tʃ'].includes(top)) return itself(q); // the start of geo-

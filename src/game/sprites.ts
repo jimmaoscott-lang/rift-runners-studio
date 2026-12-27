@@ -320,6 +320,8 @@ const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   phasesniper: [[0.469, 0.44]],
   vaultkeeper: [[0.29, 0.46], [0.896, 0.619], [0.887, 0.766]],
   vaultdrake: [[0.678, 0.699]],
+  // S-491: between the Rift Hydra's necks, and behind its front leg.
+  rifthydra: [[0.678, 0.222], [0.513, 0.316], [0.451, 0.775]],
 };
 
 function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {

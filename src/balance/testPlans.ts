@@ -183,7 +183,7 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   nullswarm: ['photonspire', 'prism', 'chrono'],
   mirrorknight: ['photonspire', 'arclance', 'phasesniper'],
   // S-483: a blast or a chain for the Hydra's three small ones; a way to see the Shade Lord first, then a zap that passes its shield.
-  rifthydra: ['starfall', 'mortar', 'photonspire'],
+  rifthydra: ['frost', 'mortar', 'starfall'], // S-491: the card says to slow the three down, then blast them
   shadelord: ['radar', 'phasesniper', 'tesla'],
 };
 

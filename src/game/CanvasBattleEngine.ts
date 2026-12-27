@@ -2901,7 +2901,8 @@ export class BattleEngine {
           this.spawnCreature(
             cfg.splitsInto.type,
             childHpMult,
-            Math.min(0.95, Math.max(0.02, cr.s)),
+            // S-491: a hydra's three come out one behind the other along the road (one ahead, one behind), so a student can count three. The Lab has the same line.
+            Math.min(0.95, Math.max(0.02, cr.s + (cr.type === 'rifthydra' ? (1 - i) * 0.022 : 0))),
             Math.max(-24, Math.min(24, cr.lane + offset)),
             true,
             cr.pathIdx

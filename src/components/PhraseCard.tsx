@@ -106,6 +106,11 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phrase.id, canMic]);
 
+  // S-492: the recorded sentence is fetched while the student reads, so it starts at once after a right read.
+  useEffect(() => {
+    if (phrase.mark) void sound.preloadWords([phraseClip(phrase.text)]);
+  }, [phrase]);
+
   // Leaving the card (or the battle) lets go of the mic and gives the game its sound back.
   useEffect(
     () => () => {
@@ -126,6 +131,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     (mode: 'speak' | 'tap') => {
       if (doneRef.current) return;
       doneRef.current = true;
+      sound.stopSpeaking(); // S-492: a slow clip of this card never plays over the next word
       onDone({ mode, tries, usedHelp, revealed });
     },
     [onDone, revealed, tries, usedHelp]

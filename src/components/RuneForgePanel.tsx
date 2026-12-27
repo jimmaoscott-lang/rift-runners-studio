@@ -231,7 +231,19 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [tapCheck, setTapCheck] = useState<TapCheck | null>(null);
   // S-433: the mic is open, a Sound check is up, or this word has been missed and is not forged yet. A Battle Order or a
   // scout report waits for this to end, so it never covers a word in the middle of a try.
-  const wordBusy = listening || tapCheck !== null || tries > 0 || phraseBusy; // S-449
+  // S-492: a word that has been up for 0.7 seconds is being read, so a card waits for it too (at most 12 seconds). Right after a
+  // word is forged the next one is brand new, and that is when a waiting card opens.
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    setReading(false);
+    const on = window.setTimeout(() => setReading(true), 700);
+    const off = window.setTimeout(() => setReading(false), 12000);
+    return () => {
+      window.clearTimeout(on);
+      window.clearTimeout(off);
+    };
+  }, [cur, phrase]);
+  const wordBusy = listening || tapCheck !== null || tries > 0 || phraseBusy || reading; // S-449, S-492
   useEffect(() => {
     onWordBusy?.(wordBusy);
   }, [wordBusy, onWordBusy]);
@@ -835,6 +847,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     sound.duck(2);
     setCheckTileIdx(null); // S-432: the lit tile is for the try before; a Sound check on this try must not keep it
     setListening(true);
+    onWordBusy?.(true); // S-492: told at once, so a card that is due in this same moment waits and never covers an open mic
     setMicReady(false);
     setMicLevel(0);
     setFeedbackTone('default');

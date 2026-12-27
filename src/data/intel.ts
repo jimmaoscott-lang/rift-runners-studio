@@ -381,9 +381,9 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
   rifthydra: {
     id: 'rifthydra',
     does: 'A big, slow beast of the rift. When it drops, it splits into three tiny beasts, and those three are a null swarm.',
-    beats: 'Zap can not hurt a null swarm. So a hydra is two jobs: drop the big beast, then stop the three.',
+    beats: 'Zap can not hurt a null swarm. So a hydra is two jobs. Drop the big beast. Then slow the three down and blast them.',
     esDoes: 'Una bestia grande y lenta de la grieta. Cuando cae, se divide en tres bestias diminutas, y esas tres son un enjambre nulo.',
-    esBeats: 'La descarga eléctrica no le hace daño a un enjambre nulo. Así que una hidra son dos trabajos: tumbar a la bestia grande y luego parar a las tres.',
+    esBeats: 'La descarga eléctrica no le hace daño a un enjambre nulo. Así que una hidra son dos trabajos. Tumba a la bestia grande. Luego haz ir más lento a las tres y usa una explosión.',
   },
   shadelord: {
     id: 'shadelord',
