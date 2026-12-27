@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-496): S-496: World 5 cutscene words added (studio-code/S-496).
+
+## 2026-12-27 (W8-L4 art): Art bank: added sprite_prism_drake_1798405163249.jpg (not wired in).
+
+## 2026-12-27 (W8-L4 art): Art bank: added sprite_gloom_moth_1798404982204.jpg (not wired in).
+
+## 2026-12-27 (W8-L4 art): Art bank: added sprite_nova_bomb_1798404861982.jpg (not wired in).
+
 ## 2026-12-27 (W8-L4 art): Art bank: added map_w8_l4_blackout_hollow_1798404605990.jpg (not wired in).
 
 ## 2026-12-27 (S-495): S-495: the bal sound tile made from bag and pal (words2). Built syl:bal (0.683s raw, 0.688s manifest span) from words/sprite.mp3 using the exact ffmpeg command with no extra trimming, cleaning, or loudness changes, and appended it to public/assets/audio/words2/sprite.mp3 (18709293 bytes, 17.84 MB, 1589 "en" clips) and words2/manifest.json. check:audio summary: Checked 5500 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1589 "en" clips, 2338.59s, 18709293 bytes (17.84 MB); 0 fails on syl:bal and 0 missing clips across every words manifest (198 pre-existing problem clips total).

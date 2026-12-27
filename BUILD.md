@@ -395,6 +395,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - A battle order or a scout report waits until the word on screen is forged, at most 12 seconds, and never opens over an open mic. (Claude, Dec 27, S-492, from Mr. Scott's play)
 - After a right read on the mic, a sentence card goes straight to the next word. The recorded sentence plays only when a student taps Hear or a sound choice, or after a second miss. (Mr. Scott, Dec 27, S-493)
 - Hydra Pools Hard health 0.56 is locked. (Mr. Scott's play, Dec 27)
+- World 5 cutscenes (Mr. Scott, Dec 27): World 5 gets openings, victories and defeats like Worlds 1 to 4: words (S-496), Leda voice lines (S-497) and pictures (S-498, S-499). This is an approved exception to the cutscene pause. Titan Forge (W5-L5) has no victory scene: it keeps its video (public/assets/video/w5-boss-victory.mp4) until Mr. Scott provides a new boss win scene.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
