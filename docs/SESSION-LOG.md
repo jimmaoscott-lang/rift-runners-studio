@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-26 (W8-L3 art): Art bank: added map_w8_l3_hydra_pools_1798349751704.jpg (not wired in).
+
 ## 2026-12-26 (S-477): S-477: the preview server takes long words on the mic (studio-code/S-477).
 
 ## 2026-12-26 (S-476): S-476: the Photon Spire's chain shows on the pale road (studio-code/S-476).
