@@ -10654,7 +10654,7 @@ export const W5_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l01-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w5_defeat_1798413213749.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -10965,7 +10965,7 @@ export const W5_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l02-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w5_defeat_1798413213749.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11100,7 +11100,7 @@ export const W5_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l03-vic-v1-1',
-        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        image: '/src/assets/images/cutscene_w5_l3_victory_1798413203516.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11119,7 +11119,7 @@ export const W5_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l03-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w5_defeat_1798413213749.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11522,7 +11522,7 @@ export const W5_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l04-open-v1-1',
-        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        image: '/src/assets/images/cutscene_w5_l4_opening_1798413208064.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11541,7 +11541,7 @@ export const W5_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l04-vic-v1-1',
-        image: '/src/assets/images/cutscene_w3_l1_victory_1795720712044.jpg',
+        image: '/src/assets/images/cutscene_w5_l4_victory_1798413217741.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11560,7 +11560,7 @@ export const W5_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l04-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w5_defeat_1798413213749.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11828,7 +11828,7 @@ export const W5_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l05-open-v1-1',
-        image: '/src/assets/images/cutscene_w3_l1_opening_1795720712774.jpg',
+        image: '/src/assets/images/cutscene_w5_l5_opening_1798413214810.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
@@ -11866,7 +11866,7 @@ export const W5_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w5-l05-def-v1-1',
-        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        image: '/src/assets/images/cutscene_w5_defeat_1798413213749.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',

@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-499): S-499: World 5 cutscene pictures part 2 (Obsidian Hall victory, Charger Ridge opening and victory, Titan Forge opening, World 5 defeat) painted and wired in.
+
 ## 2026-12-27 (S-498): S-498: World 5 cutscene pictures part 1 (Cinder Gate and Lava Steps opening and victory, Obsidian Hall opening) painted and wired in.
 
 ## 2026-12-27 (S-497): S-497: 23 Leda cutscene clips recorded for World 5.
