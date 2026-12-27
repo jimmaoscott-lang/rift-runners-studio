@@ -5968,6 +5968,378 @@
     "syl:zo": [
       2135.7523,
       0.6132
+    ],
+    "profess": [
+      2136.9595,
+      1.4268
+    ],
+    "consist": [
+      2138.6659,
+      1.1682
+    ],
+    "pose": [
+      2140.1335,
+      0.9533
+    ],
+    "balance": [
+      2141.3734,
+      0.9831
+    ],
+    "instinct": [
+      2142.644,
+      1.3168
+    ],
+    "plot": [
+      2144.2486,
+      0.6689
+    ],
+    "internal": [
+      2145.2027,
+      0.9477
+    ],
+    "relation": [
+      2146.4628,
+      1.1638
+    ],
+    "atlantic": [
+      2147.9118,
+      1.4084
+    ],
+    "marathon": [
+      2149.6171,
+      1.0978
+    ],
+    "economy": [
+      2151.0083,
+      0.912
+    ],
+    "protons": [
+      2152.222,
+      1.4341
+    ],
+    "probes": [
+      2153.9276,
+      1.125
+    ],
+    "telescopes": [
+      2155.3454,
+      1.1619
+    ],
+    "scopes": [
+      2156.797,
+      1.0236
+    ],
+    "genome": [
+      2158.1065,
+      0.9555
+    ],
+    "tech": [
+      2159.3482,
+      0.5876
+    ],
+    "method": [
+      2160.2288,
+      0.914
+    ],
+    "magical": [
+      2161.4327,
+      1.197
+    ],
+    "amazed": [
+      2162.9142,
+      1.0851
+    ],
+    "asked": [
+      2164.2834,
+      0.8399
+    ],
+    "beeping": [
+      2165.4182,
+      1.2076
+    ],
+    "bolts": [
+      2166.914,
+      0.8645
+    ],
+    "bored": [
+      2168.0632,
+      0.6824
+    ],
+    "captain": [
+      2169.0322,
+      1.0092
+    ],
+    "costly": [
+      2170.3374,
+      1.0079
+    ],
+    "fairly": [
+      2171.6392,
+      0.6776
+    ],
+    "finds": [
+      2172.617,
+      1.0485
+    ],
+    "groaned": [
+      2173.9482,
+      1.6712
+    ],
+    "hydra": [
+      2175.9168,
+      0.9784
+    ],
+    "jobs": [
+      2177.1903,
+      1.208
+    ],
+    "joked": [
+      2178.6832,
+      0.9631
+    ],
+    "laps": [
+      2179.9347,
+      0.8227
+    ],
+    "looked": [
+      2181.0422,
+      1.0376
+    ],
+    "needs": [
+      2182.3668,
+      0.9658
+    ],
+    "rains": [
+      2183.6085,
+      1.059
+    ],
+    "reply": [
+      2184.9536,
+      1.4431
+    ],
+    "scans": [
+      2186.6912,
+      1.0032
+    ],
+    "shapes": [
+      2187.9836,
+      0.793
+    ],
+    "shocked": [
+      2189.0793,
+      0.814
+    ],
+    "tells": [
+      2190.1792,
+      1.0069
+    ],
+    "truck": [
+      2191.4736,
+      0.8147
+    ],
+    "whispered": [
+      2192.5783,
+      0.9904
+    ],
+    "would": [
+      2193.8597,
+      0.7219
+    ],
+    "yelled": [
+      2194.8685,
+      0.9817
+    ],
+    "inspect the road then build": [
+      2196.1446,
+      2.6527
+    ],
+    "cross the road then build": [
+      2199.0864,
+      2.3067
+    ],
+    "inspect the road then rest": [
+      2201.7014,
+      3.2256
+    ],
+    "will you confirm the report": [
+      2205.2164,
+      2.3426
+    ],
+    "can you confirm the report": [
+      2207.848,
+      1.8983
+    ],
+    "will you confirm the impact": [
+      2210.0337,
+      2.0378
+    ],
+    "that jump is impossible": [
+      2212.3621,
+      2.0699
+    ],
+    "that plan is impossible": [
+      2214.7285,
+      2.2546
+    ],
+    "that jump is invisible": [
+      2217.2818,
+      2.1276
+    ],
+    "do not complain she said": [
+      2219.6943,
+      2.678
+    ],
+    "can not complain she said": [
+      2222.6545,
+      2.3348
+    ],
+    "do not complain she joked": [
+      2225.2793,
+      2.456
+    ],
+    "transmit the report then wait": [
+      2228.0243,
+      3.0502
+    ],
+    "translate the report then wait": [
+      2231.3598,
+      2.4572
+    ],
+    "transmit the report then sleep": [
+      2234.0999,
+      2.844
+    ],
+    "can we intercept the swarm": [
+      2237.2341,
+      2.5846
+    ],
+    "did we intercept the swarm": [
+      2240.1067,
+      2.5704
+    ],
+    "can we intercept the hydra": [
+      2242.9642,
+      2.531
+    ],
+    "subtract the cost first": [
+      2245.7864,
+      2.2855
+    ],
+    "check the cost first": [
+      2248.3577,
+      1.6857
+    ],
+    "subtract the cost now": [
+      2250.3279,
+      2.0859
+    ],
+    "explain it the captain said": [
+      2252.7016,
+      2.4515
+    ],
+    "transmit it the captain said": [
+      2255.4436,
+      2.2403
+    ],
+    "explain it the captain groaned": [
+      2257.9711,
+      2.8186
+    ],
+    "telephone the camp then hide": [
+      2261.0743,
+      3.2525
+    ],
+    "photograph the camp then hide": [
+      2264.6195,
+      2.8426
+    ],
+    "telephone the camp then run": [
+      2267.7441,
+      2.2359
+    ],
+    "did you take that photograph": [
+      2270.2778,
+      1.7883
+    ],
+    "can you take that photograph": [
+      2272.3518,
+      2.0435
+    ],
+    "did you take that telescope": [
+      2274.682,
+      2.2122
+    ],
+    "my microscope is wet": [
+      2277.1862,
+      2.4421
+    ],
+    "my telescope is wet": [
+      2279.9162,
+      1.9513
+    ],
+    "my microscope is safe": [
+      2282.1589,
+      2.3068
+    ],
+    "autograph this the scout joked": [
+      2284.756,
+      2.3121
+    ],
+    "photograph this the scout joked": [
+      2287.3599,
+      2.7746
+    ],
+    "autograph this the scout said": [
+      2290.4199,
+      2.7867
+    ],
+    "graph the wave then plan": [
+      2293.4955,
+      2.6235
+    ],
+    "check the wave then plan": [
+      2296.4118,
+      3.0542
+    ],
+    "graph the wave then eat": [
+      2299.7596,
+      2.8528
+    ],
+    "did you write a biography": [
+      2302.8967,
+      1.8665
+    ],
+    "can you write a biography": [
+      2305.0932,
+      1.58
+    ],
+    "did you write a telegram": [
+      2306.963,
+      1.7915
+    ],
+    "the thermometer just broke": [
+      2309.0412,
+      2.3531
+    ],
+    "the odometer just broke": [
+      2311.6811,
+      2.3076
+    ],
+    "the thermometer just fell": [
+      2314.284,
+      2.4747
+    ],
+    "i like biology he said": [
+      2317.0551,
+      2.441
+    ],
+    "we like biology he said": [
+      2319.7877,
+      2.1474
+    ],
+    "i like biology he whispered": [
+      2322.2342,
+      2.7093
     ]
   },
   "es": {}
