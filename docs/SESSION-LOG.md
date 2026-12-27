@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-489): S-489: four Hydra Pools clips, three made from older clips and one recorded (words2). Made syl:bal (0.531s), syl:ance (0.576s), and imflotch (1.240s) from older clips using the exact ffmpeg commands with no extra trimming or loudness changes, and recorded and blind-checked transclug with Leda on gemini-4-live (1 try, 1.744s). Appended all 4 to public/assets/audio/words2/sprite.mp3 (18648237 bytes, 17.78 MB, 1589 "en" clips) and words2/manifest.json. check:audio summary: Checked 5500 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1589 "en" clips, 2330.95s, 18648237 bytes (17.78 MB); 0 fails on all 4 new keys and 0 missing clips across every words manifest (198 pre-existing problem clips total).
+
 ## 2026-12-27 (S-486): S-486: Hydra Pools looks.
 
 ## 2026-12-27 (S-485): S-485: Hydra Pools scout reports (studio-code/S-485).
