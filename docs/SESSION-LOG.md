@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-497): S-497: 23 Leda cutscene clips recorded for World 5.
+
 ## 2026-12-27 (S-496): S-496: World 5 cutscene words added (studio-code/S-496).
 
 ## 2026-12-27 (W8-L4 art): Art bank: added sprite_prism_drake_1798405163249.jpg (not wired in).
