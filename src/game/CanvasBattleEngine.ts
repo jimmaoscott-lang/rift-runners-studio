@@ -489,6 +489,8 @@ interface RingEffect {
   gammaStyle?: boolean;
   /** S-455 look-only flag: soft pale-gold expanding ring with light gold wash for Photon Cannon blast. */
   photonStyle?: boolean;
+  /** S-486 look-only flag: subtle dark-brown outer hair-edge on Starfall Array's gold ring for contrast on pale roads. */
+  starfallStyle?: boolean;
 }
 
 interface NetCastFX {
@@ -797,6 +799,8 @@ export class BattleEngine {
   private hulkBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private nullSwarmBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private mirrorKnightBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private hydraBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private shadeLordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; alpha: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2883,7 +2887,7 @@ export class BattleEngine {
           : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight' || cr.type === 'rifthydra' || cr.type === 'shadelord'
           ? '#a78bfa'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight' && cr.type !== 'rifthydra' && cr.type !== 'shadelord') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -2958,10 +2962,14 @@ export class BattleEngine {
           }
           this.spawnFloatingText(cr.x, cr.y - 76, 'SPLIT!', '#38e0ff', 1.1);
         } else if (cr.type === 'rifthydra') {
-          // S-483 look: AI Studio may restyle. One soft violet ring where the hydra splits; no ring in calm motion. Keep SPLIT!
-          if (!this.isCalmMotion()) {
-            this.rings.push({ x: cr.x, y: cr.y, r0: 14, r1: 64, color: '#a78bfa', lineWidth: 3, age: 0, life: 0.5 });
-          }
+          // S-486 look (replaces S-483 look): pale seams part and body sinks/fades over ~0.5s behind the three Null Swarm (no bright burst). Keep SPLIT!
+          this.hydraBreakups.push({
+            x: cr.x,
+            y: cr.y,
+            facingLeft: cr.vx < -0.05,
+            age: 0,
+            life: 0.52,
+          });
           this.spawnFloatingText(cr.x, cr.y - 90, 'SPLIT!', '#38e0ff', 1.1);
         } else if (cr.type === 'shadowtwin') {
           // S-423 look: soft puff of dark smoke that fades in 0.5s (no smoke in calm motion); keep SPLIT!
@@ -3115,6 +3123,22 @@ export class BattleEngine {
           facingLeft: cr.vx < -0.05,
           age: 0,
           life: 0.62,
+        });
+      } else if (cr.type === 'rifthydra') {
+        // S-486 look: handled cleanly by hydraBreakups above (no bright plasma explosion).
+      } else if (cr.type === 'shadelord') {
+        // S-486 look: Shade Lord's cape folds inward and it fades to dark smoke over ~0.6s (no bright burst).
+        const fallAlpha =
+          CREATURES.shadelord.camoEasyVisible && this.difficulty === 'easy'
+            ? 1
+            : (cr.camoVisAlpha ?? (this.canTarget(cr) ? 1 : 0.35));
+        this.shadeLordBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.62,
+          alpha: fallAlpha,
         });
       } else {
         this.spawnExplosion(cr.x, cr.y - 14, 34, cr.type === 'cinderimp' ? 'fire' : 'plasma', {
@@ -3397,6 +3421,8 @@ export class BattleEngine {
     this.hulkBreakups = [];
     this.nullSwarmBreakups = [];
     this.mirrorKnightBreakups = [];
+    this.hydraBreakups = [];
+    this.shadeLordBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -7595,21 +7621,23 @@ export class BattleEngine {
         } else if (p.kind === 'starfall') {
           // S-483: the bolts land. Every creature within the splash, ground or air, takes true damage.
           const r = p.splashRadius || 0;
-          // S-483 look: AI Studio may restyle. One soft gold ring opens to the exact edge of the blast and fades in half a second (the
-          // Photon Cannon's ring). No flash, no shake. Calm motion: a plain thin ring that does not move.
+          // S-486 look (replaces S-483 look): one soft gold ring opens to the exact edge of the blast and fades once over 0.5s.
+          // Star Spear (spec 'b') gets a tighter stroke; subtle dark-brown outer edge keeps it legible on pale roads. No flash, no shake.
           const calm = this.isCalmMotion();
+          const isStarSpear = p.sourceDef?.spec === 'b';
           this.rings.push({
             x: p.tx,
             y: p.ty,
-            r0: calm ? r : Math.min(18, r * 0.16),
+            r0: calm ? r : Math.min(isStarSpear ? 12 : 18, r * 0.16),
             r1: r,
             color: '#fde68a',
-            lineWidth: calm ? 1.8 : 3,
+            lineWidth: calm ? 1.8 : isStarSpear ? 2.5 : 3.0,
             age: 0,
             life: 0.5,
-            fillAlpha: calm ? 0 : 0.1,
+            fillAlpha: calm ? 0 : isStarSpear ? 0.08 : 0.1,
             still: calm,
             photonStyle: true,
+            starfallStyle: true,
           });
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
@@ -8992,6 +9020,22 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.hydraBreakups.length - 1; i >= 0; i--) {
+      const fx = this.hydraBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.hydraBreakups.splice(i, 1);
+      }
+    }
+
+    for (let i = this.shadeLordBreakups.length - 1; i >= 0; i--) {
+      const fx = this.shadeLordBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.shadeLordBreakups.splice(i, 1);
+      }
+    }
+
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.age += dt;
@@ -9807,6 +9851,15 @@ export class BattleEngine {
 
     for (const fx of this.mirrorKnightBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawMirrorKnightBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.hydraBreakups) {
+      // Draw just behind the three newly spawned Null Swarm so all three are plain to see at once
+      items.push({ y: fx.y - 2, draw: () => this.drawRiftHydraBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.shadeLordBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawShadeLordBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -10709,6 +10762,26 @@ export class BattleEngine {
         drawH
       );
 
+      // S-486 look: Starfall Array's five crown prongs glow softly once when it fires (cached offscreen sprite, no blink, no shadowBlur, off in calm motion).
+      if (def.type === 'starfall' && def.recoil > 0.01 && !this.isCalmMotion()) {
+        const glowAmt = Math.min(1, def.recoil / 0.3);
+        const glowSprite = this.getStarfallProngGlowSprite();
+        const gSize = drawW * 0.34;
+        const prongs: Array<[number, number]> = [
+          [-drawW * 0.41, -drawH * 0.55],
+          [-drawW * 0.25, -drawH * 0.59],
+          [0, -drawH * 0.51],
+          [drawW * 0.25, -drawH * 0.59],
+          [drawW * 0.41, -drawH * 0.55],
+        ];
+        ctx.save();
+        ctx.globalAlpha = glowAmt * 0.68;
+        for (const [px, py] of prongs) {
+          ctx.drawImage(glowSprite, px - gSize * 0.5, py - gSize * 0.5, gSize, gSize);
+        }
+        ctx.restore();
+      }
+
       // S-365 look: Orbital Laser dish glows softly in the same steady blue while its beam is on (no blink, no shadowBlur).
       if (def.type === 'orbital' && this.isOrbitalBeamOn(def)) {
         const dishY = -drawH * 0.53;
@@ -11406,6 +11479,73 @@ export class BattleEngine {
     ctx.globalAlpha = 1;
 
     this.nullSwarmRimCache.set(src, off);
+    return off;
+  }
+
+  // S-486 look: pre-bake a crisp pale-blue-white & soft-violet readability rim for Rift Hydra offscreen so dark scales stand out on volcanic rock, pale roads, and beside dark water (zero per-frame blur).
+  private static readonly HYDRA_RIM_PAD = 10;
+  private riftHydraRimCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getRiftHydraRimSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.riftHydraRimCache.get(src);
+    if (cached) return cached;
+
+    const sw = src.width;
+    const sh = src.height;
+    const pad = BattleEngine.HYDRA_RIM_PAD;
+
+    const makeSil = (fill: string): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silOuter = makeSil('#8b5cf6');
+    const silInner = makeSil('#e0f2fe');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI * 2) / 8;
+      ctx.globalAlpha = 0.14;
+      ctx.drawImage(silOuter, pad + Math.cos(ang) * 6, pad + Math.sin(ang) * 6);
+      ctx.globalAlpha = 0.24;
+      ctx.drawImage(silInner, pad + Math.cos(ang) * 3, pad + Math.sin(ang) * 3);
+    }
+    ctx.globalAlpha = 1;
+
+    this.riftHydraRimCache.set(src, off);
+    return off;
+  }
+
+  // S-486 look: pre-bake one soft pale-gold prong tip glow for Starfall Array firing (zero per-frame gradients or shadowBlur).
+  private starfallProngGlowCache: HTMLCanvasElement | null = null;
+  private getStarfallProngGlowSprite(): HTMLCanvasElement {
+    if (this.starfallProngGlowCache) return this.starfallProngGlowCache;
+    const size = 28;
+    const mid = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+    const grad = c.createRadialGradient(mid, mid, 1, mid, mid, mid);
+    grad.addColorStop(0, 'rgba(255, 251, 235, 0.92)');
+    grad.addColorStop(0.38, 'rgba(253, 230, 138, 0.56)');
+    grad.addColorStop(0.74, 'rgba(245, 158, 11, 0.16)');
+    grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(mid, mid, mid, 0, Math.PI * 2);
+    c.fill();
+    this.starfallProngGlowCache = off;
     return off;
   }
 
@@ -12369,6 +12509,195 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-486 look: Rift Hydra's pale seams part, its body sinks and fades over ~0.5s behind the three Null Swarm (no bright burst; calm motion fades gently in place).
+  private drawRiftHydraBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['rifthydra'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 116;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const fadeOut = Math.max(0, 1 - Math.pow(p, 1.45));
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow fades smoothly
+    ctx.fillStyle = `rgba(15, 10, 26, ${(0.44 * fadeOut).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 42 * (1 + p * 0.12), 14 * (1 - p * 0.15), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = fadeOut * 0.85;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const ease = 1 - Math.pow(1 - p, 2);
+    const sinkY = ease * 14;
+    const partSpread = ease * 11;
+
+    // Three parting vertical-seam strips (left tail/hind, middle torso/neck, right chest/front necks)
+    const strips: Array<{ x0: number; x1: number; dx: number; dy: number; tilt: number }> = [
+      { x0: -drawW * 0.54, x1: -drawW * 0.05, dx: -partSpread, dy: sinkY * 0.85, tilt: -0.05 * ease },
+      { x0: -drawW * 0.05, x1: drawW * 0.19, dx: 0, dy: sinkY * 1.1, tilt: 0 },
+      { x0: drawW * 0.19, x1: drawW * 0.54, dx: partSpread, dy: sinkY * 0.92, tilt: 0.055 * ease },
+    ];
+
+    if (fadeOut > 0.005) {
+      for (const st of strips) {
+        ctx.save();
+        ctx.translate(st.dx, st.dy);
+        ctx.rotate(st.tilt);
+        ctx.scale(1, 1 - ease * 0.12);
+        ctx.beginPath();
+        ctx.rect(st.x0, -drawH * 0.94, st.x1 - st.x0, drawH * 1.1);
+        ctx.clip();
+        ctx.globalAlpha = fadeOut * 0.88;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    // Soft pale blue-white seam lines briefly visible where the body parts (no bright burst or flash)
+    const seamAlpha = Math.sin(p * Math.PI) * 0.52;
+    if (seamAlpha > 0.01) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const sx of [-drawW * 0.05, drawW * 0.19]) {
+        ctx.strokeStyle = `rgba(147, 197, 253, ${(seamAlpha * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, -drawH * 0.72 + sinkY * 0.6);
+        ctx.lineTo(sx, -drawH * 0.22 + sinkY * 0.85);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(224, 242, 254, ${seamAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, -drawH * 0.72 + sinkY * 0.6);
+        ctx.lineTo(sx, -drawH * 0.22 + sinkY * 0.85);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // S-486 look: Shade Lord's cape folds inward and it fades softly into dark smoke over ~0.6s (no bright burst; calm motion fades gently in place).
+  private drawShadeLordBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number; alpha: number }
+  ) {
+    const sprite = this.sprites?.sprites['shadelord'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 108;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const visBase = Math.max(0.35, Math.min(1, fx.alpha || 1));
+    const fadeOut = Math.max(0, 1 - Math.pow(p, 1.55));
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow narrows and fades softly
+    ctx.fillStyle = `rgba(12, 10, 22, ${(0.48 * visBase * fadeOut).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 28 * (1 - p * 0.24), 10 * (1 - p * 0.2), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = visBase * fadeOut;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const ease = 1 - Math.pow(1 - p, 2);
+    const sinkY = ease * 8;
+    const bodyAlpha = visBase * Math.max(0, 1 - p * 1.45);
+
+    if (bodyAlpha > 0.005) {
+      // Back trailing cape folds smoothly inward around the figure
+      const seamX = -drawW * 0.04;
+      const shoulderY = -drawH * 0.66;
+      const capeScaleX = Math.max(0.24, 1 - ease * 0.76);
+      const capeFoldRot = -ease * 0.22;
+
+      ctx.save();
+      ctx.translate(seamX, shoulderY + sinkY);
+      ctx.rotate(capeFoldRot);
+      ctx.scale(capeScaleX, 1 - ease * 0.06);
+      ctx.translate(-seamX, -shoulderY);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.56, shoulderY, seamX + drawW * 0.6, drawH * 0.8);
+      ctx.clip();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+
+      // Upright armored body & shield settle slightly as they dissolve into dark smoke
+      ctx.save();
+      ctx.translate(0, sinkY);
+      ctx.beginPath();
+      ctx.moveTo(-drawW * 0.56, -drawH * 0.95);
+      ctx.lineTo(drawW * 0.56, -drawH * 0.95);
+      ctx.lineTo(drawW * 0.56, drawH * 0.16);
+      ctx.lineTo(seamX, drawH * 0.16);
+      ctx.lineTo(seamX, shoulderY);
+      ctx.lineTo(-drawW * 0.56, shoulderY);
+      ctx.closePath();
+      ctx.clip();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Eight soft dark-shadow smoke puffs drifting gently upward and fading over ~0.6s (strictly dark smoke, no bright flash)
+    const puffs: Array<[number, number, number, number, number, string]> = [
+      [-14, -drawH * 0.34, -8, -16, 12, '#0f172a'],
+      [-6, -drawH * 0.54, -4, -22, 13, '#1e1b4b'],
+      [8, -drawH * 0.48, 6, -20, 12, '#0f172a'],
+      [14, -drawH * 0.3, 10, -14, 11, '#1e1b4b'],
+      [-10, -drawH * 0.68, -5, -26, 10, '#2e1065'],
+      [4, -drawH * 0.72, 4, -25, 11, '#0f172a'],
+      [0, -drawH * 0.24, 2, -12, 13, '#181426'],
+      [-2, -drawH * 0.44, -2, -18, 14, '#1e1b4b'],
+    ];
+    const smokeAlpha = Math.sin(p * Math.PI) * 0.68 * visBase;
+    if (smokeAlpha > 0.008) {
+      ctx.save();
+      for (const [px0, py0, dx, dy, rad0, fill] of puffs) {
+        const cx = px0 + dx * ease;
+        const cy = py0 + dy * ease;
+        const rad = rad0 * (0.75 + ease * 0.65);
+        ctx.globalAlpha = smokeAlpha;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -12739,10 +13068,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
-      : cr.type === 'mirrorknight' || cr.type === 'shadelord'
+      : cr.type === 'mirrorknight'
       ? calmLocomotion
         ? 0
         : 1.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.44)), 0.55) * 2.2
+      : cr.type === 'shadelord'
+      ? calmLocomotion
+        ? 0
+        : 0.8 - Math.abs(Math.sin(cr.animPhase * 0.42)) * 1.6
       : cr.type === 'glyphwisp'
       ? calmLocomotion
         ? -9
@@ -12779,10 +13112,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 2.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.65) * 3.8
-      : cr.type === 'voidhulk' || cr.type === 'rifthydra'
+      : cr.type === 'voidhulk'
       ? calmLocomotion
         ? 0
         : 4.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.34)), 0.52) * 5.8
+      : cr.type === 'rifthydra'
+      ? calmLocomotion
+        ? 0
+        : 3.6 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.3)), 0.52) * 4.8
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -12893,10 +13230,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
-      : cr.type === 'mirrorknight' || cr.type === 'shadelord'
+      : cr.type === 'mirrorknight'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.44) * 0.011
+      : cr.type === 'shadelord'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.42) * 0.008
       : cr.type === 'glyphwisp'
       ? calmLocomotion
         ? 0
@@ -12933,10 +13274,14 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.034
-      : cr.type === 'voidhulk' || cr.type === 'rifthydra'
+      : cr.type === 'voidhulk'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.34) * 0.036
+      : cr.type === 'rifthydra'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.3) * 0.026
       : cr.type === 'rockcharger'
       ? calmLocomotion
         ? 0
@@ -13335,6 +13680,23 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha;
       }
 
+      // S-486 look: steady cached offscreen readability rim on Rift Hydra so dark scales stay easy to see on grey-brown rock, pale roads, and beside dark water (zero per-frame blur).
+      if (cr.type === 'rifthydra') {
+        const rimCanvas = this.getRiftHydraRimSprite(sprite.canvas);
+        const padX = (BattleEngine.HYDRA_RIM_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.HYDRA_RIM_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.48;
+        ctx.drawImage(
+          rimCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
       // S-423 look: soft, steady violet-white cached offscreen edge while a sand creature is solid.
       // Fades smoothly with solidVis (0 to 1); stays steady and still shows in calm motion.
       if ((cr.solidVis || 0) > 0.01) {
@@ -13440,6 +13802,74 @@ export class BattleEngine {
           ctx.drawImage(sandCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
         }
         ctx.globalAlpha = baseAlpha;
+      } else if (cr.type === 'rifthydra' && !calmLocomotion && !isFrozen) {
+        // S-486 look: Rift Hydra's three necks sway gently above the heavy planted body (completely still in calm motion or while frozen).
+        const pivotX = drawW * 0.14;
+        const pivotY = -drawH * 0.42;
+        const neckSway =
+          Math.sin(this.clock * 2.05 + cr.animPhase * 0.42) * 0.036 +
+          Math.sin(this.clock * 1.3 + cr.animPhase * 0.24) * 0.014;
+        const neckBreath = 1 + Math.sin(this.clock * 1.85 + cr.animPhase * 0.35) * 0.015;
+
+        // Upper three-neck crown with gentle organic sway
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(neckSway);
+        ctx.scale(1, neckBreath);
+        ctx.translate(-pivotX, -pivotY);
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.24, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.58, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.58, -drawH * 0.38);
+        ctx.lineTo(drawW * 0.12, -drawH * 0.38);
+        ctx.lineTo(-drawW * 0.18, -drawH * 0.54);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Heavy four-legged body and curled tail drawn cleanly over the shoulder seam
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.96);
+        ctx.lineTo(-drawW * 0.22, -drawH * 0.96);
+        ctx.lineTo(-drawW * 0.16, -drawH * 0.52);
+        ctx.lineTo(drawW * 0.12, -drawH * 0.4);
+        ctx.lineTo(drawW * 0.58, -drawH * 0.4);
+        ctx.lineTo(drawW * 0.58, drawH * 0.16);
+        ctx.lineTo(-drawW * 0.56, drawH * 0.16);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      } else if (cr.type === 'shadelord' && !calmLocomotion && !isFrozen) {
+        // S-486 look: Shade Lord's ragged dark cape trails and sways gently behind its steady upright armor and front shield (still in calm motion or while frozen).
+        const seamX = -drawW * 0.04;
+        const shoulderY = -drawH * 0.66;
+        const capeSway = Math.sin(this.clock * 2.2 + cr.animPhase * 0.55) * 0.052;
+
+        ctx.save();
+        ctx.translate(seamX, shoulderY);
+        ctx.rotate(capeSway);
+        ctx.translate(-seamX, -shoulderY);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.58, shoulderY, seamX + drawW * 0.62, drawH * 0.8);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.58, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.58, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.58, drawH * 0.16);
+        ctx.lineTo(seamX, drawH * 0.16);
+        ctx.lineTo(seamX, shoulderY);
+        ctx.lineTo(-drawW * 0.58, shoulderY);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
       } else {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
@@ -13708,11 +14138,12 @@ export class BattleEngine {
           ctx.stroke();
           ctx.restore();
         } else {
-          // S-255 / S-472 look: sleek glass diagonal sheen gliding across Obsidian Knight's and Mirror Knight's front shield (no brighter, no flashing; off in calm motion)
-          const sx = drawW * 0.14;
-          const sy = -drawH * 0.43;
-          const sw = drawW * 0.19;
-          const sh = drawH * 0.28;
+          // S-255 / S-472 / S-486 look: sleek glass diagonal sheen gliding across Obsidian Knight's, Mirror Knight's, and Shade Lord's front shield (no brighter, no flashing; off in calm motion)
+          const isShade = cr.type === 'shadelord';
+          const sx = isShade ? drawW * 0.33 : drawW * 0.14;
+          const sy = isShade ? -drawH * 0.45 : -drawH * 0.43;
+          const sw = isShade ? drawW * 0.14 : drawW * 0.19;
+          const sh = isShade ? drawH * 0.16 : drawH * 0.28;
           ctx.save();
           ctx.beginPath();
           ctx.ellipse(sx, sy, sw, sh, 0, 0, Math.PI * 2);
@@ -14052,9 +14483,9 @@ export class BattleEngine {
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
       if (p.kind === 'starfall') {
-        // S-483 look: AI Studio may restyle. Thin pale gold streaks with a dark brown edge (so they show on a pale road) fall straight
-        // down and land together: three over the blast, five for Meteor Rain, one thick one for Star Spear. Calm motion: the streaks
-        // stand still where they will land. They never blink.
+        // S-486 look (replaces S-483 look): thin pale gold streaks with a crisp dark brown edge (high contrast on pale roads)
+        // fall straight down and land together: three over the blast, five thinner ones for Meteor Rain, one long thick streak for Star Spear.
+        // Calm motion: still streaks standing where they will land. Never blink, no shadowBlur.
         const spec = p.sourceDef?.spec;
         const calm = this.isCalmMotion();
         const r = p.splashRadius || 0;
@@ -14064,22 +14495,52 @@ export class BattleEngine {
             : spec === 'a'
             ? [[0, 0], [-0.62, -0.2], [0.6, 0.18], [-0.24, 0.44], [0.28, -0.46]]
             : [[0, 0], [-0.55, 0.16], [0.52, -0.18]];
-        const long = spec === 'b' ? 78 : 52;
-        const wide = spec === 'b' ? 5 : 2.8;
+        const long = spec === 'b' ? 86 : spec === 'a' ? 48 : 56;
+        const wide = spec === 'b' ? 5.2 : spec === 'a' ? 2.2 : 2.8;
         const up = calm ? 0 : (1 - Math.min(1, p.progress)) * 260;
         ctx.save();
         ctx.lineCap = 'round';
         for (const [ox, oy] of spots) {
           const x = p.tx + ox * r;
           const y = p.ty + oy * r - up;
-          for (const [color, w] of [['#5c3508', wide + 3.2], ['#fde68a', wide], ['#fffbeb', wide * 0.4]] as Array<[string, number]>) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = w;
-            ctx.beginPath();
-            ctx.moveTo(x, y - long);
-            ctx.lineTo(x, y);
-            ctx.stroke();
-          }
+          // Crisp dark-brown outline so pale gold stands out clearly on the pale road (>= 2.4 contrast)
+          ctx.strokeStyle = '#4a2906';
+          ctx.lineWidth = wide + 3.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y - long);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+
+          // Warm pale-gold body
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = wide;
+          ctx.beginPath();
+          ctx.moveTo(x, y - long * 0.95);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+
+          // Bright ivory inner core along the lower two-thirds of the falling star
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = Math.max(1.0, wide * 0.42);
+          ctx.beginPath();
+          ctx.moveTo(x, y - long * 0.65);
+          ctx.lineTo(x, y - 0.5);
+          ctx.stroke();
+
+          // Crisp pointed starhead tip (dark-brown rim + pale-gold spearhead)
+          const tipW = spec === 'b' ? 5.6 : spec === 'a' ? 2.8 : 3.4;
+          const tipH = spec === 'b' ? 11 : spec === 'a' ? 5.5 : 6.8;
+          ctx.fillStyle = '#fde68a';
+          ctx.strokeStyle = '#4a2906';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x, y + tipH * 0.45);
+          ctx.lineTo(x - tipW, y - tipH * 0.55);
+          ctx.lineTo(x, y - tipH * 0.95);
+          ctx.lineTo(x + tipW, y - tipH * 0.55);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         }
         ctx.restore();
         continue;
@@ -17318,6 +17779,14 @@ export class BattleEngine {
         const fade = Math.max(0, 1 - t * t);
         ctx.shadowBlur = 0;
         if (r.still) {
+          if (r.starfallStyle) {
+            ctx.globalAlpha = fade * 0.65;
+            ctx.strokeStyle = '#4a2906';
+            ctx.lineWidth = r.lineWidth + 2.0;
+            ctx.beginPath();
+            ctx.arc(rx, ry, r.r1, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.globalAlpha = fade * 0.72;
           ctx.strokeStyle = r.color;
           ctx.lineWidth = r.lineWidth;
@@ -17332,13 +17801,23 @@ export class BattleEngine {
             ctx.arc(rx, ry, rad, 0, Math.PI * 2);
             ctx.fill();
           }
-          // Soft outer warm-gold halo
-          ctx.globalAlpha = fade * 0.24;
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = r.lineWidth + 4.4;
-          ctx.beginPath();
-          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
-          ctx.stroke();
+          if (r.starfallStyle) {
+            // Subtle warm dark-brown rim outside Starfall's gold ring so it stays easy to see on pale roads
+            ctx.globalAlpha = fade * 0.44;
+            ctx.strokeStyle = '#4a2906';
+            ctx.lineWidth = Math.max(2.6, r.lineWidth * (1 - t * 0.35) + 2.4);
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            // Soft outer warm-gold halo
+            ctx.globalAlpha = fade * 0.24;
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = r.lineWidth + 4.4;
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           // Main soft pale-gold ring at exact blast radius
           ctx.globalAlpha = fade * 0.82;
           ctx.strokeStyle = r.color;

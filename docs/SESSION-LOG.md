@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-486): S-486: Hydra Pools looks.
+
 ## 2026-12-27 (S-485): S-485: Hydra Pools scout reports (studio-code/S-485).
 
 ## 2026-12-27 (S-484): S-484: Hydra Pools map, waves and health (studio-code/S-484).
