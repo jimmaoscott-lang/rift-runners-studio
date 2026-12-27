@@ -393,6 +393,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Net Boat comes back in Hydra Pools (W8-L3), on the pool, at most 2. Other levels get it only when they have deep water. (Mr. Scott, Dec 27, S-490)
 - When a Rift Hydra falls, its three small beasts come out one behind the other along the road, so a student can count three. The game and the Balance Lab use the same spacing. (Claude, Dec 27, S-491)
 - A battle order or a scout report waits until the word on screen is forged, at most 12 seconds, and never opens over an open mic. (Claude, Dec 27, S-492, from Mr. Scott's play)
+- After a right read on the mic, a sentence card goes straight to the next word. The recorded sentence plays only when a student taps Hear or a sound choice, or after a second miss. (Mr. Scott, Dec 27, S-493)
+- Hydra Pools Hard health 0.56 is locked. (Mr. Scott's play, Dec 27)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

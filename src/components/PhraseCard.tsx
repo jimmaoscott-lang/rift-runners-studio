@@ -10,8 +10,8 @@ import { speech } from '../lib/speech';
 // S-449 (Claude, Dec 25): the phrase card in the Rune Forge. The student reads a phrase of 3 to 5 words. With the mic: read it aloud,
 // and a missed word turns amber. By tap: read it, hear three phrases, pick the match. No timer and no speed number, ever.
 // S-479 (Claude, Dec 27): an entry with a mark is a sentence card. It shows the capital letter and the marks and the line for its mark.
-// The mic checks the words and never the marks. After a right read aloud the recorded sentence plays once, so the student hears what
-// the mark sounds like; one tap goes on. By tap the choices already play it.
+// The mic checks the words and never the marks. A right read aloud goes straight to the next word (Mr. Scott, Dec 27). Hear and the
+// tap choices play the recorded sentence.
 // AI Studio may change how it looks. The rules, the words and the order of the steps are Claude's.
 
 export interface PhraseResult {
@@ -80,11 +80,10 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
   const [missed, setMissed] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [out, setOut] = useState<number[]>([]);
-  const [phase, setPhase] = useState<'idle' | 'opening' | 'reading' | 'checking' | 'model'>('idle'); // S-479: model, the recorded sentence plays
+  const [phase, setPhase] = useState<'idle' | 'opening' | 'reading' | 'checking'>('idle');
   const [level, setLevel] = useState(0);
   const readerRef = useRef<SealReader | null>(null);
   const doneRef = useRef(false);
-  const modelRef = useRef(false); // S-479
 
   const canMic = micAllowed && canReadSealAloud();
   const listening = phase !== 'idle';
@@ -106,7 +105,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phrase.id, canMic]);
 
-  // S-492: the recorded sentence is fetched while the student reads, so it starts at once after a right read.
+  // S-492: the recorded sentence is fetched while the student reads, so Hear plays it at once.
   useEffect(() => {
     if (phrase.mark) void sound.preloadWords([phraseClip(phrase.text)]);
   }, [phrase]);
@@ -120,7 +119,6 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         readerRef.current = null;
         sound.duck(0);
       }
-      if (modelRef.current) sound.stopSpeaking(); // S-479
       onBusy(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,23 +134,6 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     },
     [onDone, revealed, tries, usedHelp]
   );
-
-  // S-479: the sentence was read right on the mic. Its recorded clip plays once, then the card is done. No clip: done at once.
-  const hearModel = () => {
-    const clip = phraseClip(phrase.text);
-    if (!phrase.mark || !sound.hasWordClip(clip)) {
-      finish('speak');
-      return;
-    }
-    const goOn = () => {
-      modelRef.current = false;
-      finish('speak');
-    };
-    modelRef.current = true;
-    setPhase('model');
-    onFeedback('Right! Now hear how the marks sound.');
-    void Promise.race([sound.speakWord(clip), new Promise((r) => window.setTimeout(r, 6000))]).then(goOn, goOn);
-  };
 
   const showAnswer = () => {
     setRevealed(true);
@@ -180,13 +161,6 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     if (disabled || heat || !canMic) return;
     if (phase === 'reading') {
       readerRef.current?.next();
-      return;
-    }
-    if (phase === 'model') {
-      // S-479: a tap skips the rest of the recorded sentence.
-      modelRef.current = false;
-      sound.stopSpeaking();
-      finish('speak');
       return;
     }
     if (listening) return;
@@ -232,7 +206,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         onDetail(`phrase: ${marks.map((m) => m.w + (m.ok ? '' : m.skipped ? ' (skipped)' : ' (missed)')).join(' ')}`);
         setMissed(miss);
         if (miss.length === 0) {
-          hearModel(); // S-479
+          finish('speak'); // S-493: a right read goes straight to the next word
           return;
         }
         const next = tries + 1;
@@ -328,7 +302,6 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
             key={l.id}
             type="button"
             data-phrase-line={l.id}
-            disabled={phase === 'model'}
             onClick={() => void sound.speakUI(l.id, l.line)}
             className="mt-1.5 inline-flex cursor-pointer items-start gap-1.5 text-left text-[11px] leading-snug text-purple-100/90 hover:text-white"
           >
@@ -348,15 +321,15 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
           onClick={sayIt}
           data-phrase-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
-            phase === 'model' ? 'border-cyan-300 bg-cyan-700 text-white' : listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
+            listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
           } ${off ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
             <Mic className="h-4 w-4" />
-            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : phase === 'model' ? 'LISTEN (TAP TO GO ON)' : 'SAY IT'}</span>
+            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : 'SAY IT'}</span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{payFor({ mode: 'speak', tries, usedHelp, revealed })}</span>}
           </span>
-          {listening && phase !== 'model' && (
+          {listening && (
             <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-rose-950/70">
               <span className="block h-full bg-amber-300" style={{ width: `${Math.max(6, Math.round(level * 100))}%` }} />
             </span>
