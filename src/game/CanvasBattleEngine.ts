@@ -578,7 +578,7 @@ interface LightningArcFX {
   width: number;
   age: number;
   life: number;
-  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance' | 'gammaray' | 'phasesniper';
+  style?: 'harpoon_shot' | 'harpoon_pin' | 'laser' | 'gravity_tug' | 'hornet_jam' | 'arclance' | 'gammaray' | 'phasesniper' | 'photonspire';
   // S-242 / S-244 look-only fields for Harpoon, Rail, Tesla, and Laser upgrade visuals
   harpoonLook?: 'l2' | 'l3' | 'chain' | 'anchor';
   railBright?: boolean;
@@ -1185,7 +1185,7 @@ export class BattleEngine {
   ): { x: number; y: number; s: number; valid: boolean; reason?: string; kind: 'tower' | 'trail' } {
     const cfg = DEFENDERS[type];
     // S-161: check against the nearest road (a level can have two).
-    const nearest = this.nearestRoad(wx, wy);
+    const nearest = cfg.kind === 'trail' ? this.laterPass(wx, wy, this.nearestRoad(wx, wy)) : this.nearestRoad(wx, wy);
 
     if (cfg.kind === 'trail') {
       const px = nearest.x;
@@ -2423,6 +2423,25 @@ export class BattleEngine {
     this.emitSnapshot();
   }
 
+  // S-470: a road that crosses itself (Null Field). When the nearest point is in the first quarter of the road and the same road comes
+  // back within 34 px, a road trap belongs to the later pass. No other level has such a spot. The game and the Balance Lab do the same.
+  private laterPass<T extends { x: number; y: number; s: number; dist: number }>(x: number, y: number, near: T): T {
+    if (near.s >= TRAIL_MIN_PROGRESS || near.dist > 68) return near;
+    const road = this.paths.find((p) => p.nearestPoint(x, y).dist === near.dist) || this.paths[0];
+    let best = near;
+    let bestDist = 34;
+    for (let s = near.s + 0.2; s <= 1; s += 0.002) {
+      if (s < TRAIL_MIN_PROGRESS) continue;
+      const p = road.pointAt(s);
+      const dist = Math.hypot(p.x - x, p.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { ...near, x: p.x, y: p.y, s, dist };
+      }
+    }
+    return best;
+  }
+
   // S-161: the nearest point on any road (a level can have two). Same fields as SmoothPath.nearestPoint.
   private nearestRoad(x: number, y: number): { x: number; y: number; s: number; dist: number; pathIdx: number } {
     let best = { ...this.path.nearestPoint(x, y), pathIdx: 0 };
@@ -2857,7 +2876,7 @@ export class BattleEngine {
           ? '#e4c38c'
           : cr.type === 'vaultkeeper'
           ? '#fcd34d'
-          : cr.type === 'riftwraith' || cr.type === 'voidhulk'
+          : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight'
           ? '#a78bfa'
           : '#a3e635';
       if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk') {
@@ -3095,7 +3114,17 @@ export class BattleEngine {
   }
 
   /** S-320 look-only: small fading spark on Storm Mech's metal coat (~0.3s) and "No effect" text at most once every 2s. */
+  // S-469: when "No effect" was last shown over a Null Swarm. They come in packs, so one mark stands for the pack.
+  private swarmNoEffectAt = -9;
+
   private triggerStormMechZapNoEffect(cr: CreatureRuntime, isDot = false) {
+    if (cr.type === 'nullswarm') {
+      if (this.clock - this.swarmNoEffectAt >= 1.6) {
+        this.swarmNoEffectAt = this.clock;
+        this.spawnFloatingText(cr.x, cr.y - 60, 'No effect', '#cbd5e1', 0.68);
+      }
+      return;
+    }
     if (cr.type !== 'stormmech') return;
     if (!isDot || (cr.zapSparkCd || 0) <= 0) {
       cr.zapSparkTimer = 0.3;
@@ -3639,7 +3668,8 @@ export class BattleEngine {
       // S-400: the Gamma Ray's glow goes on hurting a creature wherever it walks. No armor stops it. The Lab does the same.
       if ((cr.glowT || 0) > 0) {
         cr.glowT = Math.max(0, (cr.glowT || 0) - dt);
-        this.damageCreature(cr, (cr.glowDps || 0) * dt, { damageType: 'true', isDot: true, source: 'gammaray', sourceDef: cr.glowSource || undefined });
+        // S-469: a level may weaken the glow (trapPower.gammaray). The ray's own hit stays.
+        this.damageCreature(cr, (cr.glowDps || 0) * trapPowerFor(this.level, 'gammaray') * dt, { damageType: 'true', isDot: true, source: 'gammaray', sourceDef: cr.glowSource || undefined });
         if (!cr.alive) continue;
       }
       // S-236: a cooled Magma Slug cannot heal.
@@ -4751,6 +4781,71 @@ export class BattleEngine {
               trailPts: [{ x: def.pad.x, y: def.pad.y - 58 }],
             });
             sound.sfx('cannonFire', 60);
+          }
+        }
+      } else if (def.type === 'photonspire') {
+        // S-469 Photon Spire: ground and air. One photon hits the first creature, then jumps to the closest one within chainRange, up
+        // to chain creatures, each jump 86% of the one before (never under 55%). True damage, so no creature is skipped and no coat,
+        // shell, glass or sand cuts it. Same targets, timing and jumps as the Balance Lab (behavior 'tesla', true damage). Change no
+        // number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 10) * this.RANGE_UNIT_PX;
+          const first =
+            this.sortTargetsByPriority(
+              this.creatures.filter(
+                (cr) => cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+              ),
+              def.targetMode
+            )[0] || null;
+          if (first) {
+            def.cd = 1 / (st.rate || 1.2);
+            def.recoil = 0.2;
+            def.facingLeft = first.x < def.pad.x;
+            const reach = (st.chainRange || 4.5) * this.RANGE_UNIT_PX;
+            const struck: CreatureRuntime[] = [first];
+            while (struck.length < Math.max(1, st.chain || 4)) {
+              const prev = struck[struck.length - 1];
+              let next: CreatureRuntime | null = null;
+              let best = reach;
+              for (const cand of this.creatures) {
+                if (!cand.alive || struck.includes(cand) || !this.canTarget(cand)) continue;
+                const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
+                if (d <= best) {
+                  best = d;
+                  next = cand;
+                }
+              }
+              if (!next) break;
+              struck.push(next);
+            }
+            // S-469 look: AI Studio may restyle. One thin pale gold line from the star at the top of the spire to each creature in
+            // turn, gone in a quarter of a second. No flash, no shake.
+            let px = def.pad.x;
+            let py = def.pad.y - 86;
+            struck.forEach((cr, hop) => {
+              const ty = cr.y - (this.isFlying(cr) ? 34 : 22);
+              this.lightningArcs.push({
+                points: [
+                  { x: px, y: py },
+                  { x: cr.x, y: ty },
+                ],
+                color: '#fcd98a',
+                coreColor: '#fffbeb',
+                width: (def.spec === 'b' ? 3.4 : 2.6) - hop * 0.2,
+                age: 0,
+                life: 0.25,
+                style: 'photonspire',
+              });
+              px = cr.x;
+              py = ty;
+              this.damageCreature(cr, Math.round((st.dmg || 16.2) * Math.max(0.55, Math.pow(0.86, hop))), {
+                damageType: 'true',
+                source: def.type,
+                sourceDef: def,
+              });
+            });
+            sound.sfx('zap', 60);
           }
         }
       } else if (def.type === 'photon') {
@@ -9260,7 +9355,7 @@ export class BattleEngine {
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray' || this.buildSel === 'ion' || this.buildSel === 'phasesniper' || this.buildSel === 'photon'
             ? 104
-            : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'drone'
+            : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'photonspire' || this.buildSel === 'drone'
             ? 108
             : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'missile' || this.buildSel === 'plasma'
             ? 104
@@ -10424,7 +10519,7 @@ export class BattleEngine {
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'phasesniper' || def.type === 'photon'
         ? 104
-        : def.type === 'tesla' || def.type === 'prism'
+        : def.type === 'tesla' || def.type === 'prism' || def.type === 'photonspire'
         ? 108
         : def.type === 'drone'
         ? 76
@@ -12004,6 +12099,10 @@ export class BattleEngine {
         ? 24
         : cr.type === 'glyphwisp'
         ? 15
+        : cr.type === 'nullswarm'
+        ? 18
+        : cr.type === 'mirrorknight'
+        ? 26
         : cr.type === 'tombswarm'
         ? 15
         : cr.type === 'gundrone'
@@ -12102,7 +12201,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'vaultguardian' || cr.type === 'voidhulk' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
+        : cr.type === 'obsidianknight' || cr.type === 'mirrorknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'vaultguardian' || cr.type === 'voidhulk' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -12268,11 +12367,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? -9
         : -10 + Math.sin(cr.animPhase * 1.05) * 4.5
-      : cr.type === 'obsidianknight'
+      : cr.type === 'obsidianknight' || cr.type === 'mirrorknight'
       ? calmLocomotion
         ? 0
         : -Math.abs(Math.sin(cr.animPhase * 0.6)) * 3.2
-      : cr.type === 'glyphwisp'
+      : cr.type === 'glyphwisp' || cr.type === 'nullswarm'
       ? calmLocomotion
         ? -9
         : -9 + Math.sin(cr.animPhase * 0.48) * 3.0
@@ -12414,11 +12513,11 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.7) * 0.05
-      : cr.type === 'obsidianknight'
+      : cr.type === 'obsidianknight' || cr.type === 'mirrorknight'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.6) * 0.03
-      : cr.type === 'glyphwisp'
+      : cr.type === 'glyphwisp' || cr.type === 'nullswarm'
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.42) * 0.035
@@ -12521,7 +12620,7 @@ export class BattleEngine {
         ? 66
         : cr.type === 'cinderimp' || cr.type === 'ashimp'
         ? 64
-        : cr.type === 'obsidianknight' || cr.type === 'vaultguardian'
+        : cr.type === 'obsidianknight' || cr.type === 'vaultguardian' || cr.type === 'mirrorknight'
         ? 102
         : cr.type === 'runegolem'
         ? 106
@@ -12539,6 +12638,8 @@ export class BattleEngine {
         ? 80
         : cr.type === 'glyphwisp'
         ? 54
+        : cr.type === 'nullswarm'
+        ? 52
         : cr.type === 'rockcharger'
         ? 96
         : cr.type === 'emberhound'
@@ -13373,7 +13474,7 @@ export class BattleEngine {
       ? 60
       : cr.type === 'shrieker' || cr.type === 'weaver' || cr.type === 'wyvern'
       ? 54
-      : cr.type === 'wisp' || cr.type === 'glyphwisp' || cr.type === 'bat' || cr.type === 'eelstrike' || cr.type === 'tiderunner'
+      : cr.type === 'wisp' || cr.type === 'glyphwisp' || cr.type === 'nullswarm' || cr.type === 'bat' || cr.type === 'eelstrike' || cr.type === 'tiderunner'
       ? 44
       : 52;
     const barH = cfg.isBoss ? 8 : 6;
@@ -15604,6 +15705,36 @@ export class BattleEngine {
         continue;
       }
 
+      if (arc.style === 'photonspire') {
+        // S-469 look: AI Studio may restyle. A thin gold line with a soft edge and a small dot where it lands. It only fades; in calm
+        // motion it holds steady for its quarter second.
+        const p0 = arc.points[0];
+        const p1 = arc.points[arc.points.length - 1];
+        const a = this.isCalmMotion() ? 0.8 : alpha;
+        ctx.save();
+        ctx.shadowBlur = 0;
+        for (const [color, width, share] of [
+          [arc.color, arc.width * 2.6, 0.28],
+          ['#b7791f', arc.width * 1.5, 0.75],
+          [arc.coreColor, arc.width * 0.8, 0.95],
+        ] as Array<[string, number, number]>) {
+          ctx.globalAlpha = a * share;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = a * 0.8;
+        ctx.fillStyle = arc.color;
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, arc.width * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
       if (arc.style === 'gammaray') {
         // S-403 look: thin, straight, soft-edged yellow-green Gamma Ray fading out cleanly under 0.2s (no shadowBlur, no white flash).
         const p0 = arc.points[0];
@@ -17517,7 +17648,8 @@ export class BattleEngine {
     // S-438: on Keeper Throne it sits on the wall to the right of the door, clear of the steps, the road and the boss's name bar.
     const riftOnWall = this.level.id === 'w7-l5';
     // S-457: on Rift Edge it sits on the bare rock to the left of the first rift, above the second road, so it covers no creature.
-    const riftOnRock = this.level.id === 'w8-l1';
+    // S-470: Null Field the same.
+    const riftOnRock = this.level.id === 'w8-l1' || this.level.id === 'w8-l2';
     this.drawWorldPill(
       ctx,
       riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : riftOnRock ? this.riftPos.x - 189 : this.riftPos.x + 28,
@@ -17541,11 +17673,13 @@ export class BattleEngine {
     const anchorRightOfLamp = this.level.id === 'w7-l5';
     // S-453: Rift Edge's roads come in from the right and the Warden stands on the left, so the badge sits up and to the left of both.
     const anchorLeftOfWarden = this.level.id === 'w8-l1';
+    // S-470: on Null Field the road comes in from above and the Warden stands on the right, so the badge sits under the lamp's foot, a little to the left.
+    const anchorUnderLamp = this.level.id === 'w8-l2';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
-      anchorBesideLamp ? this.campPos.x - 140 : anchorRightOfLamp ? this.campPos.x + 200 : anchorLeftOfWarden ? this.campPos.x - 226 : this.campPos.x,
-      anchorRightOfLamp ? this.campPos.y - 54 : anchorLeftOfWarden ? this.campPos.y - 76 : anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorBesideLamp ? this.campPos.x - 140 : anchorRightOfLamp ? this.campPos.x + 200 : anchorLeftOfWarden ? this.campPos.x - 226 : anchorUnderLamp ? this.campPos.x - 60 : this.campPos.x,
+      anchorRightOfLamp ? this.campPos.y - 54 : anchorLeftOfWarden ? this.campPos.y - 76 : anchorUnderLamp ? this.campPos.y + 90 : anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-469 (Claude, W8-L2 brief). New Spanish lines for the Spanish teacher review.
+  nullswarm: {
+    id: 'nullswarm',
+    does: 'A tight cloud of tiny beasts that moves like one beast. It is fast and not hard to hurt.',
+    beats: 'Zap can not hurt it, so do not set a shock trap for it. Null swarms keep close, so a photon chain can jump from one to the next.',
+    esDoes: 'Una nube apretada de bestias diminutas que se mueve como una sola bestia. Es rápida y no es difícil hacerle daño.',
+    esBeats: 'La descarga eléctrica no le hace daño, así que no le pongas una trampa eléctrica. Los enjambres van muy juntos, así que una cadena de fotones puede saltar de uno a otro.',
+  },
+  mirrorknight: {
+    id: 'mirrorknight',
+    does: 'A slow knight in plates of glass. A beam bounces off the glass, so the ion beam and the sky beam can not hurt it.',
+    beats: 'The plates and the shell make shots and darts weak. A photon goes right through the plates.',
+    esDoes: 'Un caballero lento con placas de espejo. Los rayos de luz rebotan en ellas, así que el rayo de iones y el rayo del cielo no le hacen daño.',
+    esBeats: 'Las placas y el escudo debilitan los disparos y los dardos. Un fotón atraviesa las placas.',
+  },
   // S-452 (Claude, W8-L1 brief). New Spanish lines for the Spanish teacher review.
   riftwraith: {
     id: 'riftwraith',

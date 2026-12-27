@@ -89,6 +89,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   ion: 'b',
   phasesniper: 'b',
   photon: 'a',
+  photonspire: 'a',
   shocktrap: 'a',
 };
 
@@ -177,6 +178,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-452: the Wraith's card says light and the ion beam; the Hulk's says the light cannon.
   riftwraith: ['ion', 'photon', 'prism'],
   voidhulk: ['photon', 'phasesniper', 'ion'],
+  // S-469: the Swarm's card says a photon chain; the Knight's says a photon. The rest are the ones that work in the Lab.
+  nullswarm: ['photonspire', 'prism', 'chrono'],
+  mirrorknight: ['photonspire', 'arclance', 'phasesniper'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

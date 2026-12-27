@@ -16,7 +16,7 @@ export interface LoadoutGroup {
 
 export const LOADOUT_GROUPS: LoadoutGroup[] = [
   { id: 'light', name: 'Light', nameEs: 'Luz', hint: 'Beams and blasts of light.', hintEs: 'Rayos y destellos de luz.',
-    members: ['laser', 'prism', 'orbital', 'ion', 'photon'] },
+    members: ['laser', 'prism', 'orbital', 'ion', 'photon', 'photonspire'] },
   { id: 'blast', name: 'Blast', nameEs: 'Explosión', hint: 'Shells, rockets and fire that hit a pack.', hintEs: 'Proyectiles, cohetes y fuego que golpean a un grupo.',
     members: ['ember', 'flak', 'flame', 'mortar', 'rocket', 'plasma', 'missile'] },
   { id: 'zap', name: 'Zap', nameEs: 'Descarga', hint: 'Electric hits.', hintEs: 'Golpes eléctricos.',

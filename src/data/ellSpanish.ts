@@ -2600,6 +2600,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-469 (Claude). New lines for the Spanish teacher review.
+  photonspire: {
+    nameEs: 'Torre de Fotones',
+    descEs: 'Lanza un fotón que salta de bestia en bestia en una cadena. Las placas no lo paran, y el espejo no lo hace rebotar. Ponla donde las bestias se juntan.',
+    spec: {
+      a: {
+        nameEs: 'Red de Fotones',
+        descEs: 'Una cadena más larga que alcanza a más bestias.',
+      },
+      b: {
+        nameEs: 'Arco de Fotones',
+        descEs: 'Una cadena corta con golpes mucho más fuertes.',
+      },
+    },
+  },
   // S-452 (Claude). New lines for the Spanish teacher review.
   photon: {
     nameEs: 'Cañón de Fotones',

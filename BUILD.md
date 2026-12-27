@@ -368,6 +368,13 @@ Settled. Do not change them unless Mr. Scott says so.
 - Null Field is World 8 Level 2, with 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. Four Rift Locks: tele- and auto-, photo- and micro-, bio- and geo-, graph and -meter. (Claude, Dec 26, S-466)
 - Null Field cards say "the photon mast" for the Photon Spire and "the glass knight" for the Mirror Knight, because spire and mirror can not be read yet. (Mr. Scott and Claude, Dec 26, S-466)
 - Phrase cards stay at 3 to 5 words on Null Field. (Mr. Scott, Dec 26, S-466)
+- The Photon Spire sends a chain of light from creature to creature, on the ground and in the air. No coat, shell or shield takes anything off it, and zap proof creatures do not stop it. No limit on how many. Both of its specialties, Photon Web and Photon Arc, are open from the start. (Mr. Scott and Claude, Dec 26, S-469)
+- The Null Swarm can not be hurt by zaps. It is small, fast and walks in a tight pack. (Mr. Scott and Claude, Dec 26, S-469)
+- The Mirror Knight can not be hurt by light beams, and its shield cuts what hits it from the front. It walks slowly. (Mr. Scott and Claude, Dec 26, S-469)
+- Null Field has one rift and one road that crosses itself once, flat, with no bridge. A road trap on the crossing hurts creatures both times they pass. No tower stands on the black glass. (Mr. Scott and Claude, Dec 26, S-470)
+- Null Field health: Easy 0.16 with its own smaller waves, Normal 0.40, Hard 0.52, Expert 0.56 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 26, smart plans on the traced map, S-470)
+- On Null Field the Rift label sits on the rock beside the rift, and the Rift Anchor badge under the lamp. (Claude, Dec 26, S-470)
+- On a level with seven waves a scout report opens before Waves 2, 4 and 6, and battle orders open before Waves 3, 5 and 7. Claude puts the reports that matter most on Waves 2, 4 and 6. (Claude, Dec 26, S-471)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

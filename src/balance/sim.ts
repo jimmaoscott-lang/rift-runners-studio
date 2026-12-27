@@ -968,7 +968,7 @@ class HeadlessBattleSim {
     type: DefenderType
   ): { x: number; y: number; s: number; valid: boolean; reason?: string; kind: 'tower' | 'trail' } {
     const cfg = this.getDefenderDef(type);
-    const nearest = this.nearestAny(wx, wy);
+    const nearest = cfg.kind === 'trail' ? this.laterPass(wx, wy, this.nearestAny(wx, wy)) : this.nearestAny(wx, wy);
 
     if (cfg.kind === 'trail') {
       const px = nearest.x;
@@ -1859,6 +1859,25 @@ class HeadlessBattleSim {
     this.spawnQueue.sort((a, b) => a.at - b.at);
   }
 
+  // S-470: a road that crosses itself (Null Field). When the nearest point is in the first quarter of the road and the same road comes
+  // back within 34 px, a road trap belongs to the later pass. No other level has such a spot. The game and the Balance Lab do the same.
+  private laterPass<T extends { x: number; y: number; s: number; dist: number }>(x: number, y: number, near: T): T {
+    if (near.s >= TRAIL_MIN_PROGRESS || near.dist > 68) return near;
+    const road = this.paths.find((p) => p.nearestPoint(x, y).dist === near.dist) || this.paths[0];
+    let best = near;
+    let bestDist = 34;
+    for (let s = near.s + 0.2; s <= 1; s += 0.002) {
+      if (s < TRAIL_MIN_PROGRESS) continue;
+      const p = road.pointAt(s);
+      const dist = Math.hypot(p.x - x, p.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { ...near, x: p.x, y: p.y, s, dist };
+      }
+    }
+    return best;
+  }
+
   // S-161: every road, the road a spawn inherits, and the wave's closest call.
   paths: SmoothPath[] = [];
   _spawnPathCtx = 0;
@@ -2339,7 +2358,8 @@ class HeadlessBattleSim {
       // S-400: the Gamma Ray's glow goes on hurting a creature wherever it walks. No armor stops it.
       if ((cr.glowT || 0) > 0) {
         cr.glowT = Math.max(0, (cr.glowT || 0) - dt);
-        this.damageCreature(cr, (cr.glowDps || 0) * dt, { damageType: 'true', isDot: true, source: cr.glowOwner });
+        // S-469: a level may weaken the glow (trapPower.gammaray), as in the game.
+        this.damageCreature(cr, (cr.glowDps || 0) * trapPowerFor(this.level, 'gammaray') * dt, { damageType: 'true', isDot: true, source: cr.glowOwner });
         if (!cr.alive) continue;
       }
       const crCfg = cr.cfg;
@@ -2896,7 +2916,9 @@ class HeadlessBattleSim {
           } else {
             // S-198: the chain never aims or jumps at a creature zap cannot hurt (the Jelly Drifter), as in the game.
             // S-255: a chain of light (the Prism) skips what lasers cannot hurt instead.
-            const cannot = this.getDefenderDef(def.type)?.damageType === 'laser' ? laserCannotHurt : zapCannotHurt;
+            // S-469: a chain of true damage (the Photon Spire) can hurt every creature, so it skips none.
+            const chainType = this.getDefenderDef(def.type)?.damageType;
+            const cannot = chainType === 'true' ? () => false : chainType === 'laser' ? laserCannotHurt : zapCannotHurt;
             const inRange = this.sortTargetsByPriority(
               this.creatures.filter(
                 (cr) =>
