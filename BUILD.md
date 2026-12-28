@@ -406,6 +406,9 @@ Settled. Do not change them unless Mr. Scott says so.
 - Blackout Hollow cards say "the nova", "the moth" and "the glass drake", because bomb and prism can not be read yet. (Mr. Scott, Dec 27, S-502)
 - The Rift Seal and the Rift Scan read with the Forge's mic, which opens when the passage shows. Nothing said after the press is thrown away, and after a tap on Next the mic keeps up to 0.45 seconds more for that sentence. Do not change this without Claude. (Claude, Dec 27, S-510)
 - The azureRef of a made-up word is the spelling the speech checker reads, and Claude tests each one with voices. Do not add, change or "tidy" an azureRef without Claude. (Claude, Dec 27, S-511)
+- From World 5 on, made-up words are tap only (noSpeak): students hear them and pick by tapping, and the mic never asks for them. (Mr. Scott, Dec 28, S-515)
+- 20 made-up words are removed from World 5: shairt, 15 whose tap choices Mr. Scott could not tell apart by ear, and 4 with a bad recording. Every tap choice of a made-up word must be easy to tell from the right word by ear; Mr. Scott checks them on the sound-alike page. (Mr. Scott, Dec 28, S-515)
+- 29 wrong choices of made-up words in Worlds 6 and 7 were swapped because Mr. Scott could not tell them from the right word by ear. A wrong choice changes the vowel of the loud beat to a far-off vowel or the first consonant of the word. Claude writes every choice and Mr. Scott checks it by ear. (Mr. Scott and Claude, Dec 28, S-517)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

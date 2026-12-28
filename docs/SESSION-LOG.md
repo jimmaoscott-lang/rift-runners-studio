@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (S-517): S-517: 29 new wrong choices in Worlds 6 and 7 (studio-code/S-517).
+
+## 2026-12-28 (S-515): S-515: World 5 made-up words are tap only; 20 removed (studio-code/S-515).
+
 ## 2026-12-28 (S-511): S-511: the checker spelling of grob, plaip, houn, thoab and doip (studio-code/S-511).
 
 ## 2026-12-28 (S-510): S-510: the Rift Seal and the Rift Scan keep the first and last words (studio-code/S-510).
