@@ -32,9 +32,13 @@ import { isGreekPattern, greekCardOf } from '../data/greekWords'; // S-465
 import { PHRASE_BANKS, type PhraseEntry } from '../data/phrases'; // S-449
 import { PHRASE_WORDS, phraseClip, PhraseDeck } from '../lib/phraseCard'; // S-449, S-479
 import { PhraseCard, type PhraseResult } from './PhraseCard'; // S-449
+import { PASSAGE_BANKS, type PassageEntry } from '../data/passages'; // S-501
+import { PASSAGE_WORDS, passageClip, PassageDeck, type PassageTurn } from '../lib/passageCard'; // S-501
+import { recordSealRead } from '../lib/sealReading'; // S-501
+import { PassageCard, type PassageResult } from './PassageCard'; // S-501
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
 import { SoundRuleModal } from './SoundRuleModal';
-import { logForgedWord, logHeardWord, logWrongPick } from '../lib/teacherReport';
+import { logForgedWord, logHeardWord, logWrongPick, logSealRead } from '../lib/teacherReport';
 
 export interface ForgeStats {
   forged: number;
@@ -60,6 +64,8 @@ interface RecentForgeItem {
   word: string;
   how: string;
   amount: number;
+  /** S-501: a passage. Its first words show, and a tap plays the whole passage. */
+  passage?: PassageEntry;
 }
 
 export interface PlacementForgeGuide {
@@ -166,6 +172,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   const [phrase, setPhrase] = useState<PhraseEntry | null>(null);
   const [phraseBusy, setPhraseBusy] = useState(false);
   const phraseDeckRef = useRef(new PhraseDeck());
+  // S-501: the passage on the card, or null. cur is then the word that names the passage's Rift Lock.
+  const [passage, setPassage] = useState<PassageTurn | null>(null);
+  const passageDeckRef = useRef(new PassageDeck());
+  const passageLoggedRef = useRef<{ id: string; tap: boolean } | null>(null);
+  const passagePaidRef = useRef<PassageTurn | null>(null); // each read pays once
   const wordsLeftRef = useRef(wordsLeft);
   wordsLeftRef.current = wordsLeft;
   const [choices, setChoices] = useState<string[]>([]);
@@ -242,7 +253,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       window.clearTimeout(on);
       window.clearTimeout(off);
     };
-  }, [cur, phrase]);
+  }, [cur, phrase, passage]);
   const wordBusy = listening || tapCheck !== null || tries > 0 || phraseBusy || reading; // S-449, S-492
   useEffect(() => {
     onWordBusy?.(wordBusy);
@@ -289,6 +300,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     comebackRef.current.noteShown();
     setCur(next);
     setPhrase(null); // S-449
+    setPassage(null); // S-501
     setChoices(shuffle([next.w, next.options[0], next.options[1]]));
     setTapCheck(null);
     setSelectedIdx(null);
@@ -318,6 +330,27 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     if (comeback) {
       // S-195: a missed word comes back 3 words later (Easy and Normal).
       next = comeback;
+    } else if (!pg && PASSAGE_BANKS[level.id] && passageDeckRef.current.due(wordsLeftRef.current?.())) {
+      // S-501: about 1 card in 4 is a read of a passage. A new passage leans toward the open locks the way a word does.
+      const entryOf = (p: PassageEntry) => level.realWords.find((w) => w.w === p.word);
+      const turn = passageDeckRef.current.take(
+        PASSAGE_BANKS[level.id].filter((p) => entryOf(p)),
+        (list) => {
+          const keep = focusCandidates(
+            list.map((p) => entryOf(p)!),
+            unlockedPatternsRef.current,
+            lockMissesRef.current,
+            level.vowels.length,
+            difficultyRef.current,
+            (w) => lockKeyFor(getWordPattern(w, level.vowels[0]), level.lockGroups),
+            Math.random
+          );
+          return list.filter((p) => keep.some((w) => w.w === p.word));
+        }
+      )!;
+      loadWordEntry(entryOf(turn.passage)!);
+      setPassage(turn);
+      return;
     } else if (!pg && PHRASE_BANKS[level.id] && phraseDeckRef.current.due() && wordsLeftRef.current?.() !== PHRASE_WORDS) {
       // S-449: about 1 card in 4 is a phrase. With two words left before a wave it waits, so the last-word warning always shows. It leans toward the open locks the way a word does.
       const entryOf = (p: PhraseEntry) => level.realWords.find((w) => w.w === p.word);
@@ -371,6 +404,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     }
 
     phraseDeckRef.current.noteWord(); // S-449
+    passageDeckRef.current.noteWord(); // S-501
     loadWordEntry(next);
   }, [level, loadWordEntry]);
 
@@ -379,6 +413,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     practiceQueueRef.current = [];
     comebackRef.current.clear();
     phraseDeckRef.current.reset(); // S-449
+    passageDeckRef.current.reset(); // S-501
+    passageLoggedRef.current = null;
     spokenMissCountRef.current = {};
     voiceCheckOfferedRef.current.clear();
     setVoiceCheckOffer(null);
@@ -666,6 +702,63 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     pickNextWord();
   };
 
+  // S-501: one read of a passage is right. It pays like three words of the same result, counts as three reads toward its lock and as
+  // three pips of the Mega Forge streak. The card asks for the next word itself, because it can stay up to show the student's gain.
+  const passagePay = (r: { mode: 'speak' | 'tap'; tries: number; usedHelp: boolean; revealed: boolean }) => PASSAGE_WORDS * calcPayout(r.mode, r);
+  const completePassage = (r: PassageResult) => {
+    if (!passage || passagePaidRef.current === passage) return;
+    passagePaidRef.current = passage;
+    const p = passage.passage;
+    passageDeckRef.current.done(r.score);
+    const clean = r.tries === 0 && !r.usedHelp && !r.revealed;
+    let amount = passagePay(r);
+    const pips = clean ? streak + PASSAGE_WORDS : 0;
+    const mega = pips >= FORGE_CONFIG.megaPips;
+    if (mega) amount += FORGE_CONFIG.mega;
+    setStreak(mega ? pips - FORGE_CONFIG.megaPips : pips);
+    const st = statsRef.current;
+    st.forged += PASSAGE_WORDS;
+    st.crystals += amount;
+    st.misses += r.tries;
+    if (clean) st.firstTry += PASSAGE_WORDS;
+    if (r.usedHelp) st.help += 1;
+    // Only words the student really missed go on the practice list, and only words of this level.
+    for (const w of r.missedWords) if (level.realWords.some((e) => e.w === w) && !st.practice.includes(w)) st.practice.push(w);
+    setRecent((prev) =>
+      [
+        { word: `${p.sentences[0].split(' ').slice(0, 4).join(' ')}...`, how: r.revealed ? 'shown' : r.usedHelp ? 'heard it first' : r.tries > 0 ? 'second try' : 'first try', amount, passage: p },
+        ...prev,
+      ].slice(0, 4)
+    );
+    onPay(amount);
+    const pattern = getWordPattern(cur, level.vowels[0]);
+    const logWord = r.missedWords[0] || cur.w;
+    if (r.usedHelp) logHeardWord(logWord);
+    logForgedWord({ w: logWord, pattern, kind: 'real', firstTry: r.tries === 0, checker: r.mode === 'tap' ? 'tap' : 'azure' });
+    // Saved like a Rift Seal read. A record holds one passage: the first one of the battle (a first read aloud beats a tap read).
+    const tap = r.mode === 'tap';
+    const speed = r.score ? recordSealRead(p.id, 'passage', { wcpm: r.score.first.wcpm, wordsRight: r.score.first.right, wordsTotal: r.score.first.total }) : null;
+    const was = passageLoggedRef.current;
+    if (!was || was.id === p.id || (was.tap && !tap)) {
+      passageLoggedRef.current = { id: p.id, tap };
+      logSealRead(
+        r.score
+          ? { passage: p.id, length: 'passage', mode: 'aloud', right: r.score.first.right, total: r.score.first.total, wcpm: r.score.first.wcpm, missed: r.missedWords, cold: speed?.isFirst === true }
+          : { passage: p.id, length: 'passage', mode: 'tap', right: r.tries === 0 ? 1 : 0, total: 1, wcpm: null }
+      );
+    }
+    for (let i = 0; i < PASSAGE_WORDS; i++) onWordForged(pattern, clean, { ...st, practice: [...st.practice] });
+    setFeedbackTone('default');
+    if (mega) {
+      setFeedback(`Mega Forge! Radiant light blasts every rift creature (+${FORGE_CONFIG.mega} crystals).`);
+      sound.speakUI('forge.mega', 'Mega Forge! Light blasts the rift creatures.');
+      onMegaForge();
+    } else {
+      sound.sfx(clean ? 'hit' : 'select');
+      setFeedback(clean ? 'Smooth. That read counts as three words.' : 'Forged. That read counts as three words.');
+    }
+  };
+
   const playtestMode: 'speak' | 'tap' = canUseMic ? 'speak' : 'tap';
   const playtestPayouts = {
     first: calcPayout(playtestMode, { tries: 0, usedHelp: false, revealed: false }),
@@ -675,6 +768,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
   const handlePlaytestWord = (outcome: 'first' | 'second' | 'missed2') => {
     if (disabled || listening) return;
+    if (passage) {
+      completePassage({ mode: playtestMode, tries: outcome === 'first' ? 0 : outcome === 'second' ? 1 : 2, usedHelp: false, revealed: outcome === 'missed2', score: null, missedWords: [] }); // S-501
+      pickNextWord();
+      return;
+    }
     if (phrase) {
       completePhrase({ mode: playtestMode, tries: outcome === 'first' ? 0 : outcome === 'second' ? 1 : 2, usedHelp: false, revealed: outcome === 'missed2' }); // S-449
       return;
@@ -1008,7 +1106,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   // Keyboard shortcuts (1, 2, 3, F, M, H)
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (disabled || ruleModal || voiceCheckModal || heatLeft > 0 || phrase) return; // S-449: the phrase card has its own keys
+      if (disabled || ruleModal || voiceCheckModal || heatLeft > 0 || phrase || passage) return; // S-449, S-501: the phrase card and the passage card have their own keys
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
       if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
         if (!hideTapChoices) handlePickSound(Number(ev.key) - 1);
@@ -1157,7 +1255,29 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
 
         {/* Target Word Box + SAY IT + Sound Choices + Forge wrapped for spotlight tutorial Step 6 */}
         <div data-tut="forge-controls" className="shrink-0">
-        {phrase ? (
+        {passage ? (
+          <PassageCard
+            key={`${passage.passage.id}-${passage.read}`}
+            turn={passage}
+            lockLabel={level.lockNames?.[lockKeyFor(getWordPattern(cur, level.vowels[0]), level.lockGroups)]?.shortLabel || getPatternRule(getWordPattern(cur, level.vowels[0])).label}
+            disabled={disabled || ruleModal !== null || voiceCheckModal !== null}
+            heat={heatLeft > 0}
+            micAllowed={canUseMic}
+            speakFirst={settings.speakFirst}
+            textSize={settings.textSize}
+            spanishRules={settings.spanishRules}
+            payFor={passagePay}
+            onBusy={setPhraseBusy}
+            onFeedback={(line) => {
+              setFeedbackTone('default');
+              setFeedback(line);
+            }}
+            onDetail={setScoreDetail}
+            onWrong={triggerOverheatIfSpamming}
+            onRead={completePassage}
+            onNext={pickNextWord}
+          />
+        ) : phrase ? (
           <PhraseCard
             key={phrase.id}
             phrase={phrase}
@@ -1530,7 +1650,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
                 >
                   <button
                     type="button"
-                    onClick={() => sound.speakWord(/\s/.test(r.word) ? phraseClip(r.word) : r.word)} // S-479: a sentence plays its own clip
+                    onClick={() => (r.passage ? sound.speakUI(passageClip(r.passage.id), r.passage.sentences.join(' ')) : sound.speakWord(/\s/.test(r.word) ? phraseClip(r.word) : r.word))} // S-479: a sentence plays its own clip. S-501: a passage too
                     className="font-reading font-extrabold text-amber-300 hover:text-cyan-300 cursor-pointer"
                   >
                     {r.word}

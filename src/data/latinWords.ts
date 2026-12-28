@@ -13,7 +13,7 @@ export type LatinPrefix = 'con' | 'com' | 'in' | 'im' | 'ex' | 'sub' | 'inter' |
 export interface LatinWord {
   prefix: LatinPrefix;
   base?: string;
-  /** One sound belongs to the prefix and the base (connect, command, commit, transaction, transit). */
+  /** One sound belongs to the prefix and the base (connect, command, commit, transaction, transit, communicate, immigrate). */
   shared?: boolean;
   sounds: string[];
 }
@@ -119,6 +119,25 @@ export const LATIN_WORDS: Record<string, LatinWord> = {
   exflimp: { prefix: 'ex', sounds: ['syl:ex', 'base:flimp'] },
   subshog: { prefix: 'sub', sounds: ['base:sub', 'base:shog'] },
   transclug: { prefix: 'trans', sounds: ['syl:trans', 'base:clug'] },
+  // S-500 (Claude, Dec 27): W8-L4 Blackout Hollow, new words
+  construct: { prefix: 'con', sounds: ['syl:con', 'syl:struct'] },
+  consider: { prefix: 'con', sounds: ['syl:con', 'syl:sid', 'syl:er'] },
+  communicate: { prefix: 'com', shared: true, sounds: ['syl:com', 'syl:mu', 'syl:ni', 'syl:cate'] },
+  inhabit: { prefix: 'in', base: 'habit', sounds: ['syl:in', 'syl:hab', 'syl:it'] },
+  imprint: { prefix: 'im', base: 'print', sounds: ['syl:im', 'base:print'] },
+  immigrate: { prefix: 'im', shared: true, sounds: ['syl:im', 'syl:ma', 'syl:grate'] },
+  explore: { prefix: 'ex', sounds: ['syl:ex', 'syl:plore'] },
+  expect: { prefix: 'ex', sounds: ['syl:ex', 'syl:pect'] },
+  subtotal: { prefix: 'sub', base: 'total', sounds: ['base:sub', 'base:toe', 'syl:tal'] },
+  intersection: { prefix: 'inter', base: 'section', sounds: ['syl:inter', 'syl:sec', 'syl:tion'] },
+  interface: { prefix: 'inter', base: 'face', sounds: ['syl:inter', 'base:face'] },
+  translucent: { prefix: 'trans', sounds: ['syl:trans', 'syl:lu', 'base:sent'] },
+  comzump: { prefix: 'com', sounds: ['syl:com', 'base:zump'] },
+  imvump: { prefix: 'im', sounds: ['syl:im', 'base:vump'] },
+  exshog: { prefix: 'ex', sounds: ['syl:ex', 'base:shog'] },
+  subplish: { prefix: 'sub', sounds: ['base:sub', 'base:plish'] },
+  interclug: { prefix: 'inter', sounds: ['syl:inter', 'base:clug'] },
+  transvump: { prefix: 'trans', sounds: ['syl:trans', 'base:vump'] },
 };
 
 /** in- and im- mean not in these words. */
@@ -140,12 +159,17 @@ export const LATIN_LOUD_VOWEL: Record<string, [number, number]> = {
   // S-478
   confess: [4, 6], comment: [3, 6], compose: [4, 6], insist: [3, 6], incomplete: [7, 9], imbalance: [3, 8],
   explain: [5, 7], extinct: [4, 8], subside: [4, 6], subplot: [5, 7], translation: [6, 10], transatlantic: [8, 13],
+  // S-500
+  construct: [6, 9], consider: [4, 7], communicate: [3, 9], inhabit: [3, 7], imprint: [4, 7], expect: [4, 7],
+  subtotal: [4, 8], intersection: [5, 10], interface: [5, 7], translucent: [6, 11],
 };
 export const LATIN_R_VOWEL: Record<string, [number, number][]> = {
   import: [[3, 5]], imperfect: [[3, 8]], export: [[4, 6]], submerge: [[4, 6]], transport: [[6, 8]], transform: [[6, 8]],
   transfer: [[6, 7]],
   // S-478
   confirm: [[4, 6]], inform: [[3, 5]],
+  // S-500
+  explore: [[5, 6]],
 };
 
 export function latinOf(word?: string): LatinWord | null {

@@ -1630,6 +1630,10 @@ function scoreGreekWord(
     if (i === 0 && clipped) return ['θ', 'b', 'v', 'h'].includes(top) ? itself(q) : blur(q); // f: photo-, t: tele-
     // S-492: the first beat of autonomy is weak, so people say it lightly (uh-TON-uh-mee). Any relaxed vowel there is right.
     if (i === 0 && t === 'autonomy' && ['ə', 'ʌ', 'ɑ', 'ɝ', 'ɚ'].includes(top)) return itself(q);
+    // S-500: telepathy starts with a weak beat too (tuh-LEP-uh-thee), so its t can sound like d, and the light p before the next weak
+    // beat can sound like another stop: that one is a Sound check, not a miss.
+    if (t === 'telepathy' && i === 0 && top === 'd') return itself(q);
+    if (t === 'telepathy' && i === 4 && ['k', 't', 'b'].includes(top)) return blur(q);
     // The checker expects "mahs" at the end of biomass; people say "mass", which also pulls its m down.
     if (t === 'biomass' && i > 2 && raw.some((x) => x.p === 'ɑ' && ['æ', 'ɛ'].includes(topSound(x)) && topScore(x) >= 90)) return itself(q);
     if (i === 0 && q.p === 'dʒ' && ['d', 'ð', 'tʃ'].includes(top)) return itself(q); // the start of geo-

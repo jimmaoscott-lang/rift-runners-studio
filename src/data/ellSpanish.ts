@@ -1426,6 +1426,30 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   collect: { es: 'coleccionar o recoger', enDef: 'To pick up and keep things.' },
   connect: { es: 'conectar', enDef: 'To join or link things.' },
   follow: { es: 'seguir', enDef: 'To go after someone.' },
+  // S-502: World 8 Level 4, Blackout Hollow (Claude, Dec 27). New lines for the Spanish teacher review.
+  consider: { es: 'considerar', enDef: 'To think about something with care before you choose.' },
+  communicate: { es: 'comunicar', enDef: 'To share facts or ideas with someone.' },
+  inhabit: { es: 'habitar', enDef: 'To live in a place.' },
+  imprint: { es: 'marca o huella', enDef: 'A mark left when something is pressed down.' },
+  immigrate: { es: 'inmigrar', enDef: 'To move to a new country to live there.' },
+  expect: { es: 'esperar', enDef: 'To think that something will happen.' },
+  subtotal: { es: 'subtotal', enDef: 'The sum of one part, before the rest is added.' },
+  intersection: { es: 'intersección', enDef: 'The place where two roads cross.' },
+  interface: { es: 'interfaz', enDef: 'The screen or buttons you use to work a machine.' },
+  translucent: { es: 'translúcido', enDef: 'Letting some light through, but not clear.' },
+  telepathy: { es: 'telepatía', enDef: 'Sending thoughts from one mind to another, as in stories.' },
+  autofocus: { es: 'enfoque automático', enDef: 'The part of a camera that makes the picture sharp by itself.' },
+  autocomplete: { es: 'autocompletar', enDef: 'A tool that finishes your word for you when you type.' },
+  photoshoot: { es: 'sesión de fotos', enDef: 'A time set to take many pictures.' },
+  photocopies: { es: 'fotocopias', enDef: 'Copies of a page made by a machine.' },
+  microplastic: { es: 'microplástico', enDef: 'Very tiny bits of plastic.' },
+  biofuel: { es: 'biocombustible', enDef: 'Fuel made from plants or waste.' },
+  biodegradable: { es: 'biodegradable', enDef: 'Able to rot away and go back into the earth.' },
+  geoscience: { es: 'geociencia', enDef: 'The study of the earth and how it works.' },
+  topographic: { es: 'topográfico', enDef: 'Showing how high and low the land is.' },
+  altimeter: { es: 'altímetro', enDef: 'A tool that tells how high up you are.' },
+  graphed: { es: 'graficó', enDef: 'Showed numbers with lines or bars.' },
+
   // S-480: World 8 Level 3, Hydra Pools (Claude, Dec 27). New lines for the Spanish teacher review.
   confirm: { es: 'confirmar', enDef: 'To make sure, or say for sure, that something is true.' },
   confess: { es: 'confesar', enDef: 'To admit that you did something wrong.' },
@@ -3148,6 +3172,16 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
     'Las runas se apagaron y las dos puertas están cerradas. El campamento está a salvo.',
   ],
   'w7-l02-def-v1-1': [
+    'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
+  ],
+  // S-502 (Claude). New lines for the Spanish teacher review.
+  'w8-l04-open-v1-1': [
+    'Esta es la Hondonada del Apagón. Un camino da vueltas por el fondo de la hondonada hasta nuestro campamento. Una torre puede estar abajo, en el fondo, o arriba, en el borde, pero no en la ladera. Las polillas bloquean las torres que están cerca del camino. Aquí leerás textos cortos, tres veces cada uno, y cada lectura sale mejor. Defiende el campamento.',
+  ],
+  'w8-l04-vic-v1-1': [
+    'Las polillas se fueron y todas las luces están encendidas otra vez. Solo queda el corazón del rift.',
+  ],
+  'w8-l04-def-v1-1': [
     'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
   ],
   // S-480 (Claude). New lines for the Spanish teacher review.

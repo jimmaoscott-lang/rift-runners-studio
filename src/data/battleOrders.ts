@@ -1022,6 +1022,60 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-502 (Claude, Dec 27): Blackout Hollow battle orders, from docs/W8-L4-ORDERS.md (48, checked decodable for W8-L4 with
+// tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l4_orders.py). 13 are dialogue. The Nova Bomb is "the nova",
+// the Gloom Moth "the moth", the Prism Drake "the glass drake". Do not change an order, key or choice without Claude.
+export const W8_L4_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w8d01', text: "Combine a nova with a trap to stop a moth swarm.", key: 'combine', others: ['compare', 'compose'] },
+  { id: 'w8d02', text: "Compare the rim and the floor before you build.", key: 'compare', others: ['combine', 'confirm'] },
+  { id: 'w8d03', text: "\"Can you confirm that a moth swarm is on the road?\" the captain asked.", key: 'confirm', others: ['consider', 'compose'] },
+  { id: 'w8d04', text: "Construct a nova before a moth swarm comes.", key: 'construct', others: ['connect', 'confirm'] },
+  { id: 'w8d05', text: "Consider the rim for a tower that a moth must not reach.", key: 'consider', others: ['compare', 'combine'] },
+  { id: 'w8d06', text: "Scouts on the rim communicate with the camp by flag.", key: 'communicate', others: ['combine', 'compare'] },
+  { id: 'w8d07', text: "Send the report by telegraph if a moth jams the telephone.", key: 'telegraph', others: ['autopilot', 'telethon'] },
+  { id: 'w8d08', text: "A scout can not teleport out of the hollow. Use the road.", key: 'teleport', others: ['combine', 'compose'] },
+  { id: 'w8d09', text: "\"Autocomplete wrote mouth in my report where moth should be,\" the scout said.", key: 'autocomplete', others: ['autofocus', 'autopilot'] },
+  { id: 'w8d10', text: "\"My camera has autofocus, but the moth still looks like a blob,\" the scout said.", key: 'autofocus', others: ['autopilot', 'telepathy'] },
+  { id: 'w8d11', text: "An automated tower still shuts off when a moth is close.", key: 'automated', others: ['impolite', 'extinct'] },
+  { id: 'w8d12', text: "No scout has telepathy, so report out loud.", key: 'telepathy', others: ['autopilot', 'autofocus'] },
+  { id: 'w8d13', text: "Include one tower on the rim in each plan.", key: 'include', others: ['invent', 'inhabit'] },
+  { id: 'w8d14', text: "No one can invent a beam that hurts a glass drake.", key: 'invent', others: ['inhabit', 'imprint'] },
+  { id: 'w8d15', text: "\"It is impolite to jam a tower,\" the scout told the moth.", key: 'impolite', others: ['incomplete', 'photogenic'] },
+  { id: 'w8d16', text: "A plan with no tower that can hit the sky is incomplete.", key: 'incomplete', others: ['impolite', 'photogenic'] },
+  { id: 'w8d17', text: "The glass drake is photogenic, but no beam can hurt it.", key: 'photogenic', others: ['biodegradable', 'automated'] },
+  { id: 'w8d18', text: "\"This is no photoshoot,\" the captain said. \"Drop the camera and build.\"", key: 'photoshoot', others: ['telethon', 'intersection'] },
+  { id: 'w8d19', text: "Make photocopies of the map, one for each scout.", key: 'photocopies', others: ['microbes', 'intervals'] },
+  { id: 'w8d20', text: "\"No moth goes in the microwave,\" the cook said. \"Not even one!\"", key: 'microwave', others: ['microchip', 'telescope'] },
+  { id: 'w8d21', text: "\"Even the rift has microplastic in it now,\" the scout groaned.", key: 'microplastic', others: ['telepathy', 'geography'] },
+  { id: 'w8d22', text: "What can inhabit a hollow this dark? Moths can.", key: 'inhabit', others: ['invent', 'import'] },
+  { id: 'w8d23', text: "The moth left an imprint in the dust by the tower.", key: 'imprint', others: ['interval', 'infographic'] },
+  { id: 'w8d24', text: "Glass drakes immigrate to the hollow when the rift is open.", key: 'immigrate', others: ['import', 'invent'] },
+  { id: 'w8d25', text: "Expand your plan to reach the sky when a glass drake comes.", key: 'expand', others: ['expect', 'explore'] },
+  { id: 'w8d26', text: "You can not extend the floor. Pick each spot with care.", key: 'extend', others: ['expect', 'submit'] },
+  { id: 'w8d27', text: "\"Moths are not extinct,\" the scout said. \"I just met a whole swarm.\"", key: 'extinct', others: ['subzero', 'geothermal'] },
+  { id: 'w8d28', text: "\"It is subzero on the rim at night,\" the scout said. \"Send a coat.\"", key: 'subzero', others: ['geothermal', 'extinct'] },
+  { id: 'w8d29', text: "Submit your scout report before the next wave.", key: 'submit', others: ['expect', 'explore'] },
+  { id: 'w8d30', text: "The camp biologist will not pet a gloom moth. We asked.", key: 'biologist', others: ['biome', 'subtotal'] },
+  { id: 'w8d31', text: "Scouts explore the slope, but no tower can stand there.", key: 'explore', others: ['extend', 'submit'] },
+  { id: 'w8d32', text: "Expect a swarm when you see one moth.", key: 'expect', others: ['expand', 'extend'] },
+  { id: 'w8d33', text: "The subtotal for one nova made the cook sit down.", key: 'subtotal', others: ['biome', 'geography'] },
+  { id: 'w8d34', text: "\"Do not let a moth near the biofuel,\" the cook said.", key: 'biofuel', others: ['subtotal', 'geography'] },
+  { id: 'w8d35', text: "Good news: a moth is biodegradable. Bad news: it takes a while.", key: 'biodegradable', others: ['geothermal', 'subzero'] },
+  { id: 'w8d36', text: "Geoscience tells us how the hollow sank. It can not tell us how to stop a moth.", key: 'geoscience', others: ['biofuel', 'subtotal'] },
+  { id: 'w8d37', text: "\"Do not interact with a moth,\" the captain said. \"It will jam you too.\"", key: 'interact', others: ['transfer', 'translate'] },
+  { id: 'w8d38', text: "The camp internet is down. Blame the moths!", key: 'internet', others: ['interval', 'intersection'] },
+  { id: 'w8d39', text: "Use the interval while a nova loads to check the sky.", key: 'interval', others: ['internet', 'interface'] },
+  { id: 'w8d40', text: "The scout can translate the report into plain words: build back from the road.", key: 'translate', others: ['transfer', 'interact'] },
+  { id: 'w8d41', text: "The speedometer on the scout truck is stuck on zero. A moth jammed that too.", key: 'speedometer', others: ['internet', 'interval'] },
+  { id: 'w8d42', text: "\"Move the tower back,\" the captain said. \"I do not mean one centimeter.\"", key: 'centimeter', others: ['odometer', 'altimeter'] },
+  { id: 'w8d43', text: "The hollow has one road and no intersection, so the swarm can not split up.", key: 'intersection', others: ['interface', 'infographic'] },
+  { id: 'w8d44', text: "The tower interface goes dark when a moth is close.", key: 'interface', others: ['intersection', 'interval'] },
+  { id: 'w8d45', text: "The plates of a glass drake are translucent, and a beam can not hurt them.", key: 'translucent', others: ['topographic', 'automated'] },
+  { id: 'w8d46', text: "A topographic map shows how steep the slope is.", key: 'topographic', others: ['photogenic', 'biodegradable'] },
+  { id: 'w8d47', text: "\"Check the altimeter!\" the scout yelled. \"The glass drake is far up.\"", key: 'altimeter', others: ['intersection', 'centimeter'] },
+  { id: 'w8d48', text: "The scout graphed each wave, and the line keeps going up.", key: 'graphed', others: ['translated', 'transferred'] },
+];
+
 // S-480 (Claude, Dec 27): Hydra Pools battle orders, from docs/W8-L3-ORDERS.md (48, checked decodable for W8-L3 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l3_orders.py). 15 are dialogue. The Starfall Array is "the star
 // tower", the Rift Hydra "the hydra", the Rift Anchor "the camp". Do not change an order, key or choice without Claude.
@@ -1377,6 +1431,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w8-l1': W8_L1_BATTLE_ORDERS,
   'w8-l2': W8_L2_BATTLE_ORDERS,
   'w8-l3': W8_L3_BATTLE_ORDERS,
+  'w8-l4': W8_L4_BATTLE_ORDERS,
 });
 
 /**

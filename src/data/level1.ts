@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7' | 'w8';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | 'w8-l2' | 'w8-l3' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | 'w8-l2' | 'w8-l3' | 'w8-l4' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -17168,7 +17168,7 @@ export const W8_LEVEL3: LevelConfig = {
     'One road that runs round a long pool, where only a Net Boat can float. Hold the camp while you read whole sentences and words built from parts you know.',
   wordsSummary: 'words built from parts you know: con|firm, trans|la|tion, tele|scop|ic, bio|tech, plus runes and whole sentences',
   rewardSummary: 'Hydra Pools held',
-  nextLevelId: undefined,
+  nextLevelId: 'w8-l4', // S-502
   vowels: ['con_com', 'ex_sub', 'tele_auto', 'bio_geo'],
   lockGroups: { in_im: 'con_com', inter_trans: 'ex_sub', photo_micro: 'tele_auto', graph_meter: 'bio_geo' },
   lockNames: {
@@ -17250,6 +17250,150 @@ export const W8_LEVEL3: LevelConfig = {
   enemiesSummary: 'Rift Hydras that split into three Null Swarm, and hidden Shade Lords',
 };
 
+// ---------------------------------------------------------------------------
+// S-502 (Claude, Dec 27): World 8 · Level 4, Blackout Hollow. No new word part. Four locks, each one Latin prefix pair of Rift Edge with
+// one Greek pair of Null Field (lockGroups, lockNames): con-, com-, tele-, auto-; in-, im-, photo-, micro-; ex-, sub-, bio-, geo-;
+// inter-, trans-, graph, -meter. 40 words come back, picked by name with their tiles, choices, cards and clips. 24 are new words made of
+// the same parts (S-500). Runes are tap only (noSpeak). The reading lesson is the passage card (S-501, src/data/passages.ts). Rows
+// written by tools/studio-tests/w8l4_list.py in the director's repo: do not add, drop or change a row without Claude. Until the World
+// batch it borrows Hydra Pools' map, towers, waves and health (stand-in), without the Net Boat.
+// ---------------------------------------------------------------------------
+export const W8_L4_REAL_WORDS: WordEntry[] = [
+  ...pickWords([...W8_L1_REAL_WORDS, ...W8_L2_REAL_WORDS, ...W8_L3_REAL_WORDS], [
+    'connect', 'combine', 'compare', 'confirm', 'compose', 'telegraph', 'teleport', 'autopilot',
+    'telethon', 'automated', 'include', 'invent', 'import', 'impolite', 'incomplete', 'photogenic',
+    'photography', 'microwave', 'microchip', 'microbes', 'expand', 'extend', 'extinct', 'subzero',
+    'submit', 'biologist', 'biome', 'zoology', 'geography', 'geothermal', 'interact', 'internet',
+    'interval', 'translate', 'transfer', 'graphics', 'infographic', 'speedometer', 'centimeter', 'odometer',
+  ]),
+  { w: 'construct', kind: 'real', pattern: 'con_com', tiles: ['con', 'struct'], targetTileIdx: 1, options: ['instruct', 'contract'], es: 'construir', cognate: true },
+  { w: 'consider', kind: 'real', pattern: 'con_com', tiles: ['con', 'sid', 'er'], targetTileIdx: 1, options: ['reconsider', 'consist'], es: 'considerar', cognate: true },
+  { w: 'communicate', kind: 'real', pattern: 'con_com', tiles: ['com', 'mu', 'ni', 'cate'], targetTileIdx: 1, options: ['dedicate', 'community'], es: 'comunicar', cognate: true },
+  { w: 'telepathy', kind: 'real', pattern: 'tele_auto', tiles: ['tele', 'pa', 'thy'], targetTileIdx: 0, options: ['sympathy', 'telepathic'], es: 'telepatía', cognate: true },
+  { w: 'autofocus', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'fo', 'cus'], targetTileIdx: 0, options: ['focus', 'autopilot'], es: 'enfoque automático' },
+  { w: 'autocomplete', kind: 'real', pattern: 'tele_auto', tiles: ['auto', 'com', 'plete'], targetTileIdx: 0, options: ['complete', 'autograph'], es: 'autocompletar', cognate: true },
+  { w: 'inhabit', kind: 'real', pattern: 'in_im', tiles: ['in', 'hab', 'it'], targetTileIdx: 1, options: ['habit', 'inhale'], es: 'habitar', cognate: true },
+  { w: 'imprint', kind: 'real', pattern: 'in_im', tiles: ['im', 'print'], targetTileIdx: 1, options: ['footprint', 'impress'], es: 'marca o huella' },
+  { w: 'immigrate', kind: 'real', pattern: 'in_im', tiles: ['im', 'mi', 'grate'], targetTileIdx: 1, options: ['migrate', 'immigrant'], es: 'inmigrar', cognate: true },
+  { w: 'photoshoot', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'shoot'], targetTileIdx: 0, options: ['shoot', 'photograph'], es: 'sesión de fotos' },
+  { w: 'photocopies', kind: 'real', pattern: 'photo_micro', tiles: ['photo', 'cop', 'ies'], targetTileIdx: 0, options: ['copies', 'photocopy'], es: 'fotocopias', cognate: true },
+  { w: 'microplastic', kind: 'real', pattern: 'photo_micro', tiles: ['micro', 'plas', 'tic'], targetTileIdx: 0, options: ['plastic', 'microscopic'], es: 'microplástico', cognate: true },
+  { w: 'explore', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'plore'], targetTileIdx: 1, options: ['implore', 'explode'], es: 'explorar', cognate: true },
+  { w: 'expect', kind: 'real', pattern: 'ex_sub', tiles: ['ex', 'pect'], targetTileIdx: 1, options: ['respect', 'expel'], es: 'esperar', cognate: true },
+  { w: 'subtotal', kind: 'real', pattern: 'ex_sub', tiles: ['sub', 'to', 'tal'], targetTileIdx: 1, options: ['total', 'subtitle'], es: 'subtotal', cognate: true },
+  { w: 'biofuel', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'fuel'], targetTileIdx: 0, options: ['fuel', 'biomass'], es: 'biocombustible', cognate: true },
+  { w: 'biodegradable', kind: 'real', pattern: 'bio_geo', tiles: ['bio', 'de', 'grad', 'able'], targetTileIdx: 0, options: ['degradable', 'biodiversity'], es: 'biodegradable', cognate: true },
+  { w: 'geoscience', kind: 'real', pattern: 'bio_geo', tiles: ['geo', 'sci', 'ence'], targetTileIdx: 0, options: ['science', 'geothermal'], es: 'geociencia', cognate: true },
+  { w: 'intersection', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'sec', 'tion'], targetTileIdx: 1, options: ['section', 'intersect'], es: 'intersección', cognate: true },
+  { w: 'interface', kind: 'real', pattern: 'inter_trans', tiles: ['inter', 'face'], targetTileIdx: 1, options: ['face', 'interstate'], es: 'interfaz', cognate: true },
+  { w: 'translucent', kind: 'real', pattern: 'inter_trans', tiles: ['trans', 'lu', 'cent'], targetTileIdx: 1, options: ['recent', 'transplant'], es: 'translúcido', cognate: true },
+  { w: 'topographic', kind: 'real', pattern: 'graph_meter', tiles: ['top', 'o', 'graph', 'ic'], targetTileIdx: 2, options: ['photographic', 'topography'], es: 'topográfico', cognate: true },
+  { w: 'altimeter', kind: 'real', pattern: 'graph_meter', tiles: ['al', 'ti', 'meter'], targetTileIdx: 2, options: ['perimeter', 'altitude'], es: 'altímetro', cognate: true },
+  { w: 'graphed', kind: 'real', pattern: 'graph_meter', tiles: ['graph', 'ed'], targetTileIdx: 0, options: ['laughed', 'graphing'], es: 'graficó', cognate: true },
+];
+
+export const W8_L4_RUNES: WordEntry[] = [
+  { w: 'comzump', kind: 'rune', pattern: 'con_com', tiles: ['com', 'zump'], targetTileIdx: 1, options: ['inzump', 'comblap'], azureRef: 'comzump', noSpeak: true },
+  { w: 'teleclug', kind: 'rune', pattern: 'tele_auto', tiles: ['tele', 'clug'], targetTileIdx: 0, options: ['autoclug', 'teleflimp'], azureRef: 'teleclug', noSpeak: true },
+  { w: 'autoflimp', kind: 'rune', pattern: 'tele_auto', tiles: ['auto', 'flimp'], targetTileIdx: 0, options: ['geoflimp', 'autoblap'], azureRef: 'autoflimp', noSpeak: true },
+  { w: 'imvump', kind: 'rune', pattern: 'in_im', tiles: ['im', 'vump'], targetTileIdx: 1, options: ['exvump', 'imflotch'], azureRef: 'imvump', noSpeak: true },
+  { w: 'photoclug', kind: 'rune', pattern: 'photo_micro', tiles: ['photo', 'clug'], targetTileIdx: 0, options: ['bioclug', 'photoshog'], azureRef: 'photoclug', noSpeak: true },
+  { w: 'microzump', kind: 'rune', pattern: 'photo_micro', tiles: ['micro', 'zump'], targetTileIdx: 0, options: ['telezump', 'microplish'], azureRef: 'microzump', noSpeak: true },
+  { w: 'exshog', kind: 'rune', pattern: 'ex_sub', tiles: ['ex', 'shog'], targetTileIdx: 1, options: ['inshog', 'exflimp'], azureRef: 'exshog', noSpeak: true },
+  { w: 'subplish', kind: 'rune', pattern: 'ex_sub', tiles: ['sub', 'plish'], targetTileIdx: 1, options: ['implish', 'subshog'], azureRef: 'subplish', noSpeak: true },
+  { w: 'geovump', kind: 'rune', pattern: 'bio_geo', tiles: ['geo', 'vump'], targetTileIdx: 0, options: ['biovump', 'geoshog'], azureRef: 'geovump', noSpeak: true },
+  { w: 'interclug', kind: 'rune', pattern: 'inter_trans', tiles: ['inter', 'clug'], targetTileIdx: 1, options: ['transclug', 'interflimp'], azureRef: 'interclug', noSpeak: true },
+  { w: 'transvump', kind: 'rune', pattern: 'inter_trans', tiles: ['trans', 'vump'], targetTileIdx: 1, options: ['convump', 'transblap'], azureRef: 'transvump', noSpeak: true },
+  { w: 'plishmeter', kind: 'rune', pattern: 'graph_meter', tiles: ['plish', 'meter'], targetTileIdx: 1, options: ['clugmeter', 'zumpgraph'], azureRef: 'plishmeter', noSpeak: true },
+];
+
+export const W8_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Blackout Hollow',
+    subtitle: 'World 8 · Level 4 Opening',
+    beats: [
+      {
+        id: 'w8-l04-open-v1-1',
+        image: '/src/assets/images/cutscene_w3_l3_opening_1797259813941.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'This is Blackout Hollow. One road winds across the floor of the hollow to our camp. A tower can stand down on the floor or up on the rim, but not on the slope. Moths jam the towers that stand close to the road. You will read short passages here, three times each, and each read gets smoother. Hold the camp.',
+        ],
+        accent: 'violet',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'Blackout Hollow Held',
+    subtitle: 'World 8 · Level 4 Victory',
+    beats: [
+      {
+        id: 'w8-l04-vic-v1-1',
+        image: '/src/assets/images/cutscene_w3_l3_victory_1797259816588.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The moths are gone, and every light is on again. Only the heart of the rift is left.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 8 · Level 4 Defeat',
+    beats: [
+      {
+        id: 'w8-l04-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W8_LEVEL4: LevelConfig = {
+  ...W8_LEVEL3,
+  id: 'w8-l4',
+  num: 4,
+  name: 'Blackout Hollow',
+  headline: 'Hold Blackout Hollow',
+  description:
+    'One road that winds across the floor of a sunken hollow. Build on the floor or up on the rim, never on the slope. Hold the camp while you read short passages and words built from parts you know.',
+  wordsSummary: 'words built from parts you know: con|struct, photo|shoot, bio|de|grad|able, inter|sec|tion, plus runes and short passages',
+  rewardSummary: 'Blackout Hollow held',
+  nextLevelId: undefined,
+  vowels: ['con_com', 'in_im', 'ex_sub', 'inter_trans'],
+  lockGroups: { tele_auto: 'con_com', photo_micro: 'in_im', bio_geo: 'ex_sub', graph_meter: 'inter_trans' },
+  lockNames: {
+    con_com: { label: 'con-, com-, tele- and auto-', shortLabel: 'con-, tele-' },
+    in_im: { label: 'in-, im-, photo- and micro-', shortLabel: 'in-, photo-' },
+    ex_sub: { label: 'ex-, sub-, bio- and geo-', shortLabel: 'ex-, bio-' },
+    inter_trans: { label: 'inter-, trans-, graph and -meter', shortLabel: 'inter-, -meter' },
+  },
+  runeRate: 0.15,
+  realWords: W8_L4_REAL_WORDS,
+  runes: W8_L4_RUNES,
+  cutscenes: W8_L4_CUTSCENES,
+  waterPolys: [],
+  defenders: [...W8_LEVEL2.defenders, 'starfall'],
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -17323,6 +17467,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w8-l1': W8_LEVEL1,
   'w8-l2': W8_LEVEL2,
   'w8-l3': W8_LEVEL3,
+  'w8-l4': W8_LEVEL4,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -17365,6 +17510,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w8-l1',
   'w8-l2',
   'w8-l3',
+  'w8-l4',
 ];
 
 export interface WorldDef {
@@ -17432,8 +17578,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w8',
     num: 8,
     name: 'World 8: The Rift Core',
-    subtitle: 'Word Parts, Phrases and Sentences (sub-, tele-, bio- and more) · The Last Rift',
-    levelIds: ['w8-l1', 'w8-l2', 'w8-l3'],
+    subtitle: 'Word Parts, Sentences and Passages (sub-, tele-, bio- and more) · The Last Rift',
+    levelIds: ['w8-l1', 'w8-l2', 'w8-l3', 'w8-l4'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'];

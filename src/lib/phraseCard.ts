@@ -96,6 +96,14 @@ export class PhraseQuiet {
   private lastVoice = 0;
   private loud = 0; // S-463: the reader's own loudness
 
+  /** S-501: a passage card waits longer than a phrase card. */
+  constructor(private quietMs: number = PHRASE_QUIET_MS) {}
+
+  /** S-501: the next sentence of a passage begins. The quiet is counted again from its first voice; the room and the voice stay learned. */
+  nextSentence(): void {
+    this.lastVoice = 0;
+  }
+
   /** rms: the newest loudness. now: the clock in ms. True once: send the recording. */
   hear(rms: number, now: number): boolean {
     const line = Math.max(this.floor.voiceThreshold(), this.loud * PHRASE_VOICE_SHARE);
@@ -106,7 +114,7 @@ export class PhraseQuiet {
     }
     this.loud -= this.loud * PHRASE_LOUD_FADE;
     this.floor.update(rms);
-    if (this.lastVoice > 0 && now - this.lastVoice >= PHRASE_QUIET_MS) {
+    if (this.lastVoice > 0 && now - this.lastVoice >= this.quietMs) {
       this.lastVoice = 0;
       return true;
     }

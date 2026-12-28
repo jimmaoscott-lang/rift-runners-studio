@@ -396,6 +396,14 @@ Settled. Do not change them unless Mr. Scott says so.
 - After a right read on the mic, a sentence card goes straight to the next word. The recorded sentence plays only when a student taps Hear or a sound choice, or after a second miss. (Mr. Scott, Dec 27, S-493)
 - Hydra Pools Hard health 0.56 is locked. (Mr. Scott's play, Dec 27)
 - World 5 cutscenes (Mr. Scott, Dec 27): World 5 gets openings, victories and defeats like Worlds 1 to 4: words (S-496), Leda voice lines (S-497) and pictures (S-498, S-499). This is an approved exception to the cutscene pause. Titan Forge (W5-L5) has no victory scene: it keeps its video (public/assets/video/w5-boss-victory.mp4) until Mr. Scott provides a new boss win scene.
+- The word telepathy starts with a weak beat (tuh-LEP-uh-thee), so on the mic its t may sound like d. (Claude, Dec 27, S-500)
+- A passage card is three sentences, read three times in a battle with 2 to 4 words between reads. Each read counts as three words and pays for three. The second and third reads pay the same as the first, and pay never depends on speed. (Mr. Scott and Claude, Dec 27, S-501)
+- A passage is read one sentence at a time on the mic, and 9 words in 10 is a right read. By tap the student reads, taps Done, and one sentence comes back with a word missing. (Claude, Dec 27, S-501)
+- "See my pace" shows a student their own words a minute for the three reads, side by side, only when they tap it after the third read. No goal, no clock and no rank, and a tap read never gets a number. (Mr. Scott, Dec 27, S-501)
+- Nothing on a passage card plays by itself. The recorded passage is one tap away. (Mr. Scott and Claude, Dec 27, S-501)
+- World 8 Level 4 is Blackout Hollow. Its new creature is the Gloom Moth (id gloommoth). The names Leech Hollow and Rift Leech are not used. (Mr. Scott, Dec 27, S-502)
+- Blackout Hollow has 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. No new word part: each of its four Rift Locks mixes one Latin pair of Rift Edge with one Greek pair of Null Field. (Claude, Dec 27, S-502)
+- Blackout Hollow cards say "the nova", "the moth" and "the glass drake", because bomb and prism can not be read yet. (Mr. Scott, Dec 27, S-502)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

@@ -121,6 +121,25 @@ export const GREEK_WORDS: Record<string, GreekWord> = {
   geoshog: { part: 'geo', sounds: ['syl:geo', 'base:shog'] },
   bioplish: { part: 'bio', sounds: ['syl:bio', 'base:plish'] },
   flimpmeter: { part: 'meter', sounds: ['base:flimp', 'base:meter'] },
+  // S-500 (Claude, Dec 27): W8-L4 Blackout Hollow, new words
+  telepathy: { part: 'tele', card: 'strong_beat', shift: true, sounds: ['syl:tele', 'syl:pa', 'syl:thy'] },
+  autofocus: { part: 'auto', first: 3, base: 'focus', sounds: ['base:auto', 'syl:fo', 'syl:cus'] },
+  autocomplete: { part: 'auto', first: 3, base: 'complete', sounds: ['base:auto', 'syl:com', 'syl:plete'] },
+  photoshoot: { part: 'photo', first: 4, base: 'shoot', card: 'ph_f', sounds: ['base:photo', 'base:shoot'] },
+  photocopies: { part: 'photo', first: 4, base: 'copies', card: 'ph_f', sounds: ['base:photo', 'syl:cop', 'syl:ies'] },
+  microplastic: { part: 'micro', first: 5, base: 'plastic', sounds: ['syl:micro', 'syl:plas', 'syl:tic'] },
+  biofuel: { part: 'bio', first: 3, base: 'fuel', sounds: ['syl:bio', 'base:fuel'] },
+  biodegradable: { part: 'bio', first: 3, base: 'degradable', sounds: ['syl:bio', 'syl:de', 'base:grade', 'syl:able'] },
+  geoscience: { part: 'geo', first: 3, base: 'science', sounds: ['syl:geo', 'base:sigh', 'syl:ance'] },
+  topographic: { part: 'graph', card: 'ph_f', sounds: ['base:top', 'syl:o_soft', 'base:graph', 'syl:ic'] },
+  altimeter: { part: 'meter', card: 'strong_beat', shift: true, sounds: ['syl:al', 'syl:ti_soft', 'base:meter'] },
+  graphed: { part: 'graph', card: 'ph_f', sounds: ['base:graph', 't'] },
+  teleclug: { part: 'tele', sounds: ['syl:tele', 'base:clug'] },
+  autoflimp: { part: 'auto', sounds: ['base:auto', 'base:flimp'] },
+  photoclug: { part: 'photo', sounds: ['base:photo', 'base:clug'] },
+  microzump: { part: 'micro', sounds: ['syl:micro', 'base:zump'] },
+  geovump: { part: 'geo', sounds: ['syl:geo', 'base:vump'] },
+  plishmeter: { part: 'meter', sounds: ['base:plish', 'base:meter'] },
 };
 
 // The loud vowel of the word, as [its place among the checker's sounds, how many sounds the word has]. The mic uses it the way
@@ -141,6 +160,9 @@ export const GREEK_LOUD_VOWEL: Record<string, [number, number]> = {
   telescopic: [6, 10], telethon: [1, 7], automated: [0, 8], autonomy: [2, 7], photographer: [3, 9], photons: [1, 6],
   microbes: [1, 7], microscopes: [1, 10], biome: [1, 4], biotech: [1, 6], geographic: [5, 9], geographer: [2, 8],
   zoology: [2, 7], methodology: [5, 10], odometer: [2, 7], graphical: [2, 8],
+  // S-500
+  telepathy: [3, 8], autofocus: [0, 8], autocomplete: [8, 10], photoshoot: [1, 7], photocopies: [1, 9], microplastic: [7, 12],
+  biofuel: [1, 7], biodegradable: [7, 13], geoscience: [4, 8], topographic: [6, 10], altimeter: [3, 8], graphed: [2, 5],
 };
 export const GREEK_R_VOWEL: Record<string, [number, number][]> = {
   biodiversity: [[6, 11]], geothermal: [[4, 8]],

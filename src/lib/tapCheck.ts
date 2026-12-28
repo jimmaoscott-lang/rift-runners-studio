@@ -218,7 +218,7 @@ export function decideLatinCheck(target: string, info: { prefix: string; base?: 
 // S-465 (Claude, Dec 26): Null Field. The first Greek part was not heard (scope for telescope), or the strong beat was not moved yet
 // (by-oh-LOH-jee for biology; heardAs is then empty). When the browser clearly wrote another word built on the same rest
 // (microscope for telescope, geology for biology), that is a reading miss, so there is no Sound check.
-const GREEK_LIST = ['tele', 'auto', 'photo', 'micro', 'bio', 'geo', 'peri', 'dia', 'centi', 'milli', 'kilo', 'thermo', 'speedo', 'phono', 'poly', 'zoo', 'odo']; // S-478: zoo (zoology), odo (odometer)
+const GREEK_LIST = ['tele', 'auto', 'photo', 'micro', 'bio', 'geo', 'peri', 'dia', 'centi', 'milli', 'kilo', 'thermo', 'speedo', 'phono', 'poly', 'zoo', 'odo', 'alti', 'topo']; // S-478: zoo (zoology), odo (odometer). S-500: alti (altimeter), topo (topographic)
 export function decideGreekCheck(target: string, info: { part: string; base?: string }, heardAs: string, heard: string[]): TapCheck | null {
   const t = String(target || '').toLowerCase();
   if (!t) return null;
