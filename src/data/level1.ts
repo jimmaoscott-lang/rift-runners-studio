@@ -6307,7 +6307,7 @@ export const W2_L3_RUNES: WordEntry[] = [
   { w: 'frab', kind: 'rune', pattern: 'fr', tiles: ['fr', 'a', 'b'], targetTileIdx: 0, options: ['frib', 'frop'], azureRef: 'frabb' },
   { w: 'frep', kind: 'rune', pattern: 'fr', tiles: ['fr', 'e', 'p'], targetTileIdx: 0, options: ['fret', 'frop'], azureRef: 'frepp' },
   { w: 'grem', kind: 'rune', pattern: 'gr', tiles: ['gr', 'e', 'm'], targetTileIdx: 0, options: ['grin', 'grub'], azureRef: 'gremm' },
-  { w: 'grob', kind: 'rune', pattern: 'gr', tiles: ['gr', 'o', 'b'], targetTileIdx: 0, options: ['grab', 'grub'], azureRef: 'grahb' },
+  { w: 'grob', kind: 'rune', pattern: 'gr', tiles: ['gr', 'o', 'b'], targetTileIdx: 0, options: ['grab', 'grub'], azureRef: 'grob' },
 ];
 
 export const W2_L3_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
@@ -8861,7 +8861,7 @@ export const W4_L1_RUNES: WordEntry[] = [
   { w: 'fleech', kind: 'rune', pattern: 'ee', tiles: ['fl', 'ee', 'ch'], targetTileIdx: 1, options: ['flich', 'floch'], azureRef: 'fleech', vowelSound: 'e_e' },
   { w: 'greesh', kind: 'rune', pattern: 'ee', tiles: ['gr', 'ee', 'sh'], targetTileIdx: 1, options: ['grish', 'grosh'], azureRef: 'greesh', vowelSound: 'e_e' },
   { w: 'claid', kind: 'rune', pattern: 'ai', tiles: ['cl', 'ai', 'd'], targetTileIdx: 1, options: ['clad', 'clid'], azureRef: 'claid', vowelSound: 'a_e' },
-  { w: 'plaip', kind: 'rune', pattern: 'ai', tiles: ['pl', 'ai', 'p'], targetTileIdx: 1, options: ['plap', 'plip'], azureRef: 'plaip', vowelSound: 'a_e' },
+  { w: 'plaip', kind: 'rune', pattern: 'ai', tiles: ['pl', 'ai', 'p'], targetTileIdx: 1, options: ['plap', 'plip'], azureRef: 'plape', vowelSound: 'a_e' },
   { w: 'zail', kind: 'rune', pattern: 'ai', tiles: ['z', 'ai', 'l'], targetTileIdx: 1, options: ['zal', 'zil'], azureRef: 'zail', vowelSound: 'a_e' },
   { w: 'snaist', kind: 'rune', pattern: 'ai', tiles: ['sn', 'ai', 'st'], targetTileIdx: 1, options: ['snast', 'snist'], azureRef: 'snaist', vowelSound: 'a_e' },
   { w: 'zaik', kind: 'rune', pattern: 'ai', tiles: ['z', 'ai', 'k'], targetTileIdx: 1, options: ['zak', 'zik'], azureRef: 'zaik', vowelSound: 'a_e' },
@@ -9172,7 +9172,7 @@ export const W4_L2_RUNES: WordEntry[] = [
   { w: 'troat', kind: 'rune', pattern: 'oa', tiles: ['tr', 'oa', 't'], targetTileIdx: 1, options: ['trot', 'trat'], azureRef: 'troat', vowelSound: 'o_e' },
   { w: 'snoad', kind: 'rune', pattern: 'oa', tiles: ['sn', 'oa', 'd'], targetTileIdx: 1, options: ['snod', 'snad'], azureRef: 'snoad', vowelSound: 'o_e' },
   { w: 'bround', kind: 'rune', pattern: 'ou', tiles: ['br', 'ou', 'nd'], targetTileIdx: 1, options: ['brond', 'brand'], azureRef: 'bround', vowelSound: 'ow_cow' },
-  { w: 'houn', kind: 'rune', pattern: 'ou', tiles: ['h', 'ou', 'n'], targetTileIdx: 1, options: ['hon', 'han'], azureRef: 'houn', vowelSound: 'ow_cow' },
+  { w: 'houn', kind: 'rune', pattern: 'ou', tiles: ['h', 'ou', 'n'], targetTileIdx: 1, options: ['hon', 'han'], azureRef: 'howne', vowelSound: 'ow_cow' },
   { w: 'snoun', kind: 'rune', pattern: 'ou', tiles: ['sn', 'ou', 'n'], targetTileIdx: 1, options: ['snon', 'snan'], azureRef: 'snoun', vowelSound: 'ow_cow' },
   { w: 'clouch', kind: 'rune', pattern: 'ou', tiles: ['cl', 'ou', 'ch'], targetTileIdx: 1, options: ['cloach', 'clatch'], azureRef: 'clouch', vowelSound: 'ow_cow' },
   { w: 'stoud', kind: 'rune', pattern: 'ou', tiles: ['st', 'ou', 'd'], targetTileIdx: 1, options: ['stod', 'stad'], azureRef: 'stoud', vowelSound: 'ow_cow' },
@@ -9798,7 +9798,7 @@ export const W4_L4_RUNES: WordEntry[] = [
   { w: 'smue', kind: 'rune', pattern: 'ue', tiles: ['sm', 'ue'], targetTileIdx: 1, options: ['smoe', 'smay'], azureRef: 'smue', vowelSound: 'u_e_oo' },
   { w: 'strue', kind: 'rune', pattern: 'ue', tiles: ['str', 'ue'], targetTileIdx: 1, options: ['stroe', 'stray'], azureRef: 'strue', vowelSound: 'u_e_oo' },
   { w: 'snoak', kind: 'rune', pattern: 'oa', tiles: ['sn', 'oa', 'k'], targetTileIdx: 1, options: ['snock', 'snack'], azureRef: 'snoak' },
-  { w: 'thoab', kind: 'rune', pattern: 'oa', tiles: ['th', 'oa', 'b'], targetTileIdx: 1, options: ['thob', 'thab'], azureRef: 'thoab' },
+  { w: 'thoab', kind: 'rune', pattern: 'oa', tiles: ['th', 'oa', 'b'], targetTileIdx: 1, options: ['thob', 'thab'], azureRef: 'thobe' },
   { w: 'stoab', kind: 'rune', pattern: 'oa', tiles: ['st', 'oa', 'b'], targetTileIdx: 1, options: ['stob', 'steb'], azureRef: 'stoab' },
   { w: 'boach', kind: 'rune', pattern: 'oa', tiles: ['b', 'oa', 'ch'], targetTileIdx: 1, options: ['botch', 'batch'], azureRef: 'boach' },
   { w: 'thaid', kind: 'rune', pattern: 'ai', tiles: ['th', 'ai', 'd'], targetTileIdx: 1, options: ['thad', 'thed'], azureRef: 'thaid' },
@@ -9807,7 +9807,7 @@ export const W4_L4_RUNES: WordEntry[] = [
   { w: 'praif', kind: 'rune', pattern: 'ai', tiles: ['pr', 'ai', 'f'], targetTileIdx: 1, options: ['praf', 'pref'], azureRef: 'praif' },
   { w: 'thoist', kind: 'rune', pattern: 'oi', tiles: ['th', 'oi', 'st'], targetTileIdx: 1, options: ['thost', 'thaist'], azureRef: 'thoist' },
   { w: 'gloik', kind: 'rune', pattern: 'oi', tiles: ['gl', 'oi', 'k'], targetTileIdx: 1, options: ['gloke', 'glake'], azureRef: 'gloik' },
-  { w: 'doip', kind: 'rune', pattern: 'oi', tiles: ['d', 'oi', 'p'], targetTileIdx: 1, options: ['doap', 'dape'], azureRef: 'doip' },
+  { w: 'doip', kind: 'rune', pattern: 'oi', tiles: ['d', 'oi', 'p'], targetTileIdx: 1, options: ['doap', 'dape'], azureRef: 'doyp' },
   { w: 'gloin', kind: 'rune', pattern: 'oi', tiles: ['gl', 'oi', 'n'], targetTileIdx: 1, options: ['glone', 'glane'], azureRef: 'gloin' },
 ];
 

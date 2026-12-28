@@ -404,6 +404,8 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 8 Level 4 is Blackout Hollow. Its new creature is the Gloom Moth (id gloommoth). The names Leech Hollow and Rift Leech are not used. (Mr. Scott, Dec 27, S-502)
 - Blackout Hollow has 64 real words and 12 made-up words from Claude's list only. Made-up words are tap only. No new word part: each of its four Rift Locks mixes one Latin pair of Rift Edge with one Greek pair of Null Field. (Claude, Dec 27, S-502)
 - Blackout Hollow cards say "the nova", "the moth" and "the glass drake", because bomb and prism can not be read yet. (Mr. Scott, Dec 27, S-502)
+- The Rift Seal and the Rift Scan read with the Forge's mic, which opens when the passage shows. Nothing said after the press is thrown away, and after a tap on Next the mic keeps up to 0.45 seconds more for that sentence. Do not change this without Claude. (Claude, Dec 27, S-510)
+- The azureRef of a made-up word is the spelling the speech checker reads, and Claude tests each one with voices. Do not add, change or "tidy" an azureRef without Claude. (Claude, Dec 27, S-511)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

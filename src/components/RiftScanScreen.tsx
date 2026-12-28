@@ -436,6 +436,11 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
     updateStoryMoreBelow();
   }, [started, scan.phase, scan.passageIndex, useAloudStory, storyStage, activeSentenceIdx, updateStoryMoreBelow]);
 
+  // S-510: the mic opens when the passage shows, so it is ready before the tap on Start.
+  useEffect(() => {
+    if (started && useAloudStory && storyStage === 'ready') speech.prepareMic();
+  }, [started, scan.passageIndex, useAloudStory, storyStage]);
+
   const handleStartStoryAloud = () => {
     if (!passage || storyStage !== 'ready') return;
     sound.stopSpeaking();
@@ -486,7 +491,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
         setStoryMicFailed(true);
         setStoryForceTap(true);
       },
-    });
+    }, { phrase: true }); // S-510: keep the first word, as a phrase card does
     readerRef.current = reader;
   };
 

@@ -23,6 +23,7 @@ export const SEAL_READING_CONFIG = {
   settleMs: 500, // mic open before the first sentence starts: learns the room noise
   leadMs: 300, // audio kept before the first voice
   tailMs: 400, // audio kept after the last voice
+  nextTailMs: 450, // S-510: after the tap on Next the mic keeps this much more for the same sentence, so its last word is whole
   clipMaxMs: 28000, // the checker takes under 30 seconds a sentence
   minMsPerWord: 250, // floor on reading time, so a clipped recording cannot make the speed explode
 };
@@ -310,10 +311,10 @@ export interface SealReaderCallbacks {
   onDone: (result: SealReadResult) => void;
 }
 
-/** S-463: how a phrase card reads. The Rift Seal and the Rift Scan pass nothing and read as before. */
+/** S-463: how a phrase card reads. S-510: the Rift Seal and the Rift Scan read this way too. */
 export interface SealReadOptions {
   /**
-   * A phrase card in the Forge. The read uses the Forge's own mic (no close and reopen), listening starts the moment the mic
+   * A phrase card, a Rift Seal or a Rift Scan passage. The read uses the Forge's own mic (no close and reopen), listening starts the moment the mic
    * is open, and the first half second is kept, so a reader who starts speaking at the press loses nothing.
    */
   phrase?: boolean;
@@ -420,6 +421,8 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts
   let settleRms: number[] = [];
   let releaseMic: (() => void) | null = null;
   const floor = new NoiseFloor();
+  // S-510: a sentence whose Next was tapped while the voice was still going. It gets a little more sound before it is sent.
+  let ending: { idx: number; chunks: Float32Array[]; first: number; last: number; voiceMs: number; need: number; isLast: boolean } | null = null;
   const reads: Array<SealSentenceRead | null> = refs.map(() => null);
   let queue: Promise<void> = Promise.resolve();
 
@@ -516,6 +519,7 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts
   // S-463 (phrase reads only): one mic frame from the Forge's mic. Nothing is thrown away before the first voice is found.
   const phraseFrame = (copy: Float32Array, rms: number) => {
     if (done || !listening) return;
+    if (endingFrame(copy, rms)) return;
     cb.onLevel?.(rms);
     if (settleLeft > 0) {
       floor.update(rms);
@@ -540,19 +544,54 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts
     }
   };
 
+  const sendRange = (idx: number, chunks: Float32Array[], first: number, last: number, voiceMs?: number) => {
+    const lead = Math.ceil(c.leadMs / chunkMs);
+    const tail = Math.ceil(c.tailMs / chunkMs);
+    const maxChunks = Math.max(1, Math.floor(c.clipMaxMs / chunkMs));
+    const a = Math.max(0, first - lead);
+    const b = Math.min(chunks.length, last + 1 + tail, a + maxChunks);
+    const ms = voiceMs ?? Math.round((Math.min(last, b - 1) - first + 1) * chunkMs);
+    sendSentence(idx, encodeSealWav(to16k(chunks.slice(a, b), rate), 16000), ms);
+  };
+
+  // S-510: sends the sentence that was waiting for its last sound. Safe to call more than once.
+  const closeEnding = () => {
+    const e = ending;
+    if (!e || done) return;
+    ending = null;
+    sendRange(e.idx, e.chunks, e.first, e.last, e.voiceMs);
+    if (e.isLast) finishRead();
+  };
+
+  // S-510: one more mic frame for the sentence that is ending. The next sentence gets the same frame. True: the last sentence is
+  // ending, so nobody else needs the frame.
+  const endingFrame = (copy: Float32Array, rms: number): boolean => {
+    const e = ending;
+    if (!e) return false;
+    e.chunks.push(copy);
+    if (rms >= floor.voiceThreshold()) e.last = e.chunks.length - 1;
+    e.need--;
+    if (e.need <= 0) closeEnding();
+    return e.isLast;
+  };
+
   const endSentence = () => {
-    if (done || !listening) return;
+    if (done || !listening || si >= refs.length) return;
+    closeEnding();
     if (settleLeft > 0) closeSettle();
     const idx = si;
+    const isLast = idx === refs.length - 1;
     if (segFirst >= 0) {
-      const lead = Math.ceil(c.leadMs / chunkMs);
-      const tail = Math.ceil(c.tailMs / chunkMs);
-      const maxChunks = Math.max(1, Math.floor(c.clipMaxMs / chunkMs));
-      const a = Math.max(0, segFirst - lead);
-      const b = Math.min(segChunks.length, segLast + 1 + tail, a + maxChunks);
-      const voiceMs = Math.round((Math.min(segLast, b - 1) - segFirst + 1) * chunkMs);
-      const wav = encodeSealWav(to16k(segChunks.slice(a, b), rate), 16000);
-      sendSentence(idx, wav, voiceMs);
+      // S-510: many readers tap Next while they say the last word. The reading time still stops at the tap.
+      // A recording already at its longest gets no more.
+      const full = segChunks.length - segFirst >= Math.floor(c.clipMaxMs / chunkMs);
+      const need = full ? 0 : Math.ceil(c.nextTailMs / chunkMs) - (segChunks.length - 1 - segLast);
+      if (need > 0) {
+        const voiceMs = Math.round((segLast - segFirst + 1) * chunkMs);
+        ending = { idx, chunks: segChunks, first: segFirst, last: segLast, voiceMs, need, isLast };
+      } else {
+        sendRange(idx, segChunks, segFirst, segLast);
+      }
     } else {
       reads[idx] = { marks: unreadSentence(refs[idx]), voiceMs: 0 };
     }
@@ -560,13 +599,18 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts
     segFirst = -1;
     segLast = -1;
     si++;
-    if (si < refs.length) {
+    if (!isLast) {
       cb.onSentence?.(si);
       return;
     }
-    // Last sentence: release the mic now, then wait for the checks.
-    stopAudio();
     cb.onChecking?.();
+    if (ending) window.setTimeout(closeEnding, 1500); // a mic that went silent must not hold the read
+    else finishRead();
+  };
+
+  // Last sentence sent: release the mic, then wait for the checks.
+  const finishRead = () => {
+    stopAudio();
     queue.then(() => {
       if (done) return;
       const all = reads.map((r, i) => r || { marks: unreadSentence(refs[i]), voiceMs: 0 });
@@ -663,6 +707,7 @@ export function startSealRead(sentences: string[], cb: SealReaderCallbacks, opts
         let sumSq = 0;
         for (let i = 0; i < copy.length; i++) sumSq += copy[i] * copy[i];
         const rms = Math.sqrt(sumSq / copy.length);
+        if (endingFrame(copy, rms)) return;
         cb.onLevel?.(rms);
         if (settleLeft > 0) {
           // Before the first sentence: learn the room's noise (a TV, a fan, a classroom).

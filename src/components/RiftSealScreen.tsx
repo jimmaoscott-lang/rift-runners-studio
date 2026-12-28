@@ -15,6 +15,7 @@ import {
   sealTokens,
 } from '../data/riftSeal';
 import { sound } from '../lib/audio';
+import { speech } from '../lib/speech';
 import {
   canReadSealAloud,
   recordSealRead,
@@ -234,6 +235,11 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
     }
   }, [isRecordingMic, playingAll, sentenceTokens, stopAudio]);
 
+  // S-510: the mic opens when the passage shows, so it is ready before the tap on Read it aloud.
+  useEffect(() => {
+    if (stage === 'ready' && canReadSealAloud()) speech.prepareMic();
+  }, [stage]);
+
   const handleStartReadAloud = useCallback(() => {
     stopAudio();
     stopReader();
@@ -294,7 +300,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
         });
         setStage('aloud-result');
       },
-    });
+    }, { phrase: true }); // S-510: keep the first word, as a phrase card does
     readerRef.current = reader;
   }, [length, level, onPayOnce, onRecordMissed, seal.id, sentences, stopAudio, stopReader]);
 
