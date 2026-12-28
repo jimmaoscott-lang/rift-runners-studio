@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-27 (S-503): S-503: Blackout Hollow clips 1: words, made-up words and word parts (words2). Recorded, blind-checked, cleaned, and appended 38 of 39 Leda clips (20 real words, 12 made-up words, 6 word parts) to public/assets/audio/words2/sprite.mp3 (19156077 bytes, 18.27 MB, 1627 "en" clips) and words2/manifest.json. Left out after 5 tries for Claude to cut from an existing clip (telepathy): syl:thy. Keys needing >2 tries: microplastic (3), autoflimp (3), imvump (3), microzump (3), exshog (3), geovump (3), comzump (4), teleclug (4), interclug (4), syl:pa (4), autocomplete (5), geoscience (5), photoclug (6). check:audio summary: Checked 5538 "en" clips in 2 words packs; words/sprite.mp3 3911 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1627 "en" clips, 2394.43s, 19156077 bytes (18.27 MB); 0 fails on all 38 appended clips (247 problem clips total: 198 pre-existing tail fails, syl:thy left out, and 48 S-504 keys not yet recorded).
+
 ## 2026-12-27 (S-502): S-502: Blackout Hollow words, locks, battle orders and passages (studio-code/S-502).
 
 ## 2026-12-27 (S-501): S-501: passage cards (studio-code/S-501).
