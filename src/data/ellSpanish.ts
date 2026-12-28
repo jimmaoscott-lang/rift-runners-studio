@@ -2656,6 +2656,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-505 (Claude). New lines for the Spanish teacher review.
+  nova: {
+    nameEs: 'Bomba Nova',
+    descEs: 'Carga despacio. Luego una sola explosión golpea un tramo muy ancho del camino. Las placas y los escudos no la debilitan. Tiene un alcance medio y es cara. Su trabajo es un enjambre.',
+    spec: {
+      a: {
+        nameEs: 'Supernova',
+        descEs: 'Una explosión más ancha.',
+      },
+      b: {
+        nameEs: 'Proyectil Nova',
+        descEs: 'Un golpe mucho más fuerte en un tramo muy pequeño.',
+      },
+    },
+  },
   // S-483 (Claude). New lines for the Spanish teacher review.
   starfall: {
     nameEs: 'Lluvia de Estrellas',

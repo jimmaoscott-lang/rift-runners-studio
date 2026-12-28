@@ -91,6 +91,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   photon: 'a',
   photonspire: 'a',
   starfall: 'a',
+  nova: 'a',
   shocktrap: 'a',
 };
 
@@ -185,6 +186,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-483: a blast or a chain for the Hydra's three small ones; a way to see the Shade Lord first, then a zap that passes its shield.
   rifthydra: ['frost', 'mortar', 'starfall'], // S-491: the card says to slow the three down, then blast them
   shadelord: ['radar', 'phasesniper', 'tesla'],
+  // S-505: a wide blast and a slow tower for the moths, as their card says; what hits the sky without a beam for the drake.
+  gloommoth: ['nova', 'chrono', 'mortar'],
+  prismdrake: ['gammaray', 'sonic', 'arclance'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

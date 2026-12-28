@@ -194,7 +194,7 @@ export function reachRatio(r: number | undefined): number {
 // the Flamethrower the second (S-152), the Harpoon Gun the third (S-163), the Laser Turret the fourth (S-169), the
 // Tide Mortar the fifth (S-183), the Poison Fog the sixth (S-198), the Cryo Cannon the eighth (S-235; the Net Boat was the seventh), the Rocket Launcher the ninth (S-248), the Prism Tower the tenth (S-255).
 export const BUILT_AT_PLAN_LOCK: DefenderType[] = ALL_DEFENDER_ORDER.filter(
-  (t) => t !== 'flak' && t !== 'flame' && t !== 'harpoon' && t !== 'laser' && t !== 'mortar' && t !== 'fog' && t !== 'net' && t !== 'cryo' && t !== 'rocket' && t !== 'prism' && t !== 'plasma' && t !== 'drone' && t !== 'sonic' && t !== 'radar' && t !== 'missile' && t !== 'orbital' && t !== 'chrono' && t !== 'arclance' && t !== 'gammaray' && t !== 'ion' && t !== 'phasesniper' && t !== 'photon' && t !== 'photonspire' && t !== 'starfall'
+  (t) => t !== 'flak' && t !== 'flame' && t !== 'harpoon' && t !== 'laser' && t !== 'mortar' && t !== 'fog' && t !== 'net' && t !== 'cryo' && t !== 'rocket' && t !== 'prism' && t !== 'plasma' && t !== 'drone' && t !== 'sonic' && t !== 'radar' && t !== 'missile' && t !== 'orbital' && t !== 'chrono' && t !== 'arclance' && t !== 'gammaray' && t !== 'ion' && t !== 'phasesniper' && t !== 'photon' && t !== 'photonspire' && t !== 'starfall' && t !== 'nova'
 );
 
 /**
@@ -1457,7 +1457,7 @@ const W5_TO_W8_SPECS: readonly W5ToW8Spec[] = [
   { id: 'w8-l1', worldId: 'w8', worldNum: 8, num: 1, name: 'Rift Edge', borrowedFrom: 'w3-l1', newestTower: 'photon', targetModelHp: 60206 },
   { id: 'w8-l2', worldId: 'w8', worldNum: 8, num: 2, name: 'Null Field', borrowedFrom: 'w3-l2', newestTower: 'photonspire', targetModelHp: 67576 },
   { id: 'w8-l3', worldId: 'w8', worldNum: 8, num: 3, name: 'Hydra Pools', borrowedFrom: 'w3-l3', newestTower: 'starfall', targetModelHp: 75524 },
-  { id: 'w8-l4', worldId: 'w8', worldNum: 8, num: 4, name: 'Leech Hollow', borrowedFrom: 'w2-l4', newestTower: 'nova', targetModelHp: 78061 },
+  { id: 'w8-l4', worldId: 'w8', worldNum: 8, num: 4, name: 'Blackout Hollow', borrowedFrom: 'w2-l4', newestTower: 'nova', targetModelHp: 78061 },
   { id: 'w8-l5', worldId: 'w8', worldNum: 8, num: 5, name: 'Heart of the Rift (final boss)', borrowedFrom: 'w2-l5', newestTower: 'fortress', targetModelHp: 68431, isBoss: true },
 ];
 

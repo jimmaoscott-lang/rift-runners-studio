@@ -366,7 +366,7 @@ interface CreatureRuntime {
 }
 
 interface ProjectileRuntime {
-  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo' | 'rocket' | 'plasma' | 'photon' | 'starfall';
+  kind: 'arrow' | 'ember' | 'acid' | 'foam' | 'flak' | 'flame' | 'mortar' | 'cryo' | 'rocket' | 'plasma' | 'photon' | 'starfall' | 'nova';
   // S-235: a Cryo Cannon shell slows the ground creatures in its blast by this share.
   chill?: number;
   sourceDef?: DefenderRuntime;
@@ -491,6 +491,9 @@ interface RingEffect {
   photonStyle?: boolean;
   /** S-486 look-only flag: subtle dark-brown outer hair-edge on Starfall Array's gold ring for contrast on pale roads. */
   starfallStyle?: boolean;
+  /** S-508 look-only flags: the Nova Bomb's ring, pale blue with a dark blue edge so it shows on the pale road (novaTight for Nova Shell). */
+  novaStyle?: boolean;
+  novaTight?: boolean;
 }
 
 interface NetCastFX {
@@ -801,6 +804,8 @@ export class BattleEngine {
   private mirrorKnightBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private hydraBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private shadeLordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; alpha: number }> = [];
+  private mothBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private drakeBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private spawnQueue: SpawnTicket[] = [];
   private waveClock = 0;
   private ambientMotes: { x: number; y: number; phase: number; speed: number; r: number; violet: boolean }[] = [];
@@ -2540,8 +2545,8 @@ export class BattleEngine {
       attackCd: 0.8,
       hitFlash: 0,
       animPhase: Math.random() * Math.PI * 2,
-      scuttleRate: type === 'tombswarm' ? 0.88 + Math.random() * 0.26 : undefined,
-      scuttleOffset: type === 'tombswarm' ? Math.random() * Math.PI * 2 : undefined,
+      scuttleRate: type === 'tombswarm' || type === 'gloommoth' ? 0.84 + Math.random() * 0.34 : undefined,
+      scuttleOffset: type === 'tombswarm' || type === 'gloommoth' ? Math.random() * Math.PI * 2 : undefined,
       supportTrackedBy: new Set<DefenderType>(),
       supportTrackedByDefIds: new Set<string>(),
       foamSourceDef: null,
@@ -2884,10 +2889,10 @@ export class BattleEngine {
           ? '#e4c38c'
           : cr.type === 'vaultkeeper'
           ? '#fcd34d'
-          : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight' || cr.type === 'rifthydra' || cr.type === 'shadelord'
+          : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight' || cr.type === 'rifthydra' || cr.type === 'shadelord' || cr.type === 'gloommoth' || cr.type === 'prismdrake'
           ? '#a78bfa'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight' && cr.type !== 'rifthydra' && cr.type !== 'shadelord') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight' && cr.type !== 'rifthydra' && cr.type !== 'shadelord' && cr.type !== 'gloommoth' && cr.type !== 'prismdrake') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -3140,6 +3145,24 @@ export class BattleEngine {
           age: 0,
           life: 0.62,
           alpha: fallAlpha,
+        });
+      } else if (cr.type === 'gloommoth') {
+        // S-508 look: Gloom Moth folds its legs and fades to grey dust over ~0.5s (no bright burst).
+        this.mothBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.52,
+        });
+      } else if (cr.type === 'prismdrake') {
+        // S-508 look: Prism Drake glides down and its glass plates part into dull fading shards over ~0.6s (no bright burst).
+        this.drakeBreakups.push({
+          x: cr.x,
+          y: cr.y,
+          facingLeft: cr.vx < -0.05,
+          age: 0,
+          life: 0.62,
         });
       } else {
         this.spawnExplosion(cr.x, cr.y - 14, 34, cr.type === 'cinderimp' ? 'fire' : 'plasma', {
@@ -3424,6 +3447,8 @@ export class BattleEngine {
     this.mirrorKnightBreakups = [];
     this.hydraBreakups = [];
     this.shadeLordBreakups = [];
+    this.mothBreakups = [];
+    this.drakeBreakups = [];
     for (const def of this.defenders) {
       def.holding = [];
     }
@@ -4051,7 +4076,7 @@ export class BattleEngine {
             const droneFaceLeft = cr.vx < -0.05;
             this.lightningArcs.push({
               points: [
-                { x: cr.x + (droneFaceLeft ? -14 : 14), y: cr.y - 36 },
+                { x: cr.x + (droneFaceLeft ? -14 : 14), y: cr.y - (cr.type === 'gloommoth' ? 20 : 36) }, // S-505: a moth is on the ground
                 { x: best.pad.x, y: best.pad.y - 44 },
               ],
               color: '#facc15',
@@ -4415,8 +4440,8 @@ export class BattleEngine {
       cr.vx = cr.x - prevX;
       cr.vy = cr.y - prevY;
 
-      // S-294 / S-310 / S-320 look: Sky Glider, Jet Trooper, and Cloud Ray bank gently on road turns and level out on straightaways (off in calm motion)
-      if (cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray') {
+      // S-294 / S-310 / S-320 / S-508 look: Sky Glider, Jet Trooper, Cloud Ray, and Prism Drake bank gently on road turns and level out on straightaways (off in calm motion)
+      if (cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'prismdrake') {
         const moveSpd = Math.hypot(cr.vx, cr.vy);
         if (moveSpd > 0.05 && dt > 0 && !this.isCalmMotion() && cr.freezeTimer <= 0) {
           const heading = Math.atan2(cr.vy, cr.vx);
@@ -4838,6 +4863,43 @@ export class BattleEngine {
               trailPts: [{ x: def.pad.x, y: def.pad.y - 58 }],
             });
             sound.sfx('cannonFire', 60);
+          }
+        }
+      } else if (def.type === 'nova') {
+        // S-505 Nova Bomb: ground and air. One big shell flies in an arc to the creature it picks and bursts over the splash where it
+        // lands. True damage, so no coat, shell or sand cuts it. Target and timing match the Balance Lab (an Ember Cannon shot). Change
+        // no number here without Claude.
+        def.cd -= dt * rateBoost;
+        if (def.cd <= 0) {
+          const rangePx = (st.range || 9) * this.RANGE_UNIT_PX;
+          const target =
+            this.sortTargetsByPriority(
+              this.creatures.filter(
+                (cr) => cr.alive && this.canTarget(cr) && Math.hypot(cr.x - def.pad.x, cr.y - def.pad.y) <= rangePx
+              ),
+              def.targetMode
+            )[0] || null;
+          if (target) {
+            def.cd = 1 / (st.rate || 0.16);
+            def.recoil = 0.6;
+            this.projectiles.push({
+              kind: 'nova',
+              sourceDef: def,
+              sx: def.pad.x,
+              sy: def.pad.y - 74,
+              x: def.pad.x,
+              y: def.pad.y - 74,
+              tx: target.x,
+              ty: target.y - 16,
+              target,
+              progress: 0,
+              duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
+              arcHeight: 150, // S-505 look: AI Studio may restyle (a high, calm arc)
+              dmg: st.dmg || 193.6,
+              splashRadius: (st.splash || 5) * this.RANGE_UNIT_PX,
+              color: '#bfdbfe',
+            });
+            sound.sfx('cannonFire', 80);
           }
         }
       } else if (def.type === 'starfall') {
@@ -7501,7 +7563,7 @@ export class BattleEngine {
       const p = this.projectiles[i];
       if (p.target.alive) {
         p.tx = p.target.x;
-        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' || p.kind === 'cryo' || p.kind === 'plasma' || p.kind === 'photon' || p.kind === 'starfall' ? 14 : p.kind === 'flak' ? 34 : 22);
+        p.ty = p.target.y - (p.kind === 'ember' || p.kind === 'acid' || p.kind === 'foam' || p.kind === 'flame' || p.kind === 'mortar' || p.kind === 'cryo' || p.kind === 'plasma' || p.kind === 'photon' || p.kind === 'starfall' || p.kind === 'nova' ? 14 : p.kind === 'flak' ? 34 : 22);
       }
       p.progress += dt / p.duration;
       if (p.progress >= 1) {
@@ -7619,6 +7681,37 @@ export class BattleEngine {
             }
           }
           sound.sfx('explosion', 55);
+        } else if (p.kind === 'nova') {
+          // S-505: the shell bursts. Every creature within the splash, ground or air, takes true damage.
+          const r = p.splashRadius || 0;
+          // S-508 look (replaces S-505 look): one wide soft pale-blue ring opens to exact blast edge r1 and fades once in 0.7s,
+          // with a light inner wash and high-contrast dark-blue under-edge. Nova Shell (spec 'b') gets a tighter ring.
+          // No flash, no shake. Calm motion: plain still ring at exact r1.
+          const calm = this.isCalmMotion();
+          const isSupernova = p.sourceDef?.spec === 'a';
+          const isNovaShell = p.sourceDef?.spec === 'b';
+          this.rings.push({
+            x: p.tx,
+            y: p.ty,
+            r0: calm ? r : Math.min(22, r * 0.14),
+            r1: r,
+            color: '#cfe8ff',
+            lineWidth: calm ? (isNovaShell ? 1.8 : 2.1) : isNovaShell ? 2.6 : isSupernova ? 4.6 : 3.8,
+            age: 0,
+            life: 0.7,
+            fillAlpha: calm ? 0 : isNovaShell ? 0.08 : isSupernova ? 0.14 : 0.11,
+            still: calm,
+            photonStyle: true,
+            novaStyle: true,
+            novaTight: isNovaShell,
+          });
+          for (const cr of this.creatures) {
+            if (!cr.alive) continue;
+            if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
+              this.damageCreature(cr, p.dmg, { damageType: 'true', source: 'nova', sourceDef: p.sourceDef });
+            }
+          }
+          sound.sfx('explosion', 60);
         } else if (p.kind === 'starfall') {
           // S-483: the bolts land. Every creature within the splash, ground or air, takes true damage.
           const r = p.splashRadius || 0;
@@ -9037,6 +9130,22 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.mothBreakups.length - 1; i >= 0; i--) {
+      const fx = this.mothBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.mothBreakups.splice(i, 1);
+      }
+    }
+
+    for (let i = this.drakeBreakups.length - 1; i >= 0; i--) {
+      const fx = this.drakeBreakups[i];
+      fx.age += dt;
+      if (fx.age >= fx.life) {
+        this.drakeBreakups.splice(i, 1);
+      }
+    }
+
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.age += dt;
@@ -9515,7 +9624,7 @@ export class BattleEngine {
             ? 104
             : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'photonspire' || this.buildSel === 'drone'
             ? 108
-            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'missile' || this.buildSel === 'plasma'
+            : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'missile' || this.buildSel === 'plasma' || this.buildSel === 'nova'
             ? 104
             : this.buildSel === 'frost' || this.buildSel === 'net'
             ? 102
@@ -9861,6 +9970,14 @@ export class BattleEngine {
 
     for (const fx of this.shadeLordBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawShadeLordBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.mothBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawGloomMothBreakup(ctx, fx) });
+    }
+
+    for (const fx of this.drakeBreakups) {
+      items.push({ y: fx.y + 1, draw: () => this.drawPrismDrakeBreakup(ctx, fx) });
     }
 
     items.sort((a, b) => a.y - b.y);
@@ -10698,7 +10815,7 @@ export class BattleEngine {
         ? 108
         : def.type === 'drone'
         ? 76
-        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'missile' || def.type === 'plasma'
+        : def.type === 'ember' || def.type === 'acid' || def.type === 'foam' || def.type === 'flak' || def.type === 'flame' || def.type === 'mortar' || def.type === 'cryo' || def.type === 'rocket' || def.type === 'missile' || def.type === 'plasma' || def.type === 'nova'
         ? 104
         : def.type === 'frost' || def.type === 'net'
         ? 102
@@ -10781,6 +10898,33 @@ export class BattleEngine {
           ctx.drawImage(glowSprite, px - gSize * 0.5, py - gSize * 0.5, gSize, gSize);
         }
         ctx.restore();
+      }
+
+      // S-508 look: Nova Bomb's pale core inside its dark glass shell grows slowly brighter once while loading,
+      // then returns dim right after firing (cached offscreen sprite, no pulse/blink, no shadowBlur, off when jammed or in calm motion).
+      if (def.type === 'nova' && (def.jamTimer || 0) <= 0 && !this.isCalmMotion()) {
+        const rate = this.getDefenderStats(def).rate || 0.16;
+        const period = 1 / Math.max(0.01, rate);
+        const rawLoad = Math.max(0, Math.min(1, 1 - Math.max(0, def.cd) / period));
+        // Smooth monotonic ramp from dim (0 right after shot) to soft bright core (1 when ready)
+        const loadEase = rawLoad * rawLoad * (3 - 2 * rawLoad);
+        if (loadEase > 0.02) {
+          const coreSprite = this.getNovaCoreGlowSprite();
+          const cx = drawW * 0.03;
+          const cy = -drawH * 0.65;
+          const gSize = drawW * (0.24 + loadEase * 0.2);
+          ctx.save();
+          ctx.globalAlpha = 0.08 + loadEase * 0.72;
+          ctx.drawImage(coreSprite, cx - gSize * 0.5, cy - gSize * 0.5, gSize, gSize);
+          if (loadEase > 0.25) {
+            ctx.globalAlpha = (loadEase - 0.25) * 0.75;
+            ctx.fillStyle = '#f0f9ff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, drawW * (0.035 + loadEase * 0.032), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
       }
 
       // S-365 look: Orbital Laser dish glows softly in the same steady blue while its beam is on (no blink, no shadowBlur).
@@ -11547,6 +11691,140 @@ export class BattleEngine {
     c.arc(mid, mid, mid, 0, Math.PI * 2);
     c.fill();
     this.starfallProngGlowCache = off;
+    return off;
+  }
+
+  // S-508 look: pre-bake one soft pale blue-white core glow for Nova Bomb loading (zero per-frame gradients or shadowBlur).
+  private novaCoreGlowCache: HTMLCanvasElement | null = null;
+  private getNovaCoreGlowSprite(): HTMLCanvasElement {
+    if (this.novaCoreGlowCache) return this.novaCoreGlowCache;
+    const size = 40;
+    const mid = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+    const grad = c.createRadialGradient(mid, mid, 1, mid, mid, mid);
+    grad.addColorStop(0, 'rgba(240, 249, 255, 0.96)');
+    grad.addColorStop(0.34, 'rgba(186, 230, 253, 0.68)');
+    grad.addColorStop(0.68, 'rgba(96, 165, 250, 0.22)');
+    grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(mid, mid, mid, 0, Math.PI * 2);
+    c.fill();
+    this.novaCoreGlowCache = off;
+    return off;
+  }
+
+  // S-508 look: pre-bake dark smoky glass shells for Nova Bomb once per variant (base, Supernova 'a', Nova Shell 'b') and stamp every frame.
+  private novaShellCache = new Map<'base' | 'a' | 'b', HTMLCanvasElement>();
+  private getNovaShellSprite(variant: 'base' | 'a' | 'b'): HTMLCanvasElement {
+    const cached = this.novaShellCache.get(variant);
+    if (cached) return cached;
+
+    const rad = variant === 'a' ? 19 : variant === 'b' ? 13.5 : 16;
+    const rimPad = variant === 'b' ? 2.6 : 2.8;
+    const size = Math.ceil((rad + rimPad + 2) * 2);
+    const mid = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+
+    // Crisp dark obsidian outer edge so the shell reads clearly against both dark ground and pale road
+    c.fillStyle = variant === 'b' ? '#070c18' : '#0b1324';
+    c.beginPath();
+    c.arc(mid, mid, rad + rimPad, 0, Math.PI * 2);
+    c.fill();
+
+    // Dark smoky glass body
+    const bodyGrad = c.createRadialGradient(mid - rad * 0.24, mid - rad * 0.24, rad * 0.08, mid, mid, rad);
+    if (variant === 'b') {
+      // Nova Shell: smaller, denser dark glass
+      bodyGrad.addColorStop(0, '#475569');
+      bodyGrad.addColorStop(0.55, '#1e293b');
+      bodyGrad.addColorStop(1, '#0f172a');
+    } else if (variant === 'a') {
+      // Supernova: slightly larger smoky glass shell with broader core glow
+      bodyGrad.addColorStop(0, '#64748b');
+      bodyGrad.addColorStop(0.56, '#334155');
+      bodyGrad.addColorStop(1, '#151f34');
+    } else {
+      bodyGrad.addColorStop(0, '#5a6b82');
+      bodyGrad.addColorStop(0.56, '#2b384d');
+      bodyGrad.addColorStop(1, '#131c30');
+    }
+    c.fillStyle = bodyGrad;
+    c.beginPath();
+    c.arc(mid, mid, rad, 0, Math.PI * 2);
+    c.fill();
+
+    // Pale blue-white inner core
+    const coreRad = variant === 'b' ? rad * 0.52 : variant === 'a' ? rad * 0.62 : rad * 0.56;
+    const coreGrad = c.createRadialGradient(mid, mid, coreRad * 0.1, mid, mid, coreRad);
+    coreGrad.addColorStop(0, 'rgba(240, 249, 255, 0.96)');
+    coreGrad.addColorStop(0.45, variant === 'b' ? 'rgba(186, 230, 253, 0.85)' : 'rgba(191, 219, 254, 0.78)');
+    coreGrad.addColorStop(1, 'rgba(96, 165, 250, 0)');
+    c.fillStyle = coreGrad;
+    c.beginPath();
+    c.arc(mid, mid, coreRad, 0, Math.PI * 2);
+    c.fill();
+
+    // Soft glass highlight crescent on upper-left curve
+    c.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+    c.lineWidth = variant === 'b' ? 1.5 : 1.8;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(mid, mid, rad * 0.78, Math.PI * 1.12, Math.PI * 1.54);
+    c.stroke();
+
+    this.novaShellCache.set(variant, off);
+    return off;
+  }
+
+  // S-508 look: pre-bake a steady dual-tone readability rim for Gloom Moth once (zero per-frame blur)
+  // so up to 10 moths stay clear on both dark dusty floors and pale roads.
+  private static readonly MOTH_RIM_PAD = 6;
+  private gloomMothRimCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private getGloomMothRimSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+    const cached = this.gloomMothRimCache.get(src);
+    if (cached) return cached;
+
+    const pad = BattleEngine.MOTH_RIM_PAD;
+    const sw = src.width;
+    const sh = src.height;
+
+    const makeSil = (fill: string) => {
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d')!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = fill;
+      g.fillRect(0, 0, sw, sh);
+      return c;
+    };
+
+    const silDark = makeSil('#0f172a');
+    const silLight = makeSil('#cbd5e1');
+
+    const off = document.createElement('canvas');
+    off.width = sw + pad * 2;
+    off.height = sh + pad * 2;
+    const ctx = off.getContext('2d')!;
+
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI * 2) / 8;
+      ctx.globalAlpha = 0.2;
+      ctx.drawImage(silDark, pad + Math.cos(ang) * 4.5, pad + Math.sin(ang) * 4.5);
+      ctx.globalAlpha = 0.26;
+      ctx.drawImage(silLight, pad + Math.cos(ang) * 2.4, pad + Math.sin(ang) * 2.4);
+    }
+    ctx.globalAlpha = 1;
+
+    this.gloomMothRimCache.set(src, off);
     return off;
   }
 
@@ -12699,6 +12977,185 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  // S-508 look: fallen Gloom Moth folds its legs inward and fades to quiet grey dust over ~0.5s (no bright burst; calm motion fades gently in place).
+  private drawGloomMothBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['gloommoth'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 72;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const fadeOut = Math.max(0, 1 - Math.pow(p, 1.5));
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Soft ground shadow fades quietly
+    ctx.fillStyle = `rgba(18, 20, 28, ${(0.42 * fadeOut).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 26 * (1 - p * 0.2), 9 * (1 - p * 0.2), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = fadeOut;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const ease = 1 - Math.pow(1 - p, 2);
+    const settleY = ease * 5.5;
+    const bodyAlpha = Math.max(0, 1 - p * 1.55);
+
+    if (bodyAlpha > 0.005) {
+      const legSeamY = -drawH * 0.24;
+
+      // Legs tuck inward and upward beneath the body as it settles
+      ctx.save();
+      ctx.translate(0, legSeamY + settleY);
+      ctx.scale(1 - ease * 0.44, Math.max(0.14, 1 - ease * 0.86));
+      ctx.translate(0, -legSeamY);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.54, legSeamY, drawW * 1.08, drawH * 0.4);
+      ctx.clip();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+
+      // Folded wings & body lower softly into the dust
+      ctx.save();
+      ctx.translate(0, settleY);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.54, -drawH * 0.96, drawW * 1.08, drawH * 0.74);
+      ctx.clip();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Quiet matte grey dust motes settling and fading over ~0.5s (no bright burst)
+    const dust: Array<[number, number, number, number, number, string]> = [
+      [-14, -drawH * 0.36, -9, 6, 4.6, '#64748b'],
+      [-5, -drawH * 0.5, -4, -3, 5.4, '#94a3b8'],
+      [6, -drawH * 0.44, 7, 2, 5.0, '#64748b'],
+      [15, -drawH * 0.32, 11, 7, 4.2, '#475569'],
+      [-10, -drawH * 0.22, -6, 8, 4.8, '#94a3b8'],
+      [2, -drawH * 0.28, 3, 6, 5.8, '#64748b'],
+      [10, -drawH * 0.54, 6, -4, 3.8, '#cbd5e1'],
+    ];
+    const dustAlpha = Math.sin(p * Math.PI) * 0.66;
+    if (dustAlpha > 0.008) {
+      ctx.save();
+      for (const [px0, py0, dx, dy, rad0, fill] of dust) {
+        const cx = px0 + dx * ease;
+        const cy = py0 + dy * ease;
+        const rad = rad0 * (0.72 + ease * 0.55);
+        ctx.globalAlpha = dustAlpha;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // S-508 look: fallen Prism Drake glides gently down and its glass plates part into a few dull glass pieces that fade over ~0.6s (no bright burst; calm motion fades gently in place).
+  private drawPrismDrakeBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
+  ) {
+    const sprite = this.sprites?.sprites['prismdrake'];
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = 80;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const fadeOut = Math.max(0, 1 - Math.pow(p, 1.55));
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Ground shadow narrows and fades quietly below
+    ctx.fillStyle = `rgba(35, 18, 60, ${(0.28 * fadeOut).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 26 * (1 - p * 0.25), 9.5 * (1 - p * 0.22), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = fadeOut;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -26 - drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const ease = 1 - Math.pow(1 - p, 2);
+    const glideX = ease * 15;
+    const glideY = -26 + ease * 21;
+    const bodyAlpha = Math.max(0, 1 - p * 1.55);
+
+    if (bodyAlpha > 0.005) {
+      ctx.save();
+      ctx.translate(glideX, glideY);
+      ctx.rotate(ease * 0.14);
+      ctx.globalAlpha = bodyAlpha;
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Seven dull glass plate pieces parting from wings & spine and fading downward over ~0.6s (no bright burst)
+    const shards: Array<[number, number, number, number, number, number, number, string]> = [
+      [-16, -drawH * 0.64, -14, 18, 6.2, 3.0, -0.42, '#94a3b8'],
+      [-6, -drawH * 0.52, -7, 22, 5.4, 2.8, 0.35, '#cbd5e1'],
+      [8, -drawH * 0.58, 10, 16, 5.8, 2.6, 0.52, '#64748b'],
+      [18, -drawH * 0.48, 18, 20, 4.8, 2.4, -0.36, '#94a3b8'],
+      [-10, -drawH * 0.36, -12, 24, 5.2, 2.5, 0.48, '#64748b'],
+      [4, -drawH * 0.34, 8, 25, 5.6, 2.7, -0.5, '#94a3b8'],
+      [14, -drawH * 0.28, 15, 22, 4.4, 2.2, 0.38, '#cbd5e1'],
+    ];
+    const shardAlpha = Math.sin(p * Math.PI) * 0.72;
+    if (shardAlpha > 0.008) {
+      ctx.save();
+      ctx.translate(glideX * 0.55, glideY);
+      for (const [sx0, sy0, dx, dy, w, h, rotRate, fill] of shards) {
+        const sx = sx0 + dx * ease;
+        const sy = sy0 + dy * ease;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rotRate * ease);
+        ctx.globalAlpha = shardAlpha;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(-w, 0);
+        ctx.lineTo(-w * 0.15, -h);
+        ctx.lineTo(w, -h * 0.2);
+        ctx.lineTo(w * 0.2, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   private drawCreatureSprite(ctx: CanvasRenderingContext2D, cr: CreatureRuntime, hopFrac = 0) {
     const cfg = CREATURES[cr.type];
     const key: SpriteKey = cr.type;
@@ -12785,9 +13242,9 @@ export class BattleEngine {
         ? 42
         : cr.type === 'gunship' || cr.type === 'vaultguardian' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 34
-        : cr.type === 'vaultdrake'
+        : cr.type === 'vaultdrake' || cr.type === 'prismdrake'
         ? 26
-        : cr.type === 'crystalspider'
+        : cr.type === 'crystalspider' || cr.type === 'gloommoth'
         ? 28
         : cr.type === 'sandwraith' || cr.type === 'riftwraith' || cr.type === 'shadowtwin'
         ? 24
@@ -12883,7 +13340,7 @@ export class BattleEngine {
 
     // Ground contact shadow
     ctx.fillStyle =
-      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
+      cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake' || cr.type === 'prismdrake'
         ? 'rgba(35, 18, 60, 0.28)'
         : cr.type === 'smokephantom'
         ? 'rgba(30, 41, 59, 0.30)'
@@ -12976,7 +13433,7 @@ export class BattleEngine {
 
     // Animated locomotion by archetype
     const bobY = isFrozen
-      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
+      ? cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'lavadrake' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake' || cr.type === 'prismdrake'
         ? cr.type === 'airship'
           ? -28
           : -22
@@ -13007,6 +13464,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? -26
         : -26 + Math.sin(this.clock * 4.4 + cr.animPhase * 0.7 - 0.6) * 4.2
+      : cr.type === 'prismdrake'
+      ? calmLocomotion
+        ? -26
+        : -26 + Math.sin(this.clock * 2.5 + cr.animPhase * 0.6) * 2.6
       : cr.type === 'overlord'
       ? calmLocomotion
         ? 0
@@ -13089,6 +13550,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 1.5 - Math.abs(Math.sin(cr.animPhase * 2.2)) * 1.35
+      : cr.type === 'gloommoth'
+      ? calmLocomotion
+        ? 0
+        : 1.6 - Math.abs(Math.sin(cr.animPhase * (cr.scuttleRate || 1) * 2.4 + (cr.scuttleOffset || 0))) * 1.05
       : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
@@ -13171,6 +13636,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(this.clock * 4.4 + cr.animPhase * 0.7) * 0.038
+      : cr.type === 'prismdrake'
+      ? calmLocomotion
+        ? 0
+        : (cr.glideTilt || 0) * 0.55 + Math.sin(this.clock * 2.5 + cr.animPhase * 0.6) * 0.016
       : cr.type === 'overlord'
       ? calmLocomotion
         ? 0
@@ -13251,6 +13720,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 2.2) * 0.032
+      : cr.type === 'gloommoth'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * (cr.scuttleRate || 1) * 2.4 + (cr.scuttleOffset || 0)) * 0.022
       : cr.type === 'sandwraith'
       ? calmLocomotion
         ? 0
@@ -13318,7 +13791,7 @@ export class BattleEngine {
         ? 156
         : cr.type === 'gunship'
         ? 82
-        : cr.type === 'vaultdrake'
+        : cr.type === 'vaultdrake' || cr.type === 'prismdrake'
         ? 80
         : cr.type === 'fireelemental'
         ? 92
@@ -13356,7 +13829,7 @@ export class BattleEngine {
         ? 106
         : cr.type === 'gildedbeetle'
         ? 86
-        : cr.type === 'crystalspider'
+        : cr.type === 'crystalspider' || cr.type === 'gloommoth'
         ? 72
         : cr.type === 'sandwraith'
         ? 88
@@ -13698,6 +14171,23 @@ export class BattleEngine {
         ctx.globalAlpha = baseAlpha;
       }
 
+      // S-508 look: steady cached offscreen readability rim on Gloom Moth so dark moths stay easy to see on dusty floors and pale roads (zero per-frame blur).
+      if (cr.type === 'gloommoth') {
+        const rimCanvas = this.getGloomMothRimSprite(sprite.canvas);
+        const padX = (BattleEngine.MOTH_RIM_PAD / Math.max(1, sprite.canvas.width)) * drawW;
+        const padY = (BattleEngine.MOTH_RIM_PAD / Math.max(1, sprite.canvas.height)) * drawH;
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * 0.52;
+        ctx.drawImage(
+          rimCanvas,
+          -drawW * 0.5 - padX,
+          -drawH * 0.9 - padY,
+          drawW + padX * 2,
+          drawH + padY * 2
+        );
+        ctx.globalAlpha = baseAlpha;
+      }
+
       // S-423 look: soft, steady violet-white cached offscreen edge while a sand creature is solid.
       // Fades smoothly with solidVis (0 to 1); stays steady and still shows in calm motion.
       if ((cr.solidVis || 0) > 0.01) {
@@ -13871,6 +14361,139 @@ export class BattleEngine {
         ctx.clip();
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
         ctx.restore();
+      } else if (cr.type === 'gloommoth' && !calmLocomotion && !isFrozen) {
+        // S-508 look: Gloom Moth crawls low with wings folded still, small quick independent leg steps, and gentle feeler movement
+        // (off in calm motion or while frozen; swarm moths step out of phase via scuttleRate / scuttleOffset).
+        const stepPhase = cr.animPhase * (cr.scuttleRate || 1) * 4.2 + (cr.scuttleOffset || 0);
+        const stepA = Math.sin(stepPhase);
+        const stepB = Math.sin(stepPhase + Math.PI);
+        const feelerSway = Math.sin(this.clock * 4.1 * (cr.scuttleRate || 1) + (cr.scuttleOffset || 0)) * 0.07;
+        const legSeamY = -drawH * 0.25;
+
+        // Back legs strip (alternating quick small step)
+        ctx.save();
+        ctx.translate(stepA * 1.7, -Math.max(0, stepA) * 1.3);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.42, legSeamY, drawW * 0.42, drawH * 0.4);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Front legs strip (opposite phase quick small step)
+        ctx.save();
+        ctx.translate(stepB * 1.7, -Math.max(0, stepB) * 1.3);
+        ctx.beginPath();
+        ctx.rect(0, legSeamY, drawW * 0.48, drawH * 0.4);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Feelers / antennae moving softly at the head
+        const fPivotX = drawW * 0.2;
+        const fPivotY = -drawH * 0.5;
+        ctx.save();
+        ctx.translate(fPivotX, fPivotY);
+        ctx.rotate(feelerSway);
+        ctx.translate(-fPivotX, -fPivotY);
+        ctx.beginPath();
+        ctx.rect(drawW * 0.16, -drawH * 0.94, drawW * 0.42, drawH * 0.48);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Folded wings and low thorax/body drawn completely still over the seams (never opens wings)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.94);
+        ctx.lineTo(drawW * 0.18, -drawH * 0.94);
+        ctx.lineTo(drawW * 0.18, -drawH * 0.46);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.46);
+        ctx.lineTo(drawW * 0.56, legSeamY + 1);
+        ctx.lineTo(-drawW * 0.56, legSeamY + 1);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      } else if (cr.type === 'prismdrake' && !calmLocomotion && !isFrozen) {
+        // S-508 look: Prism Drake glides lean and steady with slow wing beats and soft thin pale lines along its glass plates as it turns
+        // (off in calm motion or while frozen; no flash or blink).
+        const flap = Math.sin(this.clock * 2.5 + cr.animPhase * 0.6);
+
+        // Upper-left raised wing with slow steady beat
+        const uPivotX = -drawW * 0.02;
+        const uPivotY = -drawH * 0.48;
+        ctx.save();
+        ctx.translate(uPivotX, uPivotY);
+        ctx.rotate(-flap * 0.058);
+        ctx.scale(1 + flap * 0.014, 1 - flap * 0.105);
+        ctx.translate(-uPivotX, -uPivotY);
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.16, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.12, -drawH * 0.46);
+        ctx.lineTo(-drawW * 0.14, -drawH * 0.4);
+        ctx.lineTo(-drawW * 0.56, -drawH * 0.4);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Lower-right trailing wing with complementary slow beat
+        const lPivotX = drawW * 0.05;
+        const lPivotY = -drawH * 0.4;
+        ctx.save();
+        ctx.translate(lPivotX, lPivotY);
+        ctx.rotate(flap * 0.045);
+        ctx.scale(1, 1 + flap * 0.08);
+        ctx.translate(-lPivotX, -lPivotY);
+        ctx.beginPath();
+        ctx.moveTo(0, -drawH * 0.4);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.4);
+        ctx.lineTo(drawW * 0.56, drawH * 0.14);
+        ctx.lineTo(-drawW * 0.06, drawH * 0.14);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Lean central neck, head, spine, and tail cleanly over the wing seams
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.56, -drawH * 0.42);
+        ctx.lineTo(-drawW * 0.12, -drawH * 0.42);
+        ctx.lineTo(drawW * 0.1, -drawH * 0.48);
+        ctx.lineTo(drawW * 0.14, -drawH * 0.86);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.86);
+        ctx.lineTo(drawW * 0.56, -drawH * 0.38);
+        ctx.lineTo(0, -drawH * 0.38);
+        ctx.lineTo(-drawW * 0.06, drawH * 0.14);
+        ctx.lineTo(-drawW * 0.56, drawH * 0.14);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // Thin pale lines shining softly along its glass plates as it turns (no flash/blink, zero shadowBlur)
+        const turnAmt = Math.min(1, Math.abs(cr.glideTilt || 0) / 0.11);
+        if (turnAmt > 0.06) {
+          const shift = Math.max(-1, Math.min(1, (cr.glideTilt || 0) / 0.14)) * 2.5;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(turnAmt * 0.48).toFixed(3)})`;
+          ctx.beginPath();
+          // Dorsal neck glass crest
+          ctx.moveTo(drawW * 0.11 + shift, -drawH * 0.54);
+          ctx.lineTo(drawW * 0.25 + shift, -drawH * 0.65);
+          // Back spine plate line
+          ctx.moveTo(-drawW * 0.17 + shift * 0.7, -drawH * 0.37);
+          ctx.lineTo(drawW * 0.04 + shift * 0.7, -drawH * 0.45);
+          // Upper wing glass leading edge
+          ctx.moveTo(-drawW * 0.22 + shift * 0.6, -drawH * 0.74 - flap * 2.4);
+          ctx.lineTo(-drawW * 0.05 + shift * 0.6, -drawH * 0.56 - flap * 1.2);
+          ctx.stroke();
+          ctx.restore();
+        }
       } else {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
@@ -14350,7 +14973,7 @@ export class BattleEngine {
       -drawH -
       12 -
       hopLift +
-      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake'
+      (cr.type === 'bat' || cr.type === 'shrieker' || cr.type === 'wyvern' || cr.type === 'skyglider' || cr.type === 'jettrooper' || cr.type === 'cloudray' || cr.type === 'airship' || cr.type === 'gundrone' || cr.type === 'gunship' || cr.type === 'vaultdrake' || cr.type === 'prismdrake'
         ? -22
         : cr.type === 'wisp' || cr.type === 'weaver' || cr.type === 'hoverbot'
         ? -12
@@ -14483,6 +15106,24 @@ export class BattleEngine {
 
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
+      if (p.kind === 'nova') {
+        // S-508 look (replaces S-505 look): dark smoky glass sphere with pale blue-white core and dark edge
+        // stamped from a cached offscreen sprite (Supernova 'a' slightly larger, Nova Shell 'b' smaller & denser),
+        // plus a soft landing shadow on the ground where it will land. Never blinks, zero shadowBlur.
+        const variant: 'base' | 'a' | 'b' = p.sourceDef?.spec === 'a' ? 'a' : p.sourceDef?.spec === 'b' ? 'b' : 'base';
+        const shell = this.getNovaShellSprite(variant);
+        const prog = Math.max(0, Math.min(1, p.progress));
+        const shadowRx = (variant === 'a' ? 24 : variant === 'b' ? 17 : 20) * (1.28 - prog * 0.28);
+        const shadowRy = shadowRx * 0.52;
+        ctx.save();
+        ctx.fillStyle = `rgba(15, 23, 42, ${(this.isCalmMotion() ? 0.22 : 0.1 + 0.26 * prog).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.tx, p.ty + 8, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(shell, p.x - shell.width * 0.5, p.y - shell.height * 0.5);
+        ctx.restore();
+        continue;
+      }
       if (p.kind === 'starfall') {
         // S-486 look (replaces S-483 look): thin pale gold streaks with a crisp dark brown edge (high contrast on pale roads)
         // fall straight down and land together: three over the blast, five thinner ones for Meteor Rain, one long thick streak for Star Spear.
@@ -17779,6 +18420,34 @@ export class BattleEngine {
         // No white flash, no shadowBlur. Calm motion (r.still): one thin static ring at exact r1.
         const fade = Math.max(0, 1 - t * t);
         ctx.shadowBlur = 0;
+        if (r.novaStyle) {
+          // S-508 look (replaces S-505 look): wide soft pale blue ring opening to exact blast edge r1 with a light inner wash,
+          // backed by a crisp deep-blue edge so students see pale blue cleanly on the pale road (contrast >= 2.4).
+          // Calm motion (r.still): still ring at exact r1, no inner wash. Never flashes, zero shadowBlur.
+          if (r.fillAlpha && !r.still && rad > 2) {
+            ctx.globalAlpha = fade * r.fillAlpha;
+            ctx.fillStyle = '#bfdbfe';
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const edgeExtra = r.still ? 2.4 : r.novaTight ? 2.8 : 3.8;
+          ctx.globalAlpha = fade * (r.still ? 0.72 : 0.82);
+          ctx.strokeStyle = '#0f1f44';
+          ctx.lineWidth = r.lineWidth + edgeExtra;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = fade * (r.still ? 0.86 : 0.94);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = r.lineWidth;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
         if (r.still) {
           if (r.starfallStyle) {
             ctx.globalAlpha = fade * 0.65;
@@ -18660,8 +19329,8 @@ export class BattleEngine {
     // S-438: on Keeper Throne it sits on the wall to the right of the door, clear of the steps, the road and the boss's name bar.
     const riftOnWall = this.level.id === 'w7-l5';
     // S-457: on Rift Edge it sits on the bare rock to the left of the first rift, above the second road, so it covers no creature.
-    // S-470: Null Field the same. S-484: Hydra Pools too.
-    const riftOnRock = this.level.id === 'w8-l1' || this.level.id === 'w8-l2' || this.level.id === 'w8-l3';
+    // S-470: Null Field the same. S-484: Hydra Pools too. S-506: Blackout Hollow too.
+    const riftOnRock = this.level.id === 'w8-l1' || this.level.id === 'w8-l2' || this.level.id === 'w8-l3' || this.level.id === 'w8-l4';
     this.drawWorldPill(
       ctx,
       riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : riftOnRock ? this.riftPos.x - 189 : this.riftPos.x + 28,

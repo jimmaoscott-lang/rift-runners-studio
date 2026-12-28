@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (S-508): S-508: Blackout Hollow looks.
+
+## 2026-12-28 (S-507): S-507: Blackout Hollow scout reports (studio-code/S-507).
+
+## 2026-12-28 (S-506): S-506: Blackout Hollow map, waves and health (studio-code/S-506).
+
+## 2026-12-28 (S-505): S-505: Nova Bomb, Gloom Moth and Prism Drake, with their three pictures (studio-code/S-505).
+
 ## 2026-12-28 (S-517): S-517: 29 new wrong choices in Worlds 6 and 7 (studio-code/S-517).
 
 ## 2026-12-28 (S-515): S-515: World 5 made-up words are tap only; 20 removed (studio-code/S-515).

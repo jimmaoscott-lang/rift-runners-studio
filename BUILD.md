@@ -409,6 +409,12 @@ Settled. Do not change them unless Mr. Scott says so.
 - From World 5 on, made-up words are tap only (noSpeak): students hear them and pick by tapping, and the mic never asks for them. (Mr. Scott, Dec 28, S-515)
 - 20 made-up words are removed from World 5: shairt, 15 whose tap choices Mr. Scott could not tell apart by ear, and 4 with a bad recording. Every tap choice of a made-up word must be easy to tell from the right word by ear; Mr. Scott checks them on the sound-alike page. (Mr. Scott, Dec 28, S-515)
 - 29 wrong choices of made-up words in Worlds 6 and 7 were swapped because Mr. Scott could not tell them from the right word by ear. A wrong choice changes the vowel of the loud beat to a far-off vowel or the first consonant of the word. Claude writes every choice and Mr. Scott checks it by ear. (Mr. Scott and Claude, Dec 28, S-517)
+- The Nova Bomb loads for about six seconds, then one blast hits a very wide patch of road, on the ground and in the air. No coat, shell or shield takes anything off it. It can not aim at a hidden creature. No limit on how many. Both of its specialties, Supernova and Nova Shell, are open from the start. (Mr. Scott and Claude, Dec 27, S-505)
+- The Gloom Moth crawls on the ground in swarms. Every 4 seconds it jams the closest tower within its reach (4.5) for 2 seconds. It can not jam a road trap or a Golem. (Mr. Scott and Claude, Dec 27, S-505)
+- The Prism Drake flies and has plates. No beam can hurt it, and a beam tower never aims at it. (Mr. Scott and Claude, Dec 27, S-505)
+- Blackout Hollow has one rift and one road that makes an S across the floor of a sunken hollow. Towers stand on the floor or up on the rim. No tower stands on the slope. There is no deep water and no Net Boat. (Mr. Scott and Claude, Dec 27, S-506)
+- Blackout Hollow health: Easy 0.3 with its own smaller waves, Normal 0.4, Hard 0.56, Expert 0.58 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 27, smart plans on the traced map, S-506)
+- The Rift label on Blackout Hollow sits on the rock beside the rift. (Claude, Dec 27, S-506)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

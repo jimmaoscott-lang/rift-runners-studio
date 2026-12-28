@@ -154,7 +154,8 @@ export type DefenderType =
   | 'phasesniper'
   | 'photon'
   | 'photonspire'
-  | 'starfall';
+  | 'starfall'
+  | 'nova';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -260,7 +261,9 @@ export type CreatureType =
   | 'nullswarm'
   | 'mirrorknight'
   | 'rifthydra'
-  | 'shadelord';
+  | 'shadelord'
+  | 'gloommoth'
+  | 'prismdrake';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -2973,6 +2976,42 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-505: Nova Bomb (World 8 Level 4). It loads for about six seconds, then lobs one shell that bursts over a very wide patch of road,
+  // ground and air. Its damage is true damage: no coat, shell, glass or sand takes anything off it. It can not aim at a hidden creature,
+  // and its blast hurts one that stands near its target. Both specialties open with the tower. The planned numbers (Power Plan, locked
+  // Dec 9). The Balance Lab fights it as behavior 'ember' with true damage. Do not change without Claude.
+  nova: {
+    id: 'nova',
+    name: 'Nova Bomb',
+    shortName: 'Nova',
+    desc: 'It loads slowly. Then one blast hits a very wide patch of road. Plates and shells do not make it weak. It has a middle reach, and it is costly. Its job is a swarm.',
+    kind: 'tower',
+    cost: 300,
+    up: [200, 300],
+    behavior: 'ember',
+    damageType: 'true',
+    levels: [
+      { dmg: 193.6, range: 9, rate: 0.16, splash: 5 },
+      { dmg: 278.8, range: 9, rate: 0.16, splash: 5 },
+      { dmg: 387.2, range: 9, rate: 0.16, splash: 5 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Supernova',
+        desc: 'A wider blast.',
+        cost: 380,
+        stats: { dmg: 424.1, range: 9.5, rate: 0.17, splash: 6 },
+      },
+      b: {
+        id: 'b',
+        name: 'Nova Shell',
+        desc: 'A much harder hit on a tiny patch.',
+        cost: 380,
+        stats: { dmg: 645.4, range: 9.5, rate: 0.15, splash: 3.5 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -3201,6 +3240,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'photon',
   'photonspire',
   'starfall',
+  'nova',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -4143,6 +4183,34 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     camo: true,
     camoEasyVisible: true,
     shielded: true,
+  },
+  // S-505: World 8 Level 4 creatures. The planned health, speed and pay (Power Plan, locked Dec 9). The Gloom Moth (planned id riftleech;
+  // Mr. Scott named it Dec 27) crawls on the ground in swarms and jams the closest tower with the Hornet Drone's rule and its own
+  // numbers: within 4.5, every 4 seconds, for 2 seconds; never a road trap or a Golem. The Prism Drake flies, has a coat (30% off every
+  // hit), and a laser does nothing to it and never aims at it. Do not change without Claude.
+  gloommoth: {
+    id: 'gloommoth',
+    name: 'Gloom Moth',
+    hp: 380,
+    speed: 1.4,
+    anchor: 2,
+    shards: 9,
+    hit: 18,
+    size: 1.2,
+    jam: { range: 4.5, every: 4, seconds: 2 },
+  },
+  prismdrake: {
+    id: 'prismdrake',
+    name: 'Prism Drake',
+    hp: 560,
+    speed: 1.3,
+    anchor: 3,
+    shards: 12,
+    hit: 18,
+    size: 1.2,
+    flying: true,
+    armor: 0.3,
+    laserResist: 1,
   },
 };
 
@@ -17347,6 +17415,161 @@ export const W8_L4_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-506 (Claude, Dec 27): Blackout Hollow waves, one road. The first Gloom Moth comes alone at the end of Wave 1, and the first Prism
+// Drake alone at the end of Wave 2. Easy has its own list (half the counts; the two that come alone stay). Source:
+// tools/power-plan/step9w8l4/waves_traced.json in the director's repo. Do not change without Claude.
+export const W8_L4_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 10, gap: 0.4 },
+      { type: 'gloommoth', count: 1, gap: 0.6, delay: 8.2 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 4, gap: 0.6 },
+      { type: 'gloommoth', count: 4, gap: 0.6, delay: 2.2 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 4.4 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 12.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'gloommoth', count: 5, gap: 0.6 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4 },
+      { type: 'nullswarm', count: 6, gap: 0.5, delay: 6.6 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'gloommoth', count: 5, gap: 0.6 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 4.4 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gloommoth', count: 5, gap: 0.6 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 2.2 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 4.4 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 6.6 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'gloommoth', count: 6, gap: 0.6 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 2, gap: 2.2, delay: 4.4 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 6.6 },
+      { type: 'mirrorknight', count: 2, gap: 1.8, delay: 8.8 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 11 },
+      { type: 'gundrone', count: 4, gap: 0.7, delay: 13.2 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gloommoth', count: 6, gap: 0.6 },
+      { type: 'prismdrake', count: 4, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 2, gap: 2.2, delay: 4.4 },
+      { type: 'shadelord', count: 3, gap: 1.4, delay: 6.6 },
+      { type: 'mirrorknight', count: 2, gap: 1.8, delay: 8.8 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 11 },
+      { type: 'gloommoth', count: 4, gap: 0.6, delay: 13.2 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 15.4 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 17.6 },
+    ],
+  },
+];
+
+export const W8_L4_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4 },
+      { type: 'gloommoth', count: 1, gap: 0.6, delay: 8.2 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'jettrooper', count: 2, gap: 0.6 },
+      { type: 'gloommoth', count: 2, gap: 0.6, delay: 2.2 },
+      { type: 'nullswarm', count: 2, gap: 0.5, delay: 4.4 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 12.6 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4 },
+      { type: 'nullswarm', count: 3, gap: 0.5, delay: 6.6 },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 2.2 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 4.4 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 8.8 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 2.2 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 4.4 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 6.6 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 11 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'gloommoth', count: 3, gap: 0.6 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 6.6 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 11 },
+      { type: 'gundrone', count: 2, gap: 0.7, delay: 13.2 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gloommoth', count: 3, gap: 0.6 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 2.2 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 6.6 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 11 },
+      { type: 'gloommoth', count: 2, gap: 0.6, delay: 13.2 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 15.4 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 17.6 },
+    ],
+  },
+];
+
 export const W8_LEVEL4: LevelConfig = {
   ...W8_LEVEL3,
   id: 'w8-l4',
@@ -17370,8 +17593,75 @@ export const W8_LEVEL4: LevelConfig = {
   realWords: W8_L4_REAL_WORDS,
   runes: W8_L4_RUNES,
   cutscenes: W8_L4_CUTSCENES,
+  // S-506: the Blackout Hollow map, traced from the painting (Dec 27). One rift and one road that makes an S across the
+  // floor of a sunken hollow, to the camp. Towers stand on the floor or up on the rim. The ring of steep slope between them and the open
+  // rift are no-build. Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w8_l4_blackout_hollow_1798404605990.jpg',
+  pathUv: [
+    [0.56, 0.0895], [0.56, 0.1407], [0.56, 0.1937], [0.5627, 0.2182], [0.5705, 0.2389], [0.582, 0.2528],
+    [0.5957, 0.2577], [0.6857, 0.2577], [0.7776, 0.2577], [0.7977, 0.2648], [0.8146, 0.2851], [0.826, 0.3155],
+    [0.83, 0.3513], [0.826, 0.3872], [0.8146, 0.4176], [0.7977, 0.4379], [0.7776, 0.445], [0.6857, 0.445],
+    [0.5857, 0.445], [0.4857, 0.445], [0.3857, 0.445], [0.3071, 0.445], [0.2321, 0.445], [0.2118, 0.4522],
+    [0.1946, 0.4728], [0.1831, 0.5036], [0.1791, 0.54], [0.1831, 0.5763], [0.1946, 0.6071], [0.2118, 0.6277],
+    [0.2321, 0.6349], [0.3071, 0.6349], [0.3929, 0.6349], [0.4757, 0.6368],
+  ],
+  extraPathsUv: [],
+  riftUv: [0.56, 0.0895],
+  extraRiftsUv: [],
+  campUv: [0.4757, 0.6368],
+  wardenUv: [0.5344, 0.6611],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand over the rift",
+      points: [
+        [0, 0], [1, 0], [1, 0.0972], [0, 0.0972],
+      ],
+    },
+    {
+      label: "No tower can stand on the slope",
+      points: [
+        [0.0586, 0.5115], [0.0629, 0.5256], [0.0636, 0.5665], [0.085, 0.6381], [0.1236, 0.679], [0.1414, 0.711],
+        [0.1907, 0.7609], [0.2643, 0.7788], [0.2871, 0.7685], [0.3443, 0.7839], [0.3557, 0.8005], [0.4243, 0.8517],
+        [0.4357, 0.8478], [0.4479, 0.8568], [0.4771, 0.8606], [0.5507, 0.8542], [0.565, 0.8402], [0.5979, 0.8299],
+        [0.6536, 0.7737], [0.6714, 0.7353], [0.6871, 0.7148], [0.695, 0.6752], [0.7093, 0.6483], [0.7393, 0.6509],
+        [0.7864, 0.6419], [0.8186, 0.6228], [0.8479, 0.6176], [0.8886, 0.5665], [0.8907, 0.5524], [0.9029, 0.5371],
+        [0.92, 0.4808], [0.9336, 0.4118], [0.9429, 0.3453], [0.9407, 0.3261], [0.9436, 0.312], [0.9364, 0.2903],
+        [0.94, 0.2724], [0.9307, 0.2621], [0.925, 0.2327], [0.9043, 0.1854], [0.8507, 0.156], [0.8371, 0.1394],
+        [0.805, 0.1202], [0.7893, 0.1202], [0.775, 0.1113], [0.7629, 0.1215], [0.7364, 0.1113], [0.7007, 0.1228],
+        [0.6907, 0.1138], [0.665, 0.1138], [0.6479, 0.0972], [0.6014, 0.0985], [0.5986, 0.1036], [0.6, 0.1739],
+        [0.61, 0.1841], [0.6386, 0.1829], [0.6486, 0.1957], [0.6979, 0.179], [0.7329, 0.1867], [0.7521, 0.1816],
+        [0.7743, 0.1893], [0.7979, 0.1867], [0.8143, 0.1957], [0.82, 0.2263], [0.8407, 0.2366], [0.8507, 0.2327],
+        [0.8757, 0.3069], [0.88, 0.3491], [0.8779, 0.3836], [0.855, 0.4604], [0.8293, 0.509], [0.775, 0.5281],
+        [0.7036, 0.5217], [0.6893, 0.5269], [0.6664, 0.5192], [0.5986, 0.5345], [0.5914, 0.5294], [0.52, 0.532],
+        [0.5179, 0.546], [0.5243, 0.5537], [0.54, 0.5499], [0.585, 0.5844], [0.6, 0.6509], [0.5857, 0.7084],
+        [0.5207, 0.7583], [0.4729, 0.7621], [0.4214, 0.7417], [0.4071, 0.7276], [0.3486, 0.6969], [0.3207, 0.7008],
+        [0.2393, 0.6944], [0.2193, 0.6995], [0.2064, 0.6931], [0.1579, 0.6458], [0.1521, 0.624], [0.1393, 0.61],
+        [0.1321, 0.5281], [0.1443, 0.4476], [0.1529, 0.4258], [0.1771, 0.4182], [0.1907, 0.3951], [0.1943, 0.3772],
+        [0.2214, 0.3606], [0.2557, 0.3555], [0.3057, 0.367], [0.3586, 0.3542], [0.4071, 0.3708], [0.43, 0.3632],
+        [0.4571, 0.3785], [0.4836, 0.3555], [0.5386, 0.3606], [0.5586, 0.3414], [0.5564, 0.3261], [0.5314, 0.2839],
+        [0.5157, 0.2327], [0.5136, 0.1982], [0.5179, 0.188], [0.5164, 0.1714], [0.5271, 0.1279], [0.5271, 0.0985],
+        [0.4729, 0.0934], [0.4614, 0.1049], [0.4629, 0.1586], [0.4529, 0.2059], [0.4536, 0.2315], [0.4464, 0.2417],
+        [0.3829, 0.2455], [0.3614, 0.234], [0.3386, 0.2391], [0.32, 0.234], [0.3079, 0.2442], [0.2621, 0.2545],
+        [0.2221, 0.2519], [0.1693, 0.2737], [0.1364, 0.3082], [0.1093, 0.3542], [0.095, 0.4041], [0.0679, 0.4565],
+      ],
+    },
+  ],
+  bridgePolys: [],
   waterPolys: [],
-  defenders: [...W8_LEVEL2.defenders, 'starfall'],
+  startCrystals: 820,
+  defenders: [...W8_LEVEL2.defenders, 'starfall', 'nova'],
+  lockedSpecs: {},
+  // The Chrono Tower does two fifths of its harm here, as on Null Field and Hydra Pools (its slow is unchanged). The Gamma Ray's glow does half.
+  trapPower: { chrono: 0.4, gammaray: 0.5 },
+  waves: W8_L4_WAVES,
+  wavesByDifficulty: { easy: W8_L4_WAVES_EASY },
+  // S-506: health from the smart plans on the traced map (Dec 27; Expert judged with a 95% reader), and 10% more creatures on
+  // Expert. Do not change without Claude.
+  balance: { easy: 0.3, normal: 0.4, hard: 0.56, expert: 0.58 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Gloom Moths that jam the towers close to the road, and Prism Drakes that no beam can hurt',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.

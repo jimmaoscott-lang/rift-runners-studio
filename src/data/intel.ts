@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-505 (Claude, W8-L4 brief). New Spanish lines for the Spanish teacher review.
+  gloommoth: {
+    id: 'gloommoth',
+    does: 'A ground beast of the rift that comes in swarms. It crawls and does not fly. When a moth gets close to a tower, it jams that tower for a few seconds.',
+    beats: 'It can not reach a tower that stands well back from the road. It can not jam a road trap or a golem. One wide blast can stop a whole swarm. A tower that slows the swarm gives the blast time to load.',
+    esDoes: 'Una bestia terrestre de la grieta que llega en enjambres. Se arrastra y no vuela. Cuando una polilla se acerca a una torre, la bloquea por unos segundos.',
+    esBeats: 'No alcanza a una torre que está bien lejos del camino. No puede bloquear una trampa del camino ni un gólem. Una explosión ancha puede parar a todo un enjambre. Una torre que frena al enjambre le da tiempo a la explosión para cargar.',
+  },
+  prismdrake: {
+    id: 'prismdrake',
+    does: 'A beast with plates that flies over the hollow.',
+    beats: 'No beam can hurt it. Build a tower that can hit the sky and does not use a beam.',
+    esDoes: 'Una bestia con placas que vuela sobre la hondonada.',
+    esBeats: 'Ningún rayo láser puede hacerle daño. Construye una torre que pueda darle a lo que vuela y que no use un rayo láser.',
+  },
   // S-483 (Claude, W8-L3 brief). New Spanish lines for the Spanish teacher review.
   rifthydra: {
     id: 'rifthydra',

@@ -858,7 +858,7 @@ export const PLANNED_CREATURES: Record<PlannedCreatureType, PlannedCreatureDef> 
   },
   "riftleech": {
     "id": "riftleech",
-    "name": "Rift Leech",
+    "name": "Gloom Moth",
     "first": "w8-l4",
     "hp": 380,
     "speed": 1.4,

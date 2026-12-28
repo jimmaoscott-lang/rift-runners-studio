@@ -63,6 +63,9 @@ export type SpriteKey =
   | 'starfall'
   | 'rifthydra'
   | 'shadelord'
+  | 'nova'
+  | 'gloommoth'
+  | 'prismdrake'
   | 'gildedbeetle'
   | 'crystalspider'
   | 'ashtitan'
@@ -167,7 +170,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w8-l1': '/src/assets/images/map_w8_l1_rift_edge_1798226082343.jpg', // S-453
   'w8-l2': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-470
   'w8-l3': '/src/assets/images/map_w8_l3_hydra_pools_1798349751704.jpg', // S-484
-  'w8-l4': '/src/assets/images/map_w8_l3_hydra_pools_1798349751704.jpg', // S-502: stand-in until the World batch
+  'w8-l4': '/src/assets/images/map_w8_l4_blackout_hollow_1798404605990.jpg', // S-506
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -233,6 +236,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   starfall: '/src/assets/images/sprite_starfall_array_1798351321044.jpg', // S-483
   rifthydra: '/src/assets/images/sprite_rift_hydra_1798350593989.jpg', // S-483
   shadelord: '/src/assets/images/sprite_shade_lord_1798350759774.jpg', // S-483
+  nova: '/src/assets/images/sprite_nova_bomb_1798404861982.jpg', // S-505
+  gloommoth: '/src/assets/images/sprite_gloom_moth_1798404982204.jpg', // S-505
+  prismdrake: '/src/assets/images/sprite_prism_drake_1798405163249.jpg', // S-505
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
