@@ -416,6 +416,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Blackout Hollow health: Easy 0.3 with its own smaller waves, Normal 0.4, Hard 0.56, Expert 0.58 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 27, smart plans on the traced map, S-506)
 - The Rift label on Blackout Hollow sits on the rock beside the rift. (Claude, Dec 27, S-506)
 - The Nova Bomb's glass ball goes dark after a shot and slowly lights up as it loads, once, with no blink. In calm motion it does not change. (Claude, Dec 28, S-518)
+- The second and third read of a passage open on a gold "Read it again" card with the passage put away. The student taps "Start read 2" or "Start read 3" to begin. When a new part of the passage card shows, its big button waits 0.9 seconds, so a leftover tap does nothing. (Mr. Scott and Claude, Dec 28, S-521)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

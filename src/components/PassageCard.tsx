@@ -60,6 +60,8 @@ interface PassageCardProps {
 
 const MARK_CHIPS: Record<SentenceMark, string> = { comma: ',', question: '?', exclamation: '!', quote: '" "' };
 const READ_NAMES = ['First read', 'Second read', 'Third read'];
+// S-521: when a new part of the card shows, its big button waits this long, so a tap meant for the last word does nothing.
+const TAP_GUARD_MS = 900;
 
 function mix<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -94,7 +96,10 @@ export const PassageCard: React.FC<PassageCardProps> = ({
   const choices = useMemo(() => mix([question.answer, ...question.others]), [question]);
   // The answer opens its sentence: the choices get a capital letter too.
   const capital = sentences[question.sentence - 1][0].word === question.answer;
-  const [stage, setStage] = useState<'read' | 'question' | 'done'>('read');
+  // S-521: the second and third reads open on 'start' ("Read it again"), with the passage put away until the student starts the read.
+  const [stage, setStage] = useState<'start' | 'read' | 'question' | 'done'>(read > 1 ? 'start' : 'read');
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const ready = readyFor === stage; // false from the very moment the stage changes
   const [phase, setPhase] = useState<'idle' | 'opening' | 'reading' | 'checking'>('idle');
   const [at, setAt] = useState(0);
   const [level, setLevel] = useState(0);
@@ -123,14 +128,28 @@ export const PassageCard: React.FC<PassageCardProps> = ({
   const tapOpen = !canMic || revealed || speakTries >= speakFirst;
   const usedHelp = heardAll || heardWords.length > PASSAGE_FREE_WORDS;
   const off = disabled || heat;
+  const doneName = read > 1 ? 'I read it again' : 'Done'; // S-521
 
   useEffect(() => {
-    onFeedback(canMic ? 'Read the passage aloud, one sentence at a time.' : 'Read the whole passage. Then tap Done.');
+    onFeedback(
+      read > 1
+        ? 'The same passage is back. Read it again.'
+        : canMic
+        ? 'Read the passage aloud, one sentence at a time.'
+        : 'Read the whole passage. Then tap Done.'
+    );
     onDetail('');
     const t = window.setTimeout(() => setFresh(false), PASSAGE_HOLD_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // S-521: see TAP_GUARD_MS.
+  useEffect(() => {
+    setReadyFor(null);
+    const t = window.setTimeout(() => setReadyFor(stage), TAP_GUARD_MS);
+    return () => window.clearTimeout(t);
+  }, [stage]);
 
   // A Battle Order or a scout report never covers a passage in the middle of a read.
   const busy = stage !== 'done' && (fresh || listening || tries > 0 || stage === 'question');
@@ -158,7 +177,17 @@ export const PassageCard: React.FC<PassageCardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // S-521: the student starts the second or third read.
+  const start = () => {
+    if (off || !ready || stage !== 'start') return;
+    sound.stopSpeaking();
+    sound.sfx('tap');
+    setStage('read');
+    onFeedback(canMic ? 'Read the passage aloud again, one sentence at a time.' : `Read the whole passage again. Then tap ${doneName}.`);
+  };
+
   const next = () => {
+    if (stage === 'done' && !ready) return; // S-521
     sound.stopSpeaking(); // a slow clip of this card never plays over the next word
     onNext();
   };
@@ -186,7 +215,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
   };
 
   const hearPassage = () => {
-    if (disabled || listening || stage === 'question') return;
+    if (disabled || listening || stage === 'question' || stage === 'start') return;
     if (stage === 'read') setHeardAll(true);
     sound.sfx('tap');
     void sound.speakUI(passageClip(passage.id), passage.sentences.join(' '));
@@ -197,7 +226,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
   };
 
   const readAloud = () => {
-    if (off || !canMic || stage !== 'read') return;
+    if (off || !ready || !canMic || stage !== 'read') return;
     if (phase === 'reading') {
       readerRef.current?.next();
       return;
@@ -238,7 +267,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
             const gone = res.why === 'mic-blocked' || res.why === 'no-mic' || res.why === 'tap-only' || res.why === 'busy';
             if (gone || noScore >= 1) {
               setSpeakTries(speakFirst);
-              onFeedback('The mic could not check that one. Read the passage. Then tap Done.');
+              onFeedback(`The mic could not check that one. Read the passage. Then tap ${doneName}.`);
             } else {
               setNoScore((n) => n + 1);
               onFeedback(res.why === 'quiet' ? 'The mic caught no words. Press the button and read the passage.' : 'The checker missed that one. Press the button and read it again.');
@@ -269,7 +298,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           if (n === 1) onFeedback('Look at the amber words. Tap one to hear it. Then read the passage again.');
           else {
             setRevealed(true);
-            onFeedback('Tap the speaker to hear the passage. Then read it again, or tap Done.');
+            onFeedback(`Tap the speaker to hear the passage. Then read it again, or tap ${doneName}.`);
           }
         },
       },
@@ -278,7 +307,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
   };
 
   const ask = () => {
-    if (off || listening || !tapOpen || stage !== 'read') return;
+    if (off || !ready || listening || !tapOpen || stage !== 'read') return;
     sound.stopSpeaking();
     sound.sfx('tap');
     setMissed([]);
@@ -293,7 +322,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
     sound.stopSpeaking();
     setSelected(null);
     setStage('read');
-    onFeedback(canMic ? 'Read the passage again. Then tap Done.' : 'Read the whole passage. Then tap Done.');
+    onFeedback(canMic ? `Read the passage again. Then tap ${doneName}.` : `Read the whole passage. Then tap ${doneName}.`);
   };
 
   const pick = (i: number) => {
@@ -318,7 +347,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
     if (n === 1) {
       setSelected(null);
       setStage('read');
-      onFeedback('That word was not in it. Read the passage again. Then tap Done.');
+      onFeedback(`That word was not in it. Read the passage again. Then tap ${doneName}.`);
     } else {
       setRevealed(true);
       setShown(true);
@@ -334,6 +363,10 @@ export const PassageCard: React.FC<PassageCardProps> = ({
       if (off) return;
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
       const k = ev.key.toLowerCase();
+      if (stage === 'start') {
+        if (k === 'f' || k === 'm' || k === 'd') start();
+        return;
+      }
       if (stage === 'done') {
         if (k === 'f' || k === 'm') next();
         else if (k === 'h') hearPassage();
@@ -377,12 +410,31 @@ export const PassageCard: React.FC<PassageCardProps> = ({
 
   return (
     <div data-passage-card={passage.id} data-passage-read={read} data-passage-stage={stage} className="mt-2">
-      <div className="rounded-2xl border-2 border-cyan-400/60 bg-[#1c1540] px-2.5 py-2 shadow-inner">
+      <div className={`rounded-2xl border-2 bg-[#1c1540] px-2.5 py-2 shadow-inner ${stage === 'start' ? 'border-amber-300' : 'border-cyan-400/60'}`}>
         <div className="flex w-full items-center justify-between gap-2">
-          <div className="truncate text-[11px] font-bold text-cyan-200">
-            Passage · read {read} of {PASSAGE_READS} · {lockLabel}
+          {/* S-521: which read this is. A done read has a check mark. */}
+          <div className="flex h-7 min-w-0 items-center gap-1" data-passage-steps={`${read}${stage === 'done' ? ' done' : ''}`}>
+            {READ_NAMES.map((name, i) => {
+              const n = i + 1;
+              const did = n < read || (n === read && stage === 'done');
+              return (
+                <span
+                  key={name}
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-extrabold leading-none ${
+                    did ? 'border-emerald-300 bg-emerald-600 text-white' : n === read ? 'border-amber-300 bg-amber-400 text-slate-950' : 'border-purple-400/50 text-purple-200'
+                  }`}
+                >
+                  {did ? '✓' : n}
+                </span>
+              );
+            })}
+            <span className="ml-0.5 shrink-0 text-[13px] font-extrabold text-white">
+              Read {read} of {PASSAGE_READS}
+              {stage === 'done' && ' is done'}
+            </span>
+            <span className="truncate text-[11px] font-bold text-cyan-200">· {lockLabel}</span>
           </div>
-          {stage !== 'question' && (
+          {stage !== 'question' && stage !== 'start' && (
             <button
               type="button"
               onClick={hearPassage}
@@ -395,7 +447,14 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           )}
         </div>
 
-        {stage !== 'question' ? (
+        {stage === 'start' ? (
+          <div className="py-2 text-center" data-passage-start="true">
+            <div className="text-2xl font-extrabold leading-tight text-amber-200">{READ_AGAIN.title}</div>
+            <div className="mt-0.5 text-[13px] font-bold text-white">
+              Same passage{spanishRules && <span className="font-normal text-cyan-200/95"> · El mismo texto</span>}
+            </div>
+          </div>
+        ) : stage !== 'question' ? (
           <div className="mt-1" data-passage-text="true">
             {sentences.map((toks, s) => (
               <span
@@ -423,7 +482,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           </div>
         )}
 
-        {stage === 'read' && (
+        {(stage === 'read' || stage === 'start') && (
           <>
             <button
               type="button"
@@ -438,7 +497,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
               </span>
             </button>
             <div className="mt-1 flex flex-wrap items-center gap-1">
-              {marks.map((m) => (
+              {stage === 'read' && marks.map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -483,6 +542,14 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           </>
         )}
 
+        {stage === 'done' && (
+          <div className="mt-1.5 text-[13px] font-bold leading-snug text-white" data-passage-left="true">
+            {read < PASSAGE_READS ? 'You will read it one more time soon.' : 'You did all 3 reads.'}
+            {spanishRules && (
+              <span className="block text-xs font-normal text-cyan-200/95">{read < PASSAGE_READS ? 'Pronto lo leerás una vez más.' : 'Hiciste las 3 lecturas.'}</span>
+            )}
+          </div>
+        )}
         {gain && (
           <div className="mt-1.5 rounded-lg bg-emerald-500/15 px-2 py-1.5 text-[13px] font-semibold leading-snug text-emerald-100" data-passage-gain="true">
             {gain.line}
@@ -516,15 +583,29 @@ export const PassageCard: React.FC<PassageCardProps> = ({
         )}
       </div>
 
+      {stage === 'start' && (
+        <button
+          type="button"
+          data-passage-go="true"
+          disabled={off || !ready}
+          onClick={start}
+          className={`mt-2 w-full rounded-xl border-2 border-cyan-300 bg-cyan-700 px-3 py-2.5 text-sm font-extrabold text-white ${
+            off || !ready ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-cyan-600'
+          }`}
+        >
+          Start read {read}
+        </button>
+      )}
+
       {stage === 'read' && canMic && (
         <button
           type="button"
-          disabled={off || phase === 'opening' || phase === 'checking'}
+          disabled={off || !ready || phase === 'opening' || phase === 'checking'}
           onClick={readAloud}
           data-passage-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
             listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
-          } ${off ? 'cursor-not-allowed opacity-50' : ''}`}
+          } ${off || !ready ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
             <Mic className="h-4 w-4" />
@@ -537,6 +618,8 @@ export const PassageCard: React.FC<PassageCardProps> = ({
                 ? 'CHECKING...'
                 : phase === 'opening'
                 ? 'WAIT...'
+                : read > 1
+                ? 'READ IT ALOUD AGAIN'
                 : 'READ IT ALOUD'}
             </span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{pay('speak')}</span>}
@@ -553,13 +636,13 @@ export const PassageCard: React.FC<PassageCardProps> = ({
         <button
           type="button"
           data-passage-ask="true"
-          disabled={off || listening}
+          disabled={off || !ready || listening}
           onClick={ask}
           className={`mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-extrabold transition-colors ${
-            !off && !listening ? 'cursor-pointer bg-amber-400 text-slate-950 hover:bg-amber-300' : 'cursor-not-allowed bg-[#251d4a] text-purple-300/50'
+            !off && ready && !listening ? 'cursor-pointer bg-amber-400 text-slate-950 hover:bg-amber-300' : 'cursor-not-allowed bg-[#251d4a] text-purple-300/50'
           }`}
         >
-          Done
+          {doneName}
         </button>
       )}
 
@@ -618,9 +701,11 @@ export const PassageCard: React.FC<PassageCardProps> = ({
         <button
           type="button"
           data-passage-next="true"
-          disabled={disabled}
+          disabled={disabled || !ready}
           onClick={next}
-          className="mt-2 w-full cursor-pointer rounded-xl bg-amber-400 px-3 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+          className={`mt-2 w-full rounded-xl bg-amber-400 px-3 py-2.5 text-sm font-extrabold text-slate-950 ${
+            ready ? 'cursor-pointer hover:bg-amber-300' : 'cursor-not-allowed opacity-50'
+          }`}
         >
           Next word
         </button>

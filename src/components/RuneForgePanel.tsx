@@ -33,7 +33,7 @@ import { PHRASE_BANKS, type PhraseEntry } from '../data/phrases'; // S-449
 import { PHRASE_WORDS, phraseClip, PhraseDeck } from '../lib/phraseCard'; // S-449, S-479
 import { PhraseCard, type PhraseResult } from './PhraseCard'; // S-449
 import { PASSAGE_BANKS, type PassageEntry } from '../data/passages'; // S-501
-import { PASSAGE_WORDS, passageClip, PassageDeck, type PassageTurn } from '../lib/passageCard'; // S-501
+import { PASSAGE_READS, PASSAGE_WORDS, passageClip, PassageDeck, type PassageTurn } from '../lib/passageCard'; // S-501
 import { recordSealRead } from '../lib/sealReading'; // S-501
 import { PassageCard, type PassageResult } from './PassageCard'; // S-501
 import { QuickVoiceCheckModal } from './QuickVoiceCheckModal';
@@ -755,7 +755,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
       onMegaForge();
     } else {
       sound.sfx(clean ? 'hit' : 'select');
-      setFeedback(clean ? 'Smooth. That read counts as three words.' : 'Forged. That read counts as three words.');
+      const again = passage.read < PASSAGE_READS ? ' You will read it again soon.' : ''; // S-521
+      setFeedback(`${clean ? 'Smooth.' : 'Forged.'} That read counts as three words.${again}`);
     }
   };
 
