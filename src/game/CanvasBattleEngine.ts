@@ -7696,7 +7696,7 @@ export class BattleEngine {
             r0: calm ? r : Math.min(22, r * 0.14),
             r1: r,
             color: '#cfe8ff',
-            lineWidth: calm ? (isNovaShell ? 1.8 : 2.1) : isNovaShell ? 2.6 : isSupernova ? 4.6 : 3.8,
+            lineWidth: calm ? (isNovaShell ? 3 : 3.4) : isNovaShell ? 2.6 : isSupernova ? 4.6 : 3.8,
             age: 0,
             life: 0.7,
             fillAlpha: calm ? 0 : isNovaShell ? 0.08 : isSupernova ? 0.14 : 0.11,
@@ -10908,11 +10908,21 @@ export class BattleEngine {
         const rawLoad = Math.max(0, Math.min(1, 1 - Math.max(0, def.cd) / period));
         // Smooth monotonic ramp from dim (0 right after shot) to soft bright core (1 when ready)
         const loadEase = rawLoad * rawLoad * (3 - 2 * rawLoad);
+        // S-518 look: the painted ball is bright by itself, so a dark shade lies over it after a shot and lifts as it loads.
+        if (loadEase < 0.98) {
+          ctx.save();
+          ctx.globalAlpha = 0.66 * (1 - loadEase);
+          ctx.fillStyle = '#0b1220';
+          ctx.beginPath();
+          ctx.arc(0, -drawH * 0.6, drawH * 0.27, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         if (loadEase > 0.02) {
           const coreSprite = this.getNovaCoreGlowSprite();
           const cx = drawW * 0.03;
           const cy = -drawH * 0.65;
-          const gSize = drawW * (0.24 + loadEase * 0.2);
+          const gSize = drawW * (0.24 + loadEase * 0.62); // S-518: wide enough to see
           ctx.save();
           ctx.globalAlpha = 0.08 + loadEase * 0.72;
           ctx.drawImage(coreSprite, cx - gSize * 0.5, cy - gSize * 0.5, gSize, gSize);
@@ -18431,7 +18441,7 @@ export class BattleEngine {
             ctx.arc(rx, ry, rad, 0, Math.PI * 2);
             ctx.fill();
           }
-          const edgeExtra = r.still ? 2.4 : r.novaTight ? 2.8 : 3.8;
+          const edgeExtra = r.still ? 4.4 : r.novaTight ? 3.6 : 4.2; // S-518: the dark edge shows on the pale road
           ctx.globalAlpha = fade * (r.still ? 0.72 : 0.82);
           ctx.strokeStyle = '#0f1f44';
           ctx.lineWidth = r.lineWidth + edgeExtra;

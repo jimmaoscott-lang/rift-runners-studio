@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (S-519): S-519: the clip syl:thy, cut from telepathy (words2). Appended raw 192-byte CBR MP3 frames (43 frames, 8256 bytes) to public/assets/audio/words2/sprite.mp3 (20001069 bytes, 19.07 MB) and added "syl:thy": [2499.2961, 0.4981] to public/assets/audio/words2/manifest.json. check:audio summary: Checked 5614 "en" clips in 2 words packs; words/sprite.mp3 3909 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1705 "en" clips, 2500.06s, 20001069 bytes (19.07 MB); syl:thy passed with 0 fails (198 pre-existing closed-pack tail fails only).
+
+## 2026-12-28 (S-518): S-518: the Nova Bomb shows its loading; a wider ring in calm motion (studio-code/S-518).
+
 ## 2026-12-28 (S-508): S-508: Blackout Hollow looks.
 
 ## 2026-12-28 (S-507): S-507: Blackout Hollow scout reports (studio-code/S-507).

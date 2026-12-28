@@ -415,6 +415,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Blackout Hollow has one rift and one road that makes an S across the floor of a sunken hollow. Towers stand on the floor or up on the rim. No tower stands on the slope. There is no deep water and no Net Boat. (Mr. Scott and Claude, Dec 27, S-506)
 - Blackout Hollow health: Easy 0.3 with its own smaller waves, Normal 0.4, Hard 0.56, Expert 0.58 with 10% more creatures; 820 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 27, smart plans on the traced map, S-506)
 - The Rift label on Blackout Hollow sits on the rock beside the rift. (Claude, Dec 27, S-506)
+- The Nova Bomb's glass ball goes dark after a shot and slowly lights up as it loads, once, with no blink. In calm motion it does not change. (Claude, Dec 28, S-518)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
