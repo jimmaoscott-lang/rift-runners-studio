@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (W8-L5 art): Art bank: added sprite_heart_of_the_rift_1798502726035.jpg (not wired in).
+
+## 2026-12-28 (W8-L5 art): Art bank: added sprite_rift_champion_1798502549541.jpg (not wired in).
+
 ## 2026-12-28 (W8-L5 art): Art bank: added sprite_photon_fortress_1798502295624.jpg (not wired in).
 
 ## 2026-12-28 (W8-L5 art): Art bank: added map_w8_l5_heart_of_the_rift_1798502161231.jpg (not wired in).
