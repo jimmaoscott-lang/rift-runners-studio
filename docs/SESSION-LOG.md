@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-541): S-541: new wrong choices for gly and fradmulesh (studio-code/S-541).
+
+## 2026-12-29 (S-540): S-540: the crystal gauge tip waits its turn and uses its recorded voice (studio-code/S-540).
+
+## 2026-12-29 (S-539): S-539: the learning card's light follows the voice (studio-code/S-539).
+
 ## 2026-12-29 (S-538): S-538: three crystal gauge lines (ui) and gradmulesh (words3). Recorded, blind-checked, cleaned, and appended 3 Leda clips (tip.killCap.v1, hud.killFull.v1, hud.killCrystals.v1; +469 raw 192-byte CBR MP3 frames, +90048 bytes) to public/assets/audio/ui/sprite.mp3 (14314797 bytes, 215 "en" clips, 36 "es" clips) and ui/manifest.json, and 1 Leda clip (gradmulesh, [50.1412, 1.6214], peak -3.23 dB, lead 0.018s, quiet tail 0.132s; +92 raw 192-byte CBR MP3 frames, +17664 bytes) to public/assets/audio/words3/sprite.mp3 (417069 bytes, 0.40 MB, 36 "en" clips) and words3/manifest.json. check:audio summary: Checked 5650 "en" clips in 3 words packs; words/sprite.mp3 3909 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1705 "en" clips, 2501.95s, 20016237 bytes (19.09 MB), closed; words3/sprite.mp3 36 "en" clips, 52.06s, 417069 bytes (0.40 MB); 0 audio quality fails on gradmulesh (304 problem clips total: 198 pre-existing closed-pack tail fails, 105 on-hold Rift Scan keys not yet recorded, plus gradmulesh flagged as extra key until added to docs/word-ipa.json).
 
 ## 2026-12-29 (S-534): S-534: the Heart's crack is jagged, and its fall has no holes.

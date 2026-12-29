@@ -1590,6 +1590,11 @@ export class BattleEngine {
     this.externalHold = val;
   }
 
+  // S-540: true while a card, a window or the pause button holds the battle.
+  public isHeld(): boolean {
+    return this.externalHold || this.paused || this.tutorialFreeze;
+  }
+
   public setSpeed(val: number, silent = false) {
     this.speed = val === 0.5 ? 0.5 : val === 2 ? 2 : 1;
     if (!silent) sound.sfx('tap');

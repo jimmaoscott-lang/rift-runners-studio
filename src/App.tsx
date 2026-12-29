@@ -361,6 +361,10 @@ function makeInitialSnapshot(
   };
 }
 
+// S-540: the one-time crystal gauge tip (clip tip.killCap.v1). No number, so one recording fits every world.
+const KILL_CAP_TIP = 'When the crystal gauge is full, kills stop paying until the next wave. Read words in the Forge to earn more.';
+const KILL_CAP_TIP_ES = 'Cuando el medidor de cristales está lleno, las bajas dejan de pagar hasta la próxima oleada. Lee palabras en la Forja para ganar más.';
+
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, {
     scene: 'title',
@@ -412,7 +416,7 @@ export default function App() {
   } | null>(null);
   const [showHalfSpeedTip, setShowHalfSpeedTip] = useState(false);
   const [killCapTipOpen, setKillCapTipOpen] = useState(false);
-  const [killCapTipCap, setKillCapTipCap] = useState(40);
+  const [killCapTipDue, setKillCapTipDue] = useState(false); // S-540: the tip waits for its turn
   const [ellOpen, setEllOpen] = useState(false);
   const [loadoutOpen, setLoadoutOpen] = useState(false);
   const [intelOpen, setIntelOpen] = useState(false);
@@ -467,7 +471,7 @@ export default function App() {
   // S-232: the newest snapshot the running battle sent. The wave banner ignores any snapshot that is not this one,
   // so numbers left over from the last attempt never trigger a banner on a restart.
   const engineSnapRef = useRef<BattleSnapshot | null>(null);
-  const pendingKillCapTipRef = useRef<{ wave: number; cap: number } | null>(null);
+  const pendingKillCapTipRef = useRef<number | null>(null); // the wave the cap filled in, while the tutorial runs
   const [activeOrder, setActiveOrder] = useState<{
     order: BattleOrder;
     beforeWave: number;
@@ -686,60 +690,93 @@ export default function App() {
         setKillCapTipOpen(false);
       }
       pendingKillCapTipRef.current = null;
+      setKillCapTipDue(false);
     }
   }, [state.scene, intelOpen, killCapTipOpen]);
 
   useEffect(() => {
     pendingKillCapTipRef.current = null;
+    setKillCapTipDue(false);
     setKillCapTipOpen(false);
   }, [state.battleKey]);
 
-  // One-time Kill Crystal Cap tip: pauses battle the first time the wave kill cap fills
+  // One-time Kill Crystal Cap tip: due the first time the wave kill cap fills
   // (deferred to the start of the next wave if the Level 1 spotlight tutorial is active).
   useEffect(() => {
     if (state.scene !== 'battle') return;
-    if (progress.seenKillCapTip || killCapTipOpen) return;
+    if (progress.seenKillCapTip || killCapTipOpen || killCapTipDue) return;
     if (snap.phase === 'victory' || snap.phase === 'done' || snap.phase === 'milestone') return;
 
     const cap = Math.max(0, Math.round(snap.waveKillCap));
     const earned = Math.max(0, Math.round(snap.waveKillCrystals));
 
-    const openTipNow = (displayCap: number) => {
-      pendingKillCapTipRef.current = null;
-      setKillCapTipCap(displayCap);
-      setKillCapTipOpen(true);
-      engineRef.current?.setExternalHold(true);
-      sound.sfx('select');
-      void sound.speakNarration(
-        'kill-cap-tip',
-        `Kills pay up to ${displayCap} crystals each wave. Read words in the Forge to earn the rest.`
-      );
-    };
-
     if (pendingKillCapTipRef.current !== null) {
-      if (tutorialIdx === null && snap.wave > pendingKillCapTipRef.current.wave) {
-        openTipNow(cap > 0 ? cap : pendingKillCapTipRef.current.cap);
+      if (tutorialIdx === null && snap.wave > pendingKillCapTipRef.current) {
+        pendingKillCapTipRef.current = null;
+        setKillCapTipDue(true);
       }
       return;
     }
 
     if (cap > 0 && earned >= cap) {
       if (tutorialIdx !== null) {
-        pendingKillCapTipRef.current = { wave: snap.wave, cap };
+        pendingKillCapTipRef.current = snap.wave;
         return;
       }
-      openTipNow(cap);
+      setKillCapTipDue(true);
     }
   }, [
     state.scene,
     progress.seenKillCapTip,
     killCapTipOpen,
+    killCapTipDue,
     snap.phase,
     snap.wave,
     snap.waveKillCap,
     snap.waveKillCrystals,
     tutorialIdx,
   ]);
+
+  // S-540: the tip takes its turn. It opens (and holds the battle) only when no voice has spoken for 0.4 seconds, the mic
+  // is closed, no card or window is open and nothing else holds the battle. It never opens on a word in the middle of a try:
+  // like a battle order it waits for that word to be forged, at most 12 seconds, and then has 2.5 seconds to take its turn.
+  const forgeWordBusyRef = useRef(false);
+  const forgeWordDoneAtRef = useRef(0);
+  useEffect(() => {
+    forgeWordBusyRef.current = forgeWordBusy;
+    if (!forgeWordBusy) forgeWordDoneAtRef.current = performance.now();
+  }, [forgeWordBusy]);
+  const killCapTipBlocked =
+    state.scene !== 'battle' ||
+    state.settingsOpen ||
+    ellOpen ||
+    loadoutOpen ||
+    intelOpen ||
+    balanceLabOpen ||
+    sealOpen ||
+    Boolean(activeOrder) ||
+    Boolean(activeScout) ||
+    tutorialIdx !== null ||
+    snap.paused ||
+    snap.phase === 'victory' ||
+    snap.phase === 'done' ||
+    snap.phase === 'milestone';
+  useEffect(() => {
+    if (!killCapTipDue || killCapTipBlocked) return;
+    let quiet = 0;
+    const timer = window.setInterval(() => {
+      const midWord = forgeWordBusyRef.current && performance.now() - forgeWordDoneAtRef.current > 2500;
+      quiet = midWord || sound.isSpeaking() || sound.isMicOpen() || engineRef.current?.isHeld() ? 0 : quiet + 1;
+      if (quiet < 4) return; // the gap after a forged word is 0.7 seconds
+      window.clearInterval(timer);
+      setKillCapTipDue(false);
+      setKillCapTipOpen(true);
+      engineRef.current?.setExternalHold(true);
+      sound.sfx('select');
+      void sound.speakLine('tip.killCap.v1', KILL_CAP_TIP);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [killCapTipDue, killCapTipBlocked]);
 
   // Track most-recently-used defenders so the bottom bar always shows the 6 most recent weapons
   // and Loadout holds all the others ready for one-tap selection.
@@ -2745,11 +2782,11 @@ export default function App() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-base sm:text-lg font-bold leading-snug text-white">
-                  {`Kills pay up to ${killCapTipCap} crystals each wave. Read words in the Forge to earn the rest.`}
+                  {KILL_CAP_TIP}
                 </p>
                 {countActiveEllSupports(settings) > 0 && (
                   <p className="mt-2 text-sm sm:text-base font-medium leading-snug text-cyan-200/90">
-                    {`Las bajas dan hasta ${killCapTipCap} cristales por oleada. Lee palabras en la Forja para ganar el resto.`}
+                    {KILL_CAP_TIP_ES}
                   </p>
                 )}
               </div>
@@ -2762,10 +2799,7 @@ export default function App() {
                 aria-label="Read tip aloud"
                 onClick={() => {
                   sound.sfx('tap');
-                  void sound.speakNarration(
-                    'kill-cap-tip',
-                    `Kills pay up to ${killCapTipCap} crystals each wave. Read words in the Forge to earn the rest.`
-                  );
+                  void sound.speakLine('tip.killCap.v1', KILL_CAP_TIP);
                 }}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-cyan-400/65 bg-cyan-500/15 px-4 py-2 text-sm font-bold text-cyan-100 hover:bg-cyan-500/25 cursor-pointer"
               >

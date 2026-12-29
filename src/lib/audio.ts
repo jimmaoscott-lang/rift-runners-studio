@@ -372,6 +372,40 @@ export function tileSoundKey(
   return normalizeTileSound(rawTile);
 }
 
+/** S-539: on fires when the voice of a clip is heard, off when it goes quiet. */
+export interface SoundCue {
+  on: () => void;
+  off: () => void;
+}
+
+/** S-539: where the voice starts and ends inside a clip, in seconds from the clip's start (clips carry quiet at both ends). */
+export function heardSpan(
+  buf: { sampleRate: number; getChannelData: (c: number) => Float32Array },
+  startSec: number,
+  durSec: number
+): { from: number; to: number } {
+  const data = buf.getChannelData(0);
+  const hop = Math.max(1, Math.floor(buf.sampleRate / 100));
+  const first = Math.floor(startSec * buf.sampleRate);
+  const last = Math.min(data.length, Math.floor((startSec + durSec) * buf.sampleRate));
+  const level: number[] = [];
+  let peak = 0;
+  for (let i = first; i + hop <= last; i += hop) {
+    let sum = 0;
+    for (let j = i; j < i + hop; j++) sum += data[j] * data[j];
+    const v = Math.sqrt(sum / hop);
+    level.push(v);
+    if (v > peak) peak = v;
+  }
+  if (peak <= 0) return { from: 0, to: durSec };
+  const floor = peak * 0.03;
+  let a = 0;
+  while (a < level.length && level[a] <= floor) a++;
+  let z = level.length - 1;
+  while (z > a && level[z] <= floor) z--;
+  return { from: a / 100, to: Math.min(durSec, (z + 1) / 100) };
+}
+
 class SoundManager {
   private wordManifest: Manifest = { en: {}, es: {} };
   private uiManifest: Manifest = { en: {}, es: {} };
@@ -411,6 +445,7 @@ class SoundManager {
   private wordAudioInFlight = 0;
   private wordAudioWaiters: Array<() => void> = [];
   private narrationToken = 0;
+  private clipsInFlight = 0; // S-540: recorded clips being fetched or played
 
   private enterWordAudio(): () => void {
     this.wordAudioInFlight += 1;
@@ -431,6 +466,32 @@ class SoundManager {
     return new Promise((resolve) => {
       this.wordAudioWaiters.push(resolve);
     });
+  }
+
+  // S-540: true while any voice is on its way or being heard: a clip, a word, a story line or the computer voice.
+  isSpeaking(): boolean {
+    return (
+      this.clipsInFlight > 0 ||
+      this.wordAudioInFlight > 0 ||
+      this.activeVoice !== null ||
+      this.activeSource !== null ||
+      (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking)
+    );
+  }
+
+  // S-540: the game goes silent (duck 2) while a mic is open.
+  isMicOpen(): boolean {
+    return this.duckLevel === 2;
+  }
+
+  // S-540: a recorded line of the screen (ui pack) that waits for a word or sound to finish first.
+  async speakLine(id: string, text: string): Promise<void> {
+    const mine = ++this.narrationToken;
+    if (this.wordAudioInFlight > 0) {
+      await this.waitForWordAudio();
+      if (mine !== this.narrationToken || this.wordAudioInFlight > 0) return;
+    }
+    await this.speakUI(id, text);
   }
 
   isTtsInCooldown(): boolean {
@@ -693,14 +754,26 @@ class SoundManager {
   }
 
   private async playManifestEntry(
+    ...args: Parameters<SoundManager['playManifestClip']>
+  ): Promise<boolean> {
+    this.clipsInFlight += 1; // S-540
+    try {
+      return await this.playManifestClip(...args);
+    } finally {
+      this.clipsInFlight -= 1;
+    }
+  }
+
+  private async playManifestClip(
     manifest: Manifest,
     baseDir: string,
     entry: ManifestEntry,
-    token?: number
+    token?: number,
+    cue?: SoundCue
   ): Promise<boolean> {
     if (token !== undefined && token !== this.seqToken) return false;
     if (typeof entry === 'string') {
-      return this.playUrl(`${baseDir}/${entry}`);
+      return this.playUrl(`${baseDir}/${entry}`, undefined, cue);
     }
     const vol = this.voiceGain();
     if (vol <= 0.001) return true;
@@ -757,6 +830,13 @@ class SoundManager {
         };
         src.onended = () => finish(true);
         src.start(0, safeStart, safeDur);
+        if (cue) {
+          // S-539: the cue fires when the voice is heard, and again when it goes quiet, not when the file is asked for.
+          const heard = heardSpan(buf, safeStart, safeDur);
+          const live = () => token === undefined || token === this.seqToken;
+          window.setTimeout(() => { if (live()) cue.on(); }, heard.from * 1000);
+          window.setTimeout(() => { if (live()) cue.off(); }, heard.to * 1000);
+        }
       } catch {
         resolve(false);
       }
@@ -765,7 +845,8 @@ class SoundManager {
 
   private playUrl(
     url: string,
-    onProgress?: (pct: number, currentSec: number, durationSec: number) => void
+    onProgress?: (pct: number, currentSec: number, durationSec: number) => void,
+    cue?: SoundCue
   ): Promise<boolean> {
     return new Promise((resolve) => {
       const vol = this.voiceGain();
@@ -791,6 +872,7 @@ class SoundManager {
           onProgress?.(pct, el.currentTime, el.duration);
         }
       };
+      if (cue) el.onplaying = () => { if (this.activeVoice === el) cue.on(); }; // S-539
       el.onended = () => done(true);
       el.onerror = () => done(false);
       el.play().catch(() => done(false));
@@ -907,17 +989,19 @@ class SoundManager {
     text: string,
     style: string,
     token?: number,
-    lang = 'en-US'
+    lang = 'en-US',
+    cue?: SoundCue
   ): Promise<void> {
     if (lang === 'en-US') {
       const { url } = await this.fetchNeuralVoiceUrl(cacheId, text, style);
       if (token !== undefined && token !== this.seqToken) return;
       if (url) {
-        const ok = await this.playUrl(url);
+        const ok = await this.playUrl(url, undefined, cue);
         if (ok) return;
       }
     }
     if (token !== undefined && token !== this.seqToken) return;
+    cue?.on();
     await this.speakFallback(text, lang);
   }
 
@@ -1167,10 +1251,10 @@ class SoundManager {
     return Boolean(this.syllableClip(key));
   }
 
-  private async playSyllable(key: string, myToken: number): Promise<void> {
+  private async playSyllable(key: string, myToken: number, cue?: SoundCue): Promise<void> {
     const rel = this.syllableClip(key);
     if (rel) {
-      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+      await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken, cue);
       return;
     }
     const text = String(key).replace(/^(syl|part|base):/, '');
@@ -1178,7 +1262,9 @@ class SoundManager {
       `syl-${text.replace(/[^a-z0-9_-]/g, '-')}`,
       text,
       'Reading teacher saying one short part of a longer word, exactly as it is spelled, clearly, with no extra words.',
-      myToken
+      myToken,
+      'en-US',
+      cue
     );
   }
 
@@ -1290,28 +1376,47 @@ class SoundManager {
       text?: string;
       pause?: number;
       on?: () => void;
+      off?: () => void;
     }>
   ): Promise<void> {
     await this.init();
     this.stopSpeaking();
     const myToken = this.seqToken;
+    this.preloadSteps(steps); // S-539: every clip of the card is on its way before the first one plays
 
     for (const step of steps) {
       if (myToken !== this.seqToken) return;
-      if (step.on) step.on();
       if (step.pause) {
+        step.on?.();
         await new Promise((r) => setTimeout(r, step.pause));
         continue;
       }
+      // S-539: a step's on runs when its voice is heard and its off when the voice goes quiet, once each.
+      const muted = this.voiceGain() <= 0.001;
+      let didOn = false;
+      let didOff = false;
+      const cue: SoundCue = {
+        on: () => {
+          if (didOn || myToken !== this.seqToken) return;
+          didOn = true;
+          step.on?.();
+        },
+        off: () => {
+          if (didOff || !didOn || myToken !== this.seqToken) return;
+          didOff = true;
+          step.off?.();
+        },
+      };
+      if (muted) cue.on();
       if (step.snd) {
         const rawKey = step.snd.toLowerCase();
         const key =
           rawKey === 'll' ? 'l' : rawKey === 'ss' ? 's' : rawKey === 'ff' ? 'f' : rawKey === 'zz' ? 'z' : rawKey;
         const rel = this.wordManifest.en[`snd:${key}`];
         if (isSyllableSoundKey(key)) {
-          await this.playSyllable(key, myToken); // S-287
+          await this.playSyllable(key, myToken, cue); // S-287
         } else if (rel) {
-          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken, cue);
         } else {
           const spoken = this.phonemeFallbackText(key);
           const cacheId = `snd-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -1319,14 +1424,16 @@ class SoundManager {
             cacheId,
             spoken,
             'Phonics teacher pronouncing only one isolated English speech sound clearly and crisply, with no extra words.',
-            myToken
+            myToken,
+            'en-US',
+            cue
           );
         }
       } else if (step.word) {
         const key = step.word.toLowerCase();
         const rel = this.wordManifest.en[key];
         if (rel) {
-          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken);
+          await this.playManifestEntry(this.wordManifest, '/assets/audio/words', rel, myToken, cue);
         } else {
           const spoken = this.wordFallbackText(step.word);
           const cacheId = `word-${key.replace(/[^a-z0-9_-]/g, '-')}`;
@@ -1334,25 +1441,58 @@ class SoundManager {
             cacheId,
             spoken,
             'Clear, natural American English reading teacher pronouncing one single word cleanly with a crisp short vowel and clear consonants.',
-            myToken
+            myToken,
+            'en-US',
+            cue
           );
         }
       } else if (step.id) {
         const rel = this.uiManifest.en[step.id];
         if (rel) {
-          await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel, myToken);
+          await this.playManifestEntry(this.uiManifest, '/assets/audio/ui', rel, myToken, cue);
         } else if (step.text) {
           const cacheId = `rule-${step.id.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
           await this.playNeuralOrFallback(
             cacheId,
             step.text,
             'Warm, clear, plain-spoken reading coach teaching a teenager a phonics rule. Calm, steady, natural pacing.',
-            myToken
+            myToken,
+            'en-US',
+            cue
           );
         }
       } else if (step.text) {
+        cue.on();
         await this.speakFallback(step.text);
       }
+      cue.on(); // a clip that could not play still moves the card on
+      if (!muted) cue.off();
+    }
+  }
+
+  /** S-539: fetches the clips of a sequence ahead of time. Plays nothing. A clip that fails is fetched again on its turn. */
+  private preloadSteps(steps: Array<{ id?: string; word?: string; snd?: string }>): void {
+    if (this.voiceGain() <= 0.001) return;
+    for (const step of steps) {
+      let manifest = this.wordManifest;
+      let rel: ManifestEntry | undefined;
+      if (step.snd) {
+        const raw = step.snd.toLowerCase();
+        const key = raw === 'll' ? 'l' : raw === 'ss' ? 's' : raw === 'ff' ? 'f' : raw === 'zz' ? 'z' : raw;
+        rel = isSyllableSoundKey(key) ? this.syllableClip(key) : this.wordManifest.en[`snd:${key}`];
+      } else if (step.word) {
+        rel = this.wordManifest.en[step.word.toLowerCase()];
+      } else if (step.id) {
+        manifest = this.uiManifest;
+        rel = this.uiManifest.en[step.id];
+      }
+      if (!rel || typeof rel === 'string') continue;
+      const spriteUrl = rel[2] || manifest.sprite;
+      if (!spriteUrl) continue;
+      const [startSec, durSec] = rel;
+      void this.loadSpriteLayout(spriteUrl)
+        .then((layout) => (layout ? this.loadSpriteClip(spriteUrl, layout, startSec, durSec) : null))
+        .catch(() => null);
     }
   }
 
@@ -1527,6 +1667,7 @@ class SoundManager {
       return false;
     }
 
+    this.stopSpeaking(); // S-540: the computer voice never talks over a recorded one
     await this.speakFallback(text);
     return true;
   }

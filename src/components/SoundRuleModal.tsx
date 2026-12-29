@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Languages, Volume2 } from 'lucide-react';
 import { getSpanishRuleTip } from '../data/ellSpanish';
 import { getPatternRule, PatternKey } from '../data/level1';
@@ -104,8 +104,23 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
   const rowWord = longClosedRow ? longClosedRow.word : rule.word;
   const [litTarget, setLitTarget] = useState<'rule' | 'vowel' | 'keyword' | 'whole' | number | null>(null);
   const [ready, setReady] = useState(false);
+  // S-539: each new sound on this card takes over the light; an older one can no longer change it.
+  const runRef = useRef(0);
+  const lightOff = () => setLitTarget(null);
+
+  // S-539: a tapped line, sound, tile or word is lit only while it is heard.
+  const playOne = (target: 'rule' | 'vowel' | 'keyword' | 'whole' | number, play: () => Promise<void>) => {
+    if (!ready) return;
+    const run = ++runRef.current;
+    setLitTarget(target);
+    void play().then(() => {
+      if (runRef.current === run) lightOff();
+    });
+  };
 
   const playSequence = (includeRuleLine: boolean) => {
+    const run = ++runRef.current;
+    lightOff();
     setReady(false);
     const steps: Array<{
       id?: string;
@@ -114,6 +129,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
       text?: string;
       pause?: number;
       on?: () => void;
+      off?: () => void;
     }> = [];
 
     if (fullRule) {
@@ -122,15 +138,16 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
           id: rule.ruleAudioId,
           text: rule.ruleLine,
           on: () => setLitTarget('rule'),
+          off: lightOff,
         });
         steps.push({ pause: 700 });
       }
       if (!syllableCard) {
-        steps.push({ snd: rowSound, on: () => setLitTarget('vowel') });
+        steps.push({ snd: rowSound, on: () => setLitTarget('vowel'), off: lightOff });
         steps.push({ pause: 350 });
         steps.push({ id: 'rule.asIn', text: 'as in' });
         steps.push({ pause: 200 });
-        steps.push({ word: rowWord, on: () => setLitTarget('keyword') });
+        steps.push({ word: rowWord, on: () => setLitTarget('keyword'), off: lightOff });
         steps.push({ pause: 550 });
       }
     }
@@ -142,7 +159,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         vowelSound,
         targetTileIdx: highlightIdx,
       });
-      steps.push({ snd: sndKey, on: () => setLitTarget(idx) });
+      steps.push({ snd: sndKey, on: () => setLitTarget(idx), off: lightOff });
       steps.push({ pause: syllableCard ? 320 : 130 });
     });
 
@@ -152,11 +169,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
         setLitTarget('whole');
         window.setTimeout(() => setReady(true), 650);
       },
+      off: lightOff,
     });
 
     const safety = window.setTimeout(() => setReady(true), fullRule ? 12000 : 7500);
     sound.speakSequence(steps).then(() => {
       clearTimeout(safety);
+      if (runRef.current !== run) return; // S-539: a newer sound owns the light
+      lightOff();
       setReady(true);
     });
   };
@@ -204,10 +224,11 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
             <button
               type="button"
               onClick={() =>
-                ready &&
-                (rule.ruleAudioId
-                  ? sound.speakUI(rule.ruleAudioId, rule.ruleLine)
-                  : sound.speakFallback(rule.ruleLine))
+                playOne('rule', () =>
+                  rule.ruleAudioId
+                    ? sound.speakUI(rule.ruleAudioId, rule.ruleLine)
+                    : sound.speakFallback(rule.ruleLine)
+                )
               }
               className={`w-full rounded-xl border px-4 py-2 font-reading text-sm md:text-base leading-snug transition-colors cursor-pointer ${
                 litTarget === 'rule'
@@ -228,21 +249,21 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
             >
               <button
                 type="button"
-                onClick={() => ready && sound.speakPhoneme(rowSound)}
+                onClick={() => playOne('vowel', () => sound.speakPhoneme(rowSound))}
                 className="flex h-11 min-w-11 px-2.5 items-center justify-center rounded-xl border border-amber-400/70 bg-amber-500/20 font-reading text-2xl font-bold text-amber-300 cursor-pointer"
               >
                 {patternDisplay}
               </button>
               <button
                 type="button"
-                onClick={() => ready && sound.speakPhoneme(rowSound)}
+                onClick={() => playOne('vowel', () => sound.speakPhoneme(rowSound))}
                 className="font-reading text-xl font-bold text-cyan-200 cursor-pointer"
               >
                 {rowShow}
               </button>
               <button
                 type="button"
-                onClick={() => ready && sound.speakWord(rowWord)}
+                onClick={() => playOne('keyword', () => sound.speakWord(rowWord))}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 transition-colors cursor-pointer ${
                   litTarget === 'keyword'
                     ? 'border-amber-300 bg-amber-500/20'
@@ -289,6 +310,9 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  runRef.current += 1; // S-539: the Spanish line takes over: no light, and the buttons work
+                  lightOff();
+                  setReady(true);
                   sound.stopSpeaking();
                   void sound.speakFallback(`${spanishTip.tipEs} ${spanishTip.bridgeEs}`, 'es-MX');
                 }}
@@ -327,13 +351,14 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    ready &&
-                    sound.speakPhoneme(
-                      tileSoundKey(soundTiles, idx, {
-                        pattern: String(pattern),
-                        vowelSound,
-                        targetTileIdx: highlightIdx,
-                      })
+                    playOne(idx, () =>
+                      sound.speakPhoneme(
+                        tileSoundKey(soundTiles, idx, {
+                          pattern: String(pattern),
+                          vowelSound,
+                          targetTileIdx: highlightIdx,
+                        })
+                      )
                     )
                   }
                   title={
@@ -366,7 +391,7 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
 
           <button
             type="button"
-            onClick={() => ready && sound.speakWord(word)}
+            onClick={() => playOne('whole', () => sound.speakWord(word))}
             className={`inline-flex items-center gap-2.5 rounded-xl border px-5 py-2.5 font-reading text-2xl sm:text-3xl font-bold transition-colors cursor-pointer ${
               litTarget === 'whole'
                 ? 'border-cyan-300 bg-cyan-500/20 text-white'

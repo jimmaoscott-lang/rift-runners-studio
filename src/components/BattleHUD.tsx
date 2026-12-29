@@ -231,9 +231,6 @@ function KillCrystalGauge({
   const needleDeg = -90 + ratio * 180;
 
   const visibleLabel = isFull ? 'Read to earn more!' : `Kill crystals ${shown}/${safeCap}`;
-  const spokenLabel = isFull
-    ? 'Read to earn more!'
-    : `Kill crystals, ${shown} of ${safeCap}`;
 
   const ticks = [0, 0.25, 0.5, 0.75, 1];
 
@@ -245,7 +242,10 @@ function KillCrystalGauge({
       title="Tap to hear"
       onClick={() => {
         sound.sfx('tap');
-        void sound.speakNarration('hud-kill-gauge', spokenLabel);
+        // S-540: recorded lines. The numbers are on the gauge, so the voice does not read them.
+        void (isFull
+          ? sound.speakLine('hud.killFull.v1', 'Read to earn more!')
+          : sound.speakLine('hud.killCrystals.v1', 'Kill crystals'));
       }}
       className={`pointer-events-auto absolute bottom-[66px] left-2 z-20 flex w-[110px] flex-col items-center rounded-xl border-2 px-2 pb-1.5 pt-1.5 text-center shadow-xl cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
         calm ? '' : 'transition-colors duration-200'

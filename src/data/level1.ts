@@ -12708,7 +12708,7 @@ export const W6_L2_RUNES: WordEntry[] = [
   { w: 'vidramp', kind: 'rune', pattern: 'open', tiles: ['vi', 'dramp'], targetTileIdx: 1, options: ['vodramp', 'vadramp'], azureRef: 'vidramp', noSpeak: true },
   { w: 'zumep', kind: 'rune', pattern: 'open', tiles: ['zu', 'mep'], targetTileIdx: 1, options: ['zimep', 'zamep'], azureRef: 'zumep', noSpeak: true },
   { w: 'frodib', kind: 'rune', pattern: 'open', tiles: ['fro', 'dib'], targetTileIdx: 1, options: ['fridib', 'fromib'], azureRef: 'frodib', noSpeak: true },
-  { w: 'gly', kind: 'rune', pattern: 'y_i', tiles: ['gl', 'y'], targetTileIdx: 1, options: ['glee', 'gry'], azureRef: 'gly', noSpeak: true },
+  { w: 'gly', kind: 'rune', pattern: 'y_i', tiles: ['gl', 'y'], targetTileIdx: 1, options: ['glee', 'sly'], azureRef: 'gly', noSpeak: true },
   { w: 'sny', kind: 'rune', pattern: 'y_i', tiles: ['sn', 'y'], targetTileIdx: 1, options: ['snee', 'sty'], azureRef: 'sny', noSpeak: true },
   { w: 'bly', kind: 'rune', pattern: 'y_i', tiles: ['bl', 'y'], targetTileIdx: 1, options: ['blee', 'bry'], azureRef: 'bly', noSpeak: true },
   { w: 'smy', kind: 'rune', pattern: 'y_i', tiles: ['sm', 'y'], targetTileIdx: 1, options: ['smee', 'swy'], azureRef: 'smy', noSpeak: true },
@@ -13458,7 +13458,7 @@ export const W6_L4_REAL_WORDS: WordEntry[] = [
 export const W6_L4_RUNES: WordEntry[] = [
   { w: 'blinfatep', kind: 'rune', pattern: 'multi3', tiles: ['blin', 'fa', 'tep'], targetTileIdx: 1, options: ['blanfatep', 'slinfatep'], azureRef: 'blinfatep', noSpeak: true },
   { w: 'mostivun', kind: 'rune', pattern: 'multi3', tiles: ['mos', 'ti', 'vun'], targetTileIdx: 1, options: ['mastivun', 'dostivun'], azureRef: 'mostivun', noSpeak: true },
-  { w: 'fradmulesh', kind: 'rune', pattern: 'multi3', tiles: ['frad', 'mu', 'lesh'], targetTileIdx: 1, options: ['fredmulesh', 'fradnulesh'], azureRef: 'fradmulesh', noSpeak: true },
+  { w: 'fradmulesh', kind: 'rune', pattern: 'multi3', tiles: ['frad', 'mu', 'lesh'], targetTileIdx: 1, options: ['fredmulesh', 'gradmulesh'], azureRef: 'fradmulesh', noSpeak: true },
   { w: 'zinkodeb', kind: 'rune', pattern: 'multi3', tiles: ['zin', 'ko', 'deb'], targetTileIdx: 1, options: ['zankodeb', 'zintodeb'], azureRef: 'zinkodeb', noSpeak: true },
   { w: 'trelbazom', kind: 'rune', pattern: 'multi3', tiles: ['trel', 'ba', 'zom'], targetTileIdx: 1, options: ['trulbazom', 'trelfazom'], azureRef: 'trelbazom', noSpeak: true },
   { w: 'crundofesp', kind: 'rune', pattern: 'multi3', tiles: ['crun', 'do', 'fesp'], targetTileIdx: 1, options: ['crandofesp', 'crunlofesp'], azureRef: 'crundofesp', noSpeak: true },
