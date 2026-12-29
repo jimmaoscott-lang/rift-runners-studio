@@ -9295,7 +9295,8 @@ export class BattleEngine {
 
   private beginVictoryHold(target: 'milestone' | 'ready') {
     this.phase = 'victory';
-    this.victoryHoldTimer = 1.5;
+    // S-533: when the Heart of the Rift falls last, the end card waits until its fall is over and the light in the pit is out.
+    this.victoryHoldTimer = Math.max(1.5, ...this.heartBreakups.map((fx) => 2.7 - fx.age));
     this.victoryHoldTarget = target;
     this.victoryReady = false;
     this.projectiles = [];
@@ -13083,6 +13084,67 @@ export class BattleEngine {
     const headLiftY = -headRaise * 7 + legFold * 10 + maneBreak * 14;
     const headPitch = -headRaise * 0.065 + legFold * 0.05;
 
+    // S-534: measured brow and chest crack spines [x, y, leftRatio, rightRatio] (leftRatio + rightRatio <= 2.0)
+    const browSpine: Array<[number, number, number, number]> = [
+      [drawW * 0.244, -drawH * 0.686, 0, 0],
+      [drawW * 0.251, -drawH * 0.660, 0.44, 0.30],
+      [drawW * 0.264, -drawH * 0.638, 0.50, 0.78],
+      [drawW * 0.266, -drawH * 0.616, 0.76, 0.54],
+      [drawW * 0.276, -drawH * 0.596, 1.04, 0.86],
+      [drawW * 0.287, -drawH * 0.580, 0.84, 1.08],
+      [drawW * 0.293, -drawH * 0.562, 0, 0],
+    ];
+    const chestSpine: Array<[number, number, number, number]> = [
+      [drawW * 0.258, -drawH * 0.437, 0, 0],
+      [drawW * 0.250, -drawH * 0.410, 0.46, 0.32],
+      [drawW * 0.253, -drawH * 0.382, 0.54, 0.84],
+      [drawW * 0.247, -drawH * 0.356, 0.88, 0.60],
+      [drawW * 0.255, -drawH * 0.334, 0.72, 1.04],
+      [drawW * 0.244, -drawH * 0.308, 1.08, 0.92],
+      [drawW * 0.242, -drawH * 0.282, 0.82, 1.06],
+      [drawW * 0.223, -drawH * 0.254, 0.98, 0.72],
+      [drawW * 0.207, -drawH * 0.226, 0.62, 0.84],
+      [drawW * 0.198, -drawH * 0.198, 0.52, 0.36],
+      [drawW * 0.178, -drawH * 0.175, 0, 0],
+    ];
+    const traceJaggedCrack = (spine: Array<[number, number, number, number]>, maxW: number, uniform = false) => {
+      const halfW = maxW * 0.5;
+      const n = spine.length;
+      const lx: number[] = [];
+      const ly: number[] = [];
+      const rx: number[] = [];
+      const ry: number[] = [];
+      for (let i = 1; i < n - 1; i++) {
+        const dx = spine[i + 1][0] - spine[i - 1][0];
+        const dy = spine[i + 1][1] - spine[i - 1][1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const lr = uniform ? 1.05 : spine[i][2];
+        const rr = uniform ? 0.95 : spine[i][3];
+        lx.push(spine[i][0] + nx * halfW * lr);
+        ly.push(spine[i][1] + ny * halfW * lr);
+        rx.push(spine[i][0] - nx * halfW * rr);
+        ry.push(spine[i][1] - ny * halfW * rr);
+      }
+      ctx.beginPath();
+      ctx.moveTo(spine[0][0], spine[0][1]);
+      for (let i = 0; i < lx.length; i++) ctx.lineTo(lx[i], ly[i]);
+      ctx.lineTo(spine[n - 1][0], spine[n - 1][1]);
+      for (let i = rx.length - 1; i >= 0; i--) ctx.lineTo(rx[i], ry[i]);
+      ctx.closePath();
+    };
+    const dimPaintedCrack = (spine: Array<[number, number, number, number]>, corridorW: number, pieceAlpha: number) => {
+      if (crackDim <= 0.01 || pieceAlpha <= 0.005) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'darken';
+      ctx.globalAlpha = crackDim * pieceAlpha;
+      ctx.fillStyle = '#221c2e';
+      traceJaggedCrack(spine, corridorW, true);
+      ctx.fill();
+      ctx.restore();
+    };
+
     // 1) Tail & hindquarters (breaks with the body)
     const bodyAlpha = Math.max(0, 1 - bodyBreak);
     if (bodyAlpha > 0.005) {
@@ -13109,11 +13171,23 @@ export class BattleEngine {
       ctx.rect(-drawW * 0.06, -drawH * 0.34, drawW * 0.62, drawH * 0.48);
       ctx.clip();
       ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      dimPaintedCrack(chestSpine, 20, bodyAlpha);
       ctx.restore();
     }
 
     // 3) Chest & shoulders parting subtly along the opening crack
     if (bodyAlpha > 0.005) {
+      // S-534: single backing piece behind the two parting chest halves so no map ground shows through
+      ctx.save();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.translate(0, shoulderSink + bodyBreak * 12);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.08, -drawH * 0.52, drawW * 0.63, drawH * 0.3);
+      ctx.clip();
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      dimPaintedCrack(chestSpine, 20, bodyAlpha);
+      ctx.restore();
+
       for (const side of [-1, 1] as const) {
         ctx.save();
         ctx.globalAlpha = bodyAlpha;
@@ -13127,6 +13201,7 @@ export class BattleEngine {
         }
         ctx.clip();
         ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        dimPaintedCrack(chestSpine, 20, bodyAlpha);
         ctx.restore();
       }
     }
@@ -13136,7 +13211,7 @@ export class BattleEngine {
     if (maneAlpha > 0.005) {
       const manePieces: Array<{ x0: number; y0: number; w: number; h: number; dx: number; dy: number; rot: number }> = [
         { x0: -drawW * 0.46, y0: -drawH * 0.96, w: drawW * 0.42, h: drawH * 0.5, dx: -16, dy: 14, rot: -0.18 },
-        { x0: -drawW * 0.04, y0: -drawH * 0.98, w: drawW * 0.32, h: drawH * 0.36, dx: -3, dy: 10, rot: -0.06 },
+        { x0: -drawW * 0.04, y0: -drawH * 0.98, w: drawW * 0.32, h: drawH * 0.56, dx: -3, dy: 10, rot: -0.06 },
         { x0: drawW * 0.28, y0: -drawH * 0.96, w: drawW * 0.28, h: drawH * 0.54, dx: 15, dy: 15, rot: 0.17 },
       ];
       for (const mp of manePieces) {
@@ -13153,9 +13228,9 @@ export class BattleEngine {
     }
 
     // 5) Head & horns raised high, breaking after the mane
-    const headAlpha = Math.max(0, 1 - smooth(0.48, 0.86, p));
+    const headBreak = smooth(0.48, 0.86, p);
+    const headAlpha = Math.max(0, 1 - headBreak);
     if (headAlpha > 0.005) {
-      const headBreak = smooth(0.48, 0.86, p);
       ctx.save();
       ctx.globalAlpha = headAlpha;
       ctx.translate(drawW * 0.22, -drawH * 0.56 + headLiftY + headBreak * 16);
@@ -13165,36 +13240,52 @@ export class BattleEngine {
       ctx.rect(drawW * 0.04, -drawH * 0.84, drawW * 0.36, drawH * 0.42);
       ctx.clip();
       ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      dimPaintedCrack(browSpine, 15, headAlpha);
       ctx.restore();
     }
 
-    // 6) Opening dark fissure from brow through chest so the crack visibly widens and its light fades completely to dark glass
-    if (crackOpen > 0.02 && bodyAlpha > 0.02) {
-      const seamAlpha = Math.min(1, crackOpen * 1.15) * Math.max(bodyAlpha, headAlpha);
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      // Darkened hollow fissure replacing the inner light as crackDim -> 1
-      ctx.globalAlpha = seamAlpha * (0.35 + 0.65 * crackDim);
-      ctx.strokeStyle = '#0d0a14';
-      ctx.lineWidth = 2.5 + crackOpen * 9.5;
-      ctx.beginPath();
-      ctx.moveTo(drawW * 0.245, -drawH * 0.685 + headLiftY);
-      ctx.lineTo(drawW * 0.285, -drawH * 0.56 + headLiftY * 0.7);
-      ctx.lineTo(drawW * 0.255, -drawH * 0.435 + shoulderSink * 0.5);
-      ctx.lineTo(drawW * 0.24, -drawH * 0.31 + shoulderSink * 0.85);
-      ctx.lineTo(drawW * 0.175, -drawH * 0.18 + shoulderSink);
-      ctx.stroke();
-
-      // Dying pale-violet inner thread fading calmly to nothing (zero flash)
+    // 6) S-534: jagged opening dark tear on brow and chest (sharp corners, pointed ends, <= 7px wide at chest),
+    // locked to the head and chest pieces and fading out with headAlpha and bodyAlpha.
+    if (crackOpen > 0.02) {
+      const tearVis = Math.min(1, crackOpen * 1.25) * (0.45 + 0.55 * crackDim);
       const glowLeft = Math.max(0, (1 - crackDim) * Math.min(1, crackOpen * 1.6));
-      if (glowLeft > 0.01) {
-        ctx.globalAlpha = glowLeft * 0.62 * bodyAlpha;
-        ctx.strokeStyle = '#c4b5fd';
-        ctx.lineWidth = 2.2 + crackOpen * 3.5;
-        ctx.stroke();
+
+      // Brow jagged tear (moves and fades with the head)
+      if (headAlpha > 0.005) {
+        ctx.save();
+        ctx.translate(drawW * 0.22, -drawH * 0.56 + headLiftY + headBreak * 16);
+        ctx.rotate(headPitch + headBreak * 0.1);
+        ctx.translate(-drawW * 0.22, drawH * 0.56);
+        ctx.globalAlpha = tearVis * headAlpha;
+        ctx.fillStyle = '#0d0a14';
+        traceJaggedCrack(browSpine, 1.3 + crackOpen * 3.5);
+        ctx.fill();
+        if (glowLeft > 0.01) {
+          ctx.globalAlpha = glowLeft * 0.58 * headAlpha;
+          ctx.fillStyle = '#c4b5fd';
+          traceJaggedCrack(browSpine, (0.8 + crackOpen * 1.5) * (1 - crackDim * 0.6));
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
+
+      // Chest jagged tear (moves and fades with the chest piece carrying the painted crack, <= 7px wide)
+      if (bodyAlpha > 0.005) {
+        ctx.save();
+        ctx.translate(crackOpen * 4.5 + bodyBreak * 10, shoulderSink + bodyBreak * 12);
+        ctx.rotate(crackOpen * 0.03 + bodyBreak * 0.11);
+        ctx.globalAlpha = tearVis * bodyAlpha;
+        ctx.fillStyle = '#0d0a14';
+        traceJaggedCrack(chestSpine, 1.6 + crackOpen * 5.4);
+        ctx.fill();
+        if (glowLeft > 0.01) {
+          ctx.globalAlpha = glowLeft * 0.58 * bodyAlpha;
+          ctx.fillStyle = '#c4b5fd';
+          traceJaggedCrack(chestSpine, (1.0 + crackOpen * 2.1) * (1 - crackDim * 0.6));
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // 7) Large dull black glass shards sinking and fading: mane blades first (0.38..0.52), then body plates (0.52..0.68). Zero bright flash.
@@ -15425,33 +15516,73 @@ export class BattleEngine {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
 
-      // S-529 look: Heart of the Rift's ONE bright brow-to-chest crack. Steady at full health, widening slowly once under 2/3 HP
-      // and once under 1/3 HP (no other glowing lines anywhere on the body; steady in calm motion, zero blink, zero shadowBlur).
+      // S-529 look (repaired in S-534): Heart of the Rift's ONE bright brow-to-chest crack. Steady at full health, widening slowly
+      // once under 2/3 HP (<= 4px wide) and once under 1/3 HP (<= 6px wide) as sharp-cornered jagged polygons with pointed ends
+      // so the small painted side branches still show (steady in calm motion, zero blink, zero shadowBlur).
       if (cr.type === 'heartrift' && (cr.heartCrackVis || 0) > 0.01) {
         const cv = Math.max(0, Math.min(2, cr.heartCrackVis || 0));
         const widen = cv * 0.5; // 0 -> 0.5 (under 2/3) -> 1.0 (under 1/3)
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        // Outer soft pale violet widened glow strictly along the single forehead-to-chest crack
-        ctx.strokeStyle = `rgba(196, 181, 253, ${(0.32 + widen * 0.34).toFixed(3)})`;
-        ctx.lineWidth = 4.2 + widen * 4.4;
-        ctx.beginPath();
-        // Forehead segment between the horns
-        ctx.moveTo(drawW * 0.245, -drawH * 0.685);
-        ctx.lineTo(drawW * 0.268, -drawH * 0.615);
-        ctx.lineTo(drawW * 0.292, -drawH * 0.555);
-        // Throat & chest segment
-        ctx.moveTo(drawW * 0.255, -drawH * 0.435);
-        ctx.lineTo(drawW * 0.248, -drawH * 0.345);
-        ctx.lineTo(drawW * 0.222, -drawH * 0.265);
-        ctx.lineTo(drawW * 0.175, -drawH * 0.18);
-        ctx.stroke();
+        const chestMaxW = cv <= 1 ? 4 * cv : 4 + 2 * (cv - 1);
+        const browMaxW = chestMaxW * 0.72;
+        const browSpine: Array<[number, number, number, number]> = [
+          [drawW * 0.244, -drawH * 0.686, 0, 0],
+          [drawW * 0.251, -drawH * 0.660, 0.44, 0.30],
+          [drawW * 0.264, -drawH * 0.638, 0.50, 0.78],
+          [drawW * 0.266, -drawH * 0.616, 0.76, 0.54],
+          [drawW * 0.276, -drawH * 0.596, 1.04, 0.86],
+          [drawW * 0.287, -drawH * 0.580, 0.84, 1.08],
+          [drawW * 0.293, -drawH * 0.562, 0, 0],
+        ];
+        const chestSpine: Array<[number, number, number, number]> = [
+          [drawW * 0.258, -drawH * 0.437, 0, 0],
+          [drawW * 0.250, -drawH * 0.410, 0.46, 0.32],
+          [drawW * 0.253, -drawH * 0.382, 0.54, 0.84],
+          [drawW * 0.247, -drawH * 0.356, 0.88, 0.60],
+          [drawW * 0.255, -drawH * 0.334, 0.72, 1.04],
+          [drawW * 0.244, -drawH * 0.308, 1.08, 0.92],
+          [drawW * 0.242, -drawH * 0.282, 0.82, 1.06],
+          [drawW * 0.223, -drawH * 0.254, 0.98, 0.72],
+          [drawW * 0.207, -drawH * 0.226, 0.62, 0.84],
+          [drawW * 0.198, -drawH * 0.198, 0.52, 0.36],
+          [drawW * 0.178, -drawH * 0.175, 0, 0],
+        ];
+        const fillJaggedCrack = (spine: Array<[number, number, number, number]>, maxW: number) => {
+          const halfW = maxW * 0.5;
+          const n = spine.length;
+          const lx: number[] = [];
+          const ly: number[] = [];
+          const rx: number[] = [];
+          const ry: number[] = [];
+          for (let i = 1; i < n - 1; i++) {
+            const dx = spine[i + 1][0] - spine[i - 1][0];
+            const dy = spine[i + 1][1] - spine[i - 1][1];
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len;
+            const ny = dx / len;
+            lx.push(spine[i][0] + nx * halfW * spine[i][2]);
+            ly.push(spine[i][1] + ny * halfW * spine[i][2]);
+            rx.push(spine[i][0] - nx * halfW * spine[i][3]);
+            ry.push(spine[i][1] - ny * halfW * spine[i][3]);
+          }
+          ctx.beginPath();
+          ctx.moveTo(spine[0][0], spine[0][1]);
+          for (let i = 0; i < lx.length; i++) ctx.lineTo(lx[i], ly[i]);
+          ctx.lineTo(spine[n - 1][0], spine[n - 1][1]);
+          for (let i = rx.length - 1; i >= 0; i--) ctx.lineTo(rx[i], ry[i]);
+          ctx.closePath();
+          ctx.fill();
+        };
 
-        // Crisp white-violet inner core along the same single crack
-        ctx.strokeStyle = `rgba(245, 243, 255, ${(0.5 + widen * 0.38).toFixed(3)})`;
-        ctx.lineWidth = 1.6 + widen * 2.2;
-        ctx.stroke();
+        ctx.save();
+        // Outer pale violet jagged crack (sharp corners, pointed ends)
+        ctx.fillStyle = `rgba(196, 181, 253, ${(0.38 + widen * 0.34).toFixed(3)})`;
+        fillJaggedCrack(browSpine, browMaxW);
+        fillJaggedCrack(chestSpine, chestMaxW);
+
+        // Crisp white-violet inner jagged core along the same crack
+        ctx.fillStyle = `rgba(245, 243, 255, ${(0.56 + widen * 0.36).toFixed(3)})`;
+        fillJaggedCrack(browSpine, browMaxW * 0.46);
+        fillJaggedCrack(chestSpine, chestMaxW * 0.46);
         ctx.restore();
       }
 

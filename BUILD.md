@@ -433,6 +433,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Before a wave both rifts look the same, so only the scout report tells which one is next. In the wave the open rift glows, and the label says which one is open. (Mr. Scott and Claude, Dec 29, S-527)
 - Heart of the Rift health: Easy 0.22 with its own smaller waves, Normal 0.32, Hard 0.42, Expert 0.45 with 10% more creatures; 940 start crystals. The Chrono Tower does two fifths of its harm here, and the Gamma Ray's glow does half. (Claude, Dec 28, smart plans on the traced map, S-527)
 - Word sounds are always asked for fresh from the server, never from the browser's saved copy, so a sync never makes a word play in the computer voice. (Claude, Dec 29, S-532)
+- When the Heart of the Rift is the last to fall, the end card waits up to 2.7 seconds, so its fall and the dark pit are seen first. Every other win waits 1.5 seconds. (Claude, Dec 29, S-533)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

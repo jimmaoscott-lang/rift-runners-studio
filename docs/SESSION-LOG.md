@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-534): S-534: the Heart's crack is jagged, and its fall has no holes.
+
+## 2026-12-28 (S-533): S-533: the end card waits for the Heart's fall.
+
 ## 2026-12-28 (S-532): S-532: word sounds skip the browser's saved copy.
 
 ## 2026-12-28 (S-529): S-529: Heart of the Rift looks (the Heart, its call and its fall, Rift Champion, Photon Fortress, rifts and pit).
