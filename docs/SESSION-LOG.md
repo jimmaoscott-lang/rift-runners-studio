@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-552): S-552: new World 1 boss victory video in place of the old one (studio-code/S-552).
+
 ## 2026-12-29 (S-551): S-551: World 7 boss victory video added (studio-code/S-551).
 
 ## 2026-12-29 (S-550): S-550: World 6 boss victory video added (studio-code/S-550).

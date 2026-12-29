@@ -436,6 +436,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - When the Heart of the Rift is the last to fall, the end card waits up to 2.7 seconds, so its fall and the dark pit are seen first. Every other win waits 1.5 seconds. (Claude, Dec 29, S-533)
 - On the learning card a light is on only while its own sound is heard, in the automatic reading and on a tap. After the last word no tile stays lit. (Mr. Scott and Claude, Dec 29, S-539)
 - The one-time crystal gauge tip never talks over another voice, never opens on an open mic or in the middle of a try, and is said by Leda. It names no number, so one recording fits every world. (Mr. Scott and Claude, Dec 29, S-540)
+- Boss win videos (Mr. Scott, Dec 29): the boss win videos are being remade. Claude makes each finished file, and AI Studio puts it in place of the old one under the same name. Never edit or compress one.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
