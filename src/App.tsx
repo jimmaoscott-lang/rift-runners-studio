@@ -389,6 +389,7 @@ export default function App() {
     'w4-l5': '/assets/video/w4-boss-victory.mp4',
     'w5-l5': '/assets/video/w5-boss-victory.mp4',
     'w6-l5': '/assets/video/w6-boss-victory.mp4',
+    'w7-l5': '/assets/video/w7-boss-victory.mp4',
   };
   const bossVictoryVideoPath =
     state.scene === 'cutscene' && state.activeCutscene === 'victory'
