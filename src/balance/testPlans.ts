@@ -92,6 +92,7 @@ const SPEC: Record<DefenderType, 'a' | 'b'> = {
   photonspire: 'a',
   starfall: 'a',
   nova: 'a',
+  fortress: 'b',
   shocktrap: 'a',
 };
 
@@ -189,6 +190,9 @@ const INTEL: Partial<Record<CreatureType, DefenderType[]>> = {
   // S-505: a wide blast and a slow tower for the moths, as their card says; what hits the sky without a beam for the drake.
   gloommoth: ['nova', 'chrono', 'mortar'],
   prismdrake: ['gammaray', 'sonic', 'arclance'],
+  // S-526: what goes past the champion's shell and what goes past the Heart's, as their cards say.
+  riftchampion: ['gammaray', 'arclance', 'nova'],
+  heartrift: ['fortress', 'phasesniper', 'arclance'],
 };
 
 /** S-163: creatures in a level's waves (every difficulty) that have no INTEL entry. The Lab warns about them. */

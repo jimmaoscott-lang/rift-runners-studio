@@ -66,6 +66,9 @@ export type SpriteKey =
   | 'nova'
   | 'gloommoth'
   | 'prismdrake'
+  | 'fortress'
+  | 'riftchampion'
+  | 'heartrift'
   | 'gildedbeetle'
   | 'crystalspider'
   | 'ashtitan'
@@ -171,7 +174,7 @@ export const MAP_URLS: Record<LevelId, string> = {
   'w8-l2': '/src/assets/images/map_w8_l2_null_field_1798314298586.jpg', // S-470
   'w8-l3': '/src/assets/images/map_w8_l3_hydra_pools_1798349751704.jpg', // S-484
   'w8-l4': '/src/assets/images/map_w8_l4_blackout_hollow_1798404605990.jpg', // S-506
-  'w8-l5': '/src/assets/images/map_w8_l4_blackout_hollow_1798404605990.jpg', // S-523: stand-in until the World batch
+  'w8-l5': '/src/assets/images/map_w8_l5_heart_of_the_rift_1798502161231.jpg', // S-527
 };
 
 export const SPRITE_URLS: Record<SpriteKey, string> = {
@@ -240,6 +243,9 @@ export const SPRITE_URLS: Record<SpriteKey, string> = {
   nova: '/src/assets/images/sprite_nova_bomb_1798404861982.jpg', // S-505
   gloommoth: '/src/assets/images/sprite_gloom_moth_1798404982204.jpg', // S-505
   prismdrake: '/src/assets/images/sprite_prism_drake_1798405163249.jpg', // S-505
+  fortress: '/src/assets/images/sprite_photon_fortress_1798502295624.jpg', // S-526
+  riftchampion: '/src/assets/images/sprite_rift_champion_1798502549541.jpg', // S-526
+  heartrift: '/src/assets/images/sprite_rift_behemoth_1798512013508.jpg', // S-526
   ashtitan: '/src/assets/images/sprite_ash_titan_1797526822645.jpg',
   fireelemental: '/src/assets/images/sprite_fire_elemental_1797526916910.jpg',
   shocktrap: '/src/assets/images/sprite_shock_trap_1797476106988.jpg',
@@ -330,6 +336,9 @@ const SPRITE_HOLES: Partial<Record<SpriteKey, [number, number][]>> = {
   vaultdrake: [[0.678, 0.699]],
   // S-491: between the Rift Hydra's necks, and behind its front leg.
   rifthydra: [[0.678, 0.222], [0.513, 0.316], [0.451, 0.775]],
+  // S-526: between the Rift Champion's body and its staff; between the Heart's front and back legs.
+  riftchampion: [[0.643, 0.546]],
+  heartrift: [[0.469, 0.828]],
 };
 
 function cutoutWhiteBackground(img: HTMLImageElement, maxDim = 320, holes: [number, number][] = []): SpriteAsset {

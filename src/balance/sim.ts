@@ -33,6 +33,7 @@ import {
   ERUPTION_RULES,
   OVERLORD_RULES,
   KEEPER_RULES,
+  HEART_RULES,
   startTargetMode,
   HERO_POWERS,
   HeroPowerId,
@@ -2530,6 +2531,13 @@ class HeadlessBattleSim {
         if (k < KEEPER_RULES.sandAt.length && cr.hp / Math.max(1, cr.maxHp) < KEEPER_RULES.sandAt[k]) {
           cr.summonsUsed += 1;
           cr.sandUntil = this.simClock + KEEPER_RULES.sandSeconds;
+        }
+      } else if (cr.type === 'heartrift') {
+        // S-526 The call (as in the game): under each share in HEART_RULES.callAt a Rift Champion steps out of each side rift.
+        const k = cr.summonsUsed;
+        if (k < HEART_RULES.callAt.length && cr.hp / Math.max(1, cr.maxHp) < HEART_RULES.callAt[k]) {
+          cr.summonsUsed += 1;
+          for (const road of HEART_RULES.callRoads) this.spawnCreature('riftchampion', HEART_RULES.callHp, 0, 0, false, road);
         }
       } else if (cr.type === 'ironwarden') {
         // Iron Warden boss: Iron Aegis shield slam + Cinder Imp summons (lines 2238-2278)

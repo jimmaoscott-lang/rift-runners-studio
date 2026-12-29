@@ -377,6 +377,21 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     esDoes: 'El robot que manda en la fortaleza. Es enorme y lento, con una capa de metal y un escudo. Si lo hieres, envía una escolta que vuela a su lado.',
     esBeats: 'Un rayo puede atravesar el escudo. Nadie puede sujetarlo.',
   },
+  // S-526 (Claude, W8-L5 brief). New Spanish lines for the Spanish teacher review.
+  heartrift: {
+    id: 'heartrift',
+    does: 'The beast that opens each rift. It comes up out of the pit in the final wave. It is huge and slow, and a thick shell stops most of each shot. When it is hurt, it sends for help: champions march out of the west rift and the east rift.',
+    beats: 'A photon blast goes past the shell. Keep some towers on the last road for the champions.',
+    esDoes: 'La bestia que abre cada rift. Sale del pozo en la última oleada. Es enorme y lenta, y un escudo grueso para casi todo cada disparo. Cuando la hieres, pide ayuda: salen campeones del rift del oeste y del rift del este.',
+    esBeats: 'Una explosión de fotones atraviesa el escudo. Deja algunas torres en el último camino para los campeones.',
+  },
+  riftchampion: {
+    id: 'riftchampion',
+    does: 'The strongest beast that fights for the heart. It has a thick coat and a shell, so most shots do not hurt it much.',
+    beats: 'A slow ring gives each tower more time to hit it. A zap, a beam or a photon blast goes past the shell.',
+    esDoes: 'La bestia más fuerte que pelea por el corazón. Tiene una capa gruesa y un escudo, así que casi ningún disparo le hace mucho daño.',
+    esBeats: 'Un anillo que frena les da a las torres más tiempo para darle. Una descarga eléctrica, un rayo láser o una explosión de fotones atraviesan el escudo.',
+  },
   // S-505 (Claude, W8-L4 brief). New Spanish lines for the Spanish teacher review.
   gloommoth: {
     id: 'gloommoth',

@@ -20,6 +20,7 @@ import {
   ERUPTION_RULES,
   OVERLORD_RULES,
   KEEPER_RULES,
+  HEART_RULES,
   startTargetMode,
   HARPOON_RULES,
   HEALER_RULES,
@@ -342,6 +343,10 @@ interface CreatureRuntime {
   /** S-281 look-only timers: Ashfall Titan Eruption slam crouch and Fire Elemental ground climb-out. */
   slamT?: number;
   emergeT?: number;
+  /** S-529 look-only timers for Heart of the Rift: ~1s pit climb-out and smooth once-per-threshold crack widening (0 -> 1 -> 2). */
+  heartClimbT?: number;
+  heartCrackStage?: number;
+  heartCrackVis?: number;
   /** S-294 look-only heading & smooth turn bank for Sky Glider and Jet Trooper (no flapping; off in calm motion). */
   glideHeading?: number;
   glideTilt?: number;
@@ -493,6 +498,9 @@ interface RingEffect {
   starfallStyle?: boolean;
   /** S-508 look-only flags: the Nova Bomb's ring, pale blue with a dark blue edge so it shows on the pale road (novaTight for Nova Shell). */
   novaStyle?: boolean;
+  /** S-526 / S-529 look-only flags: the Photon Fortress's ring, pale gold with a dark brown edge so it shows on the pale road. */
+  fortressStyle?: boolean;
+  fortressSpec?: 'base' | 'a' | 'b';
   novaTight?: boolean;
 }
 
@@ -705,6 +713,10 @@ class SmoothPath {
   }
 }
 
+/** S-527: where the shared rift label sits on Heart of the Rift: on the rock above the east half of the road, clear of both rifts and of the
+ *  Heart's name when it comes up out of the pit. */
+const RIFT_TURNS_LABEL = { x: 905, y: 122 };
+
 export class BattleEngine {
   private container: HTMLElement;
   private canvas: HTMLCanvasElement;
@@ -801,7 +813,13 @@ export class BattleEngine {
   private wraithBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; solidVis: number }> = [];
   private hulkBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private nullSwarmBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
-  private mirrorKnightBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
+  private mirrorKnightBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; champion?: boolean }> = []; // S-526: champion
+  private heartBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = []; // S-526 / S-529
+  /** S-529 look-only: thin pale-violet lines of light from the Heart to each side rift when it calls for help (fades once in 0.5s). */
+  private heartCallLines: Array<{ sx: number; sy: number; tx: number; ty: number; age: number; life: number }> = [];
+  /** S-529 look-only: once the Heart falls, the pit light dims out smoothly for the rest of the battle. */
+  private heartFallen = false;
+  private heartPitDim = 0;
   private hydraBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
   private shadeLordBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number; alpha: number }> = [];
   private mothBreakups: Array<{ x: number; y: number; facingLeft: boolean; age: number; life: number }> = [];
@@ -1279,7 +1297,9 @@ export class BattleEngine {
       };
     }
     if (this.riftsPos.some((rp) => Math.hypot(wx - rp.x, wy - rp.y) < 72)) {
-      return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to Rift', kind: 'tower' };
+      // S-527: the third road of Heart of the Rift starts in the pit.
+      const inPit = Boolean(this.level.pitLight) && Math.hypot(wx - this.riftsPos[2].x, wy - this.riftsPos[2].y) < 72;
+      return { x: wx, y: wy, s: 0, valid: false, reason: inPit ? 'No tower can stand on the pit' : 'Too close to Rift', kind: 'tower' };
     }
     if (Math.hypot(wx - this.campPos.x, wy - this.campPos.y) < 78) {
       return { x: wx, y: wy, s: 0, valid: false, reason: 'Too close to Anchor', kind: 'tower' };
@@ -2402,21 +2422,24 @@ export class BattleEngine {
     for (let k = 1; k < this.paths.length; k++) {
       if (!this.riftOpened[k] && this.spawnQueue.some((tk) => tk.path === k)) {
         this.riftOpened[k] = true;
+        if (this.level.riftsTakeTurns) continue; // S-527: the glow and the label say which rift is open
         this.flashRift(k);
         this.riftOpenLineAt = 4.0;
       }
     }
 
-    this.rings.push({
-      x: this.riftPos.x,
-      y: this.riftPos.y,
-      r0: 18,
-      r1: 150,
-      color: this.bonusActive ? '#38e0ff' : '#e879f9',
-      lineWidth: 5,
-      age: 0,
-      life: 0.75,
-    });
+    // S-527: with rifts that take turns the ring opens at each rift that sends creatures in this wave.
+    for (const rp of this.level.riftsTakeTurns ? this.riftsPos.filter((_r, k) => k < 2 && this.spawnQueue.some((tk) => tk.path === k)) : [this.riftPos])
+      this.rings.push({
+        x: rp.x,
+        y: rp.y,
+        r0: 18,
+        r1: 150,
+        color: this.bonusActive ? '#38e0ff' : '#e879f9',
+        lineWidth: 5,
+        age: 0,
+        life: 0.75,
+      });
 
     sound.setMusic('battle');
     sound.sfx('waveStart');
@@ -2550,9 +2573,12 @@ export class BattleEngine {
       supportTrackedBy: new Set<DefenderType>(),
       supportTrackedByDefIds: new Set<string>(),
       foamSourceDef: null,
+      heartClimbT: type === 'heartrift' && startS === 0 ? 1.05 : undefined,
+      heartCrackStage: type === 'heartrift' ? 0 : undefined,
+      heartCrackVis: type === 'heartrift' ? 0 : undefined,
     };
     this.creatures.push(cr);
-    if (startS === 0) {
+    if (startS === 0 && type !== 'heartrift') {
       const rp = this.riftsPos[road] || this.riftPos;
       this.spawnBurst(rp.x, rp.y, cfg.isBoss ? '#fbbf24' : '#e879f9', cfg.isBoss ? 18 : 8);
     }
@@ -2735,12 +2761,18 @@ export class BattleEngine {
     const blast = !opts?.isDot && Boolean((DEFENDERS as Record<string, any>)[hitBy]?.levels?.[2]?.splash);
     const shieldHit = Boolean(cfg.shielded) && dType !== 'electric' && dType !== 'laser' && dType !== 'true' && !blast;
     if (shieldHit) {
-      if (cr.type === 'overlord' || cr.type === 'vaultkeeper') {
+      if (cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'heartrift') {
         // S-365 and S-367 look (S-437: the Vault Keeper too): brighten the Overlord's shell ring softly for ~0.3s, at most once a second of real time at
         // any battle speed, however many towers hit it. In calm motion the ring stays steady.
         if (!this.isCalmMotion() && this.clock - (cr.shellRingAt ?? -9) >= 1) {
           cr.shellRingAt = this.clock;
           cr.shieldShimmerTimer = 0.3;
+        }
+      } else if (cr.type === 'riftchampion') {
+        // S-529 look: when a shot is cut by the Rift Champion's shell, its round shield edge shines softly once (off in calm motion, rate-limited so rapid hits never blink).
+        if (!this.isCalmMotion() && this.clock - (cr.shellRingAt ?? -9) >= 0.75) {
+          cr.shellRingAt = this.clock;
+          cr.shieldShimmerTimer = 0.36;
         }
       } else if (!this.isCalmMotion()) {
         // S-255 look: glassy shimmer on the Obsidian Knight when its shield halves a hit (off in calm motion)
@@ -2889,10 +2921,10 @@ export class BattleEngine {
           ? '#e4c38c'
           : cr.type === 'vaultkeeper'
           ? '#fcd34d'
-          : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight' || cr.type === 'rifthydra' || cr.type === 'shadelord' || cr.type === 'gloommoth' || cr.type === 'prismdrake'
+          : cr.type === 'riftwraith' || cr.type === 'voidhulk' || cr.type === 'nullswarm' || cr.type === 'mirrorknight' || cr.type === 'rifthydra' || cr.type === 'shadelord' || cr.type === 'gloommoth' || cr.type === 'prismdrake' || cr.type === 'riftchampion' || cr.type === 'heartrift'
           ? '#a78bfa'
           : '#a3e635';
-      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight' && cr.type !== 'rifthydra' && cr.type !== 'shadelord' && cr.type !== 'gloommoth' && cr.type !== 'prismdrake') {
+      if (cr.type !== 'crystalspider' && cr.type !== 'shadowtwin' && cr.type !== 'vaultkeeper' && cr.type !== 'riftwraith' && cr.type !== 'voidhulk' && cr.type !== 'nullswarm' && cr.type !== 'mirrorknight' && cr.type !== 'rifthydra' && cr.type !== 'shadelord' && cr.type !== 'gloommoth' && cr.type !== 'prismdrake' && cr.type !== 'riftchampion' && cr.type !== 'heartrift') {
         this.spawnBurst(cr.x, cr.y - 12, burstCol, cr.type === 'overlord' ? (this.isCalmMotion() ? 0 : 12) : cfg.isBoss ? 36 : 14);
       }
       if (killPay > 0) this.spawnFloatingText(cr.x, cr.y - 52, `+${killPay}`, '#38e0ff', cfg.isBoss ? 1.35 : 0.95);
@@ -3030,6 +3062,8 @@ export class BattleEngine {
             ? 'THE OVERLORD FALLS!'
             : cr.type === 'vaultkeeper'
             ? 'THE KEEPER FALLS!'
+            : cr.type === 'heartrift'
+            ? 'THE HEART BREAKS!'
             : 'THORNKING FALLS!';
         if (cr.type === 'overlord') {
           // S-365 look: the Overlord drops to one knee and breaks apart over ~1s with a soft blue glow (no white screen, no flash).
@@ -3067,6 +3101,12 @@ export class BattleEngine {
             age: 0,
             life: 1.05,
           });
+          this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
+        } else if (cr.type === 'heartrift') {
+          // S-529 look (replaces S-526 look): the Heart stops, raises its head, the crack opens and dims out, its front legs fold, and the beast
+          // comes apart like dark glass (mane first, then body) into large dull black shards over ~1.8s. Then the pit light goes out. No flash, no shake.
+          this.heartBreakups.push({ x: cr.x, y: cr.y, facingLeft: cr.vx < -0.05, age: 0, life: 1.85 });
+          this.heartFallen = true;
           this.spawnFloatingText(cr.x, cr.y - 96, bossTitle, '#fbbf24', 1.45);
         } else {
           this.spawnExplosion(cr.x, cr.y - 26, 175, 'boss', { shake: 15, crater: true });
@@ -3121,6 +3161,9 @@ export class BattleEngine {
           age: 0,
           life: 0.56,
         });
+      } else if (cr.type === 'riftchampion') {
+        // S-526 look: AI Studio may restyle. The Rift Champion sinks to one knee and its plates come apart, as the Mirror Knight's do.
+        this.mirrorKnightBreakups.push({ x: cr.x, y: cr.y, facingLeft: cr.vx < -0.05, age: 0, life: 0.7, champion: true });
       } else if (cr.type === 'mirrorknight') {
         // S-472 look: Mirror Knight sinks to one knee and its mirrored plates crumble softly over ~0.6s (no bright flash).
         this.mirrorKnightBreakups.push({
@@ -3445,6 +3488,11 @@ export class BattleEngine {
     this.hulkBreakups = [];
     this.nullSwarmBreakups = [];
     this.mirrorKnightBreakups = [];
+    this.heartBreakups = []; // S-526 / S-529
+    this.heartCallLines = []; // S-529
+    this.heartFallen = false; // S-529
+    this.heartPitDim = 0; // S-529
+    this.riftGlow = [0, 0];
     this.hydraBreakups = [];
     this.shadeLordBreakups = [];
     this.mothBreakups = [];
@@ -3914,6 +3962,18 @@ export class BattleEngine {
       // S-281 look-only timers and ambient embers/smoke (off in calm motion)
       if ((cr.slamT || 0) > 0) cr.slamT = Math.max(0, (cr.slamT || 0) - dt);
       if ((cr.emergeT || 0) > 0) cr.emergeT = Math.max(0, (cr.emergeT || 0) - dt);
+      // S-529 look-only: Heart of the Rift ~1s climb out of the pit, and slow once-per-threshold widening of its one crack under 2/3 and 1/3 HP.
+      if ((cr.heartClimbT || 0) > 0) cr.heartClimbT = Math.max(0, (cr.heartClimbT || 0) - dt);
+      if (cr.type === 'heartrift') {
+        const hpFrac = cr.hp / Math.max(1, cr.maxHp);
+        const stage = hpFrac < HEART_RULES.callAt[1] ? 2 : hpFrac < HEART_RULES.callAt[0] ? 1 : 0;
+        const target = Math.max(cr.heartCrackStage || 0, stage);
+        cr.heartCrackStage = target;
+        const cur = cr.heartCrackVis || 0;
+        if (cur < target) {
+          cr.heartCrackVis = this.isCalmMotion() ? target : Math.min(target, cur + dt / 1.15);
+        }
+      }
       if (!this.isCalmMotion()) {
         if (cr.type === 'ashtitan') {
           // Slow dark ash smoke drifting up from the Titan's shoulders
@@ -4208,6 +4268,29 @@ export class BattleEngine {
           cr.summonsUsed += 1;
           cr.sandT = KEEPER_RULES.sandSeconds;
           this.spawnFloatingText(cr.x, cr.y - 124, 'TURNS TO SAND!', '#f5e1bc', 1.1);
+        }
+      } else if (cr.type === 'heartrift') {
+        // S-526 The Heart of the Rift. The call: under each share of its health in HEART_RULES.callAt one Rift Champion steps out of each
+        // side rift. Same rule as the Balance Lab. No flash and no shake.
+        const k = cr.summonsUsed;
+        if (k < HEART_RULES.callAt.length && cr.hp / Math.max(1, cr.maxHp) < HEART_RULES.callAt[k]) {
+          cr.summonsUsed += 1;
+          for (const road of HEART_RULES.callRoads) {
+            this.spawnCreature('riftchampion', HEART_RULES.callHp, 0, 0, false, road);
+            const at = this.paths[road].pointAt(0.03);
+            this.spawnFloatingText(at.x, at.y + 24, 'CHAMPION!', '#ddd6fe', 1.1);
+            // S-529 look: one thin pale violet line of light runs from the Heart to each side rift and fades once in 0.5s.
+            const rp = this.riftsPos[road] || this.paths[road].pointAt(0);
+            this.heartCallLines.push({
+              sx: cr.x,
+              sy: cr.y - 84,
+              tx: rp.x,
+              ty: rp.y,
+              age: 0,
+              life: 0.5,
+            });
+          }
+          this.spawnFloatingText(cr.x, cr.y - 128, 'IT CALLS FOR HELP!', '#ddd6fe', 1.1);
         }
       } else if (cr.type === 'ashtitan') {
         // S-279 The Ashfall Titan. Eruption: under each share of its health in ERUPTION_RULES.callAt it slams the ground.
@@ -4865,7 +4948,8 @@ export class BattleEngine {
             sound.sfx('cannonFire', 60);
           }
         }
-      } else if (def.type === 'nova') {
+      } else if (def.type === 'nova' || def.type === 'fortress') {
+        // S-526: the Photon Fortress fires the same way: its own numbers, a very long reach, and a ball of light in place of a shell.
         // S-505 Nova Bomb: ground and air. One big shell flies in an arc to the creature it picks and bursts over the splash where it
         // lands. True damage, so no coat, shell or sand cuts it. Target and timing match the Balance Lab (an Ember Cannon shot). Change
         // no number here without Claude.
@@ -4894,7 +4978,7 @@ export class BattleEngine {
               target,
               progress: 0,
               duration: Math.max(0.28, Math.min(0.58, Math.hypot(target.x - def.pad.x, target.y - def.pad.y) / 560)),
-              arcHeight: 150, // S-505 look: AI Studio may restyle (a high, calm arc)
+              arcHeight: def.type === 'fortress' ? 210 : 150, // S-505 look: AI Studio may restyle (a high, calm arc)
               dmg: st.dmg || 193.6,
               splashRadius: (st.splash || 5) * this.RANGE_UNIT_PX,
               color: '#bfdbfe',
@@ -7690,6 +7774,26 @@ export class BattleEngine {
           const calm = this.isCalmMotion();
           const isSupernova = p.sourceDef?.spec === 'a';
           const isNovaShell = p.sourceDef?.spec === 'b';
+          // S-529 look (replaces S-526 look): The Photon Fortress: one wide soft pale gold ring with a dark brown under-edge, opening to the exact
+          // edge of the blast and fading once in 0.8s, with a light gold wash inside. Dawn Fortress ('a') gets a larger ring; Final Light ('b') gets a tight ring.
+          if (p.sourceDef?.type === 'fortress') {
+            const fSpec: 'base' | 'a' | 'b' = isSupernova ? 'a' : isNovaShell ? 'b' : 'base';
+            this.rings.push({
+              x: p.tx,
+              y: p.ty,
+              r0: calm ? r : Math.min(fSpec === 'b' ? 16 : 24, r * 0.14),
+              r1: r,
+              color: fSpec === 'b' ? '#fef08a' : '#fde68a',
+              lineWidth: calm ? (fSpec === 'b' ? 2.8 : fSpec === 'a' ? 3.8 : 3.2) : fSpec === 'b' ? 3.0 : fSpec === 'a' ? 5.0 : 4.0,
+              age: 0,
+              life: 0.8,
+              fillAlpha: calm ? 0 : fSpec === 'b' ? 0.09 : fSpec === 'a' ? 0.15 : 0.125,
+              still: calm,
+              photonStyle: true,
+              fortressStyle: true,
+              fortressSpec: fSpec,
+            });
+          } else
           this.rings.push({
             x: p.tx,
             y: p.ty,
@@ -7708,7 +7812,7 @@ export class BattleEngine {
           for (const cr of this.creatures) {
             if (!cr.alive) continue;
             if (Math.hypot(cr.x - p.tx, cr.y - p.ty) <= r) {
-              this.damageCreature(cr, p.dmg, { damageType: 'true', source: 'nova', sourceDef: p.sourceDef });
+              this.damageCreature(cr, p.dmg, { damageType: 'true', source: p.sourceDef?.type === 'fortress' ? 'fortress' : 'nova', sourceDef: p.sourceDef });
             }
           }
           sound.sfx('explosion', 60);
@@ -9106,6 +9210,23 @@ export class BattleEngine {
       }
     }
 
+    for (let i = this.heartBreakups.length - 1; i >= 0; i--) {
+      const fx = this.heartBreakups[i]; // S-526 / S-529
+      fx.age += dt;
+      if (fx.age >= fx.life) this.heartBreakups.splice(i, 1);
+    }
+    for (let i = this.heartCallLines.length - 1; i >= 0; i--) {
+      const ln = this.heartCallLines[i]; // S-529
+      ln.age += dt;
+      if (ln.age >= ln.life) this.heartCallLines.splice(i, 1);
+    }
+    if (this.heartFallen && this.heartPitDim < 1) {
+      // S-529 look: once the Heart falls and its shards sink, the pit light dims smoothly out for the rest of the battle.
+      const stillBreaking = this.heartBreakups.some((fx) => fx.age < fx.life * 0.62);
+      if (!stillBreaking) {
+        this.heartPitDim = this.isCalmMotion() ? 1 : Math.min(1, this.heartPitDim + dt / 1.1);
+      }
+    }
     for (let i = this.mirrorKnightBreakups.length - 1; i >= 0; i--) {
       const fx = this.mirrorKnightBreakups[i];
       fx.age += dt;
@@ -9286,9 +9407,10 @@ export class BattleEngine {
     this.drawRiverShimmer(ctx);
 
     // 3. Swirling Rift Portal vortex at upper-left
-    this.drawRiftPortal(ctx);
+    if (this.level.riftsTakeTurns) this.drawRiftTurns(ctx); // S-527
+    else this.drawRiftPortal(ctx);
     // S-161: a second rift shows once it has opened. S-161 look: AI Studio may restyle.
-    for (let k = 1; k < this.riftsPos.length; k++) {
+    for (let k = 1; k < this.riftsPos.length && !this.level.riftsTakeTurns; k++) {
       if (this.riftOpened[k] && !this.sharesFirstRift(k)) this.drawRiftPortal(ctx, this.riftsPos[k]);
     }
 
@@ -9314,6 +9436,7 @@ export class BattleEngine {
     this.drawNetCasts(ctx);
     this.drawSkyBeams(ctx);
     this.drawIonBeams(ctx);
+    this.drawHeartCallLines(ctx);
     this.drawLightningArcs(ctx);
     this.drawMeteors(ctx);
     this.drawExplosions(ctx);
@@ -9351,6 +9474,107 @@ export class BattleEngine {
       ctx.lineTo(x + pt.tx * rp.len * 0.5, y + pt.ty * rp.len * 0.5);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  // S-527: is rift k open now? In a wave, while it still has creatures to send or one of its creatures is close to it.
+  private riftIsOpen(k: number): boolean {
+    if (this.phase !== 'wave') return false;
+    return this.spawnQueue.some((tk) => tk.path === k) || this.creatures.some((cr) => cr.alive && cr.pathIdx === k && cr.s < 0.12);
+  }
+
+  // S-529 look (replaces S-527 look): Rifts that take turns (Heart of the Rift). Between waves both rifts look identical and dim.
+  // The open rift is clearly brighter (smoothly rising over ~0.5s, zero shadowBlur, never blinks). The pit light swells slowly once every
+  // 3.2 seconds (steady in calm motion), and goes out smoothly for the rest of the battle once the Heart falls.
+  private riftGlow: number[] = [0, 0];
+  private riftGlowAt = 0;
+  private drawRiftTurns(ctx: CanvasRenderingContext2D) {
+    const calm = this.isCalmMotion();
+    const step = Math.max(0, Math.min(0.1, this.clock - this.riftGlowAt)) / 0.5;
+    this.riftGlowAt = this.clock;
+    const idlePulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / 3.2);
+    for (let k = 0; k < 2; k++) {
+      this.riftGlow[k] = Math.max(0, Math.min(1, this.riftGlow[k] + (this.riftIsOpen(k) ? step : -step)));
+      const open = this.riftGlow[k];
+      const rp = this.riftsPos[k];
+      if (!rp) continue;
+
+      ctx.save();
+      ctx.translate(rp.x, rp.y);
+
+      // Soft ambient glow: dim and identical on both rifts before a wave; clearly wide and bright when open (zero shadowBlur)
+      const glowR = 54 + 52 * open + (calm ? 0 : 4 * open * idlePulse);
+      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, glowR);
+      grad.addColorStop(0, `rgba(245, 232, 255, ${(0.14 + 0.78 * open).toFixed(3)})`);
+      grad.addColorStop(0.32, `rgba(216, 118, 252, ${(0.12 + 0.62 * open).toFixed(3)})`);
+      grad.addColorStop(0.68, `rgba(126, 34, 206, ${(0.08 + 0.3 * open).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Quiet slow-turning arcane rings (identical angle/phase on both rifts when closed; brighter and steadier when open; still in calm motion)
+      ctx.save();
+      ctx.scale(1, 0.68);
+      const outerSpin = calm ? 0.45 : this.clock * (0.45 + 0.75 * open);
+      ctx.rotate(outerSpin);
+      ctx.strokeStyle = `rgba(233, 213, 255, ${(0.16 + 0.68 * open).toFixed(3)})`;
+      ctx.lineWidth = 2.2 + 1.8 * open;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 38 + 14 * open, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const innerSpin = calm ? -0.9 : -this.clock * (0.8 + 1.3 * open);
+      ctx.rotate(innerSpin - outerSpin);
+      ctx.strokeStyle = `rgba(192, 132, 252, ${(0.18 + 0.72 * open).toFixed(3)})`;
+      ctx.lineWidth = 1.8 + 1.4 * open;
+      ctx.setLineDash([10, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24 + 10 * open, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Central rift tear core: faint dark-violet slit when dormant, bright pale violet-white core when open (zero shadowBlur)
+      if (open > 0.04) {
+        ctx.fillStyle = `rgba(232, 121, 249, ${(0.55 * open).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 14 * open, 26 * open, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(250, 245, 255, ${(0.92 * open).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 8 * open, 18 * open, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 7, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    const pit = this.level.pitLight;
+    const pitAlive = Math.max(0, 1 - this.heartPitDim);
+    if (!pit || pitAlive <= 0.005) return;
+    // Slow gentle swell once every 3.2 seconds (never faster than 2.6s; steady in calm motion)
+    const beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / 3.2);
+    ctx.save();
+    ctx.translate(pit.at[0] * MAP_W, pit.at[1] * MAP_H);
+    ctx.scale(1, pit.ry / pit.rx);
+    const outerR = pit.rx * (1.06 + 0.1 * beat);
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, outerR);
+    g.addColorStop(0, `rgba(245, 243, 255, ${(pitAlive * (0.34 + 0.22 * beat)).toFixed(3)})`);
+    g.addColorStop(0.45, `rgba(196, 181, 253, ${(pitAlive * (0.24 + 0.16 * beat)).toFixed(3)})`);
+    g.addColorStop(0.76, `rgba(139, 92, 246, ${(pitAlive * (0.12 + 0.08 * beat)).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(109, 40, 217, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -9622,7 +9846,7 @@ export class BattleEngine {
             ? 106
             : this.buildSel === 'rail' || this.buildSel === 'harpoon' || this.buildSel === 'laser' || this.buildSel === 'arclance' || this.buildSel === 'gammaray' || this.buildSel === 'ion' || this.buildSel === 'phasesniper' || this.buildSel === 'photon' || this.buildSel === 'starfall'
             ? 104
-            : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'photonspire' || this.buildSel === 'drone'
+            : this.buildSel === 'tesla' || this.buildSel === 'prism' || this.buildSel === 'photonspire' || this.buildSel === 'fortress' || this.buildSel === 'drone'
             ? 108
             : this.buildSel === 'ember' || this.buildSel === 'acid' || this.buildSel === 'foam' || this.buildSel === 'flak' || this.buildSel === 'flame' || this.buildSel === 'mortar' || this.buildSel === 'cryo' || this.buildSel === 'rocket' || this.buildSel === 'missile' || this.buildSel === 'plasma' || this.buildSel === 'nova'
             ? 104
@@ -9959,6 +10183,7 @@ export class BattleEngine {
       items.push({ y: fx.y + 1, draw: () => this.drawNullSwarmBreakup(ctx, fx) });
     }
 
+    for (const fx of this.heartBreakups) items.push({ y: fx.y - 2, draw: () => this.drawHeartBreakup(ctx, fx) }); // S-526
     for (const fx of this.mirrorKnightBreakups) {
       items.push({ y: fx.y + 1, draw: () => this.drawMirrorKnightBreakup(ctx, fx) });
     }
@@ -10811,7 +11036,7 @@ export class BattleEngine {
         ? 106
         : def.type === 'rail' || def.type === 'harpoon' || def.type === 'laser' || def.type === 'arclance' || def.type === 'gammaray' || def.type === 'ion' || def.type === 'phasesniper' || def.type === 'photon' || def.type === 'starfall'
         ? 104
-        : def.type === 'tesla' || def.type === 'prism' || def.type === 'photonspire'
+        : def.type === 'tesla' || def.type === 'prism' || def.type === 'photonspire' || def.type === 'fortress'
         ? 108
         : def.type === 'drone'
         ? 76
@@ -10931,6 +11156,43 @@ export class BattleEngine {
             ctx.fillStyle = '#f0f9ff';
             ctx.beginPath();
             ctx.arc(cx, cy, drawW * (0.035 + loadEase * 0.032), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // S-529 look (replaces S-526 look): The Photon Fortress's lamp goes dark right after a shot and grows slowly brighter, once, until the
+      // next shot. Keep the dark shade over the tall glass column so the brightening is unmistakably clear; off when jammed and in calm motion.
+      if (def.type === 'fortress' && (def.jamTimer || 0) <= 0 && !this.isCalmMotion()) {
+        const rate = this.getDefenderStats(def).rate || 0.125;
+        const period = 1 / Math.max(0.01, rate);
+        const load = Math.max(0, Math.min(1, 1 - Math.max(0, def.cd) / period));
+        const ease = load * load * (3 - 2 * load);
+        const lampW = drawW * 0.24;
+        const lampH = drawH * 0.3;
+        const lampY = -drawH * 0.705;
+        // Dark shade lying cleanly over the painted glass cylinder right after a shot, lifting steadily as the lamp charges
+        if (ease < 0.98) {
+          ctx.save();
+          ctx.globalAlpha = 0.78 * (1 - ease);
+          ctx.fillStyle = '#161311';
+          this.roundRect(ctx, -lampW * 0.5, lampY - lampH * 0.5, lampW, lampH, 4);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Soft steady gold lamp glow growing once from dim to full readiness (cached offscreen sprite, zero shadowBlur, no blink)
+        if (ease > 0.02) {
+          const glow = this.getFortressGlowSprite();
+          const specBoost = def.spec === 'a' ? 1.12 : def.spec === 'b' ? 0.92 : 1.0;
+          const gw = drawW * (0.36 + ease * 0.8) * specBoost;
+          ctx.save();
+          ctx.globalAlpha = 0.06 + ease * 0.68;
+          ctx.drawImage(glow, -gw * 0.5, lampY - gw * 0.5, gw, gw);
+          if (ease > 0.35) {
+            ctx.globalAlpha = (ease - 0.35) * 0.72;
+            ctx.fillStyle = '#fffbeb';
+            this.roundRect(ctx, -lampW * 0.28, lampY - lampH * 0.42, lampW * 0.56, lampH * 0.84, 3);
             ctx.fill();
           }
           ctx.restore();
@@ -11706,6 +11968,84 @@ export class BattleEngine {
 
   // S-508 look: pre-bake one soft pale blue-white core glow for Nova Bomb loading (zero per-frame gradients or shadowBlur).
   private novaCoreGlowCache: HTMLCanvasElement | null = null;
+  // S-526 / S-529 look: soft pale-gold light round the Photon Fortress's lamp, drawn once and reused.
+  private fortressGlowCache: HTMLCanvasElement | null = null;
+  private getFortressGlowSprite(): HTMLCanvasElement {
+    if (this.fortressGlowCache) return this.fortressGlowCache;
+    const off = document.createElement('canvas');
+    off.width = 96;
+    off.height = 96;
+    const c = off.getContext('2d')!;
+    const grad = c.createRadialGradient(48, 48, 2, 48, 48, 48);
+    grad.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+    grad.addColorStop(0.32, 'rgba(253, 230, 138, 0.66)');
+    grad.addColorStop(0.68, 'rgba(245, 158, 11, 0.22)');
+    grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 96, 96);
+    this.fortressGlowCache = off;
+    return off;
+  }
+
+  // S-529 look: pre-baked pale-gold light orb with a crisp dark bronze-brown edge for Photon Fortress shots
+  // (base, Dawn Fortress 'a' larger orb, Final Light 'b' smaller denser orb). Zero per-frame blur or gradient allocs.
+  private fortressOrbCache = new Map<'base' | 'a' | 'b', HTMLCanvasElement>();
+  private getFortressOrbSprite(variant: 'base' | 'a' | 'b'): HTMLCanvasElement {
+    const cached = this.fortressOrbCache.get(variant);
+    if (cached) return cached;
+
+    const rad = variant === 'a' ? 20 : variant === 'b' ? 12.5 : 15.5;
+    const rimPad = variant === 'b' ? 2.8 : 3.0;
+    const size = Math.ceil((rad + rimPad + 2) * 2);
+    const mid = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const c = off.getContext('2d')!;
+
+    // Crisp dark bronze-brown outer edge so pale gold reads sharply over both pale road and dark basalt
+    c.fillStyle = variant === 'b' ? '#2b1a05' : '#3d2707';
+    c.beginPath();
+    c.arc(mid, mid, rad + rimPad, 0, Math.PI * 2);
+    c.fill();
+
+    // Warm golden-amber outer body transitioning to luminous pale gold
+    const bodyGrad = c.createRadialGradient(mid - rad * 0.2, mid - rad * 0.2, rad * 0.08, mid, mid, rad);
+    if (variant === 'b') {
+      // Final Light: smaller, denser, concentrated white-gold core
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.46, '#fef3c7');
+      bodyGrad.addColorStop(0.76, '#f59e0b');
+      bodyGrad.addColorStop(1, '#92400e');
+    } else if (variant === 'a') {
+      // Dawn Fortress: larger, broader radiant pale gold sphere
+      bodyGrad.addColorStop(0, '#fffbeb');
+      bodyGrad.addColorStop(0.45, '#fde68a');
+      bodyGrad.addColorStop(0.82, '#f59e0b');
+      bodyGrad.addColorStop(1, '#b45309');
+    } else {
+      bodyGrad.addColorStop(0, '#fffbeb');
+      bodyGrad.addColorStop(0.42, '#fde68a');
+      bodyGrad.addColorStop(0.8, '#f59e0b');
+      bodyGrad.addColorStop(1, '#a16207');
+    }
+    c.fillStyle = bodyGrad;
+    c.beginPath();
+    c.arc(mid, mid, rad, 0, Math.PI * 2);
+    c.fill();
+
+    // Subtle cream-white upper crescent highlight
+    c.strokeStyle = 'rgba(255, 251, 235, 0.55)';
+    c.lineWidth = variant === 'b' ? 1.4 : 1.8;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(mid, mid, rad * 0.72, Math.PI * 1.12, Math.PI * 1.56);
+    c.stroke();
+
+    this.fortressOrbCache.set(variant, off);
+    return off;
+  }
+
   private getNovaCoreGlowSprite(): HTMLCanvasElement {
     if (this.novaCoreGlowCache) return this.novaCoreGlowCache;
     const size = 40;
@@ -12689,26 +13029,288 @@ export class BattleEngine {
     ctx.restore();
   }
 
-  // S-472 look: Mirror Knight sinks to one knee and its mirrored plates crumble softly over ~0.6s (no bright flash; calm motion fades gently in place).
-  private drawMirrorKnightBreakup(
-    ctx: CanvasRenderingContext2D,
-    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }
-  ) {
-    const sprite = this.sprites?.sprites['mirrorknight'];
+  // S-529 look (replaces S-526 look): the Heart of the Rift stops, raises its head, the crack opens from brow through chest and dims to nothing,
+  // its front legs fold, and the whole beast comes apart like dark glass (mane first, then body) into large dull black shards sinking and fading
+  // over ~1.8s. Calm and monumental: no flash, no white screen, no bright burst, no shake. Calm motion: fades cleanly in place.
+  private drawHeartBreakup(ctx: CanvasRenderingContext2D, fx: { x: number; y: number; facingLeft: boolean; age: number; life: number }) {
+    const sprite = this.sprites?.sprites['heartrift'];
     if (!sprite) return;
     const calm = this.isCalmMotion();
     const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
-    const drawH = 102;
+    const drawH = 184;
+    const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
+    const smooth = (a: number, b: number, x: number) => {
+      const t = Math.max(0, Math.min(1, (x - a) / Math.max(0.001, b - a)));
+      return t * t * (3 - 2 * t);
+    };
+
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+
+    // Heavy ground shadow softens and fades out with the beast
+    const shadowAlpha = Math.max(0, 1 - smooth(0.45, 0.98, p));
+    if (shadowAlpha > 0.005) {
+      ctx.fillStyle = `rgba(12, 8, 20, ${(0.56 * shadowAlpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 72 * (1 + p * 0.08), 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (fx.facingLeft) ctx.scale(-1, 1);
+
+    if (calm) {
+      const fadeOut = Math.max(0, 1 - p * p);
+      if (fadeOut > 0.005) {
+        ctx.globalAlpha = fadeOut;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Phase 1 (0..0.24): stops and raises its head proudly
+    const headRaise = smooth(0, 0.24, p);
+    // Phase 2 (0.16..0.52): crack opens from brow down chest, light inside fades to nothing
+    const crackOpen = smooth(0.16, 0.48, p);
+    const crackDim = smooth(0.22, 0.54, p);
+    // Phase 3 (0.34..0.64): front legs fold under heavy shoulders
+    const legFold = smooth(0.34, 0.64, p);
+    // Phase 4: comes apart like dark glass — mane first (0.40..0.78), then body (0.52..0.94)
+    const maneBreak = smooth(0.4, 0.78, p);
+    const bodyBreak = smooth(0.52, 0.94, p);
+
+    const shoulderSink = legFold * 18 + bodyBreak * 14;
+    const headLiftY = -headRaise * 7 + legFold * 10 + maneBreak * 14;
+    const headPitch = -headRaise * 0.065 + legFold * 0.05;
+
+    // 1) Tail & hindquarters (breaks with the body)
+    const bodyAlpha = Math.max(0, 1 - bodyBreak);
+    if (bodyAlpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.translate(-crackOpen * 3.5 - bodyBreak * 8, shoulderSink * 0.55 + bodyBreak * 12);
+      ctx.rotate(-bodyBreak * 0.08);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.56, -drawH * 0.52, drawW * 0.6, drawH * 0.68);
+      ctx.clip();
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 2) Front legs folding under the chest
+    if (bodyAlpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = bodyAlpha;
+      ctx.translate(drawW * 0.14 + crackOpen * 3, -drawH * 0.28 + legFold * 15 + bodyBreak * 10);
+      ctx.rotate(-legFold * 0.15);
+      ctx.scale(1 + legFold * 0.06, Math.max(0.45, 1 - legFold * 0.36));
+      ctx.translate(-drawW * 0.14, drawH * 0.28);
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.06, -drawH * 0.34, drawW * 0.62, drawH * 0.48);
+      ctx.clip();
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 3) Chest & shoulders parting subtly along the opening crack
+    if (bodyAlpha > 0.005) {
+      for (const side of [-1, 1] as const) {
+        ctx.save();
+        ctx.globalAlpha = bodyAlpha;
+        ctx.translate(side * (crackOpen * 4.5 + bodyBreak * 10), shoulderSink + bodyBreak * 12);
+        ctx.rotate(side * (crackOpen * 0.03 + bodyBreak * 0.11));
+        ctx.beginPath();
+        if (side < 0) {
+          ctx.rect(-drawW * 0.08, -drawH * 0.52, drawW * 0.27, drawH * 0.3);
+        } else {
+          ctx.rect(drawW * 0.19, -drawH * 0.52, drawW * 0.36, drawH * 0.3);
+        }
+        ctx.clip();
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    // 4) Sunburst mane (breaks apart FIRST like dark glass, fanning slightly outward then sinking)
+    const maneAlpha = Math.max(0, 1 - maneBreak);
+    if (maneAlpha > 0.005) {
+      const manePieces: Array<{ x0: number; y0: number; w: number; h: number; dx: number; dy: number; rot: number }> = [
+        { x0: -drawW * 0.46, y0: -drawH * 0.96, w: drawW * 0.42, h: drawH * 0.5, dx: -16, dy: 14, rot: -0.18 },
+        { x0: -drawW * 0.04, y0: -drawH * 0.98, w: drawW * 0.32, h: drawH * 0.36, dx: -3, dy: 10, rot: -0.06 },
+        { x0: drawW * 0.28, y0: -drawH * 0.96, w: drawW * 0.28, h: drawH * 0.54, dx: 15, dy: 15, rot: 0.17 },
+      ];
+      for (const mp of manePieces) {
+        ctx.save();
+        ctx.globalAlpha = maneAlpha;
+        ctx.translate(mp.dx * maneBreak * maneBreak, headLiftY + mp.dy * maneBreak * maneBreak);
+        ctx.rotate(headPitch + mp.rot * maneBreak);
+        ctx.beginPath();
+        ctx.rect(mp.x0, mp.y0, mp.w, mp.h);
+        ctx.clip();
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    // 5) Head & horns raised high, breaking after the mane
+    const headAlpha = Math.max(0, 1 - smooth(0.48, 0.86, p));
+    if (headAlpha > 0.005) {
+      const headBreak = smooth(0.48, 0.86, p);
+      ctx.save();
+      ctx.globalAlpha = headAlpha;
+      ctx.translate(drawW * 0.22, -drawH * 0.56 + headLiftY + headBreak * 16);
+      ctx.rotate(headPitch + headBreak * 0.1);
+      ctx.translate(-drawW * 0.22, drawH * 0.56);
+      ctx.beginPath();
+      ctx.rect(drawW * 0.04, -drawH * 0.84, drawW * 0.36, drawH * 0.42);
+      ctx.clip();
+      ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 6) Opening dark fissure from brow through chest so the crack visibly widens and its light fades completely to dark glass
+    if (crackOpen > 0.02 && bodyAlpha > 0.02) {
+      const seamAlpha = Math.min(1, crackOpen * 1.15) * Math.max(bodyAlpha, headAlpha);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Darkened hollow fissure replacing the inner light as crackDim -> 1
+      ctx.globalAlpha = seamAlpha * (0.35 + 0.65 * crackDim);
+      ctx.strokeStyle = '#0d0a14';
+      ctx.lineWidth = 2.5 + crackOpen * 9.5;
+      ctx.beginPath();
+      ctx.moveTo(drawW * 0.245, -drawH * 0.685 + headLiftY);
+      ctx.lineTo(drawW * 0.285, -drawH * 0.56 + headLiftY * 0.7);
+      ctx.lineTo(drawW * 0.255, -drawH * 0.435 + shoulderSink * 0.5);
+      ctx.lineTo(drawW * 0.24, -drawH * 0.31 + shoulderSink * 0.85);
+      ctx.lineTo(drawW * 0.175, -drawH * 0.18 + shoulderSink);
+      ctx.stroke();
+
+      // Dying pale-violet inner thread fading calmly to nothing (zero flash)
+      const glowLeft = Math.max(0, (1 - crackDim) * Math.min(1, crackOpen * 1.6));
+      if (glowLeft > 0.01) {
+        ctx.globalAlpha = glowLeft * 0.62 * bodyAlpha;
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 2.2 + crackOpen * 3.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 7) Large dull black glass shards sinking and fading: mane blades first (0.38..0.52), then body plates (0.52..0.68). Zero bright flash.
+    const shards: Array<[number, number, number, number, number, number, number, string, string]> = [
+      // Mane shards (long, sharp dull obsidian blades peeling first)
+      [-drawW * 0.28, -drawH * 0.74, -26, 0.36, 17, 5.2, -0.7, '#14111c', '#3d3450'],
+      [-drawW * 0.12, -drawH * 0.84, -14, 0.39, 19, 5.6, -0.35, '#1b1626', '#4a3f62'],
+      [drawW * 0.06, -drawH * 0.86, 4, 0.41, 18, 5.0, 0.15, '#13101a', '#3b334d'],
+      [drawW * 0.26, -drawH * 0.82, 20, 0.43, 17, 5.4, 0.52, '#1d1828', '#463c5c'],
+      [-drawW * 0.34, -drawH * 0.58, -28, 0.45, 16, 5.0, -1.05, '#161220', '#3f3652'],
+      [drawW * 0.34, -drawH * 0.64, 26, 0.47, 15, 4.8, 0.88, '#1a1524', '#483e5d'],
+      [drawW * 0.14, -drawH * 0.70, 12, 0.49, 14, 5.8, 0.3, '#120f19', '#383049'],
+      // Heavy body & chest crystal shards (breaking second, sinking heavily to the basalt)
+      [drawW * 0.18, -drawH * 0.46, 16, 0.52, 16, 9.5, 0.4, '#15121d', '#3a324b'],
+      [drawW * 0.02, -drawH * 0.44, -8, 0.55, 17, 10.2, -0.25, '#191523', '#443a59'],
+      [-drawW * 0.14, -drawH * 0.38, -20, 0.58, 16, 9.2, -0.6, '#120f1a', '#373047'],
+      [drawW * 0.24, -drawH * 0.30, 22, 0.60, 14, 8.2, 0.72, '#1b1726', '#433956'],
+      [-drawW * 0.04, -drawH * 0.26, -6, 0.62, 15, 8.8, -0.15, '#14111c', '#3b324c'],
+      [-drawW * 0.28, -drawH * 0.32, -24, 0.64, 14, 7.2, -0.82, '#181422', '#423955'],
+      [drawW * 0.10, -drawH * 0.22, 10, 0.66, 13, 7.8, 0.48, '#110e18', '#362f46'],
+    ];
+    for (const [sx0, sy0, driftX, delay, len, wid, rot0, fill, facet] of shards) {
+      const sp = Math.max(0, Math.min(1, (p - delay) / Math.max(0.18, 1 - delay)));
+      if (sp <= 0 || sp >= 1) continue;
+      const sAlpha = Math.min(1, sp * 3.5) * Math.max(0, 1 - sp * sp);
+      const sx = sx0 + driftX * sp;
+      const startY = sy0 + shoulderSink * 0.4;
+      const sy = startY + (6 - startY) * (sp * sp);
+      const rot = rot0 + (driftX >= 0 ? 1 : -1) * sp * 0.7;
+
+      ctx.save();
+      ctx.globalAlpha = sAlpha * 0.92;
+      ctx.translate(sx, sy);
+      ctx.rotate(rot);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = '#07050c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -len * 0.55);
+      ctx.lineTo(wid * 0.55, -len * 0.08);
+      ctx.lineTo(wid * 0.32, len * 0.5);
+      ctx.lineTo(-wid * 0.48, len * 0.36);
+      ctx.lineTo(-wid * 0.52, -len * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle dull obsidian facet edge (never bright)
+      ctx.fillStyle = facet;
+      ctx.globalAlpha = sAlpha * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(0, -len * 0.48);
+      ctx.lineTo(wid * 0.44, -len * 0.08);
+      ctx.lineTo(0, len * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // S-529 look: thin pale violet line of light running from the Heart to each side rift when it calls for help, fading once in 0.5s.
+  private drawHeartCallLines(ctx: CanvasRenderingContext2D) {
+    if (this.heartCallLines.length === 0) return;
+    const calm = this.isCalmMotion();
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const ln of this.heartCallLines) {
+      const t = Math.max(0, Math.min(1, ln.age / Math.max(0.01, ln.life)));
+      const fade = Math.max(0, 1 - t * t);
+      const reach = calm ? 1 : Math.min(1, t / 0.34);
+      const ex = ln.sx + (ln.tx - ln.sx) * reach;
+      const ey = ln.sy + (ln.ty - ln.sy) * reach;
+      // Soft outer pale-violet stroke (no shadowBlur, no blink)
+      ctx.globalAlpha = fade * 0.38;
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 5.2;
+      ctx.beginPath();
+      ctx.moveTo(ln.sx, ln.sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Thin crisp pale-violet-white inner thread
+      ctx.globalAlpha = fade * 0.88;
+      ctx.strokeStyle = '#ede9fe';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(ln.sx, ln.sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // S-472 / S-529 look: Mirror Knight sinks to one knee and its mirrored plates crumble softly; Rift Champion sinks to one knee, leans on its
+  // upright staff, and its dark violet plates come apart into a few dull pieces that fade over ~0.7s (calm motion fades gently in place).
+  private drawMirrorKnightBreakup(
+    ctx: CanvasRenderingContext2D,
+    fx: { x: number; y: number; facingLeft: boolean; age: number; life: number; champion?: boolean }
+  ) {
+    const sprite = this.sprites?.sprites[fx.champion ? 'riftchampion' : 'mirrorknight']; // S-526
+    if (!sprite) return;
+    const calm = this.isCalmMotion();
+    const p = Math.max(0, Math.min(1, fx.age / Math.max(0.01, fx.life)));
+    const drawH = fx.champion ? 112 : 102;
     const drawW = drawH * (sprite.width / Math.max(1, sprite.height));
     const fadeOut = Math.max(0, 1 - p * p);
 
     ctx.save();
     ctx.translate(fx.x, fx.y);
 
-    // Ground shadow widens slightly as the knight sinks to one knee, then fades softly
+    // Ground shadow widens slightly as the fighter sinks to one knee, then fades softly
     ctx.fillStyle = `rgba(15, 10, 24, ${(0.52 * fadeOut).toFixed(3)})`;
     ctx.beginPath();
-    ctx.ellipse(0, 3, 26 * (1 + p * 0.16), 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 3, (fx.champion ? 28 : 26) * (1 + p * 0.16), 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (fx.facingLeft) ctx.scale(-1, 1);
@@ -12718,6 +13320,102 @@ export class BattleEngine {
         ctx.globalAlpha = fadeOut;
         ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
       }
+      ctx.restore();
+      return;
+    }
+
+    if (fx.champion) {
+      // S-529 look: Rift Champion sinks to one knee, leans forward onto its planted staff, and its dark plates come apart into a few dull pieces (~0.7s).
+      const kneel = Math.min(1, p / 0.44);
+      const kneelEase = kneel * (2 - kneel);
+      const sinkY = kneelEase * 19;
+      const leanAng = kneelEase * 0.14;
+      const squashY = 1 - kneelEase * 0.13;
+
+      // Planted upright staff stays grounded while the champion leans onto it, fading softly with the body
+      const staffFade = Math.max(0, 1 - Math.max(0, (p - 0.36) / 0.64) ** 2);
+      if (staffFade > 0.005) {
+        ctx.save();
+        ctx.translate(drawW * 0.26, 0);
+        ctx.rotate(kneelEase * 0.05);
+        ctx.translate(-drawW * 0.26, 0);
+        ctx.beginPath();
+        ctx.moveTo(drawW * 0.37, -drawH * 0.94);
+        ctx.lineTo(drawW * 0.54, -drawH * 0.94);
+        ctx.lineTo(drawW * 0.36, -drawH * 0.04);
+        ctx.lineTo(drawW * 0.21, -drawH * 0.04);
+        ctx.closePath();
+        ctx.clip();
+        ctx.globalAlpha = staffFade;
+        ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+      }
+
+      // Armored torso, crowned helm, and round shield sink to one knee and come apart into quiet tiers
+      if (fadeOut > 0.005) {
+        const tiers: Array<{ clipY0: number; clipY1: number; delay: number; drop: number; spreadX: number; tilt: number }> = [
+          { clipY0: -drawH * 0.94, clipY1: -drawH * 0.58, delay: 0.28, drop: 20, spreadX: 5, tilt: 0.09 },
+          { clipY0: -drawH * 0.58, clipY1: -drawH * 0.24, delay: 0.36, drop: 14, spreadX: -6, tilt: -0.06 },
+          { clipY0: -drawH * 0.24, clipY1: drawH * 0.14, delay: 0.44, drop: 6, spreadX: 2, tilt: 0.03 },
+        ];
+        for (const tier of tiers) {
+          const localT = Math.max(0, Math.min(1, (p - tier.delay) / Math.max(0.14, 1 - tier.delay)));
+          const localEase = localT * localT;
+          const tAlpha = Math.max(0, 1 - localEase);
+          if (tAlpha <= 0.005) continue;
+
+          ctx.save();
+          ctx.translate(kneelEase * 5 + tier.spreadX * localEase, sinkY + tier.drop * localEase);
+          ctx.rotate(leanAng + tier.tilt * localEase);
+          ctx.scale(1 + kneelEase * 0.03, squashY);
+          ctx.beginPath();
+          ctx.rect(-drawW * 0.56, tier.clipY0, drawW * 0.88, tier.clipY1 - tier.clipY0);
+          ctx.clip();
+          ctx.globalAlpha = tAlpha;
+          ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+          ctx.restore();
+        }
+      }
+
+      // Six dull dark-violet armor pieces settling quietly to the rock (no bright flash or mirror gleam)
+      const dullPlates: Array<[number, number, number, number, number, number, string, string]> = [
+        [-10, -drawH * 0.66, -10, 0.26, 5.2, 0.35, '#2b223b', '#4e4266'],
+        [8, -drawH * 0.60, 11, 0.30, 5.0, -0.45, '#332847', '#564970'],
+        [-20, -drawH * 0.42, -14, 0.34, 5.8, -0.25, '#261e34', '#4a3f60'],
+        [4, -drawH * 0.46, 9, 0.36, 4.8, 0.6, '#1f192b', '#443a58'],
+        [-8, -drawH * 0.30, -8, 0.40, 4.5, -0.5, '#2c233d', '#504468'],
+        [10, -drawH * 0.26, 8, 0.44, 4.2, 0.4, '#241c32', '#473c5c'],
+      ];
+      for (const [px0, py0, driftX, delay, sz, rot0, fill, edge] of dullPlates) {
+        const cp = Math.max(0, Math.min(1, (p - delay) / Math.max(0.18, 0.98 - delay)));
+        if (cp <= 0 || cp >= 1) continue;
+        const cAlpha = Math.sin(cp * Math.PI) * 0.82;
+        const cx = px0 + driftX * cp;
+        const cy = py0 + sinkY * 0.55 + (5 - (py0 + sinkY * 0.55)) * (cp * cp);
+        ctx.save();
+        ctx.globalAlpha = cAlpha;
+        ctx.translate(cx, cy);
+        ctx.rotate(rot0 + (driftX >= 0 ? 1 : -1) * cp * 0.95);
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = '#0e0b16';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(-sz, -sz * 0.48);
+        ctx.lineTo(sz * 0.85, -sz * 0.62);
+        ctx.lineTo(sz * 0.62, sz * 0.56);
+        ctx.lineTo(-sz * 0.72, sz * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-sz * 0.65, -sz * 0.3);
+        ctx.lineTo(sz * 0.55, -sz * 0.38);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.restore();
       return;
     }
@@ -13212,6 +13910,8 @@ export class BattleEngine {
     const shadowR =
       cr.type === 'ashtitan' || cr.type === 'overlord' || cr.type === 'vaultkeeper'
         ? 52
+        : cr.type === 'heartrift'
+        ? 72
         : cr.type === 'voidhulk'
         ? 52
         : cr.type === 'rifthydra'
@@ -13262,7 +13962,7 @@ export class BattleEngine {
         ? 15
         : cr.type === 'nullswarm'
         ? 18
-        : cr.type === 'mirrorknight'
+        : cr.type === 'mirrorknight' || cr.type === 'riftchampion'
         ? 26
         : cr.type === 'tombswarm'
         ? 15
@@ -13322,6 +14022,8 @@ export class BattleEngine {
           ? `rgba(251, 146, 60, ${pulse.toFixed(2)})`
           : cr.type === 'overlord'
           ? 'rgba(147, 197, 253, 0.8)' // S-362: a steady pale blue ring
+          : cr.type === 'heartrift'
+          ? 'rgba(196, 181, 253, 0.8)' // S-526: a steady pale violet ring
           : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -13364,7 +14066,7 @@ export class BattleEngine {
         ? 'rgba(28, 12, 8, 0.62)'
         : cr.type === 'fireelemental'
         ? 'rgba(154, 52, 18, 0.42)'
-        : cr.type === 'obsidianknight' || cr.type === 'mirrorknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'vaultguardian' || cr.type === 'voidhulk' || cr.type === 'rifthydra' || cr.type === 'shadelord' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
+        : cr.type === 'obsidianknight' || cr.type === 'mirrorknight' || cr.type === 'rockcharger' || cr.type === 'riotmech' || cr.type === 'stormmech' || cr.type === 'overlord' || cr.type === 'vaultkeeper' || cr.type === 'heartrift' || cr.type === 'riftchampion' || cr.type === 'vaultguardian' || cr.type === 'voidhulk' || cr.type === 'rifthydra' || cr.type === 'shadelord' || cr.type === 'runegolem' || cr.type === 'gildedbeetle'
         ? 'rgba(15, 10, 24, 0.56)'
         : cr.type === 'emberhound'
         ? 'rgba(28, 14, 10, 0.42)'
@@ -13544,6 +14246,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 1.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.44)), 0.55) * 2.2
+      : cr.type === 'riftchampion'
+      ? calmLocomotion
+        ? 0
+        : 1.6 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.42)), 0.58) * 2.6
       : cr.type === 'shadelord'
       ? calmLocomotion
         ? 0
@@ -13592,6 +14298,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : 4.2 - Math.pow(Math.abs(Math.sin(cr.animPhase * 0.34)), 0.52) * 5.8
+      : cr.type === 'heartrift'
+      ? calmLocomotion
+        ? 0
+        : 3.4 * Math.pow(Math.max(0, Math.cos(cr.animPhase * 0.48)), 2) - Math.abs(Math.sin(cr.animPhase * 0.24)) * 2.6
       : cr.type === 'rifthydra'
       ? calmLocomotion
         ? 0
@@ -13714,6 +14424,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.44) * 0.011
+      : cr.type === 'riftchampion'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.42) * 0.014
       : cr.type === 'shadelord'
       ? calmLocomotion
         ? 0
@@ -13762,6 +14476,10 @@ export class BattleEngine {
       ? calmLocomotion
         ? 0
         : Math.sin(cr.animPhase * 0.34) * 0.036
+      : cr.type === 'heartrift'
+      ? calmLocomotion
+        ? 0
+        : Math.sin(cr.animPhase * 0.24) * 0.022
       : cr.type === 'rifthydra'
       ? calmLocomotion
         ? 0
@@ -13799,6 +14517,10 @@ export class BattleEngine {
         ? 150
         : cr.type === 'vaultkeeper'
         ? 156
+        : cr.type === 'heartrift'
+        ? 184
+        : cr.type === 'riftchampion'
+        ? 112
         : cr.type === 'gunship'
         ? 82
         : cr.type === 'vaultdrake' || cr.type === 'prismdrake'
@@ -13987,6 +14709,8 @@ export class BattleEngine {
         }
       }
       const emergeFrac = (cr.emergeT || 0) > 0 ? Math.min(1, (cr.emergeT || 0) / 0.55) : 0;
+      const heartClimbRem = cr.type === 'heartrift' && (cr.heartClimbT || 0) > 0 ? Math.min(1, (cr.heartClimbT || 0) / 1.05) : 0;
+      const heartClimbProg = 1 - heartClimbRem;
       if (emergeFrac > 0) {
         // S-281 look: molten ground fissure as Fire Elemental climbs out during Eruption
         ctx.save();
@@ -14010,6 +14734,23 @@ export class BattleEngine {
           ctx.rect(-drawW, -drawH * 1.4, drawW * 2, drawH * 1.4 + 6);
           ctx.clip();
           ctx.translate(0, emergeFrac * drawH * 0.72);
+        }
+      }
+      if (heartClimbRem > 0) {
+        // S-529 look: Heart of the Rift climbs up out of the pit over ~1 second from behind the pit's curved front rim
+        // (horns and mane first, then front claws on the rim). Calm motion: gentle fade-in in place.
+        if (calmLocomotion) {
+          ctx.globalAlpha *= 0.25 + 0.75 * heartClimbProg;
+        } else {
+          const climbEase = 1 - Math.pow(heartClimbRem, 2.2);
+          ctx.beginPath();
+          ctx.moveTo(-drawW, -drawH * 1.5);
+          ctx.lineTo(drawW, -drawH * 1.5);
+          ctx.lineTo(drawW, 4);
+          ctx.quadraticCurveTo(0, 14, -drawW, 4);
+          ctx.closePath();
+          ctx.clip();
+          ctx.translate(0, (1 - climbEase) * drawH * 0.86);
         }
       }
       // S-334 look: Jet Troopers visibly drop out from the breaking Airship hull (~0.4s, gameplay unchanged)
@@ -14504,8 +15245,239 @@ export class BattleEngine {
           ctx.stroke();
           ctx.restore();
         }
+      } else if (cr.type === 'heartrift' && !calmLocomotion && !isFrozen) {
+        // S-529 look: Heart of the Rift colossal black-crystal beast. Slow, heavy, proud diagonal quadruped steps (far front + near back move
+        // together, opposite pair alternates), rolling shoulders, weighted body settle, high slightly turning head, mane blades shifting a moment
+        // after each step, slow tail sway, and drifting loose crystal shards around its top (still in calm motion or while frozen).
+        const gait = cr.animPhase * 0.24;
+        const stepA = Math.sin(gait);
+        const stepB = Math.sin(gait + Math.PI);
+        const settle = Math.pow(Math.max(0, Math.cos(gait * 2)), 2);
+        const maneLag = Math.sin(gait * 2 - 0.85);
+        const headTurn = Math.sin(gait * 0.5) * 0.028;
+        const tailSway = Math.sin(gait * 0.65) * 0.075;
+        const shoulderRoll = Math.sin(gait) * 0.018;
+
+        // 1) Tail swaying slowly from its base at the hindquarters
+        const tailPivotX = -drawW * 0.26;
+        const tailPivotY = -drawH * 0.3;
+        ctx.save();
+        ctx.translate(tailPivotX, tailPivotY);
+        ctx.rotate(tailSway);
+        ctx.translate(-tailPivotX, -tailPivotY);
+        ctx.beginPath();
+        ctx.rect(-drawW * 0.56, -drawH * 0.62, drawW * 0.31, drawH * 0.54);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 2) Diagonal quadruped legs: far back (B) & far front (A) behind, then near back (A) & near front (B)
+        const legZones: Array<[number, number, number, number]> = [
+          // [x0, width, stepSin, liftScale]
+          [-drawW * 0.16, drawW * 0.15, stepB, 3.0], // Far back leg (paired with near front)
+          [drawW * 0.17, drawW * 0.34, stepA, 3.8], // Far front leg (paired with near back)
+          [-drawW * 0.36, drawW * 0.21, stepA, 3.4], // Near back leg (paired with far front)
+          [-drawW * 0.02, drawW * 0.2, stepB, 3.6], // Near front leg (paired with far back)
+        ];
+        for (const [lx, lw, st, lift] of legZones) {
+          ctx.save();
+          ctx.translate(st * 4.2, -Math.max(0, st) * lift);
+          ctx.beginPath();
+          ctx.rect(lx, -drawH * 0.29, lw, drawH * 0.44);
+          ctx.clip();
+          ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+          ctx.restore();
+        }
+
+        // 3) Heavy crystal torso & rolling shoulders settling with weight after each step
+        ctx.save();
+        ctx.translate(0, settle * 1.8);
+        ctx.rotate(shoulderRoll);
+        ctx.scale(1 + settle * 0.016, 1 - settle * 0.018);
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.32, -drawH * 0.52);
+        ctx.lineTo(drawW * 0.48, -drawH * 0.52);
+        ctx.lineTo(drawW * 0.48, -drawH * 0.26);
+        ctx.lineTo(-drawW * 0.32, -drawH * 0.26);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 4) Sunburst crystal mane shifting gently a moment after each heavy step
+        const manePivotX = drawW * 0.16;
+        const manePivotY = -drawH * 0.56;
+        ctx.save();
+        ctx.translate(manePivotX, manePivotY);
+        ctx.rotate(maneLag * 0.024);
+        ctx.scale(1 + maneLag * 0.018, 1 + maneLag * 0.012);
+        ctx.translate(-manePivotX, -manePivotY);
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.48, -drawH * 0.98);
+        ctx.lineTo(drawW * 0.54, -drawH * 0.98);
+        ctx.lineTo(drawW * 0.54, -drawH * 0.42);
+        ctx.lineTo(drawW * 0.34, -drawH * 0.42);
+        ctx.lineTo(drawW * 0.34, -drawH * 0.82);
+        ctx.lineTo(drawW * 0.08, -drawH * 0.82);
+        ctx.lineTo(drawW * 0.08, -drawH * 0.44);
+        ctx.lineTo(-drawW * 0.48, -drawH * 0.44);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 5) Head & great horns held high (countering downward settle) and turning slightly as it walks
+        const headPivotX = drawW * 0.22;
+        const headPivotY = -drawH * 0.56;
+        ctx.save();
+        ctx.translate(headPivotX + headTurn * 18, headPivotY - bodyBobY * 0.55);
+        ctx.rotate(-tilt * 0.55 + headTurn * 0.65);
+        ctx.scale(1 - Math.abs(headTurn) * 0.55, 1);
+        ctx.translate(-headPivotX, -headPivotY);
+        ctx.beginPath();
+        ctx.rect(drawW * 0.05, -drawH * 0.86, drawW * 0.44, drawH * 0.44);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 6) Five small loose black crystal shards drifting gently around the top of the mane (zero flash/blur)
+        const driftShards: Array<[number, number, number, number, number, number]> = [
+          [-drawW * 0.27, -drawH * 0.83, 3.2, 2.4, 7.5, -0.55],
+          [-drawW * 0.03, -drawH * 0.91, 2.6, 2.8, 6.5, -0.15],
+          [drawW * 0.29, -drawH * 0.87, 3.0, 2.5, 7.2, 0.45],
+          [-drawW * 0.36, -drawH * 0.61, 2.8, 2.0, 6.2, -1.1],
+          [drawW * 0.39, -drawH * 0.45, 2.4, 2.4, 6.0, 0.72],
+        ];
+        ctx.save();
+        for (let i = 0; i < driftShards.length; i++) {
+          const [bx, by, rx, ry, sz, baseRot] = driftShards[i];
+          const ph = this.clock * 1.15 + cr.animPhase * 0.4 + i * 1.32;
+          const sx = bx + Math.cos(ph) * rx;
+          const sy = by + Math.sin(ph * 1.2) * ry;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(baseRot + Math.sin(ph * 0.9) * 0.14);
+          ctx.fillStyle = '#181324';
+          ctx.strokeStyle = '#09070f';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(0, -sz * 0.62);
+          ctx.lineTo(sz * 0.34, 0);
+          ctx.lineTo(0, sz * 0.52);
+          ctx.lineTo(-sz * 0.32, 0.08 * sz);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.38)';
+          ctx.beginPath();
+          ctx.moveTo(0, -sz * 0.54);
+          ctx.lineTo(sz * 0.26, 0);
+          ctx.lineTo(0, sz * 0.16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      } else if (cr.type === 'riftchampion' && !calmLocomotion && !isFrozen) {
+        // S-529 look: Rift Champion proud, steady march: firm step, dark metal staff touches the ground with every second step,
+        // and the round shield stays steady in front (still in calm motion or while frozen).
+        const stepPhase = cr.animPhase * 0.42;
+        const staffCycle = stepPhase * 0.5; // one plant every two steps
+        const staffLift = Math.max(0, Math.sin(staffCycle)) * 5.6;
+
+        // 1) Armored body, crowned helm, and legs marching steadily (excluding the upper staff shaft polygon so it articulates cleanly)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.54, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.36, -drawH * 0.96);
+        ctx.lineTo(drawW * 0.24, -drawH * 0.06);
+        ctx.lineTo(drawW * 0.54, -drawH * 0.06);
+        ctx.lineTo(drawW * 0.54, drawH * 0.14);
+        ctx.lineTo(-drawW * 0.54, drawH * 0.14);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 2) Far-hand upright dark metal staff lifting on step 1 and planting cleanly to touch the ground on every second step
+        ctx.save();
+        ctx.translate(0, -staffLift + (staffLift < 0.4 ? 1.4 : 0));
+        ctx.beginPath();
+        ctx.moveTo(drawW * 0.35, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.54, -drawH * 0.95);
+        ctx.lineTo(drawW * 0.35, -drawH * 0.03);
+        ctx.lineTo(drawW * 0.21, -drawH * 0.03);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
+
+        // 3) Near-arm round shield held steadily in front (exact ellipse clip so legs and shoulder stay unaffected)
+        ctx.save();
+        ctx.translate(0, -bodyBobY * 0.6);
+        ctx.rotate(-tilt * 0.8);
+        ctx.beginPath();
+        ctx.ellipse(-drawW * 0.28, -drawH * 0.36, drawW * 0.218, drawH * 0.198, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+        ctx.restore();
       } else {
         ctx.drawImage(tintedCanvas, -drawW * 0.5, -drawH * 0.9, drawW, drawH);
+      }
+
+      // S-529 look: Heart of the Rift's ONE bright brow-to-chest crack. Steady at full health, widening slowly once under 2/3 HP
+      // and once under 1/3 HP (no other glowing lines anywhere on the body; steady in calm motion, zero blink, zero shadowBlur).
+      if (cr.type === 'heartrift' && (cr.heartCrackVis || 0) > 0.01) {
+        const cv = Math.max(0, Math.min(2, cr.heartCrackVis || 0));
+        const widen = cv * 0.5; // 0 -> 0.5 (under 2/3) -> 1.0 (under 1/3)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // Outer soft pale violet widened glow strictly along the single forehead-to-chest crack
+        ctx.strokeStyle = `rgba(196, 181, 253, ${(0.32 + widen * 0.34).toFixed(3)})`;
+        ctx.lineWidth = 4.2 + widen * 4.4;
+        ctx.beginPath();
+        // Forehead segment between the horns
+        ctx.moveTo(drawW * 0.245, -drawH * 0.685);
+        ctx.lineTo(drawW * 0.268, -drawH * 0.615);
+        ctx.lineTo(drawW * 0.292, -drawH * 0.555);
+        // Throat & chest segment
+        ctx.moveTo(drawW * 0.255, -drawH * 0.435);
+        ctx.lineTo(drawW * 0.248, -drawH * 0.345);
+        ctx.lineTo(drawW * 0.222, -drawH * 0.265);
+        ctx.lineTo(drawW * 0.175, -drawH * 0.18);
+        ctx.stroke();
+
+        // Crisp white-violet inner core along the same single crack
+        ctx.strokeStyle = `rgba(245, 243, 255, ${(0.5 + widen * 0.38).toFixed(3)})`;
+        ctx.lineWidth = 1.6 + widen * 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // S-529 look: front claws gripping the rocky pit rim during the second half of the Heart's ~1s climb-out (off in calm motion).
+      if (cr.type === 'heartrift' && heartClimbRem > 0 && !calmLocomotion && heartClimbProg > 0.46) {
+        const clawAlpha = Math.sin(Math.min(1, (heartClimbProg - 0.46) / 0.54) * Math.PI);
+        if (clawAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = clawAlpha * 0.92;
+          ctx.fillStyle = '#181422';
+          ctx.strokeStyle = '#09070f';
+          ctx.lineWidth = 1.5;
+          for (const [cx, cy] of [[drawW * 0.08, 4], [drawW * 0.32, 2]] as Array<[number, number]>) {
+            for (const dx of [-5.5, 0, 5.5]) {
+              ctx.beginPath();
+              ctx.moveTo(cx + dx - 2.2, cy - 6);
+              ctx.lineTo(cx + dx + 2.2, cy - 6);
+              ctx.lineTo(cx + dx + 0.8, cy + 5.5);
+              ctx.lineTo(cx + dx - 1.2, cy + 5.5);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
       }
 
       // S-472 look: a few small dark glass shards drift gently inside the Null Swarm cloud (completely still in calm motion or while frozen; zero shadowBlur).
@@ -14771,6 +15743,31 @@ export class BattleEngine {
           ctx.ellipse(sx, sy, srX, srY, 0, -Math.PI * 0.72, Math.PI * 0.72);
           ctx.stroke();
           ctx.restore();
+        } else if (cr.type === 'riftchampion') {
+          // S-529 look: when a shot is cut by the Rift Champion's shell, its round shield edge shines softly once (zero shadowBlur, off in calm motion).
+          const sx = -drawW * 0.28;
+          const sy = -drawH * 0.36;
+          const srx = drawW * 0.215;
+          const sry = drawH * 0.195;
+          ctx.save();
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(0.42 * fade).toFixed(3)})`;
+          ctx.lineWidth = 4.6;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, srx, sry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.86 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, srx, sry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(221, 214, 254, ${(0.55 * fade).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, srx * 0.54, sry * 0.54, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         } else {
           // S-255 / S-472 / S-486 look: sleek glass diagonal sheen gliding across Obsidian Knight's, Mirror Knight's, and Shade Lord's front shield (no brighter, no flashing; off in calm motion)
           const isShade = cr.type === 'shadelord';
@@ -14991,7 +15988,7 @@ export class BattleEngine {
         ? -8
         : 0);
     // S-442: near the top of the map the Vault Keeper's name and health bar slide down, so the top bar never covers them.
-    if (cr.type === 'vaultkeeper') {
+    if (cr.type === 'vaultkeeper' || cr.type === 'heartrift') {
       const nameTop = this.worldToScreen(cr.x, cr.y + barY - 20).y;
       const perUnit = (this.worldToScreen(cr.x, cr.y + 100).y - this.worldToScreen(cr.x, cr.y).y) / 100;
       if (perUnit > 0 && nameTop < 46) barY += (46 - nameTop) / perUnit;
@@ -15116,6 +16113,23 @@ export class BattleEngine {
 
   private drawProjectiles(ctx: CanvasRenderingContext2D) {
     for (const p of this.projectiles) {
+      if (p.kind === 'nova' && p.sourceDef?.type === 'fortress') {
+        // S-529 look (replaces S-526 look): round ball of pale gold light with a crisp dark bronze edge stamped from a cached offscreen sprite
+        // (Dawn Fortress 'a' larger, Final Light 'b' smaller & denser), in a high calm arc with a soft landing shadow where it will land. No blink.
+        const variant: 'base' | 'a' | 'b' = p.sourceDef.spec === 'a' ? 'a' : p.sourceDef.spec === 'b' ? 'b' : 'base';
+        const orb = this.getFortressOrbSprite(variant);
+        const prog = Math.max(0, Math.min(1, p.progress));
+        const shadowRx = (variant === 'a' ? 25 : variant === 'b' ? 16.5 : 20.5) * (1.28 - prog * 0.28);
+        const shadowRy = shadowRx * 0.52;
+        ctx.save();
+        ctx.fillStyle = `rgba(41, 28, 8, ${(this.isCalmMotion() ? 0.22 : 0.1 + 0.26 * prog).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.tx, p.ty + 8, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(orb, p.x - orb.width * 0.5, p.y - orb.height * 0.5);
+        ctx.restore();
+        continue;
+      }
       if (p.kind === 'nova') {
         // S-508 look (replaces S-505 look): dark smoky glass sphere with pale blue-white core and dark edge
         // stamped from a cached offscreen sprite (Supernova 'a' slightly larger, Nova Shell 'b' smaller & denser),
@@ -18430,6 +19444,46 @@ export class BattleEngine {
         // No white flash, no shadowBlur. Calm motion (r.still): one thin static ring at exact r1.
         const fade = Math.max(0, 1 - t * t);
         ctx.shadowBlur = 0;
+        if (r.fortressStyle) {
+          // S-529 look (replaces S-526 look): wide soft pale-gold ring opening to the exact edge of the blast and fading once in 0.8s,
+          // with a light gold wash inside and a crisp dark-brown edge under the ring so pale gold shows clearly on the pale road.
+          // Dawn Fortress ('a'): larger ring; Final Light ('b'): tight ring. Calm motion (r.still): still ring at exact r1, no wash. Zero shadowBlur.
+          const isTight = r.fortressSpec === 'b';
+          const isDawn = r.fortressSpec === 'a';
+          if (r.fillAlpha && !r.still && rad > 2) {
+            ctx.globalAlpha = fade * r.fillAlpha;
+            ctx.fillStyle = isDawn ? '#fde68a' : '#fef3c7';
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const edgeExtra = r.still ? 4.4 : isTight ? 3.8 : isDawn ? 4.8 : 4.4;
+          ctx.globalAlpha = fade * (r.still ? 0.74 : 0.84);
+          ctx.strokeStyle = '#3f2a07';
+          ctx.lineWidth = r.lineWidth + edgeExtra;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = fade * (r.still ? 0.88 : 0.96);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = r.lineWidth;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (!r.still && isTight && rad > 12) {
+            // Subtle crisp inner gold rim on Final Light's tight ring
+            ctx.globalAlpha = fade * 0.42;
+            ctx.strokeStyle = '#fffbeb';
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.arc(rx, ry, Math.max(4, rad - 3.5), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+          continue;
+        }
         if (r.novaStyle) {
           // S-508 look (replaces S-505 look): wide soft pale blue ring opening to exact blast edge r1 with a light inner wash,
           // backed by a crisp deep-blue edge so students see pale blue cleanly on the pale road (contrast >= 2.4).
@@ -19333,6 +20387,19 @@ export class BattleEngine {
         : this.finalWave
         ? 'The Rift · final wave ready'
         : 'The Rift · quiet';
+    // S-527: two rifts that take turns share one label between them. In a wave it says which one is open.
+    if (this.level.riftsTakeTurns) {
+      const west = this.riftIsOpen(0);
+      const east = this.riftIsOpen(1);
+      this.drawWorldPill(
+        ctx,
+        RIFT_TURNS_LABEL.x,
+        RIFT_TURNS_LABEL.y,
+        west && east ? 'Both rifts are open' : west ? 'The west rift is open' : east ? 'The east rift is open' : this.phase === 'wave' ? 'The rifts · dark' : this.finalWave ? 'The rifts · final wave ready' : 'The rifts · quiet',
+        '#d946ef',
+        '#fdf4ff'
+      );
+    }
     const riftLabelY = this.riftPos.y - 62 < 130 ? this.riftPos.y + 74 : this.riftPos.y - 62;
     // S-363: on Overlord Spire the label sits to the right of the gate, clear of the road and the boss's name bar.
     const riftBesideGate = this.level.id === 'w6-l5';
@@ -19341,7 +20408,7 @@ export class BattleEngine {
     // S-457: on Rift Edge it sits on the bare rock to the left of the first rift, above the second road, so it covers no creature.
     // S-470: Null Field the same. S-484: Hydra Pools too. S-506: Blackout Hollow too.
     const riftOnRock = this.level.id === 'w8-l1' || this.level.id === 'w8-l2' || this.level.id === 'w8-l3' || this.level.id === 'w8-l4';
-    this.drawWorldPill(
+    if (!this.level.riftsTakeTurns) this.drawWorldPill(
       ctx,
       riftBesideGate ? this.riftPos.x + 400 : riftOnWall ? this.riftPos.x + 360 : riftOnRock ? this.riftPos.x - 189 : this.riftPos.x + 28,
       riftBesideGate ? this.riftPos.y + 20 : riftOnWall ? this.riftPos.y + 42 : riftOnRock ? riftLabelY - 19 : riftLabelY,
@@ -19366,11 +20433,13 @@ export class BattleEngine {
     const anchorLeftOfWarden = this.level.id === 'w8-l1';
     // S-470: on Null Field the road comes in from above and the Warden stands on the right, so the badge sits under the lamp's foot, a little to the left.
     const anchorUnderLamp = this.level.id === 'w8-l2';
+    // S-527: Heart of the Rift: the road comes in from the right and the Warden stands there too, so the badge sits to the left of the crates.
+    const anchorLeftOfCrates = this.level.id === 'w8-l5';
     const anchorLabel = `♦ Rift Anchor ${this.anchor}/${this.level.anchor}`;
     this.drawWorldPill(
       ctx,
-      anchorBesideLamp ? this.campPos.x - 140 : anchorRightOfLamp ? this.campPos.x + 200 : anchorLeftOfWarden ? this.campPos.x - 226 : anchorUnderLamp ? this.campPos.x - 60 : this.campPos.x,
-      anchorRightOfLamp ? this.campPos.y - 54 : anchorLeftOfWarden ? this.campPos.y - 76 : anchorUnderLamp ? this.campPos.y + 90 : anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
+      anchorLeftOfCrates ? this.campPos.x - 182 : anchorBesideLamp ? this.campPos.x - 140 : anchorRightOfLamp ? this.campPos.x + 200 : anchorLeftOfWarden ? this.campPos.x - 226 : anchorUnderLamp ? this.campPos.x - 60 : this.campPos.x,
+      anchorLeftOfCrates ? this.campPos.y - 6 : anchorRightOfLamp ? this.campPos.y - 54 : anchorLeftOfWarden ? this.campPos.y - 76 : anchorUnderLamp ? this.campPos.y + 90 : anchorBesideLamp ? this.campPos.y - (this.level.id === 'w7-l2' ? 92 : 66) : this.level.id === 'w3-l2' || this.level.id === 'w5-l2' || this.level.id === 'w7-l1' || this.level.id === 'w5-l4' || this.level.id === 'w6-l1' || this.level.id === 'w6-l2' || this.level.id === 'w6-l3' || this.level.id === 'w6-l4' ? this.campPos.y - 66 : this.level.id === 'w6-l5' ? this.campPos.y + 138 : this.campPos.y + 44,
       anchorLabel,
       this.anchor <= 6 ? '#fb7185' : '#38e0ff',
       '#ecfeff'

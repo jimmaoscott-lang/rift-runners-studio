@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (S-529): S-529: Heart of the Rift looks (the Heart, its call and its fall, Rift Champion, Photon Fortress, rifts and pit).
+
+## 2026-12-28 (S-528): S-528: Heart of the Rift scout reports (studio-code/S-528).
+
+## 2026-12-28 (S-527): S-527: Heart of the Rift map, waves and health (studio-code/S-527).
+
+## 2026-12-28 (S-526): S-526: Photon Fortress, Rift Champion and the Heart of the Rift, with their three pictures (studio-code/S-526).
+
 ## 2026-12-28 (S-531): S-531: the clip sunk, cut from story part 4 (words3). Appended raw 192-byte CBR MP3 frames (38 frames, 7296 bytes) to public/assets/audio/words3/sprite.mp3 (399405 bytes, 0.38 MB, 35 "en" clips) and added "sunk": [49.2123, 0.604] to public/assets/audio/words3/manifest.json (peak -1.98 dB, lead 0.018s, starting before the /s/). check:audio summary: Checked 5649 "en" clips in 3 words packs; words/sprite.mp3 3909 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1705 "en" clips, 2501.95s, 20016237 bytes (19.09 MB), closed; words3/sprite.mp3 35 "en" clips, 49.85s, 399405 bytes (0.38 MB); 0 fails on sunk and 0 missing clips (198 pre-existing closed-pack tail fails only).
 
 ## 2026-12-28 (W8-L5 art): Art bank: added sprite_rift_behemoth_1798512013508.jpg (not wired in).

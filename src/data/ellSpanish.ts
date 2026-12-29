@@ -2656,6 +2656,21 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
     },
   },
+  // S-526 (Claude). New lines for the Spanish teacher review.
+  fortress: {
+    nameEs: 'Fortaleza de Fotones',
+    descEs: 'Alcanza todo el camino desde un solo lugar. Tarda mucho en cargar, y luego una explosión ancha cae sobre el primero de la fila. Ninguna capa ni escudo la puede parar. Cuesta mucho construirla.',
+    spec: {
+      a: {
+        nameEs: 'Fortaleza del Alba',
+        descEs: 'Una explosión mucho más ancha, y carga un poco más rápido.',
+      },
+      b: {
+        nameEs: 'Luz Final',
+        descEs: 'Una explosión enorme en un lugar pequeño. Le pega fuerte al corazón.',
+      },
+    },
+  },
   // S-505 (Claude). New lines for the Spanish teacher review.
   nova: {
     nameEs: 'Bomba Nova',

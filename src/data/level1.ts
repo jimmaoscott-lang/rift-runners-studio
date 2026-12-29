@@ -155,7 +155,8 @@ export type DefenderType =
   | 'photon'
   | 'photonspire'
   | 'starfall'
-  | 'nova';
+  | 'nova'
+  | 'fortress';
 
 export interface DefenderDef {
   id: DefenderType;
@@ -263,7 +264,9 @@ export type CreatureType =
   | 'rifthydra'
   | 'shadelord'
   | 'gloommoth'
-  | 'prismdrake';
+  | 'prismdrake'
+  | 'riftchampion'
+  | 'heartrift';
 
 export interface CreatureDef {
   id: CreatureType;
@@ -400,6 +403,10 @@ export interface LevelConfig {
   vowels: PatternKey[];
   /** S-276: locks by sound. A word of the pattern on the left counts toward the lock on the right. */
   lockGroups?: Partial<Record<PatternKey, PatternKey>>;
+  // S-527: the rifts take turns. Only the rift that sends creatures in this wave glows, so before a wave just the scout report tells which one
+  // is next. The third road starts in a pit: it has no swirl, and a soft light at pitLight (across, down; half width, half height in px).
+  riftsTakeTurns?: boolean;
+  pitLight?: { at: [number, number]; rx: number; ry: number };
   /** S-478: names for locks that hold more than one word part (con-, com-, in- and im-). Without one, a lock shows its own card's name. */
   lockNames?: Partial<Record<PatternKey, { label: string; shortLabel: string }>>;
   defenders: DefenderType[];
@@ -3012,6 +3019,44 @@ export const DEFENDERS: Record<DefenderType, DefenderDef> = {
       },
     },
   },
+  // S-526: Photon Fortress (World 8 Level 5), the last tower. Its reach is 30 (780 px): from a
+  // spot near the middle of the map it covers the whole road. It loads for about eight seconds, then one wide
+  // blast of light lands on its target, ground or air. Its damage is true damage: no coat or shell takes anything off it. It can not aim
+  // at a hidden creature, and its blast hurts one that stands near its target. No limit on how many (Mr. Scott, Dec 28, after the balance
+  // test). Both specialties open with the tower. The planned numbers (Power Plan, locked Dec 9), with Final Light's blast 5 wide (planned
+  // 4 was weaker than the tower it is built on). The Balance Lab fights it as behavior 'ember' with true damage. Do not change without Claude.
+  fortress: {
+    id: 'fortress',
+    name: 'Photon Fortress',
+    shortName: 'Fortress',
+    desc: 'It can reach the whole road from one spot. It takes a long time to load, and then one wide blast lands on the leader. No coat and no shell can stop it. It takes a lot of cash to build one.',
+    kind: 'tower',
+    cost: 360,
+    up: [240, 360],
+    behavior: 'ember',
+    damageType: 'true',
+    levels: [
+      { dmg: 159, range: 30, rate: 0.12, splash: 6 },
+      { dmg: 229, range: 30, rate: 0.12, splash: 6 },
+      { dmg: 318, range: 30, rate: 0.12, splash: 6 },
+    ],
+    spec: {
+      a: {
+        id: 'a',
+        name: 'Dawn Fortress',
+        desc: 'A much wider blast, and it loads a bit faster.',
+        cost: 450,
+        stats: { dmg: 339.2, range: 30, rate: 0.13, splash: 8 },
+      },
+      b: {
+        id: 'b',
+        name: 'Final Light',
+        desc: 'One huge blast on a tight spot. It hits the heart hard.',
+        cost: 450,
+        stats: { dmg: 583, range: 30, rate: 0.12, splash: 5 },
+      },
+    },
+  },
 };
 
 // S-235 (Claude, W5-L1 brief): how long a Cryo Cannon shell slows the ground creatures in its blast. A creature with
@@ -3173,6 +3218,15 @@ export const KEEPER_RULES = {
   sandSeconds: 3,
 } as const;
 
+// S-526 (Claude, W8-L5 brief; Mr. Scott, Dec 28): the Heart of the Rift's call. Under each of these shares of its health one Rift Champion
+// steps out of each of these roads' rifts: 0 is the west rift, 1 the east rift. The game engine and the Balance Lab both read this. Do not
+// change without Claude.
+export const HEART_RULES = {
+  callAt: [0.66, 0.33],
+  callRoads: [0, 1],
+  callHp: 1,
+} as const;
+
 /** S-362: towers that start on "strong" (the biggest creature). Every other tower starts on "first". Game and Lab. */
 export function startTargetMode(type: string): 'strong' | 'first' {
   return type === 'rail' || type === 'orbital' ? 'strong' : 'first';
@@ -3241,6 +3295,7 @@ export const ALL_DEFENDER_ORDER: DefenderType[] = [
   'photonspire',
   'starfall',
   'nova',
+  'fortress',
 ];
 
 export const CREATURES: Record<CreatureType, CreatureDef> = {
@@ -4211,6 +4266,37 @@ export const CREATURES: Record<CreatureType, CreatureDef> = {
     flying: true,
     armor: 0.3,
     laserResist: 1,
+  },
+  // S-526: World 8 Level 5 creatures. The Rift Champion walks in a thick coat (45% off every hit) and a shell (shielded, the S-255 rule),
+  // the planned numbers (Power Plan, locked Dec 9). The Heart of the Rift is the last boss: a coat, a shell and the call (HEART_RULES); no
+  // Golem or net can hold it. Health 6,000 from the smart plans (planned 12,000). Do not change without Claude.
+  riftchampion: {
+    id: 'riftchampion',
+    name: 'Rift Champion',
+    hp: 900,
+    speed: 1.1,
+    anchor: 5,
+    shards: 18,
+    hit: 18,
+    size: 1.2,
+    armor: 0.45,
+    shielded: true,
+  },
+  heartrift: {
+    id: 'heartrift',
+    name: 'The Heart of the Rift',
+    hp: 6000,
+    speed: 0.38,
+    anchor: 25,
+    shards: 200,
+    hit: 18,
+    size: 1.6,
+    isBoss: true,
+    slowResist: 0.7,
+    gravityResist: 0.95,
+    armor: 0.5,
+    shielded: true,
+    noHold: true,
   },
 };
 
@@ -17774,6 +17860,168 @@ export const W8_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
   },
 };
 
+// S-527 (Claude, Dec 29): Heart of the Rift waves. path 0 is the west rift, 1 the east rift, 2 the pit. Waves 1 to 5 come from one rift each
+// (west, east, west, east, west), and the scout report says which. The first Rift Champion comes alone at the end of Wave 2. The Heart comes
+// up out of the pit in Wave 7 only when it is the Final Wave (finalOnly). Easy has its own list (half the counts; the lone champion and the
+// Heart stay). Source: tools/power-plan/step9w8l5/waves_traced.json in the director's repo. Do not change without Claude.
+export const W8_L5_WAVES: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 10, gap: 0.4, path: 0 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 2.2, path: 0 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 4.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'gloommoth', count: 4, gap: 0.6, path: 1 },
+      { type: 'jettrooper', count: 3, gap: 0.6, delay: 2.2, path: 1 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 4.4, path: 1 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'prismdrake', count: 2, gap: 1.3, path: 0 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 2.2, path: 0 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 4.4, path: 0 },
+      { type: 'gloommoth', count: 4, gap: 0.6, delay: 6.6, path: 0 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 8.8, path: 0 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'riftchampion', count: 2, gap: 1.6, path: 1 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 2.2, path: 1 },
+      { type: 'prismdrake', count: 2, gap: 1.3, delay: 4.4, path: 1 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6, path: 1 },
+      { type: 'nullswarm', count: 6, gap: 0.5, delay: 8.8, path: 1 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gloommoth', count: 5, gap: 0.6, path: 0 },
+      { type: 'riftchampion', count: 2, gap: 1.6, delay: 2.2, path: 0 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4, path: 0 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 6.6, path: 0 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8, path: 0 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 11, path: 0 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'riftchampion', count: 2, gap: 1.6, path: 0 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 2.2, path: 1 },
+      { type: 'gloommoth', count: 5, gap: 0.6, delay: 4.4, path: 0 },
+      { type: 'shadelord', count: 3, gap: 1.4, delay: 6.6, path: 1 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 8.8, path: 1 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 11, path: 0 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 13.2, path: 1 },
+      { type: 'gundrone', count: 3, gap: 0.7, delay: 15.4, path: 0 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gloommoth', count: 5, gap: 0.6, path: 0 },
+      { type: 'mirrorknight', count: 2, gap: 1.8, delay: 2.2, path: 1 },
+      { type: 'prismdrake', count: 3, gap: 1.3, delay: 4.4, path: 1 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 6.6, path: 0 },
+      { type: 'heartrift', count: 1, gap: 1, delay: 8.8, path: 2, finalOnly: true },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 11, path: 0 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 13.2, path: 1 },
+      { type: 'shadelord', count: 2, gap: 1.4, delay: 15.4, path: 0 },
+      { type: 'nullswarm', count: 8, gap: 0.5, delay: 17.6, path: 1 },
+      { type: 'jettrooper', count: 4, gap: 0.6, delay: 19.8, path: 1 },
+    ],
+  },
+];
+
+export const W8_L5_WAVES_EASY: WaveDef[] = [
+  {
+    hp: 1,
+    groups: [
+      { type: 'tombswarm', count: 5, gap: 0.4, path: 0 },
+      { type: 'nullswarm', count: 2, gap: 0.5, delay: 2.2, path: 0 },
+      { type: 'jettrooper', count: 1, gap: 0.6, delay: 4.4, path: 0 },
+    ],
+  },
+  {
+    hp: 1.18,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6, path: 1 },
+      { type: 'jettrooper', count: 1, gap: 0.6, delay: 2.2, path: 1 },
+      { type: 'nullswarm', count: 2, gap: 0.5, delay: 4.4, path: 1 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 12.6, path: 1 },
+    ],
+  },
+  {
+    hp: 1.4,
+    groups: [
+      { type: 'prismdrake', count: 1, gap: 1.3, path: 0 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 2.2, path: 0 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 4.4, path: 0 },
+      { type: 'gloommoth', count: 2, gap: 0.6, delay: 6.6, path: 0 },
+      { type: 'gundrone', count: 1, gap: 0.7, delay: 8.8, path: 0 },
+    ],
+  },
+  {
+    hp: 1.65,
+    groups: [
+      { type: 'riftchampion', count: 1, gap: 1.6, path: 1 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 2.2, path: 1 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 4.4, path: 1 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 6.6, path: 1 },
+      { type: 'nullswarm', count: 3, gap: 0.5, delay: 8.8, path: 1 },
+    ],
+  },
+  {
+    hp: 1.95,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6, path: 0 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 2.2, path: 0 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 4.4, path: 0 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 6.6, path: 0 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 8.8, path: 0 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 11, path: 0 },
+    ],
+  },
+  {
+    hp: 2.25,
+    groups: [
+      { type: 'riftchampion', count: 1, gap: 1.6, path: 0 },
+      { type: 'voidhulk', count: 1, gap: 3, delay: 2.2, path: 1 },
+      { type: 'gloommoth', count: 2, gap: 0.6, delay: 4.4, path: 0 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 6.6, path: 1 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 8.8, path: 1 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 11, path: 0 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 13.2, path: 1 },
+      { type: 'gundrone', count: 1, gap: 0.7, delay: 15.4, path: 0 },
+    ],
+  },
+  {
+    hp: 2.6,
+    groups: [
+      { type: 'gloommoth', count: 2, gap: 0.6, path: 0 },
+      { type: 'mirrorknight', count: 1, gap: 1.8, delay: 2.2, path: 1 },
+      { type: 'prismdrake', count: 1, gap: 1.3, delay: 4.4, path: 1 },
+      { type: 'rifthydra', count: 1, gap: 2.2, delay: 6.6, path: 0 },
+      { type: 'heartrift', count: 1, gap: 1, delay: 8.8, path: 2, finalOnly: true },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 11, path: 0 },
+      { type: 'riftchampion', count: 1, gap: 1.6, delay: 13.2, path: 1 },
+      { type: 'shadelord', count: 1, gap: 1.4, delay: 15.4, path: 0 },
+      { type: 'nullswarm', count: 4, gap: 0.5, delay: 17.6, path: 1 },
+      { type: 'jettrooper', count: 2, gap: 0.6, delay: 19.8, path: 1 },
+    ],
+  },
+];
+
 export const W8_LEVEL5: LevelConfig = {
   ...W8_LEVEL4,
   id: 'w8-l5',
@@ -17797,6 +18045,92 @@ export const W8_LEVEL5: LevelConfig = {
   realWords: W8_L5_REAL_WORDS,
   runes: W8_L5_RUNES,
   cutscenes: W8_L5_CUTSCENES,
+  // S-527: the Heart of the Rift map, traced from the painting (Dec 28). Two rifts, west and east. Their roads meet at the top middle and
+  // become one last road round a deep pit to the camp. The third road is the Heart's own way up the broken steps of the pit. No tower
+  // stands over the open rift, on the pit, or on the two wide cracks (no open ground there). Do not change a point without Claude.
+  backdropImage: '/src/assets/images/map_w8_l5_heart_of_the_rift_1798502161231.jpg',
+  pathUv: [
+    [0.2104, 0.0895], [0.2104, 0.1087], [0.2104, 0.1605], [0.2104, 0.1797], [0.2117, 0.1914], [0.2154, 0.2014],
+    [0.2209, 0.208], [0.2275, 0.2104], [0.2382, 0.2104], [0.2596, 0.2104], [0.3235, 0.2104], [0.3873, 0.2104],
+    [0.4511, 0.2104], [0.4725, 0.2104], [0.4832, 0.2104], [0.4898, 0.2127], [0.4953, 0.2193], [0.4991, 0.2293],
+    [0.5004, 0.241], [0.5004, 0.2602], [0.5004, 0.2807], [0.5004, 0.2999], [0.4991, 0.3116], [0.4953, 0.3216],
+    [0.4898, 0.3282], [0.4832, 0.3306], [0.4725, 0.3306], [0.4511, 0.3306], [0.3589, 0.3306], [0.3375, 0.3306],
+    [0.3268, 0.3306], [0.3202, 0.3329], [0.3147, 0.3396], [0.3109, 0.3495], [0.3096, 0.3613], [0.3096, 0.3804],
+    [0.3096, 0.4188], [0.3096, 0.5224], [0.3096, 0.5607], [0.3096, 0.5799], [0.3109, 0.5917], [0.3147, 0.6016],
+    [0.3202, 0.6083], [0.3268, 0.6106], [0.3375, 0.6106], [0.3589, 0.6106], [0.4294, 0.6106], [0.4998, 0.6106],
+    [0.5703, 0.6106], [0.6407, 0.6106], [0.6621, 0.6106], [0.6729, 0.6106], [0.6794, 0.6129], [0.685, 0.6196],
+    [0.6887, 0.6296], [0.69, 0.6413], [0.69, 0.6605], [0.69, 0.6988], [0.69, 0.7218], [0.69, 0.7602],
+    [0.69, 0.7794], [0.6887, 0.7911], [0.685, 0.8011], [0.6794, 0.8077], [0.6728, 0.8101], [0.6621, 0.81],
+    [0.6407, 0.81], [0.5614, 0.8098], [0.4821, 0.8095], [0.4607, 0.8095], [0.45, 0.8095],
+  ],
+  extraPathsUv: [
+    [
+      [0.7904, 0.0895], [0.7904, 0.1087], [0.7904, 0.1605], [0.7904, 0.1797], [0.7891, 0.1914], [0.7853, 0.2014],
+      [0.7798, 0.208], [0.7732, 0.2104], [0.7625, 0.2104], [0.7411, 0.2104], [0.6773, 0.2104], [0.6135, 0.2104],
+      [0.5496, 0.2104], [0.5282, 0.2104], [0.5175, 0.2104], [0.5109, 0.2127], [0.5054, 0.2193], [0.5017, 0.2293],
+      [0.5004, 0.241], [0.5004, 0.2602], [0.5004, 0.2807], [0.5004, 0.2999], [0.4991, 0.3116], [0.4953, 0.3216],
+      [0.4898, 0.3282], [0.4832, 0.3306], [0.4725, 0.3306], [0.4511, 0.3306], [0.3589, 0.3306], [0.3375, 0.3306],
+      [0.3268, 0.3306], [0.3202, 0.3329], [0.3147, 0.3396], [0.3109, 0.3495], [0.3096, 0.3613], [0.3096, 0.3804],
+      [0.3096, 0.4188], [0.3096, 0.5224], [0.3096, 0.5607], [0.3096, 0.5799], [0.3109, 0.5917], [0.3147, 0.6016],
+      [0.3202, 0.6083], [0.3268, 0.6106], [0.3375, 0.6106], [0.3589, 0.6106], [0.4294, 0.6106], [0.4998, 0.6106],
+      [0.5703, 0.6106], [0.6407, 0.6106], [0.6621, 0.6106], [0.6729, 0.6106], [0.6794, 0.6129], [0.685, 0.6196],
+      [0.6887, 0.6296], [0.69, 0.6413], [0.69, 0.6605], [0.69, 0.6988], [0.69, 0.7218], [0.69, 0.7602],
+      [0.69, 0.7794], [0.6887, 0.7911], [0.685, 0.8011], [0.6794, 0.8077], [0.6728, 0.8101], [0.6621, 0.81],
+      [0.6407, 0.81], [0.5614, 0.8098], [0.4821, 0.8095], [0.4607, 0.8095], [0.45, 0.8095],
+    ],
+    [
+      [0.4943, 0.4284], [0.493, 0.4094], [0.4913, 0.386], [0.49, 0.367], [0.4821, 0.354], [0.4757, 0.3435],
+      [0.4679, 0.3306], [0.4571, 0.3306], [0.4357, 0.3306], [0.3589, 0.3306], [0.3375, 0.3306], [0.3268, 0.3306],
+      [0.3202, 0.3329], [0.3147, 0.3396], [0.3109, 0.3495], [0.3096, 0.3613], [0.3096, 0.3804], [0.3096, 0.4188],
+      [0.3096, 0.5224], [0.3096, 0.5607], [0.3096, 0.5799], [0.3109, 0.5917], [0.3147, 0.6016], [0.3202, 0.6083],
+      [0.3268, 0.6106], [0.3375, 0.6106], [0.3589, 0.6106], [0.4294, 0.6106], [0.4998, 0.6106], [0.5703, 0.6106],
+      [0.6407, 0.6106], [0.6621, 0.6106], [0.6729, 0.6106], [0.6794, 0.6129], [0.685, 0.6196], [0.6887, 0.6296],
+      [0.69, 0.6413], [0.69, 0.6605], [0.69, 0.6988], [0.69, 0.7218], [0.69, 0.7602], [0.69, 0.7794],
+      [0.6887, 0.7911], [0.685, 0.8011], [0.6794, 0.8077], [0.6728, 0.8101], [0.6621, 0.81], [0.6407, 0.81],
+      [0.5614, 0.8098], [0.4821, 0.8095], [0.4607, 0.8095], [0.45, 0.8095],
+    ],
+  ],
+  riftUv: [0.2104, 0.0895],
+  extraRiftsUv: [[0.7904, 0.0895], [0.4943, 0.4284]],
+  riftsTakeTurns: true,
+  pitLight: { at: [0.4986, 0.545], rx: 92, ry: 26 },
+  campUv: [0.45, 0.8095],
+  wardenUv: [0.51, 0.8661],
+  riverUv: [],
+  noBuildZones: [],
+  noBuildPolys: [
+    {
+      label: "No tower can stand over the rift",
+      points: [
+        [0, 0], [1, 0], [1, 0.0972], [0, 0.0972],
+      ],
+    },
+    {
+      label: "No tower can stand on the pit",
+      points: [
+        [0.3829, 0.4731], [0.3864, 0.4476], [0.4, 0.422], [0.4143, 0.4003], [0.425, 0.3811], [0.4429, 0.3747],
+        [0.4607, 0.3683], [0.4729, 0.3619], [0.5036, 0.3619], [0.5086, 0.3747], [0.5321, 0.3862], [0.5557, 0.3875],
+        [0.5714, 0.4028], [0.5857, 0.4092], [0.5986, 0.4373], [0.6079, 0.4578], [0.6093, 0.4834], [0.6021, 0.5115],
+        [0.5871, 0.5294], [0.5757, 0.5422], [0.5679, 0.555], [0.5464, 0.5627], [0.5286, 0.5691], [0.4929, 0.5729],
+        [0.4514, 0.5665], [0.4414, 0.5754], [0.4229, 0.5703], [0.4121, 0.5575], [0.4121, 0.5371], [0.4, 0.5243],
+        [0.39, 0.509],
+      ],
+    },
+  ],
+  bridgePolys: [],
+  waterPolys: [],
+  startCrystals: 940,
+  defenders: [...W8_LEVEL4.defenders, 'fortress'],
+  lockedSpecs: {},
+  // The Chrono Tower does two fifths of its harm here, as on the last three levels (its slow is unchanged). The Gamma Ray's glow does half.
+  trapPower: { chrono: 0.4, gammaray: 0.5 },
+  waves: W8_L5_WAVES,
+  wavesByDifficulty: { easy: W8_L5_WAVES_EASY },
+  // S-527: health from the smart plans on the traced map (Dec 28; Expert judged with a 95% reader), and 10% more creatures on
+  // Expert. Do not change without Claude.
+  balance: { easy: 0.22, normal: 0.32, hard: 0.42, expert: 0.45 },
+  countScale: { expert: 1.1 },
+  enemiesSummary: 'Rift Champions in a thick coat and a shell, and the Heart of the Rift that comes up out of the pit',
 };
 
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
