@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-550): S-550: World 6 boss victory video added (studio-code/S-550).
+
 ## 2026-12-29 (S-541): S-541: new wrong choices for gly and fradmulesh (studio-code/S-541).
 
 ## 2026-12-29 (S-540): S-540: the crystal gauge tip waits its turn and uses its recorded voice (studio-code/S-540).
