@@ -11,7 +11,11 @@ const PACKS = [
     dir: 'words',
     closed: { bytes: 33162477, sha256: '7935828b0108e52549410ffd7cbce4cafe59f39f5caa41f7b7b158956213f2d2' },
   },
-  { dir: 'words2' },
+  {
+    dir: 'words2',
+    closed: { bytes: 20016237, sha256: '607b156a8c7b516ddd55ff9aae1491c6a761ac1c74057b0cad2bbb3a02057bd8' },
+  },
+  { dir: 'words3' },
 ];
 const OPEN_PACK_LIMIT_BYTES = 20 * 1024 * 1024; // past this, close the pack and start the next one
 const IPA_URL =

@@ -243,6 +243,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The game remembers whether a line has a saved clip, so it asks the server once per line, not on every tap. (Claude, Dec 20, S-347)
 - A meteor in flight waits while the battle is paused or held for a reading card. (Claude, Dec 20, S-348)
 - Battle shortcut keys (Escape, P, S) do nothing while a card is open over the battle or while Ctrl, Alt or the search key is held. (Claude, Dec 20, S-350)
+- Word clips live in three sound files (Claude, Dec 29, S-525). public/assets/audio/words2/sprite.mp3 is closed too, at 20,016,237 bytes. Every new word clip, and every word recorded again, goes at the end of public/assets/audio/words3/sprite.mp3 and its manifest, in the same format; a word recorded again leaves its older manifest. npm run check:audio checks all three. The next line is the older rule, and its words2 is now words3.
 - Word clips live in two sound files. public/assets/audio/words/sprite.mp3 is closed at 33,162,477 bytes (the GitHub sync drops a sound file past about 33 MB) and is never changed again. Storm Gantry and every later clip goes at the end of public/assets/audio/words2/sprite.mp3 and its manifest (24,000 Hz, mono, 64 kbps constant bit rate); a clip recorded again goes there too and leaves the words manifest. npm run check:audio checks both. (Claude, Dec 21, S-337)
 - The Airship is drawn 60% bigger: height 93 in drawCreatureSprite (was the default 58). Size on screen only. (Mr. Scott, Dec 21, S-334)
 - Word clip voices (Mr. Scott, Dec 21; S-353): a word clip may use a voice other than Leda if it sounds good and is easy to understand. Claude's rule for reading: on one word card, the word and its tap choices use the same voice, so a student cannot pick the answer by the voice. A re-take of one choice therefore uses the voice of the word beside it (Leda for every clip recorded so far).
@@ -417,6 +418,14 @@ Settled. Do not change them unless Mr. Scott says so.
 - The Rift label on Blackout Hollow sits on the rock beside the rift. (Claude, Dec 27, S-506)
 - The Nova Bomb's glass ball goes dark after a shot and slowly lights up as it loads, once, with no blink. In calm motion it does not change. (Claude, Dec 28, S-518)
 - The second and third read of a passage open on a gold "Read it again" card with the passage put away. The student taps "Start read 2" or "Start read 3" to begin. When a new part of the passage card shows, its big button waits 0.9 seconds, so a leftover tap does nothing. (Mr. Scott and Claude, Dec 28, S-521)
+- A story card is one part of a story, four sentences long, read once. Parts come in order, with 2 to 4 words between them, and the place is kept on the device. After the last part the story starts over on "Read it again". (Mr. Scott and Claude, Dec 29, S-522)
+- Each part has one question about what it means, the same on the mic and by tap. Looking back is free and a wrong answer takes no crystals away. After one wrong answer the clue sentence lights up; after two the answer is given. (Mr. Scott and Claude, Dec 29, S-522)
+- A part counts and pays as four words, and a right first answer as one more. Pay never depends on speed. (Claude, Dec 29, S-522)
+- Nothing on a story card plays by itself. (Mr. Scott and Claude, Dec 29, S-522)
+- World 8 Level 5 is Heart of the Rift, the last level of the game and the World 8 boss. (Mr. Scott and Claude, Dec 28, S-523)
+- Heart of the Rift has 64 real words and 8 made-up words, all from the levels that taught them. No new word. Its four Rift Locks are the four ways to read a long word: beats (World 6), endings and prefixes (World 7), Latin parts and Greek parts (World 8). Made-up words are tap only and 1 word in 10. (Claude, Dec 28, S-523)
+- The story of Heart of the Rift is "The Road So Far", eight parts, one for each world. Its words come only from Claude's list. (Mr. Scott and Claude, Dec 28, S-523)
+- The Rift Seal screen: the text scrolls in its own box, the title and the buttons always stay on the screen, and the sentence to read comes into view. (Claude, Dec 29, S-524)
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

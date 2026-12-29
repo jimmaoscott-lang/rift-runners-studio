@@ -2,6 +2,16 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (W8-L5 art): Art bank: added sprite_rift_behemoth_1798512013508.jpg (not wired in).
+
+## 2026-12-28 (S-525): S-525: words3, the third word sound file, with 34 of 35 Heart of the Rift words; eight story parts and two card lines (ui). Applied studio-code/S-525 (src/lib/audio.ts, scripts/check-audio.mjs, docs/VOICE-RECORDING.md, BUILD.md), created public/assets/audio/words3/sprite.mp3 (392109 bytes, 34 "en" clips) and manifest.json, and appended 10 Leda clips (story.w8r01.v1 to story.w8r08.v1, rule.road_so_far.v1, rule.look_back.v1) to public/assets/audio/ui/sprite.mp3 (14224749 bytes, 212 "en" clips, 36 "es" clips) and ui/manifest.json. Left out after 5 failed blind-check tries: sunk (heard sync/sink/cinq/sant). Keys needing more than 2 tries: story.w8r01.v1 (3). check:audio summary: Checked 5648 "en" clips in 3 words packs; words/sprite.mp3 3909 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1705 "en" clips, 2501.95s, 20016237 bytes (19.09 MB), closed; words3/sprite.mp3 34 "en" clips, 48.94s, 392109 bytes (0.37 MB); 0 fails on all 34 packed words3 clips and all 10 new ui clips (199 problem clips total: 198 pre-existing closed-pack tail fails plus sunk left out).
+
+## 2026-12-28 (S-524): S-524: Heart of the Rift battle orders and the last Rift Seal; the Seal screen keeps its buttons in sight (studio-code/S-524).
+
+## 2026-12-28 (S-523): S-523: Heart of the Rift words, locks and story (studio-code/S-523).
+
+## 2026-12-28 (S-522): S-522: story cards (studio-code/S-522).
+
 ## 2026-12-28 (W8-L5 art): Art bank: added sprite_heart_of_the_rift_1798502726035.jpg (not wired in).
 
 ## 2026-12-28 (W8-L5 art): Art bank: added sprite_rift_champion_1798502549541.jpg (not wired in).

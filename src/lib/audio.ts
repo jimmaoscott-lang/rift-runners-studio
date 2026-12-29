@@ -96,7 +96,7 @@ export function mp3ClipRange(L: Mp3Layout, startSec: number, durSec: number) {
 // S-337: word clips live in more than one sound file ("packs"). The AI Studio sync stops carrying a sound
 // file past about 33 MB, so words/ is closed at 33,162,477 bytes and new clips go in the last pack listed here.
 // A key in a later pack wins, so a clip recorded again also goes in the newest pack. A missing pack is skipped.
-export const WORD_PACKS = ['words', 'words2'];
+export const WORD_PACKS = ['words', 'words2', 'words3'];
 
 /** Puts the later packs' clips into the first pack's manifest; each one keeps the sound file it lives in. */
 export function mergeWordPacks(base: Manifest, packs: Array<{ dir: string; manifest: Manifest | null }>): Manifest {

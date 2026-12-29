@@ -10,7 +10,7 @@ Switching difficult words to `gemini-4-live` with voice `Leda` solved both issue
 
 1. The user message still contains ONLY the hyphenated phonetic spelling from the prompt (for example `ON-er-jee`, `KRUN-doe-fesp`, `KRAN-doe-fesp`), never the game's key spelling.
 2. The `systemInstruction` coaches exact vowel and consonant sounds using familiar rhyme words and IPA cues (for example, short o as in `"on and off"` `/ɑn/`, rhymes with `"ran"` `/kræn/`, crisp `d` + long `o` like `"doe"`/`"toe"` `/doʊ/`).
-3. Every take is checked blindly by a separate listening model before packing, so a bad take is caught and retried before touching `words2/sprite.mp3`.
+3. Every take is checked blindly by a separate listening model before packing, so a bad take is caught and retried before touching `words3/sprite.mp3`.
 
 ## Step-by-Step Workflow
 
@@ -96,21 +96,21 @@ Decode each passing take to 24,000 Hz mono 16-bit PCM with `ffmpeg`, then apply 
 - Keep `15 ms` of leading silence with a `4 ms` fade-in (onset starts within `0.03 s` without clipping initial consonants).
 - Keep `35 ms` of post-roll with a `20 ms` fade-out, followed by `140 ms` of exact digital silence (meets the `0.12 s` quiet tail rule and `-40 dB rel` end check).
 
-### Step 5. Append Raw MP3 Frames to `words2/sprite.mp3`
+### Step 5. Append Raw MP3 Frames to `words3/sprite.mp3`
 
-Never modify `public/assets/audio/words/sprite.mp3` (closed at 33,162,477 bytes).
+Never modify `public/assets/audio/words/sprite.mp3` (closed at 33,162,477 bytes) or `public/assets/audio/words2/sprite.mp3` (closed at 20,016,237 bytes).
 
 - Join the cleaned PCM clips with `0.24 s` (`5,760` samples, 10 MP3 frames) of digital silence before the first new clip and between each clip.
 - Encode with `ffmpeg` to raw 192-byte CBR frames at 24,000 Hz, mono, 64 kbps, with no extra header or bit reservoir:
   `-c:a libmp3lame -b:a 64k -ar 24000 -ac 1 -reservoir 0 -write_xing 0 -id3v2_version 0 -f mp3`
-- Append those raw 192-byte frames directly onto the end of `public/assets/audio/words2/sprite.mp3`, preserving every existing frame byte-for-byte.
+- Append those raw 192-byte frames directly onto the end of `public/assets/audio/words3/sprite.mp3`, preserving every existing frame byte-for-byte.
 - Update only the `frames` and `bytes` counters in the existing `Info` frame header and keep LAME `enc_padding` at `0`.
 
 ### Step 6. Measure Exact Manifest Spans from the Final Sprite and Verify
 
-- Decode the updated `public/assets/audio/words2/sprite.mp3` with `ffmpeg` to 24,000 Hz mono PCM (the exact same decode path used by `scripts/check-audio.mjs`).
-- Locate each appended clip's true onset (`-40 dB` below peak) and speech end (`-45 dB` below peak), then record `[start, duration]` in `public/assets/audio/words2/manifest.json` starting `0.018 s` before onset and ending `0.130 s` after speech end.
+- Decode the updated `public/assets/audio/words3/sprite.mp3` with `ffmpeg` to 24,000 Hz mono PCM (the exact same decode path used by `scripts/check-audio.mjs`).
+- Locate each appended clip's true onset (`-40 dB` below peak) and speech end (`-45 dB` below peak), then record `[start, duration]` in `public/assets/audio/words3/manifest.json` starting `0.018 s` before onset and ending `0.130 s` after speech end.
 - Remove any temporary scratch folder under `/tmp/`, then run:
-  - `npm run check:audio` (confirm `words/` stays closed at 33,162,477 bytes, `words2` has the exact expected clip count, and none of the new keys appear on any `FAIL` line)
+  - `npm run check:audio` (confirm `words/` stays closed at 33,162,477 bytes and `words2/` at 20,016,237 bytes, `words3` has the exact expected clip count, and none of the new keys appear on any `FAIL` line)
   - `npm run lint`
   - `npm run build`

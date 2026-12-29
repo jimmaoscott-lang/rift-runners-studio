@@ -303,6 +303,65 @@ const THE_LAST_THRONE: RiftSealPassage = {
   },
 };
 
+// S-524 (Claude, Dec 29): the last Seal. Text source: docs/W8-L5-ORDERS.md.
+const THE_LAST_RIFT: RiftSealPassage = {
+  id: 'w8-seal-last-rift',
+  title: 'The Last Rift',
+  sentences: {
+    short: [
+      'Two rifts glowed at the edge of the core.',
+      'Then the heart of the rift came up out of the darkness of the pit.',
+      'It was completely dark, with one bright crack down the middle.',
+      'One blast of photon light hit the crack, and the heart broke like glass.',
+      'The rifts went dark, and the long road was quiet at last.',
+    ],
+    normal: [
+      'We came to the core before sunrise, and no one spoke.',
+      'Two rifts glowed at the edge, one in the west and one in the east.',
+      'Between them lay a pit so deep that no rope could reach the bottom.',
+      'All day the swarms came down the road, and all day the towers held.',
+      'Then the ground shook, and the heart of the rift came up out of the pit.',
+      'It was completely dark, with one bright crack down the middle.',
+      'One blast of photon light hit the crack, and the heart broke like glass.',
+      'The rifts went dark, and the long road was quiet at last.',
+    ],
+    long: [
+      'We came to the core before sunrise, and no one spoke.',
+      'Two rifts glowed at the edge, one in the west and one in the east.',
+      'Between them lay a pit so deep that no rope could reach the bottom.',
+      'All day the swarms came down the road, and all day the towers held.',
+      'Then the ground shook, and the heart of the rift came up out of the pit.',
+      'It was completely dark, with one bright crack down the middle.',
+      'When a shot hurt it, champions marched out to protect it.',
+      'One blast of photon light hit the crack, and the heart broke like glass.',
+      'The rifts went dark, and the long road was quiet at last.',
+      'Then the telegraph began to click.',
+      'It had just three words for us: "Come home, runners."',
+      'The sun came up on a quiet world, and we took the long road back.',
+    ],
+  },
+  checks: {
+    short: [
+      { sentence: 0, key: 'edge', others: ['top', 'end'] },
+      { sentence: 1, key: 'darkness', others: ['ground', 'mist'] },
+      { sentence: 3, key: 'glass', others: ['stone', 'ice'] },
+    ],
+    normal: [
+      { sentence: 0, key: 'sunrise', others: ['sunset', 'midnight'] },
+      { sentence: 3, key: 'held', others: ['fell', 'hummed'] },
+      { sentence: 5, key: 'bright', others: ['wide', 'jagged'] },
+      { sentence: 7, key: 'quiet', others: ['safe', 'empty'] },
+    ],
+    long: [
+      { sentence: 0, key: 'spoke', others: ['slept', 'moved'] },
+      { sentence: 3, key: 'towers', others: ['scouts', 'traps'] },
+      { sentence: 6, key: 'protect', others: ['rescue', 'follow'] },
+      { sentence: 9, key: 'telegraph', others: ['microphone', 'radar'] },
+      { sentence: 11, key: 'back', others: ['north', 'inland'] },
+    ],
+  },
+};
+
 /** Which passage a boss level's Seal uses. A level with no entry has no Seal. */
 export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w3-l6': THE_RIFT_FROZE,
@@ -310,6 +369,7 @@ export const RIFT_SEALS: Partial<Record<LevelId, RiftSealPassage>> = {
   'w5-l5': THE_FORGE_WENT_DARK,
   'w6-l5': THE_FORTRESS_WENT_DARK,
   'w7-l5': THE_LAST_THRONE,
+  'w8-l5': THE_LAST_RIFT,
 };
 
 export function getRiftSeal(level: LevelConfig): RiftSealPassage | null {

@@ -1022,6 +1022,60 @@ export const W7_L2_BATTLE_ORDERS: BattleOrder[] = [
   { id: 'w7b48', text: "The line of golems seems endless.", key: 'endless', others: ['helpless', 'harmless'] },
 ];
 
+// S-524 (Claude, Dec 29): Heart of the Rift battle orders, from docs/W8-L5-ORDERS.md (48, 12 for each lock, checked decodable for the
+// last level with tools/word_plan/check_passages.py). The boss is "the heart", the Rift Champion "the champion", the Photon Fortress
+// "the photon fortress" or "the fortress". Do not change an order, key or choice without Claude.
+export const W8_L5_BATTLE_ORDERS: BattleOrder[] = [
+  { id: 'w8f01', text: "The photon fortress can reach each part of the road.", key: 'fortress', others: ['starlight', 'sunrise'] },
+  { id: 'w8f02', text: "A champion is a monster in a thick coat.", key: 'monster', others: ['giant', 'fortress'] },
+  { id: 'w8f03', text: "Rescue the camp. Stop the leader of the swarm first.", key: 'rescue', others: ['remember', 'understand'] },
+  { id: 'w8f04', text: "This is the last battle, so spend your cash.", key: 'battle', others: ['rescue', 'struggle'] },
+  { id: 'w8f05', text: "Did the crew struggle with the last wave? Just a bit.", key: 'struggle', others: ['battle', 'rescue'] },
+  { id: 'w8f06', text: "Remember that a moth can jam a tower by the road.", key: 'remember', others: ['understand', 'rescue'] },
+  { id: 'w8f07', text: "\"I do not understand why the pit has a beat,\" the scout said.", key: 'understand', others: ['remember', 'rescue'] },
+  { id: 'w8f08', text: "\"Each planet has a heart,\" the biologist said. \"Not like this one.\"", key: 'planet', others: ['monster', 'volcano'] },
+  { id: 'w8f09', text: "The champions sound like a thunderstorm when they march.", key: 'thunderstorm', others: ['volcano', 'battle'] },
+  { id: 'w8f10', text: "A giant beast is slow, so each shot counts.", key: 'giant', others: ['final', 'secret'] },
+  { id: 'w8f11', text: "The final wave comes from the west, the east and the pit.", key: 'final', others: ['secret', 'giant'] },
+  { id: 'w8f12', text: "The scouts can see the road by starlight.", key: 'starlight', others: ['sunrise', 'energy'] },
+  { id: 'w8f13', text: "A nova is powerful, but it takes time to load.", key: 'powerful', others: ['invisible', 'unexpected'] },
+  { id: 'w8f14', text: "Be fearless, but keep some cash for the final wave.", key: 'fearless', others: ['powerful', 'invisible'] },
+  { id: 'w8f15', text: "The heart comes up out of the darkness of the pit.", key: 'darkness', others: ['explosion', 'adventure'] },
+  { id: 'w8f16', text: "Suddenly the east rift began to glow.", key: 'suddenly', others: ['instantly', 'slowly'] },
+  { id: 'w8f17', text: "Do not completely fill the west side with towers.", key: 'completely', others: ['suddenly', 'quickly'] },
+  { id: 'w8f18', text: "Save the strongest tower for the last road.", key: 'strongest', others: ['fastest', 'biggest'] },
+  { id: 'w8f19', text: "\"The drum stopped,\" the scout said. \"That was not a drum.\"", key: 'stopped', others: ['started', 'landed'] },
+  { id: 'w8f20', text: "Get set for an unexpected turn when the heart is hurt.", key: 'unexpected', others: ['invisible', 'uneven'] },
+  { id: 'w8f21', text: "Reconnect the radar, or a shade will slip past.", key: 'reconnect', others: ['replace', 'recharge'] },
+  { id: 'w8f22', text: "A shade can disappear in the mist.", key: 'disappear', others: ['reappear', 'reconnect'] },
+  { id: 'w8f23', text: "This is the last adventure, so make it a good one.", key: 'adventure', others: ['explosion', 'battle'] },
+  { id: 'w8f24', text: "The radar can find an invisible beast.", key: 'invisible', others: ['unexpected', 'unhappy'] },
+  { id: 'w8f25', text: "Two roads connect and make one last road.", key: 'connect', others: ['combine', 'communicate'] },
+  { id: 'w8f26', text: "Construct a fortress where it can see the whole road.", key: 'construct', others: ['connect', 'inspect'] },
+  { id: 'w8f27', text: "The captain gave one command: hold the last road.", key: 'command', others: ['report', 'signal'] },
+  { id: 'w8f28', text: "Combine a slow ring with a nova.", key: 'combine', others: ['connect', 'compare'] },
+  { id: 'w8f29', text: "The west side and the east side communicate by flag.", key: 'communicate', others: ['connect', 'transmit'] },
+  { id: 'w8f30', text: "A plan is incomplete with no tower that can hit the sky.", key: 'incomplete', others: ['impossible', 'invisible'] },
+  { id: 'w8f31', text: "\"This is impossible,\" the new scout said. \"So was the last world,\" the captain said.", key: 'impossible', others: ['incomplete', 'invisible'] },
+  { id: 'w8f32', text: "Inspect the road by the pit. The heart will come that way.", key: 'inspect', others: ['construct', 'explore'] },
+  { id: 'w8f33', text: "Do not interrupt the photon fortress. It needs time to load.", key: 'interrupt', others: ['inspect', 'construct'] },
+  { id: 'w8f34', text: "Each champion must cross the intersection, so build close to it.", key: 'intersection', others: ['volcano', 'planet'] },
+  { id: 'w8f35', text: "Transmit your report before the next wave.", key: 'transmit', others: ['expand', 'inspect'] },
+  { id: 'w8f36', text: "The crack will expand each time you hit the heart.", key: 'expand', others: ['explode', 'disappear'] },
+  { id: 'w8f37', text: "The telescope shows which rift is open.", key: 'telescope', others: ['microscope', 'telegraph'] },
+  { id: 'w8f38', text: "A telegraph from the east side had one word: moths!", key: 'telegraph', others: ['telescope', 'photograph'] },
+  { id: 'w8f39', text: "The heart can not teleport, so it must stay on the road.", key: 'teleport', others: ['communicate', 'disappear'] },
+  { id: 'w8f40', text: "\"Is the fortress automatic?\" the scout asked. \"No,\" the cook said. \"It runs on beans.\"", key: 'automatic', others: ['invisible', 'incomplete'] },
+  { id: 'w8f41', text: "Photon light can hurt the heart.", key: 'photon', others: ['neon', 'radar'] },
+  { id: 'w8f42', text: "Take one photograph of the pit and then step back.", key: 'photograph', others: ['video', 'telegram'] },
+  { id: 'w8f43', text: "You will not need a microscope to see the heart.", key: 'microscope', others: ['telescope', 'camera'] },
+  { id: 'w8f44', text: "The microphone picked up a slow beat in the pit.", key: 'microphone', others: ['telegraph', 'radar'] },
+  { id: 'w8f45', text: "The biologist will not pet a champion. We did not ask this time.", key: 'biologist', others: ['captain', 'scout'] },
+  { id: 'w8f46', text: "\"This rock is new to geology,\" the scout said. \"It hums.\"", key: 'geology', others: ['biology', 'geography'] },
+  { id: 'w8f47', text: "A null swarm is so fast that it would break a speedometer.", key: 'speedometer', others: ['thermometer', 'telescope'] },
+  { id: 'w8f48', text: "The thermometer shows that the pit is subzero.", key: 'thermometer', others: ['speedometer', 'microscope'] },
+];
+
 // S-502 (Claude, Dec 27): Blackout Hollow battle orders, from docs/W8-L4-ORDERS.md (48, checked decodable for W8-L4 with
 // tools/word_plan/check_passages.py; keys from tools/battle-orders/w8l4_orders.py). 13 are dialogue. The Nova Bomb is "the nova",
 // the Gloom Moth "the moth", the Prism Drake "the glass drake". Do not change an order, key or choice without Claude.
@@ -1432,6 +1486,7 @@ export const BATTLE_ORDER_BANKS: Partial<Record<LevelId, BattleOrder[]>> = withC
   'w8-l2': W8_L2_BATTLE_ORDERS,
   'w8-l3': W8_L3_BATTLE_ORDERS,
   'w8-l4': W8_L4_BATTLE_ORDERS,
+  'w8-l5': W8_L5_BATTLE_ORDERS,
 });
 
 /**

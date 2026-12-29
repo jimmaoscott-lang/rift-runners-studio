@@ -395,6 +395,31 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
     stage === 'aloud-result' ||
     stage === 'aloud-fallback';
 
+  // S-524: the text has its own scroll box, as in the Rift Scan. "More below" shows while there is more to read under the edge.
+  const textBoxRef = useRef<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const checkMore = useCallback(() => {
+    const box = textBoxRef.current;
+    setMoreBelow(Boolean(box) && box!.scrollHeight - box!.scrollTop - box!.clientHeight > 6);
+  }, []);
+  useEffect(() => {
+    checkMore();
+    const raf = window.requestAnimationFrame(checkMore);
+    window.addEventListener('resize', checkMore);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', checkMore);
+    };
+  }, [stage, checkMore]);
+  // S-524: the sentence to read comes into view, with the next one under it.
+  useEffect(() => {
+    const box = textBoxRef.current;
+    if (!box || stage !== 'aloud-recording') return;
+    const el = box.querySelector<HTMLElement>(`[data-testid="rift-seal-sentence-${activeSentenceIdx}"]`);
+    if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.3;
+    checkMore();
+  }, [stage, activeSentenceIdx, checkMore]);
+
   const fallbackInfo = fallbackWhy ? fallbackLines(fallbackWhy) : null;
   const isLastSentence = activeSentenceIdx >= sentences.length - 1;
 
@@ -455,9 +480,9 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
         </header>
 
         {/* Main reading area */}
-        <main className="my-3.5 flex-1 flex flex-col justify-center">
+        <main className={`my-3.5 flex-1 flex flex-col justify-center ${showWholePassage ? 'min-h-[190px]' : ''}`}>
           {showWholePassage && (
-            <div className="rounded-xl border border-slate-700/80 bg-[#161e38] px-5 py-3.5 sm:px-6 sm:py-4 space-y-1.5">
+            <div ref={textBoxRef} onScroll={checkMore} data-testid="rift-seal-text" className="min-h-0 overflow-y-auto rounded-xl border border-slate-700/80 bg-[#161e38] px-5 py-3.5 sm:px-6 sm:py-4 space-y-1.5">
               {sentenceTokens.map((toks, sIdx) => {
                 const isLit = stage === 'aloud-recording' && sIdx === activeSentenceIdx;
                 const isDim = stage === 'aloud-recording' && sIdx !== activeSentenceIdx;
@@ -530,6 +555,11 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                   </p>
                 );
               })}
+              {moreBelow && (
+                <div className="pointer-events-none sticky -bottom-3.5 sm:-bottom-4 inset-x-0 !-mt-10 flex h-10 items-end justify-center bg-gradient-to-t from-[#161e38] via-[#161e38]/90 to-transparent pb-1 select-none" data-testid="rift-seal-more">
+                  <span className="text-sm font-bold tracking-wide text-cyan-200">More below ↓</span>
+                </div>
+              )}
             </div>
           )}
 

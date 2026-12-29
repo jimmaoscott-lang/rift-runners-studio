@@ -3189,6 +3189,16 @@ export const SPANISH_CUTSCENE_CAPTIONS: Record<string, string[]> = {
   'w7-l02-def-v1-1': [
     'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
   ],
+  // S-523 (Claude). New lines for the Spanish teacher review.
+  'w8-l05-open-v1-1': [
+    'Este es el Corazón del Rift. Dos rifts llegan a un solo camino, y el camino da la vuelta a un pozo profundo. Un informe te dice qué rift se abre después: léelo y construye de ese lado. Ya conoces todas las palabras de aquí. La historia de tu propio camino viene contigo, una parte a la vez. Defiende el campamento.',
+  ],
+  'w8-l05-vic-v1-1': [
+    'El corazón está roto y todos los rifts están apagados. Llegaste hasta aquí leyendo por ocho mundos. Por fin el largo camino está en silencio. Vuelve a casa, corredor.',
+  ],
+  'w8-l05-def-v1-1': [
+    'Las criaturas del rift tomaron el campamento. Reagrúpate e inténtalo de nuevo.',
+  ],
   // S-502 (Claude). New lines for the Spanish teacher review.
   'w8-l04-open-v1-1': [
     'Esta es la Hondonada del Apagón. Un camino da vueltas por el fondo de la hondonada hasta nuestro campamento. Una torre puede estar abajo, en el fondo, o arriba, en el borde, pero no en la ladera. Las polillas bloquean las torres que están cerca del camino. Aquí leerás textos cortos, tres veces cada uno, y cada lectura sale mejor. Defiende el campamento.',

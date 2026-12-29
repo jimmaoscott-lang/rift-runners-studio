@@ -1,7 +1,7 @@
 export type WorldId = 'training' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'w6' | 'w7' | 'w8';
 export type VowelKey = 'a' | 'e' | 'i' | 'o' | 'u';
 export type PatternKey = VowelKey | (string & {});
-export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | 'w8-l2' | 'w8-l3' | 'w8-l4' | (string & {});
+export type LevelId = 'placement' | 'w1-l1' | 'w1-l2' | 'w1-l3' | 'w1-l4' | 'w1-l5' | 'w2-l1' | 'w2-l2' | 'w2-l3' | 'w2-l4' | 'w2-l5' | 'w3-l1' | 'w3-l2' | 'w3-l3' | 'w3-l4' | 'w3-l5' | 'w3-l6' | 'w4-l1' | 'w4-l2' | 'w4-l3' | 'w4-l4' | 'w4-l5' | 'w5-l1' | 'w5-l2' | 'w5-l3' | 'w5-l4' | 'w5-l5' | 'w6-l1' | 'w6-l2' | 'w6-l3' | 'w6-l4' | 'w6-l5' | 'w7-l1' | 'w7-l2' | 'w7-l3' | 'w7-l4' | 'w7-l5' | 'w8-l1' | 'w8-l2' | 'w8-l3' | 'w8-l4' | 'w8-l5' | (string & {});
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'expert';
 
 export interface DifficultyConfig {
@@ -17580,7 +17580,7 @@ export const W8_LEVEL4: LevelConfig = {
     'One road that winds across the floor of a sunken hollow. Build on the floor or up on the rim, never on the slope. Hold the camp while you read short passages and words built from parts you know.',
   wordsSummary: 'words built from parts you know: con|struct, photo|shoot, bio|de|grad|able, inter|sec|tion, plus runes and short passages',
   rewardSummary: 'Blackout Hollow held',
-  nextLevelId: undefined,
+  nextLevelId: 'w8-l5', // S-523
   vowels: ['con_com', 'in_im', 'ex_sub', 'inter_trans'],
   lockGroups: { tele_auto: 'con_com', photo_micro: 'in_im', bio_geo: 'ex_sub', graph_meter: 'inter_trans' },
   lockNames: {
@@ -17664,6 +17664,141 @@ export const W8_LEVEL4: LevelConfig = {
   enemiesSummary: 'Gloom Moths that jam the towers close to the road, and Prism Drakes that no beam can hurt',
 };
 
+// ---------------------------------------------------------------------------
+// S-523 (Claude, Dec 29): World 8 · Level 5, Heart of the Rift, the last level of the game and the World 8 boss. The boss review: every
+// way the game teaches to read a long word. Four locks (lockGroups, lockNames): words in beats (World 6), endings and prefixes (World 7),
+// Latin parts and Greek parts (World 8). No new word: every word and rune comes from the level that taught it, with the same tiles, tap
+// choices, card, speech rule and clip, so each is picked from that level's bank by name. Runes are tap only and 1 word in 10. The reading
+// lesson is the story card (S-522, src/data/stories.ts). Do not add, drop or change a word without Claude. Until the World batch it
+// borrows Blackout Hollow's map, towers, waves and health (stand-in).
+// ---------------------------------------------------------------------------
+export const W8_L5_REAL_WORDS: WordEntry[] = [
+  // World 6: words in beats
+  ...pickWords([...W6_L1_REAL_WORDS, ...W6_L2_REAL_WORDS, ...W6_L3_REAL_WORDS, ...W6_L4_REAL_WORDS], [
+    'fortress', 'monster', 'rescue', 'battle', 'struggle', 'remember', 'understand', 'volcano',
+    'planet', 'thunderstorm', 'giant', 'final', 'secret', 'sunrise', 'starlight', 'energy',
+  ]),
+  // World 7: endings and prefixes
+  ...pickWords([...W7_L1_REAL_WORDS, ...W7_L2_REAL_WORDS, ...W7_L3_REAL_WORDS, ...W7_L4_REAL_WORDS], [
+    'powerful', 'fearless', 'darkness', 'suddenly', 'completely', 'strongest', 'protected', 'stopped',
+    'exploding', 'unexpected', 'unbroken', 'reconnect', 'disappear', 'explosion', 'adventure', 'invisible',
+  ]),
+  // World 8: Latin parts
+  ...pickWords([...W8_L1_REAL_WORDS, ...W8_L3_REAL_WORDS, ...W8_L4_REAL_WORDS], [
+    'connect', 'construct', 'command', 'combine', 'communicate', 'incomplete', 'impossible', 'inspect',
+    'impact', 'expand', 'explore', 'submerge', 'interrupt', 'intersection', 'transmit', 'transform',
+  ]),
+  // World 8: Greek parts
+  ...pickWords([...W8_L2_REAL_WORDS, ...W8_L3_REAL_WORDS], [
+    'telescope', 'telegraph', 'teleport', 'automatic', 'automated', 'photon', 'photograph', 'microscope',
+    'microphone', 'biology', 'biologist', 'geology', 'geography', 'graphic', 'speedometer', 'thermometer',
+  ]),
+];
+
+export const W8_L5_RUNES: WordEntry[] = [
+  // World 6: words in beats
+  ...pickWords([...W6_L3_RUNES, ...W6_L4_RUNES], [
+    'zinkodeb', 'pruggle',
+  ]),
+  // World 7: endings and prefixes
+  ...pickWords([...W7_L3_RUNES, ...W7_L4_RUNES], [
+    'unzump', 'flimption',
+  ]),
+  // World 8: Latin parts
+  ...pickWords([...W8_L1_RUNES], [
+    'conflimp', 'transblap',
+  ]),
+  // World 8: Greek parts
+  ...pickWords([...W8_L2_RUNES], [
+    'televump', 'microplish',
+  ]),
+];
+
+export const W8_L5_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
+  opening: {
+    id: 'opening',
+    title: 'Heart of the Rift',
+    subtitle: 'World 8 · Level 5 Opening',
+    beats: [
+      {
+        id: 'w8-l05-open-v1-1',
+        image: '/src/assets/images/cutscene_opening_rift_1795457393659.jpg',
+        motion: 'zoom',
+        durationMs: 10000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'This is the Heart of the Rift. Two rifts feed one road, and the road winds around a deep pit. A scout report tells you which rift opens next, so read it and build on that side. You know every word here. The story of your own road comes with you, one part at a time. Hold the camp.',
+        ],
+        accent: 'violet',
+      },
+    ],
+  },
+  victory: {
+    id: 'victory',
+    title: 'The Last Rift Is Shut',
+    subtitle: 'World 8 · Level 5 Victory',
+    beats: [
+      {
+        id: 'w8-l05-vic-v1-1',
+        image: '/src/assets/images/cutscene_victory_seal_1795457393110.jpg',
+        motion: 'lift',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'The heart is broken, and every rift is dark. You read your way across eight worlds to get here. The long road is quiet at last. Come home, runner.',
+        ],
+        accent: 'cyan',
+      },
+    ],
+  },
+  defeat: {
+    id: 'defeat',
+    title: 'The Camp Fell',
+    subtitle: 'World 8 · Level 5 Defeat',
+    beats: [
+      {
+        id: 'w8-l05-def-v1-1',
+        image: '/src/assets/images/cutscene_defeat_breach_1795457392970.jpg',
+        motion: 'zoom',
+        durationMs: 8000,
+        speaker: 'The Rift Warden',
+        voiceText: '',
+        captions: [
+          'Rift creatures took the camp. Regroup and try again.',
+        ],
+        accent: 'crimson',
+      },
+    ],
+  },
+};
+
+export const W8_LEVEL5: LevelConfig = {
+  ...W8_LEVEL4,
+  id: 'w8-l5',
+  num: 5,
+  name: 'Heart of the Rift',
+  headline: 'Hold the Heart of the Rift',
+  description:
+    'Two rifts and one last road that winds around a deep pit. The scout report tells you which rift is next. Hold the camp while you read long words from three worlds and the story of your own road, one part at a time.',
+  wordsSummary: 'long words from three worlds: thun|der|storm, un|ex|pect|ed, in|ter|sec|tion, micro|scope, plus runes and a story in eight parts',
+  rewardSummary: 'The last rift is shut. World 8 complete',
+  nextLevelId: undefined,
+  vowels: ['multi3', 're', 'con_com', 'tele_auto'],
+  lockGroups: { vccv: 'multi3', vcccv: 'multi3', compound: 'multi3', open: 'multi3', flex: 'multi3', v_v: 'multi3', cle: 'multi3', ed: 're', ing: 're', er_est: 're', ly: 're', ful_less: 're', ness_ment: 're', un: 're', dis_mis: 're', tion_sion: 're', ture: 're', able: 're', in_im: 'con_com', ex_sub: 'con_com', inter_trans: 'con_com', photo_micro: 'tele_auto', bio_geo: 'tele_auto', graph_meter: 'tele_auto' },
+  lockNames: {
+    multi3: { label: 'words in beats', shortLabel: 'beats' },
+    re: { label: 'endings and prefixes', shortLabel: 'endings' },
+    con_com: { label: 'Latin parts', shortLabel: 'Latin' },
+    tele_auto: { label: 'Greek parts', shortLabel: 'Greek' },
+  },
+  runeRate: 0.1,
+  realWords: W8_L5_REAL_WORDS,
+  runes: W8_L5_RUNES,
+  cutscenes: W8_L5_CUTSCENES,
+};
+
 // Expert Wave 1 for World 2 (Claude, S-51): main waves with only Wave 1 changed, so early Cinder Imps no longer leak before any plan can build.
 W2_LEVEL2.wavesByDifficulty = { ...W2_LEVEL2.wavesByDifficulty, expert: [
   { hp: 1.0, groups: [
@@ -17738,6 +17873,7 @@ export const LEVELS: Record<string, LevelConfig> = {
   'w8-l2': W8_LEVEL2,
   'w8-l3': W8_LEVEL3,
   'w8-l4': W8_LEVEL4,
+  'w8-l5': W8_LEVEL5,
 };
 
 export const LEVEL_ORDER: LevelId[] = [
@@ -17781,6 +17917,7 @@ export const LEVEL_ORDER: LevelId[] = [
   'w8-l2',
   'w8-l3',
   'w8-l4',
+  'w8-l5',
 ];
 
 export interface WorldDef {
@@ -17848,8 +17985,8 @@ export const WORLDS: Record<string, WorldDef> = {
     id: 'w8',
     num: 8,
     name: 'World 8: The Rift Core',
-    subtitle: 'Word Parts, Sentences and Passages (sub-, tele-, bio- and more) · The Last Rift',
-    levelIds: ['w8-l1', 'w8-l2', 'w8-l3', 'w8-l4'],
+    subtitle: 'Word Parts, Passages and a Story (sub-, tele-, bio- and more) · The Last Rift',
+    levelIds: ['w8-l1', 'w8-l2', 'w8-l3', 'w8-l4', 'w8-l5'],
   },
 };
 export const WORLD_ORDER: WorldId[] = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'];
