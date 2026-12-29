@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (S-532): S-532: word sounds skip the browser's saved copy.
+
 ## 2026-12-28 (S-529): S-529: Heart of the Rift looks (the Heart, its call and its fall, Rift Champion, Photon Fortress, rifts and pit).
 
 ## 2026-12-28 (S-528): S-528: Heart of the Rift scout reports (studio-code/S-528).

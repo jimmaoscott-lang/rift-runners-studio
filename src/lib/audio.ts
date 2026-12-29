@@ -76,7 +76,8 @@ export const CLIP_RETRY_WAITS_MS = [300, 900];
 export async function fetchRangeRetry(url: string, range: string, waits: number[] = CLIP_RETRY_WAITS_MS): Promise<Response> {
   for (let i = 0; ; i++) {
     try {
-      const res = await fetch(url, { headers: { Range: range } });
+      // S-532: skip the browser's saved copy. When the file's version tag changes, a saved copy makes the server send the whole file, and the word falls to the computer voice.
+      const res = await fetch(url, { headers: { Range: range }, cache: 'no-store' });
       if ((res.status < 500 && res.status !== 429 && res.status !== 408) || i >= waits.length) return res;
       res.body?.cancel().catch(() => {});
     } catch (err) {
