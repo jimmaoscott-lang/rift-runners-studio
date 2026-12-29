@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-28 (W8-L5 art): Art bank: added sprite_photon_fortress_1798502295624.jpg (not wired in).
+
+## 2026-12-28 (W8-L5 art): Art bank: added map_w8_l5_heart_of_the_rift_1798502161231.jpg (not wired in).
+
 ## 2026-12-28 (S-520): S-520: photocopies has its first sound back, made from photocopy and photocopies (words2). Appended raw 192-byte CBR MP3 frames (79 frames, 15168 bytes) to public/assets/audio/words2/sprite.mp3 (20016237 bytes, 19.09 MB) and updated "photocopies" in public/assets/audio/words2/manifest.json to [2500.344, 1.2502] (starting 0.19s before the first vowel so the initial f is clean; old take left unused). check:audio summary: Checked 5614 "en" clips in 2 words packs; words/sprite.mp3 3909 "en" clips, 4145.23s, 33162477 bytes (31.63 MB), closed; words2/sprite.mp3 1705 "en" clips, 2501.95s, 20016237 bytes (19.09 MB); photocopies passed with 0 fails (198 pre-existing closed-pack tail fails only).
 
 ## 2026-12-28 (S-521): S-521: Read it again before the second and third read of a passage (studio-code/S-521).
