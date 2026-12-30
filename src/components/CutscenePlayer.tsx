@@ -310,7 +310,7 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
                   alt={beat.voiceText}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className={`h-full w-full object-cover ${motionClass}`}
+                  className={`h-full w-full object-cover object-[50%_15%] origin-[50%_25%] ${motionClass}`}
                 />
               ) : (
                 <div className="h-full w-full bg-gradient-to-br from-[#0e1629] via-[#1b1235] to-[#0b1f29] flex items-center justify-center">

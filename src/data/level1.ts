@@ -12741,7 +12741,7 @@ export const W6_L2_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w6-l02-vic-v1-1',
-        image: '/src/assets/images/cutscene_w6_l2_victory_1798596954575.jpg',
+        image: '/src/assets/images/cutscene_w6_l2_victory_1798598270310.jpg',
         motion: 'lift',
         durationMs: 8000,
         speaker: 'The Rift Warden',

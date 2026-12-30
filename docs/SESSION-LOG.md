@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-569): S-569: Hangar Nine victory picture painted again with both doors shut.
+
+## 2026-12-29 (S-568): S-568: cutscene pictures keep their top on short screens (studio-code/S-568).
+
 ## 2026-12-29 (S-561): S-561: World 6 cutscene pictures part 2 (l3 victory, l4 opening, l4 victory, l5 opening, defeat) painted and wired in.
 
 ## 2026-12-29 (S-560): S-560: World 6 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted and wired in.
