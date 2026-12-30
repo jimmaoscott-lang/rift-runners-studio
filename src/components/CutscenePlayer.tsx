@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FastForward, Languages, Play, RotateCcw, Upload, Volume2 } from 'lucide-react';
 import { getCutsceneSpanishCaption } from '../data/ellSpanish';
 import { getScriptSpanishCaption } from '../data/cutsceneScripts';
+import { captionIndexAt } from '../data/cutsceneCues';
 import { CutsceneId, CutsceneScript } from '../data/level1';
 import { sound } from '../lib/audio';
 import { assetUrl } from '../lib/assetUrl';
@@ -83,15 +84,12 @@ export const CutscenePlayer: React.FC<CutscenePlayerProps> = ({
             sound.preloadCutsceneLine(nextBeat.id, nextBeat.voiceText, nextBeat.voiceStyle, wardenVoice);
           }
         },
-        onProgress: (pct) => {
+        onProgress: (pct, currentSec, durationSec) => {
           if (!active) return;
           setProgress(pct);
           if (beat.captions.length > 1) {
-            const idx = Math.min(
-              beat.captions.length - 1,
-              Math.floor((pct / 100) * beat.captions.length)
-            );
-            setCaptionIndex(idx);
+            // S-587: the second caption comes up when its own words begin (src/data/cutsceneCues.ts).
+            setCaptionIndex(captionIndexAt(beat.id, beat.captions.length, pct, currentSec, durationSec));
           }
         },
       })

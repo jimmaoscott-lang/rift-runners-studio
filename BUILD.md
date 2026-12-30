@@ -447,6 +447,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - World 7 cutscene pictures (Mr. Scott, Dec 29): the open door in the Shifting Sands victory and the gray statue in the Vault Gate victory are right. Do not paint them again.
 - whum, glooch and praif are tap only, because the mic refused right readings of them (Claude, Dec 29, S-571).
 - Cutscene look (Mr. Scott, Dec 30, S-575 to S-584): every World 4 to 8 cutscene picture is painted again in the look of the World 1 to 3 pictures. The Runner is as tall as the Warden and all black, seen from behind. The camera is at eye level. The Warden's face is shown. A defeat is an action picture. The picture is dark with one bright color through it. Every rift is a round purple swirl. Threats are big and close. World 4 stays stormy, with the cyan lighthouse light on the clouds. The battle maps do not change. The full rules are in docs/CUTSCENE-LOOK.md in the director's repo, and they replace any older cutscene picture rule that says something else.
+- Cutscene captions (Mr. Scott and Claude, Dec 30, S-587): the second caption of a scene comes up at the time in src/data/cutsceneCues.ts, measured from the recorded clip. Never edit that table by hand. When a cutscene clip is recorded again, the director makes a new table.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
