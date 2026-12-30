@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-562): S-562: 23 Leda cutscene clips recorded for World 7.
+
 ## 2026-12-29 (S-569): S-569: Hangar Nine victory picture painted again with both doors shut.
 
 ## 2026-12-29 (S-568): S-568: cutscene pictures keep their top on short screens (studio-code/S-568).
