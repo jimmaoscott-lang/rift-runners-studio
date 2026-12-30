@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-559): S-559: 23 Leda cutscene clips recorded for World 6.
+
+## 2026-12-29 (S-558): S-558: World 6, 7 and 8 cutscene words added (studio-code/S-558).
+
 ## 2026-12-29 (S-557): S-557: captions on the World 8 boss victory video (studio-code/S-557).
 
 ## 2026-12-29 (S-555): S-555: three Rift Scan part lines (ui). Recorded, blind-checked, cleaned, and appended 3 Leda clips (scan.part1of3, scan.part2of3, scan.part3of3; +1305 raw 192-byte CBR MP3 frames, +250560 bytes) to public/assets/audio/ui/sprite.mp3 (14565357 bytes, 218 "en" clips, 36 "es" clips) and ui/manifest.json; all older clips left unchanged.
