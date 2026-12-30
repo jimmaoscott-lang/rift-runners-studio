@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-560): S-560: World 6 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted and wired in.
+
 ## 2026-12-29 (S-559): S-559: 23 Leda cutscene clips recorded for World 6.
 
 ## 2026-12-29 (S-558): S-558: World 6, 7 and 8 cutscene words added (studio-code/S-558).
