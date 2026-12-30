@@ -9033,7 +9033,7 @@ export const W4_L1_CUTSCENES: Record<CutsceneId, CutsceneScript> = {
     beats: [
       {
         id: 'w4-l01-open-v1-1',
-        image: '/src/assets/images/cutscene_w4_l1_open_v3_1797356894334.jpg',
+        image: '/src/assets/images/cutscene_w4_l1_opening_c2_1798651131804.jpg',
         motion: 'zoom',
         durationMs: 8000,
         speaker: 'The Rift Warden',
