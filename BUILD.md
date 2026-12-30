@@ -442,6 +442,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - Boss video captions (Mr. Scott, Dec 29, S-557): the Rift Warden's words show on the World 8 boss video while she says them, with Spanish under them when Spanish captions are on. The words and times live in src/data/videoCaptions.ts; change them only through Claude.
 - World 6, 7 and 8 cutscenes (Mr. Scott, Dec 29): each level gets an opening, a victory and a defeat like Worlds 1 to 5: words (S-558), Leda voice lines (S-559, S-562, S-565) and pictures (S-560, S-561, S-563, S-564, S-566, S-567). This is an approved exception to the cutscene pause. The three boss levels (W6-L5, W7-L5, W8-L5) have no victory scene: they keep their boss win videos.
 - Cutscene pictures (Claude, Dec 29, S-568): short Chromebook screens cut the picture at the bottom first. In new cutscene pictures keep heads, creatures, towers, rifts and lamps out of the top eighth and the bottom third. Floor, feet and legs may be there.
+- World 7 cutscene pictures (Mr. Scott, Dec 29): the open door in the Shifting Sands victory and the gray statue in the Vault Gate victory are right. Do not paint them again.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 
