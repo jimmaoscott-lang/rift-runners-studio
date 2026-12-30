@@ -438,6 +438,7 @@ Settled. Do not change them unless Mr. Scott says so.
 - The one-time crystal gauge tip never talks over another voice, never opens on an open mic or in the middle of a try, and is said by Leda. It names no number, so one recording fits every world. (Mr. Scott and Claude, Dec 29, S-540)
 - Boss win videos (Mr. Scott, Dec 29): the videos in the game stay. Worlds 2 to 5 end with a fade to black before the Rift Warden steps in. Claude makes every finished file, and AI Studio puts it in place under the same name. Never edit or compress one.
 - World 8 boss win video (Mr. Scott, Dec 29, S-556): Heart of the Rift now has its own video, 44 seconds, the last scene of the game. The Rift Warden is in it on purpose. Never edit or compress it.
+- Rift Scan (Mr. Scott, Dec 29, S-554; replaces the older Rift Scan lines where they differ): two scans, the same test, 48 words and three stories. The first scan comes in three parts after the first wins on W1-L1, W1-L2 and W1-L3. The end scan comes in the same three parts after the first wins on W8-L1, W8-L2 and W8-L3, so it is finished before the final boss. 10 cogs for each finished part, the same for any answers. No other re-scans. A teacher can start the whole test in one sitting at any time. Everything lives in src/lib/riftScan.ts; change it only through Claude.
 
 ## 1. Mandatory Pre-Build and Post-Build Workflow
 

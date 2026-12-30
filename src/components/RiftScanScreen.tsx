@@ -524,7 +524,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   const part = scanPartInfo(scan);
   const introEn = part ? SCAN_TEXT.partIntro[part.part - 1] : reason === 'start' ? SCAN_TEXT.intro : SCAN_TEXT.introAgain;
   const introEs = part ? SCAN_TEXT.partIntroEs[part.part - 1] : reason === 'start' ? SCAN_TEXT.introEs : SCAN_TEXT.introAgainEs;
-  const introAudioId = part ? `scan.part${part.part}` : reason === 'start' ? 'scan.intro' : 'scan.introAgain';
+  const introAudioId = part ? `scan.part${part.part}of${part.of}` : reason === 'start' ? 'scan.intro' : 'scan.introAgain';
   const partMidway = Boolean(part && !part.last);
   const doneTitle = part && !part.last ? SCAN_TEXT.partDoneTitle[part.part - 1] : SCAN_TEXT.doneTitle;
   const doneLine = partMidway ? SCAN_TEXT.partDoneLine : SCAN_TEXT.doneLine;
