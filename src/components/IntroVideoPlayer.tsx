@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FastForward, Play, ArrowRight } from 'lucide-react';
 import { assetUrl } from '../lib/assetUrl';
 import { sound } from '../lib/audio';
+import { captionAt, VIDEO_CAPTION_SPEAKER, type VideoCaption } from '../data/videoCaptions';
 
 interface IntroVideoPlayerProps {
   src?: string;
   errorText?: string;
+  spanishCaptions?: boolean;
   onComplete: () => void;
 }
 
@@ -14,6 +16,7 @@ const INTRO_VIDEO_PATH = '/assets/video/rift-intro.mp4';
 export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
   src = INTRO_VIDEO_PATH,
   errorText = 'The intro video could not be loaded right now.',
+  spanishCaptions = false,
   onComplete,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -23,6 +26,8 @@ export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
 
   const [status, setStatus] = useState<'loading' | 'playing' | 'blocked' | 'error'>('loading');
   const videoSrc = assetUrl(src);
+  // S-557: the spoken words of the video, shown at the time they are said.
+  const [caption, setCaption] = useState<VideoCaption | null>(null);
 
   const finishOnce = useCallback(() => {
     if (completedRef.current) return;
@@ -119,12 +124,31 @@ export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
         onPlaying={() => {
           if (!completedRef.current) setStatus('playing');
         }}
+        onTimeUpdate={(e) => setCaption(captionAt(src, e.currentTarget.currentTime))}
         onEnded={finishOnce}
         onError={() => {
           if (!completedRef.current) setStatus('error');
         }}
         className="h-full w-full object-contain"
       />
+
+      {/* S-557: captions for videos with spoken words */}
+      {caption && status === 'playing' && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-4">
+          <div
+            data-testid="video-caption"
+            className="max-w-4xl rounded-xl bg-slate-950/85 px-6 py-3 text-center"
+          >
+            <p className="text-sm font-semibold text-cyan-300">{VIDEO_CAPTION_SPEAKER}</p>
+            <p className="font-reading text-xl font-semibold leading-snug text-white md:text-2xl">{caption.en}</p>
+            {spanishCaptions && (
+              <p lang="es" className="mt-1 font-reading text-base font-medium leading-snug text-cyan-200 md:text-lg">
+                {caption.es}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Clear Skip Button */}
       <button

@@ -1943,6 +1943,7 @@ export default function App() {
         <IntroVideoPlayer
           src={bossVictoryVideoPath}
           errorText="The victory scene could not be loaded right now."
+          spanishCaptions={settings.spanishCaptions}
           onComplete={() => {
             setVictoryCutsceneFadeIn(false);
             dispatch({ type: 'CUTSCENE_DONE' });
