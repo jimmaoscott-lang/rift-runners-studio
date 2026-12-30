@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-30 (S-586): S-586: four World 7 cutscene clips with the silence cut off (studio-code/S-586).
+
 ## 2026-12-30 (S-583): S-583: World 8 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted again in the World 1 to 3 look.
 
 ## 2026-12-30 (S-582): S-582: World 7 cutscene pictures part 2 (l3 victory, l4 opening, l4 victory, l5 opening, defeat) painted again in the World 1 to 3 look.
