@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-30 (S-565): S-565: 23 Leda cutscene clips recorded for World 8.
+
 ## 2026-12-29 (S-564): S-564: World 7 cutscene pictures part 2 (l3 victory, l4 opening, l4 victory, l5 opening, defeat) painted and wired in.
 
 ## 2026-12-29 (S-563): S-563: World 7 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted and wired in.
