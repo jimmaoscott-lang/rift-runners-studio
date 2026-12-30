@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-29 (S-556): S-556: World 8 boss victory video added (studio-code/S-556).
+
 ## 2026-12-29 (S-553): S-553: the World 2 to 5 boss victory videos end before the Rift Warden steps in (studio-code/S-553).
 
 ## 2026-12-29 (S-552): S-552: new World 1 boss victory video in place of the old one (studio-code/S-552).
