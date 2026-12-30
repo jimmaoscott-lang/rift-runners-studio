@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-30 (S-575): S-575: World 4 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted again in the World 1 to 3 look.
+
 ## 2026-12-30 (C-2): C-2: World 4 Level 1 opening picture painted again as a bright trial of the World 1 to 3 look.
 
 ## 2026-12-30 (C-1): C-1: two World 8 cutscene pictures painted again as a trial of the World 1 to 3 look.
