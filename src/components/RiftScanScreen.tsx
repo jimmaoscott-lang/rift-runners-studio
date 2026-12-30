@@ -113,6 +113,9 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
   const [forceTapForWord, setForceTapForWord] = useState(false);
   // S-340: how many times the mic gave no usable answer on this word. At 2 the tap choices show.
   const againCountRef = useRef(0);
+  // S-573: the mic is cold for the first spoken word of a part and can cut its start off. A first word that does not
+  // match gets one free redo, so a right reading is never counted wrong because of the mic.
+  const coldMicRef = useRef(true);
   const [selectedWordChoiceIdx, setSelectedWordChoiceIdx] = useState<number | null>(null);
   const [wordListening, setWordListening] = useState(false);
   const [wordMicLevel, setWordMicLevel] = useState(0);
@@ -318,7 +321,12 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
       );
       if (!mountedRef.current) return;
       const out = listenOutcome(result.outcome);
-      if (out === 'right' || out === 'wrong') {
+      const coldMiss = coldMicRef.current && out === 'wrong';
+      if (out === 'right' || out === 'wrong') coldMicRef.current = false;
+      if (coldMiss) {
+        sound.sfx('tap');
+        setAgainNotice(true);
+      } else if (out === 'right' || out === 'wrong') {
         const checker: CheckerId =
           result.engine === 'azure'
             ? 'azure'

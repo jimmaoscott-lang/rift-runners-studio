@@ -1594,9 +1594,9 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
         <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-purple-200/75 shrink-0">
           <span>
             {liveEngine === 'azure'
-              ? 'Voice check: Azure sound scoring'
+              ? 'Voice check: on'
               : liveEngine === 'chrome'
-              ? 'Voice check: Browser speech (Chrome)'
+              ? 'Voice check: on (backup)'
               : liveEngine === 'checking'
               ? 'Voice check: Connecting...'
               : 'Tap mode active'}

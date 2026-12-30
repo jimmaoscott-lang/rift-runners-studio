@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-30 (S-573): S-573: the first spoken word of a scan part gets one free redo (studio-code/S-573).
+
+## 2026-12-30 (S-572): S-572: battle minutes stop while the tab is hidden (studio-code/S-572).
+
+## 2026-12-30 (S-571): S-571: whum, glooch and praif are tap only; plain voice check line (studio-code/S-571).
+
 ## 2026-12-30 (S-567): S-567: World 8 cutscene pictures part 2 (l3 victory, l4 opening, l4 victory, l5 opening, defeat) painted and wired in.
 
 ## 2026-12-30 (S-566): S-566: World 8 cutscene pictures part 1 (l1 opening, l1 victory, l2 opening, l2 victory, l3 opening) painted and wired in.

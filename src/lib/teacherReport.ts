@@ -407,6 +407,11 @@ interface BattleLog {
   levelId: string;
   difficulty: string;
   startedAt: number;
+  /** S-572: time that does not count as play (the tab was hidden or the computer slept), in ms. */
+  awayMs: number;
+  /** S-572: the last moment the clock looked, and whether the tab was hidden then. */
+  seenAt: number;
+  wasHidden: boolean;
   patterns: Record<string, [number, number]>;
   missed: MissedWord[];
   checker: Record<CheckerId, number>;
@@ -423,12 +428,44 @@ let battle: BattleLog | null = null;
 
 const emptyChecker = (): Record<CheckerId, number> => ({ azure: 0, chrome: 0, tap: 0 });
 
+// S-572: battle minutes stop while the tab is hidden or the computer sleeps. The clock looks every 10 seconds and
+// each time the tab is hidden or shown. A hidden stretch never counts. A gap over 30 seconds between two looks on a
+// tab that was showing means the computer slept, so only the first 10 seconds of it count.
+const CLOCK_LOOK_MS = 10_000;
+const CLOCK_GAP_MS = 30_000;
+let clockOn = false;
+
+export function lookAtBattleClock(now: number = Date.now(), hidden: boolean = isTabHidden()): void {
+  if (!battle) return;
+  const gap = Math.max(0, now - battle.seenAt);
+  if (battle.wasHidden) battle.awayMs += gap;
+  else if (gap > CLOCK_GAP_MS) battle.awayMs += gap - CLOCK_LOOK_MS;
+  battle.seenAt = now;
+  battle.wasHidden = hidden;
+}
+
+function isTabHidden(): boolean {
+  return typeof document !== 'undefined' && document.hidden === true;
+}
+
+function startBattleClock(): void {
+  if (clockOn || typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (typeof document.addEventListener !== 'function') return;
+  clockOn = true;
+  document.addEventListener('visibilitychange', () => lookAtBattleClock());
+  window.setInterval(() => lookAtBattleClock(), CLOCK_LOOK_MS);
+}
+
 /** Call when a battle starts (not for Basic Training). */
 export function startBattleLog(levelId: LevelId | string, difficulty: string, now: number = Date.now()): void {
+  startBattleClock();
   battle = {
     levelId: String(levelId),
     difficulty: String(difficulty),
     startedAt: now,
+    awayMs: 0,
+    seenAt: now,
+    wasHidden: isTabHidden(),
     patterns: {},
     missed: [],
     checker: emptyChecker(),
@@ -555,6 +592,7 @@ export function finishBattleLog(
   },
   now: Date = new Date()
 ): LevelRecord | null {
+  if (clockOn) lookAtBattleClock(now.getTime());
   const log = battle;
   battle = null;
   if (!log) return null;
@@ -570,7 +608,7 @@ export function finishBattleLog(
     stars: n(end.stars),
     waves: n(end.waves),
     anchor: n(end.anchor),
-    minutes: Math.min(180, Math.round((Math.max(0, now.getTime() - log.startedAt) / 60000) * 10) / 10),
+    minutes: Math.min(180, Math.round((Math.max(0, now.getTime() - log.startedAt - log.awayMs) / 60000) * 10) / 10),
     words: n(end.words),
     firstTry: n(end.firstTry),
     madeUp: n(end.runes),
