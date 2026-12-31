@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-592): S-592: art bank, added skin_flak_cannon_sandstorm.jpg, skin_harpoon_gun_sharkbite.jpg, skin_laser_turret_streetart.jpg, skin_tide_mortar_kraken.jpg (not wired in).
+
 ## 2026-12-31 (S-591): S-591: art bank, added skin_tesla_spire_stormcell.jpg, skin_acid_sprayer_hazard.jpg, skin_rift_crystal_launcher_jade.jpg, skin_sentinel_lens_dragoneye.jpg (not wired in).
 
 ## 2026-12-31 (S-590): S-590: skin Batch 1 in the shop (studio-code/S-590).
