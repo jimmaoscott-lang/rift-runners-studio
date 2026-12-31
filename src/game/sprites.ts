@@ -561,6 +561,15 @@ const SKIN_HOLES: Record<string, [number, number][]> = {
   skin_frost_totem_blackice: [[0.6342, 0.3894], [0.3776, 0.4336]],
   // Between the Molten Core's tanks, hoses and funnel.
   skin_flamethrower_molten: [[0.3451, 0.2979], [0.6578, 0.292], [0.59, 0.4189], [0.413, 0.4218], [0.649, 0.4867], [0.354, 0.4897], [0.3776, 0.5723], [0.6224, 0.5693]],
+  // S-593. Between the rings of the Tesla Spire's coil (all three Tesla skins).
+  skin_tesla_spire_stormcell: [[0.4484, 0.3392], [0.5516, 0.3392], [0.4454, 0.4071], [0.5575, 0.4071], [0.4366, 0.4808], [0.5634, 0.4808]],
+  skin_tesla_spire_glacier: [[0.4484, 0.3392], [0.5516, 0.3392], [0.4454, 0.4071], [0.5575, 0.4071], [0.4366, 0.4808], [0.5634, 0.4808]],
+  skin_tesla_spire_riftshadow: [[0.4484, 0.3392], [0.5516, 0.3392], [0.4454, 0.4071], [0.5575, 0.4071], [0.4366, 0.4808], [0.5634, 0.4808]],
+  // Behind the Hazard sprayer's pipes; beside the Dragon Eye's two arms; under the Kraken mortar's barrel; between the Sand Storm's barrels.
+  skin_acid_sprayer_hazard: [[0.3156, 0.4454], [0.6844, 0.4012], [0.6962, 0.5192]],
+  skin_sentinel_lens_dragoneye: [[0.2478, 0.5634], [0.7522, 0.5634]],
+  skin_tide_mortar_kraken: [[0.3953, 0.5162], [0.528, 0.5782]],
+  skin_flak_cannon_sandstorm: [[0.5015, 0.1799]],
 };
 
 function skinHoles(url: string): [number, number][] {

@@ -18,7 +18,16 @@ export type SkinId =
   | 'spike_dragonteeth'
   | 'ember_dragonscale'
   | 'golem_steelgiant'
-  | 'gravity_blackhole';
+  | 'gravity_blackhole'
+  // S-593: skin Batch 2.
+  | 'tesla_stormcell'
+  | 'acid_hazard'
+  | 'foam_jade'
+  | 'lens_dragoneye'
+  | 'flak_sandstorm'
+  | 'harpoon_sharkbite'
+  | 'laser_streetart'
+  | 'mortar_kraken';
 
 export type RareFeatId = 'world4_expert' | 'furnace_expert' | 'words_1000';
 
@@ -48,6 +57,15 @@ export const SKINS: SkinDef[] = [
   { id: 'ember_dragonscale', tower: 'ember', name: 'Dragon Scale', price: 60, feat: null, picture: '/src/assets/images/skin_ember_cannon_dragonscale.jpg' },
   { id: 'golem_steelgiant', tower: 'golem', name: 'Steel Giant', price: 60, feat: null, picture: '/src/assets/images/skin_stone_golem_steelgiant.jpg' },
   { id: 'gravity_blackhole', tower: 'gravity', name: 'Black Hole', price: 60, feat: null, picture: '/src/assets/images/skin_gravity_snare_blackhole.jpg' },
+  // S-593: skin Batch 2 (docs/SHOP-DESIGN.md section 10). Eight for sale, 60 cogs each.
+  { id: 'tesla_stormcell', tower: 'tesla', name: 'Storm Cell', price: 60, feat: null, picture: '/src/assets/images/skin_tesla_spire_stormcell.jpg' },
+  { id: 'acid_hazard', tower: 'acid', name: 'Hazard', price: 60, feat: null, picture: '/src/assets/images/skin_acid_sprayer_hazard.jpg' },
+  { id: 'foam_jade', tower: 'foam', name: 'Jade', price: 60, feat: null, picture: '/src/assets/images/skin_rift_crystal_launcher_jade.jpg' },
+  { id: 'lens_dragoneye', tower: 'lens', name: 'Dragon Eye', price: 60, feat: null, picture: '/src/assets/images/skin_sentinel_lens_dragoneye.jpg' },
+  { id: 'flak_sandstorm', tower: 'flak', name: 'Sand Storm', price: 60, feat: null, picture: '/src/assets/images/skin_flak_cannon_sandstorm.jpg' },
+  { id: 'harpoon_sharkbite', tower: 'harpoon', name: 'Shark Bite', price: 60, feat: null, picture: '/src/assets/images/skin_harpoon_gun_sharkbite.jpg' },
+  { id: 'laser_streetart', tower: 'laser', name: 'Street Art', price: 60, feat: null, picture: '/src/assets/images/skin_laser_turret_streetart.jpg' },
+  { id: 'mortar_kraken', tower: 'mortar', name: 'Kraken', price: 60, feat: null, picture: '/src/assets/images/skin_tide_mortar_kraken.jpg' },
   { id: 'ember_wardensiron', tower: 'ember', name: "Warden's Iron", price: null, feat: 'furnace_expert', picture: '/src/assets/images/skin_ember_cannon_wardensiron.jpg' },
   { id: 'archer_runeforged', tower: 'archer', name: 'Runeforged', price: null, feat: 'words_1000', picture: '/src/assets/images/skin_archer_tower_runeforged.jpg' },
 ];
