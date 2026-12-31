@@ -570,6 +570,11 @@ const SKIN_HOLES: Record<string, [number, number][]> = {
   skin_sentinel_lens_dragoneye: [[0.2478, 0.5634], [0.7522, 0.5634]],
   skin_tide_mortar_kraken: [[0.3953, 0.5162], [0.528, 0.5782]],
   skin_flak_cannon_sandstorm: [[0.5015, 0.1799]],
+  // S-596. Inside the Boom Box's sound rings; under the Race Day launcher's pod; between the Polar Night's tank and body; beside the Stained Glass crystal.
+  skin_sonic_cannon_boombox: [[0.5015, 0.1534], [0.5015, 0.2124]],
+  skin_rocket_launcher_raceday: [[0.5015, 0.528]],
+  skin_cryo_cannon_polarnight: [[0.6431, 0.5015]],
+  skin_prism_tower_stainedglass: [[0.4218, 0.2861], [0.5782, 0.2861]],
 };
 
 function skinHoles(url: string): [number, number][] {

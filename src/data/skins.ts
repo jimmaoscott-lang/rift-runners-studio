@@ -27,7 +27,16 @@ export type SkinId =
   | 'flak_sandstorm'
   | 'harpoon_sharkbite'
   | 'laser_streetart'
-  | 'mortar_kraken';
+  | 'mortar_kraken'
+  // S-596: skin Batch 3.
+  | 'cryo_polarnight'
+  | 'rocket_raceday'
+  | 'prism_stainedglass'
+  | 'shocktrap_arcade'
+  | 'plasma_solarflare'
+  | 'sonic_boombox'
+  | 'missile_retrorocket'
+  | 'nova_eightball';
 
 export type RareFeatId = 'world4_expert' | 'furnace_expert' | 'words_1000';
 
@@ -66,6 +75,15 @@ export const SKINS: SkinDef[] = [
   { id: 'harpoon_sharkbite', tower: 'harpoon', name: 'Shark Bite', price: 60, feat: null, picture: '/src/assets/images/skin_harpoon_gun_sharkbite.jpg' },
   { id: 'laser_streetart', tower: 'laser', name: 'Street Art', price: 60, feat: null, picture: '/src/assets/images/skin_laser_turret_streetart.jpg' },
   { id: 'mortar_kraken', tower: 'mortar', name: 'Kraken', price: 60, feat: null, picture: '/src/assets/images/skin_tide_mortar_kraken.jpg' },
+  // S-596: skin Batch 3 (docs/SHOP-DESIGN.md section 10). Eight for sale: 60 cogs each, Stained Glass 100.
+  { id: 'cryo_polarnight', tower: 'cryo', name: 'Polar Night', price: 60, feat: null, picture: '/src/assets/images/skin_cryo_cannon_polarnight.jpg' },
+  { id: 'rocket_raceday', tower: 'rocket', name: 'Race Day', price: 60, feat: null, picture: '/src/assets/images/skin_rocket_launcher_raceday.jpg' },
+  { id: 'prism_stainedglass', tower: 'prism', name: 'Stained Glass', price: 100, feat: null, picture: '/src/assets/images/skin_prism_tower_stainedglass.jpg' },
+  { id: 'shocktrap_arcade', tower: 'shocktrap', name: 'Arcade', price: 60, feat: null, picture: '/src/assets/images/skin_shock_trap_arcade.jpg' },
+  { id: 'plasma_solarflare', tower: 'plasma', name: 'Solar Flare', price: 60, feat: null, picture: '/src/assets/images/skin_plasma_cannon_solarflare.jpg' },
+  { id: 'sonic_boombox', tower: 'sonic', name: 'Boom Box', price: 60, feat: null, picture: '/src/assets/images/skin_sonic_cannon_boombox.jpg' },
+  { id: 'missile_retrorocket', tower: 'missile', name: 'Retro Rocket', price: 60, feat: null, picture: '/src/assets/images/skin_missile_silo_retrorocket.jpg' },
+  { id: 'nova_eightball', tower: 'nova', name: 'Eight Ball', price: 60, feat: null, picture: '/src/assets/images/skin_nova_bomb_eightball.jpg' },
   { id: 'ember_wardensiron', tower: 'ember', name: "Warden's Iron", price: null, feat: 'furnace_expert', picture: '/src/assets/images/skin_ember_cannon_wardensiron.jpg' },
   { id: 'archer_runeforged', tower: 'archer', name: 'Runeforged', price: null, feat: 'words_1000', picture: '/src/assets/images/skin_archer_tower_runeforged.jpg' },
 ];

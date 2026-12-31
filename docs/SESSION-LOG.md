@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-596): S-596: skin Batch 3 in the shop (studio-code/S-596).
+
 ## 2026-12-31 (S-595): S-595: art bank, added skin_plasma_cannon_solarflare.jpg, skin_sonic_cannon_boombox.jpg, skin_missile_silo_retrorocket.jpg, skin_nova_bomb_eightball.jpg (not wired in).
 
 ## 2026-12-31 (S-594): S-594: art bank, added skin_cryo_cannon_polarnight.jpg, skin_rocket_launcher_raceday.jpg, skin_prism_tower_stainedglass.jpg, skin_shock_trap_arcade.jpg (not wired in).
