@@ -11,7 +11,14 @@ export type SkinId =
   | 'rail_gold'
   | 'tesla_riftshadow'
   | 'ember_wardensiron'
-  | 'archer_runeforged';
+  | 'archer_runeforged'
+  // S-590: skin Batch 1.
+  | 'archer_nightwatch'
+  | 'frost_blackice'
+  | 'spike_dragonteeth'
+  | 'ember_dragonscale'
+  | 'golem_steelgiant'
+  | 'gravity_blackhole';
 
 export type RareFeatId = 'world4_expert' | 'furnace_expert' | 'words_1000';
 
@@ -34,8 +41,15 @@ export const SKINS: SkinDef[] = [
   { id: 'golem_abyssal', tower: 'golem', name: 'Abyssal', price: 60, feat: null, picture: '/src/assets/images/skin_stone_golem_abyssal.jpg' },
   { id: 'rail_gold', tower: 'rail', name: 'Royal Gold', price: 100, feat: null, picture: '/src/assets/images/skin_rail_turret_gold.jpg' },
   { id: 'tesla_riftshadow', tower: 'tesla', name: 'Rift Shadow', price: null, feat: 'world4_expert', picture: '/src/assets/images/skin_tesla_spire_riftshadow.jpg' },
-  { id: 'ember_wardensiron', tower: 'ember', name: "Warden's Iron", price: null, feat: 'furnace_expert', picture: null },
-  { id: 'archer_runeforged', tower: 'archer', name: 'Runeforged', price: null, feat: 'words_1000', picture: null },
+  // S-590: skin Batch 1 (docs/SHOP-DESIGN.md section 10). Six for sale, and the pictures of the two rare skins.
+  { id: 'archer_nightwatch', tower: 'archer', name: 'Night Watch', price: 40, feat: null, picture: '/src/assets/images/skin_archer_tower_nightwatch.jpg' },
+  { id: 'frost_blackice', tower: 'frost', name: 'Black Ice', price: 40, feat: null, picture: '/src/assets/images/skin_frost_totem_blackice.jpg' },
+  { id: 'spike_dragonteeth', tower: 'spike', name: 'Dragon Teeth', price: 40, feat: null, picture: '/src/assets/images/skin_spike_pit_dragonteeth.jpg' },
+  { id: 'ember_dragonscale', tower: 'ember', name: 'Dragon Scale', price: 60, feat: null, picture: '/src/assets/images/skin_ember_cannon_dragonscale.jpg' },
+  { id: 'golem_steelgiant', tower: 'golem', name: 'Steel Giant', price: 60, feat: null, picture: '/src/assets/images/skin_stone_golem_steelgiant.jpg' },
+  { id: 'gravity_blackhole', tower: 'gravity', name: 'Black Hole', price: 60, feat: null, picture: '/src/assets/images/skin_gravity_snare_blackhole.jpg' },
+  { id: 'ember_wardensiron', tower: 'ember', name: "Warden's Iron", price: null, feat: 'furnace_expert', picture: '/src/assets/images/skin_ember_cannon_wardensiron.jpg' },
+  { id: 'archer_runeforged', tower: 'archer', name: 'Runeforged', price: null, feat: 'words_1000', picture: '/src/assets/images/skin_archer_tower_runeforged.jpg' },
 ];
 
 export const SKINS_BY_ID: Record<SkinId, SkinDef> = Object.fromEntries(SKINS.map((s) => [s.id, s])) as Record<SkinId, SkinDef>;

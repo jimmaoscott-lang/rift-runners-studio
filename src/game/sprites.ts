@@ -551,11 +551,28 @@ export function loadGameSprites(): Promise<GameSpriteBank> {
 
 const skinSpriteCache = new Map<string, Promise<SpriteAsset | null>>();
 
+/** S-590: white gaps closed in by a skin picture's own parts, by a piece of the file name. Same form as SPRITE_HOLES.
+ *  Measured on the pictures by Claude (tools/skins-sheet/gaps.py in the director's repo). */
+const SKIN_HOLES: Record<string, [number, number][]> = {
+  // Under the golem's right arm.
+  skin_stone_golem_steelgiant: [[0.3186, 0.4985]],
+  skin_stone_golem_abyssal: [[0.3186, 0.4985]],
+  // Behind the two wisps beside the Black Ice crystal.
+  skin_frost_totem_blackice: [[0.6342, 0.3894], [0.3776, 0.4336]],
+  // Between the Molten Core's tanks, hoses and funnel.
+  skin_flamethrower_molten: [[0.3451, 0.2979], [0.6578, 0.292], [0.59, 0.4189], [0.413, 0.4218], [0.649, 0.4867], [0.354, 0.4897], [0.3776, 0.5723], [0.6224, 0.5693]],
+};
+
+function skinHoles(url: string): [number, number][] {
+  const key = Object.keys(SKIN_HOLES).find((k) => url.includes(k));
+  return key ? SKIN_HOLES[key] : [];
+}
+
 export function loadSkinSpriteAsset(url: string): Promise<SpriteAsset | null> {
   const existing = skinSpriteCache.get(url);
   if (existing) return existing;
   const promise = loadImage(url)
-    .then((img) => cutoutWhiteBackground(img, 340))
+    .then((img) => cutoutWhiteBackground(img, 340, skinHoles(url)))
     .catch(() => {
       skinSpriteCache.delete(url);
       return null;
