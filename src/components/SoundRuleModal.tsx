@@ -3,6 +3,7 @@ import { Languages, Volume2 } from 'lucide-react';
 import { getSpanishRuleTip } from '../data/ellSpanish';
 import { getPatternRule, PatternKey } from '../data/level1';
 import { isMultiPartPattern, isSilentETile, isSyllablePattern, sound, tileSoundKey } from '../lib/audio';
+import { spanishTipSteps } from '../lib/spanishSpeech';
 
 interface SoundRuleModalProps {
   word: string;
@@ -313,8 +314,8 @@ export const SoundRuleModal: React.FC<SoundRuleModalProps> = ({
                   runRef.current += 1; // S-539: the Spanish line takes over: no light, and the buttons work
                   lightOff();
                   setReady(true);
-                  sound.stopSpeaking();
-                  void sound.speakFallback(`${spanishTip.tipEs} ${spanishTip.bridgeEs}`, 'es-MX');
+                  // S-598: Spanish in the Spanish voice, each English example word in its own English clip.
+                  void sound.speakSequence(spanishTipSteps(String(pattern), `${spanishTip.tipEs} ${spanishTip.bridgeEs}`));
                 }}
                 className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/25 cursor-pointer shrink-0"
               >

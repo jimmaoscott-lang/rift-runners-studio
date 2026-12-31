@@ -2346,7 +2346,7 @@ export default function App() {
                         : `Colocando ${SPANISH_DEFENDERS[snap.buildSel].nameEs} sobre el sendero`
                       : isLastWordBeforeWave
                       ? 'La oleada inicia con la siguiente palabra'
-                      : 'Toca un defensor para colocarlo o mejorarlo'}
+                      : 'Toca un defensor colocado para mejorarlo o venderlo'}
                   </span>
                 )}
               </div>

@@ -39,7 +39,7 @@ export const MARK_LINES: Record<SentenceMark, MarkLine[]> = {
     {
       id: 'rule.mark_question.v1',
       line: 'A question mark ends a question. Let your voice go up at the end.',
-      es: 'En español la pregunta empieza con ¿. En inglés la marca va solo al final, así que mira el final antes de leer.',
+      es: 'En español la pregunta empieza con ¿. En inglés el signo va solo al final, así que mira el final antes de leer.',
     },
   ],
   exclamation: [

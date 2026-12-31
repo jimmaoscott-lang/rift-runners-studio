@@ -41,7 +41,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     audioId: 'tut.01',
     primaryTarget: { kind: 'battlefield', target: 'spawn' },
     en: 'Welcome, Runner. Creatures come out of the rift right here.',
-    es: 'Bienvenido, Runner. Las criaturas salen de la grieta justo aquí.',
+    es: 'Bienvenido, Corredor. Las criaturas salen de la grieta justo aquí.',
     advance: 'next',
   },
   {
@@ -153,7 +153,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     audioId: 'tut.13',
     primaryTarget: { kind: 'dom', target: 'locks' },
     en: 'Read words right to fill the Rift Locks. Full locks open the final wave.',
-    es: 'Lee bien las palabras para llenar los Candados de la Grieta. Los candados llenos abren la ola final.',
+    es: 'Lee bien las palabras para llenar los Candados de la Grieta. Los candados llenos abren la Oleada Final.',
     advance: 'next',
   },
   {
@@ -171,7 +171,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     audioId: 'tut.15',
     primaryTarget: { kind: 'dom', target: 'forge' },
     en: 'Keep reading to earn more crystals. The first wave comes after a few more words. You can also tap the wave button when you are ready.',
-    es: 'Sigue leyendo para ganar más cristales. La primera ola llega después de unas palabras más. También puedes tocar el botón de ola cuando estés listo.',
+    es: 'Sigue leyendo para ganar más cristales. La primera oleada llega después de unas palabras más. También puedes tocar el botón de oleada cuando estés listo.',
     advance: 'next',
   },
 ];

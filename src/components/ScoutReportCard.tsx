@@ -530,7 +530,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
             <div className="font-reading">Read the report. Then tap Ready.</div>
             {spanishCaptions && (
               <div className="mt-1 font-reading text-xs font-medium text-cyan-200/90">
-                Lee el informe. Luego toca Listo.
+                Lee el informe. Luego toca Ready.
               </div>
             )}
           </div>
@@ -850,7 +850,7 @@ export const ScoutReportCard: React.FC<ScoutReportCardProps> = ({
                 <span>Wave order</span>
                 {spanishCaptions && (
                   <span className="normal-case font-medium text-cyan-200/90">
-                    Orden de la ola
+                    Orden de la oleada
                   </span>
                 )}
               </div>

@@ -332,7 +332,7 @@ export const SPANISH_RULE_TIPS: Record<string, SpanishRuleTip> = {
   // S-266 (Claude, Dec 17): air, are, ear and eer. New lines for the Spanish teacher review.
   air: {
     labelEs: '"air"',
-    tipEs: '"air" suena como "er" de "mercer" en inglés, con la boca un poco abierta, como en "chair". No digas "ai" como en español.',
+    tipEs: '"air" suena como una "e" seguida de la "r" suave del inglés, como en "chair". Abre un poco la boca. No digas "ai" como en español.',
     bridgeEs: '"air" y "are" suenan igual. Cuidado: "chair" es silla y "cheer" es vitorear.',
   },
   are: {
@@ -694,6 +694,12 @@ export function getSpanishRuleTip(pattern: string): SpanishRuleTip | null {
 }
 
 export const WORD_GLOSSES: Record<string, WordGloss> = {
+  // S-597: five words that had no meaning line.
+  bed: { es: 'cama', enDef: 'A piece of furniture you sleep on.' },
+  leg: { es: 'pierna', enDef: 'The part of your body you stand and walk on.' },
+  set: { es: 'poner', enDef: 'To put something in a place.' },
+  beg: { es: 'rogar', enDef: 'To ask for something again and again because you want it so much.' },
+  let: { es: 'dejar', enDef: 'To say that someone may do something.' },
   back: { es: 'espalda / atrás', enDef: 'The rear side of something, or returning where you came from.' },
   bath: { es: 'baño', enDef: 'A wash in a tub of warm water.' },
   black: { es: 'negro', enDef: 'The darkest color, like coal or night.' },
@@ -707,9 +713,9 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   cab: { es: 'taxi', enDef: 'A car you pay to drive you somewhere.' },
   cash: { es: 'efectivo', enDef: 'Paper money and coins.' },
   chap: { es: 'tipo / muchacho', enDef: 'A casual word for a guy or fellow.' },
-  chat: { es: 'charlar', enDef: 'To talk in a friendly, casual way.' },
+  chat: { es: 'charlar', enDef: 'To talk in a friendly, casual way.', cognate: false },
   chin: { es: 'barbilla', enDef: 'The bottom front part of your face below your mouth.' },
-  chip: { es: 'ficha / astilla', enDef: 'A small broken piece, or a crunchy snack.' },
+  chip: { es: 'trocito / papita frita', enDef: 'A small broken piece, or a crunchy snack.' },
   chop: { es: 'cortar / picar', enDef: 'To cut something into pieces with a quick stroke.' },
   chug: { es: 'avanzar fuerte / tragar', enDef: 'To move steadily like an engine, or drink quickly.' },
   chum: { es: 'amigo / compañero', enDef: 'A close friend or buddy.' },
@@ -766,7 +772,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   mash: { es: 'machacar', enDef: 'To crush soft food into a smooth mix.' },
   math: { es: 'matemáticas', enDef: 'The study of numbers, patterns, and problem solving.' },
   men: { es: 'hombres', enDef: 'More than one adult man.' },
-  mix: { es: 'mezclar', enDef: 'To combine two or more things together.' },
+  mix: { es: 'mezclar', enDef: 'To combine two or more things together.', cognate: false },
   mop: { es: 'trapeador', enDef: 'A long-handled tool used to wash floors.' },
   moth: { es: 'polilla', enDef: 'A night-flying insect drawn toward bright lights.' },
   much: { es: 'mucho', enDef: 'A large amount of something.', cognate: true },
@@ -777,7 +783,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   path: { es: 'sendero / camino', enDef: 'A track or road built for walking or travel.' },
   peg: { es: 'clavija', enDef: 'A short pin or hook used to hold or hang things.' },
   pen: { es: 'pluma / bolígrafo', enDef: 'A tool that writes with ink.' },
-  pin: { es: 'alfiler', enDef: 'A thin pointed metal fastener.' },
+  pin: { es: 'alfiler', enDef: 'A thin pointed metal fastener.', cognate: false },
   pod: { es: 'vaina / cápsula', enDef: 'A seed case like a pea pod, or a small capsule.' },
   pun: { es: 'juego de palabras', enDef: 'A joke that plays on words sounding alike.' },
   red: { es: 'rojo', enDef: 'The bright color of fire or ripe apples.' },
@@ -785,7 +791,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   rip: { es: 'rasgar', enDef: 'To tear paper or cloth apart quickly.' },
   rock: { es: 'roca / piedra', enDef: 'A solid chunk of stone from the earth.', cognate: true },
   rod: { es: 'vara / caña', enDef: 'A thin straight bar of metal or wood.' },
-  rush: { es: 'prisa / correr', enDef: 'To move very fast with urgency.' },
+  rush: { es: 'darse prisa / correr', enDef: 'To move very fast with urgency.' },
   shed: { es: 'cobertizo', enDef: 'A small outdoor building used for storing tools.' },
   shin: { es: 'espinilla', enDef: 'The front part of your leg below the knee.' },
   ship: { es: 'barco / nave', enDef: 'A large vessel that travels across water or space.' },
@@ -813,7 +819,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   win: { es: 'ganar', enDef: 'To succeed or come out ahead in a contest.' },
   with: { es: 'con', enDef: 'Together beside someone or using a tool.' },
   zap: { es: 'descarga', enDef: 'A sudden quick burst of electric energy.' },
-  zip: { es: 'cierre / pasar rápido', enDef: 'To close a zipper, or move very quickly.' },
+  zip: { es: 'subir el cierre / pasar rápido', enDef: 'To close a zipper, or move very quickly.' },
   band: { es: 'banda / cinta', enDef: 'A musical group, or a flat strip wrapped around something.', cognate: true },
   bend: { es: 'doblar', enDef: 'To curve or fold something out of a straight shape.' },
   blast: { es: 'explosión / ráfaga', enDef: 'A sudden strong burst of air, sound, or energy.' },
@@ -935,7 +941,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   class: { es: 'clase', enDef: 'A group of students learning together, or a category of things.', cognate: true },
   miss: { es: 'extrañar o fallar', enDef: 'To fail to hit or reach a target, or to feel sad someone is away.' },
   hill: { es: 'colina', enDef: 'A raised mound of land smaller than a mountain.' },
-  shell: { es: 'concha', enDef: 'The hard outer covering that protects a turtle, snail, or egg.' },
+  shell: { es: 'caparazón o cascarón', enDef: 'The hard outer covering that protects a turtle, snail, or egg.' },
   grass: { es: 'pasto', enDef: 'Short green blades growing across fields, parks, and yards.' },
   spell: { es: 'hechizo o deletrear', enDef: 'To name the letters of a word in order, or a magical chant.' },
   cliff: { es: 'acantilado', enDef: 'A steep, high wall of rock facing a drop.' },
@@ -951,12 +957,12 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   place: { es: 'lugar', enDef: 'A particular area, spot, or location.' },
   face: { es: 'cara', enDef: 'The front part of the head, or to turn toward something.' },
   nice: { es: 'agradable', enDef: 'Kind, pleasant, or agreeable.' },
-  chance: { es: 'oportunidad', enDef: 'A possibility that something will happen, or an opportunity to try.', cognate: true },
+  chance: { es: 'oportunidad', enDef: 'A possibility that something will happen, or an opportunity to try.', cognate: false },
   price: { es: 'precio', enDef: 'The amount of money needed to buy something.' },
   space: { es: 'espacio', enDef: 'An open area, room between things, or the expanse beyond Earth.', cognate: true },
   race: { es: 'carrera', enDef: 'A contest of speed to see who finishes first.' },
   ice: { es: 'hielo', enDef: 'Water frozen hard and solid by cold.' },
-  dance: { es: 'bailar', enDef: 'To move your body in rhythm with music.', cognate: true },
+  dance: { es: 'bailar o danzar', enDef: 'To move your body in rhythm with music.', cognate: true },
   twice: { es: 'dos veces', enDef: 'Two times, or double the amount.' },
   prince: { es: 'príncipe', enDef: 'A royal son of a king or queen.', cognate: true },
   slice: { es: 'rebanada', enDef: 'A thin flat piece cut from something larger, or to cut cleanly.' },
@@ -1015,7 +1021,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   trade: { es: 'cambiar o intercambio', enDef: 'To swap one thing for another.' },
   safe: { es: 'seguro', enDef: 'Not in danger and not likely to be hurt.' },
   base: { es: 'base', enDef: 'The bottom of something, or a place where a team gathers and stays.', cognate: true },
-  scale: { es: 'escala o escama', enDef: 'A tool for weighing, or one of the thin hard plates on a fish or snake.' },
+  scale: { es: 'báscula o escama', enDef: 'A tool for weighing, or one of the thin hard plates on a fish or snake.' },
   grade: { es: 'grado o calificación', enDef: 'A score on a test, or a year of school, like ninth grade.', cognate: true },
   wave: { es: 'ola o saludar con la mano', enDef: 'A ridge of water moving across the sea, or to move your hand to say hello.' },
   frame: { es: 'marco', enDef: 'The border that holds a picture or a window in place.' },
@@ -1075,7 +1081,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   paid: { es: 'pagó o pagado', enDef: 'Gave money for something.' },
   pain: { es: 'dolor', enDef: 'The hurt you feel when you are injured or sick.' },
   train: { es: 'tren o entrenar', enDef: 'A line of cars that runs on tracks, or to practice hard.', cognate: true },
-  claim: { es: 'reclamar', enDef: 'To say something is true, or to say something is yours.' },
+  claim: { es: 'afirmar o reclamar', enDef: 'To say something is true, or to say something is yours.' },
   brain: { es: 'cerebro', enDef: 'The part inside your head that thinks.' },
   chain: { es: 'cadena', enDef: 'A row of metal rings joined together.' },
   rain: { es: 'lluvia', enDef: 'Water that falls from clouds.' },
@@ -1115,7 +1121,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   sigh: { es: 'suspiro o suspirar', enDef: 'To breathe out long and loud when tired or sad.' },
   fright: { es: 'susto', enDef: 'A sudden feeling of fear.' },
   road: { es: 'camino o carretera', enDef: 'A wide path for cars and people to travel on.' },
-  goal: { es: 'meta u objetivo', enDef: 'Something you work to reach, or a score in a game.', cognate: true },
+  goal: { es: 'meta o gol', enDef: 'Something you work to reach, or a score in a game.', cognate: true },
   coach: { es: 'entrenador', enDef: 'A person who trains a team.' },
   coast: { es: 'costa', enDef: 'The land along the edge of the sea.', cognate: true },
   boat: { es: 'barco o bote', enDef: 'A small ship that floats on water.' },
@@ -1136,7 +1142,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   throw: { es: 'lanzar', enDef: 'To send something through the air with your hand.' },
   snow: { es: 'nieve', enDef: 'Soft white ice that falls from the sky in cold weather.' },
   bowl: { es: 'tazón', enDef: 'A round, deep dish.' },
-  own: { es: 'propio', enDef: 'To have something that belongs to you.' },
+  own: { es: 'ser dueño de', enDef: 'To have something that belongs to you.' },
   how: { es: 'cómo', enDef: 'In what way.' },
   now: { es: 'ahora', enDef: 'At this moment.' },
   down: { es: 'abajo', enDef: 'Toward a lower place.' },
@@ -1180,7 +1186,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   toy: { es: 'juguete', enDef: 'Something made to play with.' },
   soy: { es: 'soya', enDef: 'A bean used to make sauce, milk and food.' },
   ploy: { es: 'truco', enDef: 'A clever trick to get what you want.' },
-  coy: { es: 'tímido', enDef: 'Acting shy on purpose.' },
+  coy: { es: 'que se hace el tímido', enDef: 'Acting shy on purpose.' },
   law: { es: 'ley', enDef: 'A rule that everyone must follow.' },
   saw: { es: 'vio o sierra', enDef: 'Looked at something (past of see), or a cutting tool.' },
   draw: { es: 'dibujar', enDef: 'To make a picture with a pen or pencil.' },
@@ -1334,7 +1340,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   word: { es: 'palabra', enDef: 'A group of letters that means something.' },
   worth: { es: 'valor', enDef: 'How much something is good for.' },
   wash: { es: 'lavar', enDef: 'To clean with water.' },
-  worst: { es: 'peor', enDef: 'The most bad.' },
+  worst: { es: 'el peor', enDef: 'The most bad.' },
   worse: { es: 'peor', enDef: 'More bad.' },
   squad: { es: 'escuadrón', enDef: 'A small team.' },
   warm: { es: 'tibio', enDef: 'A little hot.' },
@@ -1358,7 +1364,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   starch: { es: 'almidón', enDef: 'A white food part in bread and potatoes.' },
   scorch: { es: 'chamuscar', enDef: 'To burn the top of something.' },
   stark: { es: 'desolado o marcado', enDef: 'Bare and plain to see.' },
-  dorm: { es: 'dormitorio', enDef: 'A building where students sleep.' },
+  dorm: { es: 'residencia estudiantil', enDef: 'A building where students sleep.' },
   gorge: { es: 'desfiladero', enDef: 'A deep, narrow valley.' },
   tarp: { es: 'lona', enDef: 'A large waterproof cloth.' },
   // S-287: World 6 Level 1, Skyport Docks (Claude, Dec 18).
@@ -1406,7 +1412,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   impact: { es: 'impacto', enDef: 'A hard hit, or a big effect.' },
   winter: { es: 'invierno', enDef: 'The cold time of the year.' },
   bottom: { es: 'fondo', enDef: 'The lowest part of something.' },
-  target: { es: 'blanco u objetivo', enDef: 'The thing you aim at.' },
+  target: { es: 'blanco u objetivo', enDef: 'The thing you aim at.', cognate: false },
   silver: { es: 'plata', enDef: 'A shiny gray metal.' },
   garden: { es: 'jardín', enDef: 'A place where plants and flowers grow.' },
   border: { es: 'frontera o borde', enDef: 'The line or edge where one place ends.' },
@@ -1417,10 +1423,10 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   plastic: { es: 'plástico', enDef: 'A light, strong material made in factories.' },
   shelter: { es: 'refugio', enDef: 'A place that keeps you safe from weather or danger.' },
   basket: { es: 'canasta', enDef: 'A box made of woven strips, for carrying things.' },
-  magnet: { es: 'imán', enDef: 'A metal that pulls iron to it.' },
-  helmet: { es: 'casco', enDef: 'A hard hat that keeps your head safe.' },
+  magnet: { es: 'imán', enDef: 'A metal that pulls iron to it.', cognate: false },
+  helmet: { es: 'casco', enDef: 'A hard hat that keeps your head safe.', cognate: false },
   cannon: { es: 'cañón', enDef: 'A big gun on wheels that fires heavy balls.' },
-  contest: { es: 'concurso', enDef: 'A game or test to see who is best.' },
+  contest: { es: 'concurso', enDef: 'A game or test to see who is best.', cognate: false },
   rescue: { es: 'rescate o rescatar', enDef: 'To save someone from danger.' },
   escape: { es: 'escapar', enDef: 'To get away.' },
   collect: { es: 'coleccionar o recoger', enDef: 'To pick up and keep things.' },
@@ -1432,7 +1438,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   inhabit: { es: 'habitar', enDef: 'To live in a place.' },
   imprint: { es: 'marca o huella', enDef: 'A mark left when something is pressed down.' },
   immigrate: { es: 'inmigrar', enDef: 'To move to a new country to live there.' },
-  expect: { es: 'esperar', enDef: 'To think that something will happen.' },
+  expect: { es: 'esperar', enDef: 'To think that something will happen.', cognate: false },
   subtotal: { es: 'subtotal', enDef: 'The sum of one part, before the rest is added.' },
   intersection: { es: 'intersección', enDef: 'The place where two roads cross.' },
   interface: { es: 'interfaz', enDef: 'The screen or buttons you use to work a machine.' },
@@ -1592,7 +1598,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   intersect: { es: 'cruzarse', enDef: 'To cross each other, like two roads.' },
   interlock: { es: 'entrelazar', enDef: 'To fit together tightly, like links in a chain.' },
   interstate: { es: 'entre estados', enDef: 'Going from one state to another, like a big road.' },
-  interject: { es: 'interponer', enDef: 'To put in a word while others are talking.' },
+  interject: { es: 'interrumpir con un comentario', enDef: 'To put in a word while others are talking.' },
   transport: { es: 'transportar', enDef: 'To carry people or things from one place to another.' },
   transform: { es: 'transformar', enDef: 'To change into something very different.' },
   translate: { es: 'traducir', enDef: 'To say the same thing in another language.' },
@@ -1903,7 +1909,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   example: { es: 'ejemplo', enDef: 'One thing that shows what the rest are like.' },
   lion: { es: 'león', enDef: 'A big wild cat with a mane.' },
   diet: { es: 'dieta', enDef: 'The food you eat each day.' },
-  quiet: { es: 'silencioso', enDef: 'With little or no sound.' },
+  quiet: { es: 'silencioso', enDef: 'With little or no sound.', cognate: false },
   giant: { es: 'gigante', enDef: 'Very big; or a very big person.' },
   poem: { es: 'poema', enDef: 'Words written in lines, often with a beat.' },
   poet: { es: 'poeta', enDef: 'A person who writes poems.' },
@@ -2091,7 +2097,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   deer: { es: 'venado o ciervo', enDef: 'A wild animal with four legs. A male has antlers.' },
   cheer: { es: 'vitorear o ánimo', enDef: 'To shout with joy.' },
   steer: { es: 'dirigir o guiar', enDef: 'To guide where something goes.' },
-  sheer: { es: 'total o muy fino', enDef: 'Very steep, or so thin you can see through it.' },
+  sheer: { es: 'muy empinado o muy fino', enDef: 'Very steep, or so thin you can see through it.' },
   veer: { es: 'desviarse', enDef: 'To turn suddenly to one side.' },
   sneer: { es: 'burlarse', enDef: 'To make a face that shows you think something is bad.' },
   // S-246: World 5 Level 2, Lava Steps (Claude, Dec 15).
@@ -2138,7 +2144,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   nurse: { es: 'enfermera o enfermero', enDef: 'A person who cares for people who are sick or hurt.' },
   burst: { es: 'estallar o ráfaga', enDef: 'To break open suddenly.' },
   curve: { es: 'curva', enDef: 'A line that bends.' },
-  urge: { es: 'impulso o animar', enDef: 'A strong wish to do something.' },
+  urge: { es: 'impulso o animar', enDef: 'A strong wish to do something.', cognate: false },
   burnt: { es: 'quemado', enDef: 'Harmed by fire or heat.' },
   fur: { es: 'pelaje o piel', enDef: 'The soft hair on an animal.' },
   purse: { es: 'bolso o cartera', enDef: 'A bag for money and small things.' },
@@ -2176,7 +2182,7 @@ export const WORD_GLOSSES: Record<string, WordGloss> = {
   sharp: { es: 'afilado', enDef: 'With an edge or point that can cut.' },
   chart: { es: 'gráfica o tabla', enDef: 'A page that shows facts in rows or pictures.' },
   harm: { es: 'daño o dañar', enDef: 'To hurt.' },
-  charm: { es: 'encanto o amuleto', enDef: 'A small thing worn for luck.' },
+  charm: { es: 'amuleto', enDef: 'A small thing worn for luck.' },
   shark: { es: 'tiburón', enDef: 'A big fish with sharp teeth.' },
   spark: { es: 'chispa', enDef: 'A tiny flash of light that jumps off something hot.' },
   barn: { es: 'granero', enDef: 'A big farm building for animals and hay.' },
@@ -2222,7 +2228,9 @@ export function getWordGloss(
   fallbackCognate?: boolean
 ): WordGloss | null {
   const key = String(word || '').trim().toLowerCase();
-  if (WORD_GLOSSES[key]) return WORD_GLOSSES[key];
+  const gloss = WORD_GLOSSES[key];
+  // S-597: the word list's cognate mark counts too. A mark typed here (true or false) wins.
+  if (gloss) return { ...gloss, cognate: gloss.cognate ?? Boolean(fallbackCognate) };
   if (fallbackEs) {
     return {
       es: fallbackEs,
@@ -2272,17 +2280,17 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
       },
       b: {
         nameEs: 'Gólem Sísmico',
-        descEs: 'Cada golpe golpea a todas las criaturas que sostiene.',
+        descEs: 'Cada golpe les da a todas las criaturas que sostiene.',
       },
     },
   },
   frost: {
     nameEs: 'Tótem de Escarcha',
-    descEs: 'Ralentiza a cada criatura dentro de su anillo de frío.',
+    descEs: 'Frena a las criaturas dentro de su anillo. El frío casi no afecta a las que lo resisten.',
     spec: {
       a: {
         nameEs: 'Tótem Glaciar',
-        descEs: 'Cada pocos segundos congela por completo a los enemigos en su radio.',
+        descEs: 'Cada pocos segundos congela a las criaturas de su anillo, menos a las que resisten el frío.',
       },
       b: {
         nameEs: 'Tótem de Ventisca',
@@ -2324,7 +2332,7 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
     spec: {
       a: {
         nameEs: 'Riel Perforador',
-        descEs: 'Dispara un rayo veloz que atraviesa hasta 4 enemigos en línea recta.',
+        descEs: 'Dispara un rayo veloz que atraviesa hasta 3 enemigos en línea recta.',
       },
       b: {
         nameEs: 'Bobina Rompeescudos',
@@ -2334,15 +2342,15 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
   },
   gravity: {
     nameEs: 'Trampa de Gravedad',
-    descEs: 'Vórtice en el sendero que jala hacia atrás a enemigos terrestres y voladores.',
+    descEs: 'Vórtice en el camino que frena a las criaturas y jala hacia atrás a las más ligeras. Las criaturas pesadas resisten el jalón.',
     spec: {
       a: {
-        nameEs: 'Pozo Singular',
-        descEs: 'Jala enemigos hacia atrás con fuerza y rompe su armadura durante 4 segundos.',
+        nameEs: 'Pozo de Singularidad',
+        descEs: 'Jala hacia atrás a las criaturas más ligeras y rompe su armadura durante 3 segundos.',
       },
       b: {
         nameEs: 'Ancla de Estasis',
-        descEs: 'Congela por completo a cada enemigo atrapado dentro del vórtice cada pocos segundos.',
+        descEs: 'Cada 5 segundos detiene un momento a las criaturas de tierra y aire que no lo resisten.',
       },
     },
   },
@@ -2383,7 +2391,7 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
         descEs: 'Un círculo mucho más grande muestra a las criaturas escondidas desde lejos.',
       },
       b: {
-        nameEs: 'Lente Cazador',
+        nameEs: 'Lente Cazadora',
         descEs: 'Disparos lentos y fuertes que van primero por las criaturas escondidas.',
       },
     },
@@ -2674,7 +2682,7 @@ export const SPANISH_DEFENDERS: Record<DefenderType, SpanishDefenderInfo> = {
   // S-505 (Claude). New lines for the Spanish teacher review.
   nova: {
     nameEs: 'Bomba Nova',
-    descEs: 'Carga despacio. Luego una sola explosión golpea un tramo muy ancho del camino. Las placas y los escudos no la debilitan. Tiene un alcance medio y es cara. Su trabajo es un enjambre.',
+    descEs: 'Carga despacio. Luego una sola explosión golpea un tramo muy ancho del camino. Las placas y los escudos no la debilitan. Tiene un alcance medio y es cara. Es la mejor contra un enjambre.',
     spec: {
       a: {
         nameEs: 'Supernova',

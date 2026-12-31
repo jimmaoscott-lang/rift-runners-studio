@@ -325,7 +325,7 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
             <div className="font-reading">Read the order. Then tap Ready.</div>
             {spanishCaptions && (
               <div className="mt-1 font-reading text-xs font-medium text-cyan-200/90">
-                Lee la orden. Luego toca Listo.
+                Lee la orden. Luego toca Ready.
               </div>
             )}
           </div>

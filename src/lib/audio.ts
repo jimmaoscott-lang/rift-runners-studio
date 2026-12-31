@@ -4,6 +4,7 @@ import { isPrefixPattern, prefixOf, prefixTileKey } from '../data/prefixWords'; 
 import { isPartPattern, partOf, PART_PATTERNS, ROOT_CARDS } from '../data/partWords'; // S-415
 import { isLatinPattern, latinOf, LATIN_PATTERNS, LATIN_CARDS } from '../data/latinWords'; // S-447
 import { isGreekPattern, greekOf, GREEK_PATTERNS, GREEK_CARDS } from '../data/greekWords'; // S-465
+import { spanishSpokenText } from './spanishSpeech'; // S-598
 
 // S-337: a clip from a later words pack carries its own sound file as a third item.
 type ManifestEntry = string | [number, number] | [number, number, string];
@@ -888,7 +889,7 @@ class SoundManager {
       }
       try {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
+        const u = new SpeechSynthesisUtterance(lang.startsWith('es') ? spanishSpokenText(text) : text); // S-598
         u.lang = lang;
         u.rate = 0.94;
         u.volume = vol;
@@ -1374,6 +1375,7 @@ class SoundManager {
       word?: string;
       snd?: string;
       text?: string;
+      es?: string; // S-598: a Spanish piece, said by the Spanish voice
       pause?: number;
       on?: () => void;
       off?: () => void;
@@ -1464,6 +1466,9 @@ class SoundManager {
       } else if (step.text) {
         cue.on();
         await this.speakFallback(step.text);
+      } else if (step.es) {
+        cue.on();
+        await this.speakFallback(step.es, 'es-MX');
       }
       cue.on(); // a clip that could not play still moves the card on
       if (!muted) cue.off();

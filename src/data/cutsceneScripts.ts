@@ -51,7 +51,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Fill both Rift Locks on the left with clean short a and short i reads to unlock the final wave. When your top bar powers charge, fire Rally, Meteor, or Freeze. Ready, Runner? Let us hold the edge.",
         captions: ["Fill both Rift Locks on the left with clean short a and short i reads.", "Fire Rally, Meteor, and Freeze on the top bar when charged. Ready, Runner?"],
-        es: ["Llena los dos Sellos de Grieta a la izquierda con lecturas claras de \"a\" e \"i\" cortas.", "Activa Impulso, Meteoro y Congelar en la barra superior cuando estén cargados. ¿Listo?"],
+        es: ["Llena los dos Candados de la Grieta a la izquierda con lecturas claras de \"a\" e \"i\" cortas.", "Activa Impulso, Meteoro y Congelar en la barra superior cuando estén cargados. ¿Listo?"],
       },
     ],
     victory: [
@@ -85,7 +85,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, supportive, steady mentor giving clear advice after a tough run. Never harsh.",
         voiceText: "The Anchor took too many hits, and the rift pushed through. Shake it off, Runner. Each word you read made you stronger. Let us reset the line and try again.",
         captions: ["The Anchor took too many hits, and the rift pushed through. Shake it off, Runner.", "Each word you read made you stronger. Let us reset the line and try again."],
-        es: ["El Ancla recibió demasiados golpes y la grieta logró pasar. Ánimo, Corredor.", "Cada palabra que leíste te hizo más fuerte. Reorganicemos la defensa e inténtalo de nuevo."],
+        es: ["El Ancla recibió demasiados golpes y la grieta logró pasar. Ánimo, Corredor.", "Cada palabra que leíste te hizo más fuerte. Reorganicemos la defensa e intentémoslo de nuevo."],
       },
     ],
   },
@@ -109,7 +109,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Your new Ember Cannon is live on the build bar. Place it near the bridge choke to blast packed waves with splash fire. Fill the short o and short u Rift Locks to unlock the final push.",
         captions: ["Ember Cannon unlocked: place it by the bridge to blast packed waves with splash fire.", "Fill the short o and short u Rift Locks to unlock the Final Wave."],
-        es: ["Cañón de Brasas desbloqueado: colócalo junto al puente para frenar grupos con fuego.", "Llena los Sellos de \"o\" y \"u\" cortas para desbloquear la Oleada Final."],
+        es: ["Cañón de Brasas desbloqueado: colócalo junto al puente para frenar grupos con fuego.", "Llena los candados de \"o\" y \"u\" cortas para desbloquear la Oleada Final."],
       },
     ],
     victory: [
@@ -297,7 +297,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Steady, encouraging guardian after a tough boss attempt.",
         voiceText: "The Thornking pushed through the citadel gate. Do not back down, Runner. Slow the Brutes on the root causeway with Frost Totems and hammer them with Sharpshooter and Inferno upgrades.",
         captions: [],
-        es: ["El Rey Espina atravesó la puerta de la ciudadela.", "Frena a los Brutos en el puente de raíces y usa especialidades de Nivel 3."],
+        es: ["El Rey Espina atravesó la puerta de la ciudadela.", "Frena a los Brutos en el puente de raíces con Tótems de Escarcha y golpéalos con las mejoras Torre Francotiradora y Mortero Infernal."],
       },
     ],
   },
@@ -321,7 +321,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Cinder Imps shrug off half of frost slows, so bring your full World One roster: chain lightning with Tesla Spires and blast clusters with Ember Cannons. Lock sh and ch digraphs in the Forge to seal the gate.",
         captions: ["Cinder Imps resist half of slows. Use Tesla Spires and Ember Cannons against packs.", "Fill the sh and ch Rift Locks in the Forge to unlock the Final Wave."],
-        es: ["Los Diablillos resisten la mitad del frío. Usa Agujas Tesla y Cañones de Brasas contra grupos.", "Llena los Sellos de \"sh\" y \"ch\" en la Forja para abrir la Oleada Final."],
+        es: ["Los Diablillos resisten la mitad del frío. Usa Agujas Tesla y Cañones de Brasas contra grupos.", "Llena los candados de \"sh\" y \"ch\" en la Forja para abrir la Oleada Final."],
       },
     ],
     victory: [
@@ -401,7 +401,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Look past the smokestacks ahead. The high iron bridges of Ironrift Crossing are swarming with armored flying Shriekers. Keep those Rail Turrets and Tesla Spires tuned up for the skies.",
         captions: ["Ahead rise the high foundry bridges of Ironrift Crossing.", "Next stage ahead: Ironrift Crossing (armored Rift Shriekers + L and R blends)."],
-        es: ["Más allá del humo se alzan las torres del Cruce de Hierro.", "Próxima etapa: Cruce de Hierro con Chilladores voladores blindados."],
+        es: ["Adelante se alzan los puentes altos de la fundición, en el Cruce de Hierro.", "Próxima etapa: Cruce de Hierro con Chilladores voladores blindados."],
       },
     ],
     defeat: [
@@ -437,7 +437,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
         voiceText: "Rail Turrets and Tesla Spires can hit fliers, so build them close to the road. Archer Towers help too. Read clean b l, c l, f r, and g r blends in the Rune Forge to unlock the Final Wave.",
         captions: ["Rail Turrets and Tesla Spires can hit fliers, so build them close to the road. Archer Towers help too.", "Read clean bl, cl, fr, and gr blends in the Rune Forge to unlock the Final Wave."],
-        es: ["Las Torretas Riel y las Agujas Tesla alcanzan a los voladores. Constrúyelas cerca del camino.", "Sella los Sellos \"bl\", \"cl\", \"fr\" y \"gr\" en la Forja para abrir la Oleada Final."],
+        es: ["Las Torretas Riel y las Agujas Tesla alcanzan a los voladores. Constrúyelas cerca del camino.", "Lee bien \"bl\", \"cl\", \"fr\" y \"gr\" en la Forja para abrir la Oleada Final."],
       },
     ],
     victory: [
@@ -449,7 +449,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Warm, proud, grounded mentor celebrating a clean anti-air victory.",
         voiceText: "Ironrift Crossing is clear! The armored Shrieker flock broke apart over the gorge, and your steady blend reads kept our air grid locked tight.",
         captions: ["Ironrift Crossing is clear! The armored Shriekers broke above the gorge.", "Your clean bl, cl, fr, and gr reads kept the anti-air grid locked."],
-        es: ["¡Cruce de Hierro asegurado! Los Chilladores blindados huyeron sobre el abismo.", "Tus lecturas limpias de \"bl\", \"cl\", \"fr\" y \"gr\" mantuvieron firme la defensa aérea."],
+        es: ["¡Cruce de Hierro asegurado! Los Chilladores blindados cayeron sobre el desfiladero.", "Tus lecturas limpias de \"bl\", \"cl\", \"fr\" y \"gr\" mantuvieron firme la defensa aérea."],
       },
       {
         id: "w2-l03-vic-v1-2",
@@ -495,7 +495,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Our engineers unlocked the Gravity Snare. Drop it on the trail to drag both flyers and armored foes into range, and read every sp, st, nd, and mp blend cleanly to crack their line.",
         captions: ["New trap unlocked: Gravity Snare pulls ground and flying foes backward on the trail.", "Fill the sp, st, nd, and mp Rift Locks to open the Final Wave."],
-        es: ["Nueva trampa desbloqueada: la Trampa de Gravedad jala hacia atrás a enemigos terrestres y voladores.", "Llena los Sellos \"sp\", \"st\", \"nd\" y \"mp\" en la Forja para abrir la Oleada Final."],
+        es: ["Nueva trampa desbloqueada: la Trampa de Gravedad jala hacia atrás a enemigos terrestres y voladores.", "Llena los candados \"sp\", \"st\", \"nd\" y \"mp\" en la Forja para abrir la Oleada Final."],
       },
     ],
     victory: [
@@ -553,7 +553,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: null,
         voiceText: "Combine Gravity Snares, Rail Turrets, and Tesla Spires around the furnace ring. Seal all five digraph and blend locks, shatter the Iron Warden, and close this foundry rift forever.",
         captions: ["Combine Gravity Snares, Rail Turrets, and Tesla Spires around the molten ring.", "Seal all five World 2 locks and defeat the Iron Warden."],
-        es: ["Combina Trampas de Gravedad, Torretas Riel y Agujas Tesla alrededor del anillo de lava.", "Sella los cinco Sellos del Mundo 2 y derrota al Guardián de Hierro."],
+        es: ["Combina Trampas de Gravedad, Torretas Riel y Agujas Tesla alrededor del anillo de lava.", "Llena los cinco candados del Mundo 2 y derrota al Guardián de Hierro."],
       },
     ],
     victory: [
@@ -649,7 +649,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
         voiceText: "Your new Acid Sprayer melts armor, so every tower hits the Granite Shellbacks at full power. Build inside the hairpin turns to reach the road twice. Read silent e with long o, and keep long a and long i sharp.",
         captions: ["Your new Acid Sprayer melts armor, so every tower hits the Granite Shellbacks at full power. Build inside the hairpin turns to reach the road twice.", "Read silent e with long o, and keep long a and long i sharp."],
-        es: ["Tu nuevo Rociador de Ácido derrite la armadura, así que todas las torres golpean a los Granite Shellbacks con toda su fuerza. Construye dentro de las curvas cerradas para alcanzar el camino dos veces.", "Lee la e muda con la \"o\" larga y mantén afiladas la \"a\" y la \"i\" largas."],
+        es: ["Tu nuevo Rociador de Ácido derrite la armadura, así que todas las torres golpean a los Granite Shellbacks con toda su fuerza. Construye dentro de las curvas cerradas para alcanzar el camino dos veces.", "Lee la e muda con la \"o\" larga y sigue practicando la \"a\" y la \"i\" largas."],
       },
     ],
     victory: [
@@ -707,7 +707,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
         voiceText: "Your new Rift Crystal Launcher grows crystals on the hounds and weighs them down. Use Tesla Spires on the packs and Archers on the Wyverns. Read silent e with long u and long e, and keep your other long vowels sharp.",
         captions: ["Your new Rift Crystal Launcher grows crystals on the hounds and weighs them down. Use Tesla Spires on the packs and Archers on the Wyverns.", "Read silent e with long u and long e, and keep your other long vowels sharp."],
-        es: ["Tu nuevo Lanzador de Cristales de la Grieta hace crecer cristales sobre los perros y los frena. Usa Agujas Tesla contra las manadas y Arqueros contra los Wyverns.", "Lee la e muda con la \"u\" larga y la \"e\" larga, y mantén afiladas tus otras vocales largas."],
+        es: ["Tu nuevo Lanzador de Cristales de la Grieta hace crecer cristales sobre los perros y los frena. Usa Agujas Tesla contra las manadas y Arqueros contra los Wyverns.", "Lee la e muda con la \"u\" larga y la \"e\" larga, y sigue practicando tus otras vocales largas."],
       },
     ],
     victory: [
@@ -871,7 +871,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Stormspire Keep, Runner. A storm tore a breach in the wall, and the Frostfang Wyrm is coming through. It is a frost serpent the size of a bridge. Its breath freezes one tower for a moment, and it calls Frost Witches to shield its allies with ice.",
         captions: ["Stormspire Keep, Runner. A storm tore a breach in the wall, and the Frostfang Wyrm is coming through. It is a frost serpent the size of a bridge.", "Its breath freezes one tower for a moment, and it calls Frost Witches to shield its allies with ice."],
-        es: ["Fortaleza Aguja de Tormenta, Corredor. Una tormenta abrió una brecha en el muro y el Frostfang Wyrm viene por ella. Es una serpiente de hielo del tamaño de un puente.", "Su aliento congela una torre por un momento y llama a las Frost Witches para proteger a sus aliados con hielo."],
+        es: ["Fortaleza Aguja de Tormenta, Corredor. Una tormenta abrió una brecha en el muro y el Frostfang Wyrm viene por ella. Es una serpiente de hielo del tamaño de un puente.", "Su aliento congela una torre por un momento, y el Wyrm llama a las Frost Witches para proteger a sus aliados con hielo."],
       },
       {
         id: "w3-l06-open-v2-2",
@@ -881,7 +881,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Your new Flamethrower melts a Witch's ice shield at once. Put one near the road and stop the Witches first. Fill every silent e lock, then read the Rift Seal to bring the Final Wave. Hurt the Wyrm enough, and it falls to the ground, where every tower can hit it.",
         captions: ["Your new Flamethrower melts a Witch's ice shield at once. Put one near the road and stop the Witches first.", "Fill every silent e lock, then read the Rift Seal to bring the Final Wave. Hurt the Wyrm enough, and it falls to the ground, where every tower can hit it."],
-        es: ["Tu nuevo Lanzallamas derrite al instante el escudo de hielo de una Witch. Pon uno cerca del camino y detén primero a las Witches.", "Llena todos los Sellos de e muda y lee el Sello de la Grieta para traer la Oleada Final. Hiere al Wyrm lo suficiente y caerá al suelo, donde todas las torres pueden golpearlo."],
+        es: ["Tu nuevo Lanzallamas derrite al instante el escudo de hielo de una Witch. Pon uno cerca del camino y detén primero a las Witches.", "Llena todos los candados de e muda y lee el Sello de la Grieta para traer la Oleada Final. Hiere al Wyrm lo suficiente y caerá al suelo, donde todas las torres pueden golpearlo."],
       },
     ],
     victory: [
@@ -977,7 +977,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
         voiceText: "Your new Laser Turret burns harder the longer it holds a creature. It will not aim at a Mirror Crab, so use flame or acid on the crabs. Read the vowel teams i g h, o a, o w, and o u to seal the shoals.",
         captions: ["Your new Laser Turret burns harder the longer it holds a creature. It will not aim at a Mirror Crab, so use flame or acid on the crabs.", "Read the vowel teams igh, oa, ow, and ou to seal the shoals."],
-        es: ["Tu nueva Torreta Láser quema más fuerte cuanto más tiempo sostiene a una criatura. No apunta a un Mirror Crab, así que usa fuego o ácido contra los cangrejos.", "Lee los equipos de vocales \"igh\", \"oa\", \"ow\" y \"ou\" para sellar los bajíos."],
+        es: ["Tu nueva Torreta Láser quema más fuerte cuanto más tiempo apunta a una criatura. No apunta a un Mirror Crab, así que usa fuego o ácido contra los cangrejos.", "Lee los equipos de vocales \"igh\", \"oa\", \"ow\" y \"ou\" para sellar los bajíos."],
       },
     ],
     victory: [
@@ -989,7 +989,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Warm, proud, plain-spoken veteran guardian congratulating a teenage recruit. Clear natural pacing.",
         voiceText: "The Mirror Shoals are clear! Your lasers held on the Lurkers until they went down. Your vowel teams i g h, o a, o w, and o u are sealed.",
         captions: ["The Mirror Shoals are clear! Your lasers held on the Lurkers until they went down.", "Your vowel teams igh, oa, ow, and ou are sealed."],
-        es: ["¡Bajíos Espejo asegurados! Tus láseres sostuvieron a los Lurkers hasta derribarlos.", "Tus equipos de vocales \"igh\", \"oa\", \"ow\" y \"ou\" están sellados."],
+        es: ["¡Bajíos Espejo asegurados! Tus láseres siguieron apuntando a los Lurkers hasta derribarlos.", "Tus equipos de vocales \"igh\", \"oa\", \"ow\" y \"ou\" están sellados."],
       },
       {
         id: "w4-l02-vic-v2-2",
@@ -1151,7 +1151,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Eels leap over Golems and Spike Pits, so use beams and shells. Pirate Wraiths are ghosts you cannot see without a Sentinel Lens. Your new Net Boat floats on deep water and slows what passes. Fill every lock, read the Rift Seal, and bring the Final Wave. Fire and Poison Fog hurt the Leviathan most.",
         captions: ["Eels leap over Golems and Spike Pits, so use beams and shells. Pirate Wraiths are ghosts you cannot see without a Sentinel Lens. Your new Net Boat floats on deep water and slows what passes.", "Fill every lock, read the Rift Seal, and bring the Final Wave. Fire and Poison Fog hurt the Leviathan most."],
-        es: ["Las anguilas saltan sobre los Gólems y los Fosos de Púas, así que usa rayos y proyectiles. Los Pirate Wraiths son fantasmas que no ves sin una Lente Centinela. Tu nuevo Bote de Redes flota en aguas profundas y frena lo que pasa.", "Llena todos los Sellos, lee el Sello de la Grieta y trae la Oleada Final. El fuego y la Niebla Venenosa son lo que más daña al Leviathan."],
+        es: ["Las anguilas saltan sobre los Gólems y los Fosos de Púas, así que usa rayos y proyectiles. Los Pirate Wraiths son fantasmas que no ves sin una Lente Centinela. Tu nuevo Bote de Redes flota en aguas profundas y frena lo que pasa.", "Llena todos los candados, lee el Sello de la Grieta y trae la Oleada Final. El fuego y la Niebla Venenosa son lo que más daña al Leviathan."],
       },
     ],
     victory: [
@@ -1421,7 +1421,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Your new Plasma Cannon scorches a big part of the road. Frost hurts the Elementals most. When the Titan is hurt, it slams the ground and freezes the towers near it, so spread them out. Read every r sound, fill the locks, read the Rift Seal, and bring the Final Wave.",
         captions: ["Your new Plasma Cannon scorches a big part of the road. Frost hurts the Elementals most. When the Titan is hurt, it slams the ground and freezes the towers near it, so spread them out.", "Read every r sound, fill the locks, read the Rift Seal, and bring the Final Wave."],
-        es: ["Tu nuevo Cañón de Plasma quema una gran parte del camino. La escarcha es lo que más daña a los Elementals. Cuando hieres al Titan, golpea el suelo y congela las torres cercanas, así que sepáralas.", "Lee todos los sonidos con \"r\", llena los Sellos, lee el Sello de la Grieta y trae la Oleada Final."],
+        es: ["Tu nuevo Cañón de Plasma quema una gran parte del camino. La escarcha es lo que más daña a los Elementals. Cuando hieres al Titan, golpea el suelo y congela las torres cercanas, así que sepáralas.", "Lee todos los sonidos con \"r\", llena los candados, lee el Sello de la Grieta y trae la Oleada Final."],
       },
     ],
     victory: [
@@ -1691,7 +1691,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Your new Orbital Laser fires a beam from the sky that goes right past a shell. When you hurt the Overlord, it calls gunships, so guard the sky. Split words every way you know, fill the locks, read the Rift Seal, and bring the Final Wave.",
         captions: ["Your new Orbital Laser fires a beam from the sky that goes right past a shell. When you hurt the Overlord, it calls gunships, so guard the sky.", "Split words every way you know, fill the locks, read the Rift Seal, and bring the Final Wave."],
-        es: ["Tu nuevo Láser Orbital dispara desde el cielo un rayo que atraviesa un caparazón. Cuando hieres al Overlord, llama Gunships, así que vigila el cielo.", "Separa las palabras de todas las formas que conoces, llena los Sellos, lee el Sello de la Grieta y trae la Oleada Final."],
+        es: ["Tu nuevo Láser Orbital dispara desde el cielo un rayo que atraviesa un caparazón. Cuando hieres al Overlord, llama Gunships, así que vigila el cielo.", "Separa las palabras de todas las formas que conoces, llena los candados, lee el Sello de la Grieta y trae la Oleada Final."],
       },
     ],
     victory: [
@@ -1799,7 +1799,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Warm, proud, plain-spoken veteran guardian congratulating a teenage recruit. Clear natural pacing.",
         voiceText: "The Rune Hall is quiet! Both doors are shut, and our camp is safe. You took long words apart and put them back together. That is strong reading.",
         captions: ["The Rune Hall is quiet! Both doors are shut, and our camp is safe.", "You took long words apart and put them back together. That is strong reading."],
-        es: ["¡El Salón de las Runas está en calma! Las dos puertas están cerradas y nuestro campamento está a salvo.", "Separaste palabras largas y las volviste a juntar. Eso es leer con fuerza."],
+        es: ["¡El Salón de las Runas está en calma! Las dos puertas están cerradas y nuestro campamento está a salvo.", "Separaste palabras largas y las volviste a juntar. Eso es leer muy bien."],
       },
       {
         id: "w7-l02-vic-v2-2",
@@ -1835,7 +1835,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Calm, steady, plain-spoken veteran guardian briefing a teenage recruit. Clear natural pacing.",
         voiceText: "The Gilded Crypt, Runner. Three doors stand open in this hall of gold statues, and three roads run to our camp. Gilded Beetles are slow, and a thick gold coat stops most of each hit. Crystal Spiders are fast, and a beam of light bounces right off them.",
         captions: ["The Gilded Crypt, Runner. Three doors stand open in this hall of gold statues, and three roads run to our camp.", "Gilded Beetles are slow, and a thick gold coat stops most of each hit. Crystal Spiders are fast, and a beam of light bounces right off them."],
-        es: ["La Cripta Dorada, Corredor. Hay tres puertas abiertas en esta sala de estatuas de oro y tres caminos llevan a nuestro campamento.", "Los Gilded Beetles son lentos y una capa gruesa de oro detiene casi todo cada golpe. Los Crystal Spiders son rápidos y los rayos de luz rebotan en ellos."],
+        es: ["La Cripta Dorada, Corredor. Hay tres puertas abiertas en esta sala de estatuas de oro y tres caminos llevan a nuestro campamento.", "Los Gilded Beetles son lentos y una capa gruesa de oro detiene casi todo el daño de cada golpe. Los Crystal Spiders son rápidos y los rayos de luz rebotan en ellos."],
       },
       {
         id: "w7-l03-open-v2-2",
@@ -1961,7 +1961,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Your new Phase Sniper shoots from very far away. No coat can stop its shot, and it can hit sand. When you hurt the Keeper, it turns to sand for a moment. Read every word part you know, fill the locks, read the Rift Seal, and bring the Final Wave.",
         captions: ["Your new Phase Sniper shoots from very far away. No coat can stop its shot, and it can hit sand. When you hurt the Keeper, it turns to sand for a moment.", "Read every word part you know, fill the locks, read the Rift Seal, and bring the Final Wave."],
-        es: ["Tu nuevo Francotirador de Fase dispara desde muy lejos. Ninguna capa detiene su disparo y le da a la arena. Cuando hieres al Keeper, se vuelve arena por un momento.", "Lee todas las partes de palabras que conoces, llena los Sellos, lee el Sello de la Grieta y trae la Oleada Final."],
+        es: ["Tu nuevo Francotirador de Fase dispara desde muy lejos. Ninguna capa detiene su disparo y le da a la arena. Cuando hieres al Keeper, se vuelve arena por un momento.", "Lee todas las partes de palabras que conoces, llena los candados, lee el Sello de la Grieta y trae la Oleada Final."],
       },
     ],
     victory: [
@@ -2231,7 +2231,7 @@ export const CUTSCENE_SCRIPTS: Record<string, LevelScript> = {
         voiceStyle: "Serious, steady veteran guardian facing a huge threat, calm under pressure. Clear natural pacing.",
         voiceText: "Your new Photon Fortress can reach the whole road from one spot. It loads slowly, but no coat or shell can stop its blast. When you hurt the Heart, it calls champions from both rifts. You are ready. Fill the locks, read the last Rift Seal, and bring the Final Wave.",
         captions: ["Your new Photon Fortress can reach the whole road from one spot. It loads slowly, but no coat or shell can stop its blast. When you hurt the Heart, it calls champions from both rifts.", "You are ready. Fill the locks, read the last Rift Seal, and bring the Final Wave."],
-        es: ["Tu nueva Fortaleza de Fotones alcanza todo el camino desde un solo lugar. Carga despacio, pero ninguna capa ni escudo detiene su explosión. Cuando hieres al Corazón, llama campeones de las dos grietas.", "Estás listo. Llena los Sellos, lee el último Sello de la Grieta y trae la Oleada Final."],
+        es: ["Tu nueva Fortaleza de Fotones alcanza todo el camino desde un solo lugar. Carga despacio, pero ninguna capa ni escudo detiene su explosión. Cuando hieres al Corazón, llama campeones de las dos grietas.", "Estás listo. Llena los candados, lee el último Sello de la Grieta y trae la Oleada Final."],
       },
     ],
     victory: [
@@ -2287,7 +2287,10 @@ export function getScriptSpanishCaption(beatId: string, captionIndex: number): s
   if (!esMap) {
     esMap = new Map();
     for (const sc of Object.values(CUTSCENE_SCRIPTS)) {
-      for (const bs of [sc.opening, sc.victory, sc.defeat]) for (const b of bs) esMap.set(b.id, b.es);
+      for (const bs of [sc.opening, sc.victory, sc.defeat]) for (const b of bs) {
+        // S-597: a beat with no English captions shows its whole voice line at once, so its Spanish shows whole too.
+        esMap.set(b.id, b.captions.length ? b.es : [b.es.join(' ')]);
+      }
     }
   }
   const lines = esMap.get(beatId);

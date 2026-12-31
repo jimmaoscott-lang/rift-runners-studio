@@ -58,7 +58,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     does: 'The Thornking rules the woods. Bark armor guards it. Frost slows it just a bit.',
     beats: 'Build a long line of towers. Save a Meteor for the king.',
     esDoes:
-      'The Thornking gobierna el bosque. Una armadura de corteza lo protege. El hielo lo frena solo un poco.',
+      'El Thornking gobierna el bosque. Una armadura de corteza lo protege. El hielo lo frena solo un poco.',
     esBeats: 'Construye una larga fila de torres. Guarda un Meteor para el rey.',
   },
   cinderimp: {
@@ -97,7 +97,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     does: 'The Iron Warden rules the Foundry. It shields nearby creatures and calls in Cinder Imps. Fire and frost barely hurt it.',
     beats: 'Rail Turrets pierce its armor. Keep fast towers ready for the Imps.',
     esDoes:
-      'The Iron Warden gobierna la Fundición. Protege a las criaturas cercanas y llama a Cinder Imps. El fuego y el hielo casi no le hacen daño.',
+      'El Iron Warden gobierna la Fundición. Protege a las criaturas cercanas y llama a Cinder Imps. El fuego y el hielo casi no le hacen daño.',
     esBeats: 'Las Rail Turrets atraviesan su armadura. Ten torres rápidas listas para los Imps.',
   },
   galewraith: {
@@ -106,7 +106,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     beats:
       'Chill it with a Frost Totem, because a cold Wraith cannot dash. Then burn it with Ember Cannons.',
     esDoes:
-      'The Gale Wraith viaja con el viento. Cada pocos segundos se lanza hacia adelante con mucha velocidad, pero el frío detiene el impulso. Los rayos y la gravedad casi no le hacen daño.',
+      'El Gale Wraith viaja con el viento. Cada pocos segundos se lanza hacia adelante con mucha velocidad, pero el frío detiene el impulso. Los rayos y la gravedad casi no le hacen daño.',
     esBeats:
       'Enfríalo con un Frost Totem, porque un Wraith frío no puede lanzarse. Luego quémalo con Ember Cannons.',
   },
@@ -156,9 +156,9 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     beats:
       'Build a Sentinel Lens beside the road. While the Stalker is inside the ring, every tower can shoot it.',
     esDoes:
-      'El Mist Stalker se esconde en la niebla. Ninguna torre puede apuntarle a menos que entre al círculo de un Sentinel Lens.',
+      'El Mist Stalker se esconde en la niebla. Ninguna torre puede apuntarle a menos que entre al círculo de una Sentinel Lens.',
     esBeats:
-      'Construye un Sentinel Lens junto al camino. Mientras el Stalker esté dentro del círculo, todas las torres le pueden disparar.',
+      'Construye una Sentinel Lens junto al camino. Mientras el Stalker esté dentro del círculo, todas las torres le pueden disparar.',
   },
   avalancheram: {
     id: 'avalancheram',
@@ -216,7 +216,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     id: 'gullswarm',
     does: 'A fast flock of rift gulls. Each gull is small, but they come in big numbers.',
     beats: 'Flak breaks the flock. The Harpoon Gun spears fliers first.',
-    esDoes: 'Una bandada rápida de gaviotas del rift. Cada gaviota es pequeña, pero llegan muchas.',
+    esDoes: 'Una bandada rápida de gaviotas de la grieta. Cada gaviota es pequeña, pero llegan muchas.',
     esBeats: 'El Flak rompe la bandada. El Harpoon Gun ataca primero a los voladores.',
   },
   // S-169 (Claude, W4-L2 brief, Mr. Scott Dec 11: the card says why a Laser will not aim at it). New Spanish lines for
@@ -382,7 +382,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     id: 'heartrift',
     does: 'The beast that opens each rift. It comes up out of the pit in the final wave. It is huge and slow, and a thick shell stops most of each shot. When it is hurt, it sends for help: champions march out of the west rift and the east rift.',
     beats: 'A photon blast goes past the shell. Keep some towers on the last road for the champions.',
-    esDoes: 'La bestia que abre cada rift. Sale del pozo en la última oleada. Es enorme y lenta, y un escudo grueso para casi todo cada disparo. Cuando la hieres, pide ayuda: salen campeones del rift del oeste y del rift del este.',
+    esDoes: 'La bestia que abre cada grieta. Sale del pozo en la última oleada. Es enorme y lenta, y un escudo grueso detiene casi todo el daño de cada disparo. Cuando la hieres, pide ayuda: salen campeones de la grieta del oeste y de la grieta del este.',
     esBeats: 'Una explosión de fotones atraviesa el escudo. Deja algunas torres en el último camino para los campeones.',
   },
   riftchampion: {
@@ -487,7 +487,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     id: 'gildedbeetle',
     does: 'A big, slow beetle in a thick coat of gold. The coat stops most of each hit.',
     beats: 'The ray goes right past the coat.',
-    esDoes: 'Un escarabajo grande y lento con una gruesa capa de oro. La capa detiene casi todo cada golpe.',
+    esDoes: 'Un escarabajo grande y lento con una gruesa capa de oro. La capa detiene casi todo el daño de cada golpe.',
     esBeats: 'El rayo gamma atraviesa la capa.',
   },
   crystalspider: {
@@ -570,7 +570,7 @@ export const CREATURE_INTEL: Record<CreatureType, CreatureIntelEntry> = {
     id: 'smokephantom',
     does: 'A shape of living smoke. Towers can not aim at it unless a Sentinel Lens can see it.',
     beats: 'Clouds of poison and blasts still hurt it.',
-    esDoes: 'Una figura de humo vivo. Las torres no pueden apuntarle si un Sentinel Lens no la ve.',
+    esDoes: 'Una figura de humo vivo. Las torres no pueden apuntarle si una Sentinel Lens no la ve.',
     esBeats: 'Las nubes de veneno y las explosiones sí le hacen daño.',
   },
   // S-268 (Claude, W5-L4 brief). New Spanish lines for the Spanish teacher review.

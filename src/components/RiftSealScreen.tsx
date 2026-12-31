@@ -88,21 +88,21 @@ function fallbackLines(why: SealReadFailure): { en: string; es: string; allowRet
   if (why === 'mic-blocked' || why === 'no-mic') {
     return {
       en: 'The microphone is not on. Read the Seal, then tap Done.',
-      es: 'El micrófono no está encendido. Lee el Sello y luego toca Listo.',
+      es: 'El micrófono no está encendido. Lee el Sello y luego toca Done.',
       allowRetryAloud: false,
     };
   }
   if (why === 'offline' || why === 'busy' || why === 'checker') {
     return {
       en: 'The checker is not answering. Read the Seal, then tap Done.',
-      es: 'El verificador no responde. Lee el Sello y luego toca Listo.',
+      es: 'El verificador no responde. Lee el Sello y luego toca Done.',
       allowRetryAloud: false,
     };
   }
   if (why === 'quiet') {
     return {
       en: 'I did not hear a voice. Try again, or read it and tap Done.',
-      es: 'No escuché una voz. Intenta otra vez, o léelo y toca Listo.',
+      es: 'No escuché una voz. Intenta otra vez, o léelo y toca Done.',
       allowRetryAloud: true,
     };
   }
@@ -747,7 +747,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                     </p>
                     {spanishCaptions && (
                       <p className="mt-0.5 font-reading text-sm text-cyan-200/90">
-                        Lee el Sello. Luego toca Listo.
+                        Lee el Sello. Luego toca Done.
                       </p>
                     )}
                   </>
@@ -811,7 +811,7 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                 </div>
                 {spanishCaptions && (
                   <p className="font-reading text-sm text-cyan-200/90">
-                    Lee la oración iluminada. Luego toca Siguiente.
+                    Lee la oración iluminada. Luego toca Next.
                   </p>
                 )}
                 <div className="flex items-center gap-3 pt-0.5">
