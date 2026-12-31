@@ -48,6 +48,7 @@ export interface BattleEndData {
   bonusAnchorFell?: boolean;
   combatStats?: LevelCombatTracking;
   placedDefenders?: DefenderType[];
+  towerCounts?: Partial<Record<DefenderType, number>>; // S-574
   frozenBattlefieldUrl?: string | null;
 }
 

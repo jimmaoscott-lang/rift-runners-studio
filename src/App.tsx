@@ -1249,6 +1249,8 @@ export default function App() {
               tapChecks: forgeStatsRef.current.tapChecks,
               tapCheckRight: forgeStatsRef.current.tapCheckRight,
             },
+            leaked: levelCombatStats.leakedByCreature, // S-574
+            towers: res.towerCounts,
           });
         }
 

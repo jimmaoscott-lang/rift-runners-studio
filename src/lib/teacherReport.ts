@@ -74,6 +74,7 @@ const STORE_KEY = 'rift_runners_report_v1';
 const QUEUE_MAX = 300;
 const SENT_LOG_MAX = 30;
 const MISS_MAX = 40;
+const STILL_MISSED_MAX = 400; // S-574
 
 export interface ReportStore {
   code: string | null;
@@ -97,6 +98,12 @@ export interface ReportStore {
   failStreak: number;
   /** S-225: a teacher paused sending on this device. Records keep waiting; nothing is posted until Resume. */
   paused: boolean;
+  /** S-574: the battle being played, from its first word until it ends. Still here at the next start = it was left. */
+  open: { level: string; diff: string } | null;
+  /** S-574: battles left since the last record. */
+  left: LeftBattles[];
+  /** S-574: words missed and not yet read right in a later battle: word to the start time of the battle of the miss. */
+  stillMissed: Record<string, number>;
 }
 
 function randomTag(n: number): string {
@@ -120,7 +127,53 @@ function emptyStore(): ReportStore {
     lastError: '',
     failStreak: 0,
     paused: false,
+    open: null,
+    left: [],
+    stillMissed: {},
   };
+}
+
+/** S-574: these three belong to one student, so a changed or removed code clears them. */
+function clearStudentNotes(s: ReportStore): void {
+  s.open = null;
+  s.left = [];
+  s.stillMissed = {};
+}
+
+function readOpen(v: any): ReportStore['open'] {
+  return v && typeof v.level === 'string' && typeof v.diff === 'string' ? { level: v.level.slice(0, 12), diff: v.diff.slice(0, 10) } : null;
+}
+function readLeft(v: any): LeftBattles[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((x) => x && typeof x.level === 'string' && typeof x.diff === 'string' && Number.isFinite(x.n) && x.n > 0)
+    .slice(0, 60)
+    .map((x) => ({ level: x.level.slice(0, 12), diff: x.diff.slice(0, 10), n: Math.floor(x.n) }));
+}
+function readStillMissed(v: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [w, t] of Object.entries(v).slice(-STILL_MISSED_MAX)) if (typeof t === 'number' && Number.isFinite(t)) out[w.slice(0, 30)] = t;
+  return out;
+}
+
+/** S-574: a battle was still open: it stopped before the end. Counts it once. */
+function countLeftBattle(s: ReportStore): void {
+  const o = s.open;
+  if (!o) return;
+  s.open = null;
+  const row = s.left.find((x) => x.level === o.level && x.diff === o.diff);
+  if (row) row.n += 1;
+  else if (s.left.length < 60) s.left.push({ ...o, n: 1 });
+}
+
+/** S-574: the biggest counts first, for the record. */
+function topCounts(m: Partial<Record<string, number>> | undefined, max: number): Array<[string, number]> {
+  return Object.entries(m || {})
+    .filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] > 0)
+    .map(([k, v]): [string, number] => [String(k).slice(0, 20), Math.round(v)])
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .slice(0, max);
 }
 
 function isRecord(v: unknown): v is ReportRecord {
@@ -153,6 +206,9 @@ export function loadReportStore(): ReportStore {
       lastError: typeof p.lastError === 'string' ? p.lastError.slice(0, 120) : '',
       failStreak: num(p.failStreak),
       paused: p.paused === true,
+      open: readOpen(p.open),
+      left: readLeft(p.left),
+      stillMissed: readStillMissed(p.stillMissed),
     };
   } catch {
     return base;
@@ -191,11 +247,13 @@ export function setStudentCode(raw: string | null): string | null {
   const s = loadReportStore();
   if (raw === null) {
     s.code = null;
+    clearStudentNotes(s);
     saveReportStore(s);
     return null;
   }
   const code = normalizeStudentCode(raw);
   if (!code) return null;
+  if (s.code !== code) clearStudentNotes(s);
   s.code = code;
   s.asked = true;
   saveReportStore(s);
@@ -287,6 +345,13 @@ export interface ScoutPart {
   hiddenRight: number;
 }
 
+/** S-574: battles of one level that stopped before the end (quit, restarted, or the tab was closed) after at least one word. */
+export interface LeftBattles {
+  level: string;
+  diff: string;
+  n: number;
+}
+
 export interface LevelRecord extends RecordBase {
   kind: 'level';
   level: string;
@@ -322,6 +387,16 @@ export interface LevelRecord extends RecordBase {
   seal: SealPart | null;
   /** S-302: scout report bonus counts; null on levels without the bonus (before W6-L2) or when no card was answered. */
   scout?: ScoutPart | null;
+  /** S-574: unfinished battles since the last record, any level. Absent when there were none. */
+  left?: LeftBattles[];
+  /** S-574: creatures that reached the Anchor, most first (up to 5): [creature, how many]. */
+  past?: Array<[string, number]>;
+  /** S-574: towers standing at the end, most first (up to 12): [tower, how many]. */
+  towers?: Array<[string, number]>;
+  /** S-574: words missed in an earlier battle and read right on the first try in this one. */
+  fixed?: string[];
+  /** S-574: Battle Orders answered, and right on the first pick. Absent when none came up. */
+  orders?: { n: number; first: number };
 }
 
 export interface ScanGroupResult {
@@ -422,6 +497,10 @@ interface BattleLog {
   seal: SealPart | null;
   /** S-302: scout report bonus cards this battle (W6-L2 on). */
   scout?: ScoutPart;
+  /** S-574 */
+  opened: boolean;
+  fixed: string[];
+  orders: { n: number; first: number };
 }
 
 let battle: BattleLog | null = null;
@@ -459,6 +538,12 @@ function startBattleClock(): void {
 /** Call when a battle starts (not for Basic Training). */
 export function startBattleLog(levelId: LevelId | string, difficulty: string, now: number = Date.now()): void {
   startBattleClock();
+  // S-574: a battle still open from before (quit, restarted, or the tab was closed) counts as left.
+  const store = loadReportStore();
+  if (store.open) {
+    countLeftBattle(store);
+    saveReportStore(store);
+  }
   battle = {
     levelId: String(levelId),
     difficulty: String(difficulty),
@@ -473,7 +558,47 @@ export function startBattleLog(levelId: LevelId | string, difficulty: string, no
     pendingPicks: {},
     pendingHeard: {},
     seal: null,
+    opened: false,
+    fixed: [],
+    orders: { n: 0, first: 0 },
   };
+}
+
+/**
+ * S-574: notes kept on the device as each word is answered: the battle is open from its first word, a missed word is
+ * remembered, and a word missed in an earlier battle that is right on the first try now is counted as fixed.
+ */
+function noteWord(word: string, firstTry: boolean): void {
+  if (!battle) return;
+  const w = String(word).toLowerCase().slice(0, 30);
+  const store = loadReportStore();
+  if (!store.code) return;
+  let changed = false;
+  if (!battle.opened) {
+    battle.opened = true;
+    store.open = { level: battle.levelId, diff: battle.difficulty };
+    changed = true;
+  }
+  const since = Object.prototype.hasOwnProperty.call(store.stillMissed, w) ? store.stillMissed[w] : null;
+  if (!firstTry) {
+    delete store.stillMissed[w];
+    const keys = Object.keys(store.stillMissed);
+    if (keys.length >= STILL_MISSED_MAX) delete store.stillMissed[keys[0]];
+    store.stillMissed[w] = battle.startedAt;
+    changed = true;
+  } else if (since !== null && since !== battle.startedAt) {
+    delete store.stillMissed[w];
+    if (battle.fixed.length < 60) battle.fixed.push(w);
+    changed = true;
+  }
+  if (changed) saveReportStore(store);
+}
+
+/** S-574: a Battle Order was answered: 'first' (right on the first pick), 'second' or 'miss'. Call once per order. */
+export function logBattleOrder(kind: 'first' | 'second' | 'miss'): void {
+  if (!battle) return;
+  battle.orders.n += 1;
+  if (kind === 'first') battle.orders.first += 1;
 }
 
 /** The student tapped a wrong choice (or a wrong sound in a sound check) for the word on screen. */
@@ -517,6 +642,7 @@ export function logForgedWord(entry: {
   }
   delete battle.pendingPicks[entry.w];
   delete battle.pendingHeard[entry.w];
+  noteWord(entry.w, entry.firstTry); // S-574
 }
 
 /**
@@ -589,6 +715,9 @@ export function finishBattleLog(
       tapChecks?: number;
       tapCheckRight?: number;
     };
+    /** S-574: creatures that reached the Anchor, and towers standing at the end. */
+    leaked?: Partial<Record<string, number>>;
+    towers?: Partial<Record<string, number>>;
   },
   now: Date = new Date()
 ): LevelRecord | null {
@@ -598,6 +727,11 @@ export function finishBattleLog(
   if (!log) return null;
   const store = loadReportStore();
   if (!store.code) return null;
+  store.open = null; // S-574: this battle ended
+  const left = store.left;
+  store.left = [];
+  const past = topCounts(end.leaked, 5);
+  const towers = topCounts(end.towers, 12);
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
   const rec: LevelRecord = {
     ...(newBase(store, 'level', now) as RecordBase & { kind: 'level' }),
@@ -632,6 +766,11 @@ export function finishBattleLog(
     },
     seal: log.seal,
     scout: log.scout ? { ...log.scout } : null,
+    ...(left.length ? { left } : {}),
+    ...(past.length ? { past } : {}),
+    ...(towers.length ? { towers } : {}),
+    ...(log.fixed.length ? { fixed: log.fixed } : {}),
+    ...(log.orders.n ? { orders: { ...log.orders } } : {}),
   };
   queueRecord(rec, store);
   return rec;

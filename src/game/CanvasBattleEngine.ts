@@ -145,6 +145,7 @@ export interface BattleEngineCallbacks {
     bonusAnchorFell?: boolean;
     combatStats?: LevelCombatTracking;
     placedDefenders?: DefenderType[];
+    towerCounts?: Partial<Record<DefenderType, number>>; // S-574: towers standing at the end, for the teacher record
     frozenBattlefieldUrl?: string | null;
   }) => void;
 }
@@ -9329,6 +9330,8 @@ export class BattleEngine {
     const bonusTotal = this.level.bonusSurgeWaves;
     const bonusCompleted = this.bonusActive && this.bonusWavesCleared >= bonusTotal && bonusTotal > 0;
     const placedDefenders = Array.from(new Set(this.defenders.map((d) => d.type)));
+    const towerCounts: Partial<Record<DefenderType, number>> = {}; // S-574
+    for (const d of this.defenders) towerCounts[d.type] = (towerCounts[d.type] ?? 0) + 1;
 
     // Stop the battle animation loop, capture a crisp still of the battlefield with placed towers,
     // and free creature and effect objects from the finished level before any report/cutscene.
@@ -9355,6 +9358,7 @@ export class BattleEngine {
         leakedByCreature: { ...this.leakedByCreature },
       },
       placedDefenders,
+      towerCounts,
       frozenBattlefieldUrl,
     });
   }

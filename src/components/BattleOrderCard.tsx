@@ -11,6 +11,7 @@ import {
 import { DifficultyId, LevelConfig } from '../data/level1';
 import { sound } from '../lib/audio';
 import { GameSettings } from '../lib/metrics';
+import { logBattleOrder } from '../lib/teacherReport'; // S-574
 
 interface BattleOrderCardProps {
   level: LevelConfig;
@@ -146,6 +147,7 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
         const amount = battleOrderPay(level, speakMode, kind);
         if (!paidRef.current) {
           paidRef.current = true;
+          logBattleOrder(kind);
           onPay(amount);
         }
         sound.sfx('select');
@@ -168,6 +170,7 @@ export const BattleOrderCard: React.FC<BattleOrderCardProps> = ({
       const amount = battleOrderPay(level, speakMode, 'miss');
       if (!paidRef.current) {
         paidRef.current = true;
+        logBattleOrder('miss');
         onPay(amount);
       }
       sound.sfx('soft');

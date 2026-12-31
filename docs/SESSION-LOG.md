@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-574): S-574: four more things in the teacher record (studio-code/S-574).
+
 ## 2026-12-31 (S-585): S-585: Rift Edge and Blackout Hollow opening pictures painted again with a clean cheek on the Warden.
 
 ## 2026-12-31 (S-584): S-584: World 8 cutscene pictures part 2 (l3 victory, l4 opening, l4 victory, l5 opening, defeat) painted again in the World 1 to 3 look.
