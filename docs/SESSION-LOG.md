@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-591): S-591: art bank, added skin_tesla_spire_stormcell.jpg, skin_acid_sprayer_hazard.jpg, skin_rift_crystal_launcher_jade.jpg, skin_sentinel_lens_dragoneye.jpg (not wired in).
+
 ## 2026-12-31 (S-590): S-590: skin Batch 1 in the shop (studio-code/S-590).
 
 ## 2026-12-31 (S-589): S-589: art bank, added skin_stone_golem_steelgiant.jpg, skin_gravity_snare_blackhole.jpg, skin_archer_tower_runeforged.jpg, skin_ember_cannon_wardensiron.jpg (not wired in).
