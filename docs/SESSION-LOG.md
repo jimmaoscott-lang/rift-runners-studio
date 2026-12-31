@@ -2,6 +2,8 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-589): S-589: art bank, added skin_stone_golem_steelgiant.jpg, skin_gravity_snare_blackhole.jpg, skin_archer_tower_runeforged.jpg, skin_ember_cannon_wardensiron.jpg (not wired in).
+
 ## 2026-12-31 (S-588): S-588: art bank, added skin_archer_tower_nightwatch.jpg, skin_frost_totem_blackice.jpg, skin_spike_pit_dragonteeth.jpg, skin_ember_cannon_dragonscale.jpg (not wired in).
 
 ## 2026-12-31 (S-574): S-574: four more things in the teacher record (studio-code/S-574).
