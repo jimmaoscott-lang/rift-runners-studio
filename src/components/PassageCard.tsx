@@ -20,7 +20,6 @@ import {
 } from '../lib/passageCard';
 import { PhraseQuiet } from '../lib/phraseCard';
 import { canReadSealAloud, sealWcpm, startSealRead, type SealReader } from '../lib/sealReading';
-import { speech } from '../lib/speech';
 
 // S-501 (Claude, Dec 27): the passage card in the Rune Forge. Three sentences, read three times in a battle. With the mic: read it
 // aloud, one sentence at a time, and a missed word turns amber. By tap: read it, tap Done, and one sentence comes back with a word
@@ -157,11 +156,6 @@ export const PassageCard: React.FC<PassageCardProps> = ({
     onBusy(busy);
   }, [busy, onBusy]);
 
-  useEffect(() => {
-    if (canMic) speech.prepareMic();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canMic]);
-
   // Leaving the card (or the battle) lets go of the mic and gives the game its sound back.
   useEffect(() => {
     goneRef.current = false;
@@ -237,7 +231,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
     setPhase('opening');
     setAt(0);
     setLevel(0);
-    onFeedback('Wait. The mic is opening.');
+    onFeedback('Get ready. The mic is opening.'); // S-599: the tap opens the mic; the card never does
     const quiet = new PhraseQuiet(PASSAGE_QUIET_MS);
     readerRef.current = startSealRead(
       [...passage.sentences],
@@ -246,7 +240,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           quiet.nextSentence();
           setAt(i);
           setPhase('reading');
-          onFeedback('Read the lit sentence. Then tap the button.');
+          onFeedback(i === 0 ? 'Read the lit sentence now. Then tap the button.' : 'Read the lit sentence. Then tap the button.');
         },
         onLevel: (rms) => {
           setLevel(Math.min(1, rms * 9));
@@ -604,7 +598,7 @@ export const PassageCard: React.FC<PassageCardProps> = ({
           onClick={readAloud}
           data-passage-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
-            listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
+            phase === 'opening' ? 'border-amber-300 bg-slate-700 text-amber-100' : listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
           } ${off || !ready ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
@@ -617,14 +611,14 @@ export const PassageCard: React.FC<PassageCardProps> = ({
                 : phase === 'checking'
                 ? 'CHECKING...'
                 : phase === 'opening'
-                ? 'WAIT...'
+                ? 'GET READY...'
                 : read > 1
                 ? 'READ IT ALOUD AGAIN'
                 : 'READ IT ALOUD'}
             </span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{pay('speak')}</span>}
           </span>
-          {listening && (
+          {listening && phase !== 'opening' && (
             <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-rose-950/70">
               <span className="block h-full bg-amber-300" style={{ width: `${Math.max(6, Math.round(level * 100))}%` }} />
             </span>

@@ -15,7 +15,6 @@ import {
   sealTokens,
 } from '../data/riftSeal';
 import { sound } from '../lib/audio';
-import { speech } from '../lib/speech';
 import {
   canReadSealAloud,
   recordSealRead,
@@ -234,11 +233,6 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
       setSpeakingWordKey(null);
     }
   }, [isRecordingMic, playingAll, sentenceTokens, stopAudio]);
-
-  // S-510: the mic opens when the passage shows, so it is ready before the tap on Read it aloud.
-  useEffect(() => {
-    if (stage === 'ready' && canReadSealAloud()) speech.prepareMic();
-  }, [stage]);
 
   const handleStartReadAloud = useCallback(() => {
     stopAudio();
@@ -789,12 +783,17 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
             </div>
           )}
 
-          {/* Opening mic */}
+          {/* S-599: the tap opens the mic. Get ready shows until the mic is really on. */}
           {stage === 'aloud-starting' && (
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5 text-cyan-200">
+            <div data-testid="rift-seal-get-ready" role="status" className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5 text-amber-200">
                 <Mic className="h-5 w-5 shrink-0" />
-                <p className="font-reading text-base font-semibold">Opening microphone...</p>
+                <div>
+                  <p className="font-reading text-base font-semibold">Get ready. The mic is opening.</p>
+                  {spanishCaptions && (
+                    <p className="font-reading text-sm text-cyan-200/90">Prepárate. El micrófono se está abriendo.</p>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -806,12 +805,12 @@ export const RiftSealScreen: React.FC<RiftSealScreenProps> = ({
                 <div className="flex items-center gap-3">
                   <Mic className="h-4 w-4 text-cyan-300 shrink-0" />
                   <p className="font-reading text-base font-semibold text-white">
-                    Read the lit sentence. Then tap Next.
+                    {activeSentenceIdx === 0 ? 'Read the lit sentence now. Then tap Next.' : 'Read the lit sentence. Then tap Next.'}
                   </p>
                 </div>
                 {spanishCaptions && (
                   <p className="font-reading text-sm text-cyan-200/90">
-                    Lee la oración iluminada. Luego toca Next.
+                    {activeSentenceIdx === 0 ? 'Lee ahora la oración iluminada. Luego toca Next.' : 'Lee la oración iluminada. Luego toca Next.'}
                   </p>
                 )}
                 <div className="flex items-center gap-3 pt-0.5">

@@ -52,6 +52,7 @@ import {
   unlockResult,
   usesStartingCode,
 } from '../lib/teacherCode';
+import { checkMic, micAnswer, setMicHere } from '../lib/micPermission'; // S-600
 import {
   requestTeacherScan,
   scanDue,
@@ -77,6 +78,8 @@ interface SettingsModalProps {
   locks: PatternLockStatus[];
   progress: StoredProgress;
   settings: GameSettings;
+  /** S-600: the student has no mic (Tap only mode, or the teacher's Sheet has not said yes). */
+  noMic: boolean;
   azureStatus: 'checking' | 'azure' | 'chrome' | 'off';
   teacherMode: boolean;
   builderMode: boolean;
@@ -103,6 +106,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   locks,
   progress,
   settings,
+  noMic,
   azureStatus,
   teacherMode,
   builderMode,
@@ -180,6 +184,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [scansOnDevice, setScansOnDevice] = useState<number>(() => loadReportStore().scans);
   const [confirmSkipScan, setConfirmSkipScan] = useState(false);
   const [scanActionMsg, setScanActionMsg] = useState('');
+  const [micCheckMsg, setMicCheckMsg] = useState(''); // S-600
 
   const refreshReport = () => {
     setStudentCodeState(getStudentCode());
@@ -672,7 +677,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </section>
 
           {/* 4. Microphone (hidden whenever Tap only mode is on, for students and teachers alike) */}
-          {!tapOnlyMode && (
+          {!noMic && (
             <section data-testid="settings-mic" className="space-y-3 pt-4 border-t border-slate-800">
               <h3 className="text-base font-semibold text-cyan-300">Microphone</h3>
 
@@ -893,6 +898,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {tapOnlyMode ? 'On' : 'Off'}
                   </button>
                 </div>
+
+                {/* S-600: the mic for the student code on this computer */}
+                {!tapOnlyMode && (
+                  <div data-testid="setting-mic-permission" className="space-y-2.5 rounded-xl border border-amber-400/30 bg-slate-900/60 p-3">
+                    <div className="text-sm font-semibold text-white">
+                      Microphone for {studentCode || 'a student with no code'}: {noMic ? 'Off' : 'On'}
+                    </div>
+                    <div className="text-xs text-slate-300">
+                      The mic is off until your Sheet says yes. Tick Mic on beside the code on the Roster tab after a parent signs. If this computer cannot reach the Sheet, allow the mic here. The Sheet&apos;s next answer replaces what you set here.
+                    </div>
+                    <div className="text-xs text-slate-400" role="status">
+                      {(() => {
+                        if (micCheckMsg) return micCheckMsg;
+                        const a = micAnswer();
+                        if (!a) return 'No answer from the Sheet yet.';
+                        return `${a.by === 'sheet' ? 'Your Sheet said' : 'Set on this computer:'} ${a.on ? 'on' : 'off'}, ${new Date(a.at).toLocaleString()}.`;
+                      })()}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {studentCode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.sfx('select');
+                            setMicCheckMsg('Asking the Sheet...');
+                            void checkMic(true).then((ok) =>
+                              setMicCheckMsg(ok ? '' : 'The Sheet did not answer. The mic stays as it was. The Sheet may need the newest script.')
+                            );
+                          }}
+                          className="rounded-lg border border-slate-600 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-white cursor-pointer"
+                        >
+                          Check the Sheet now
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.sfx('select');
+                          setMicCheckMsg('');
+                          setMicHere(noMic);
+                        }}
+                        className="rounded-lg border border-slate-600 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-white cursor-pointer"
+                      >
+                        {noMic ? 'Allow the mic on this computer' : 'Turn the mic off on this computer'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Chrome backup checker */}
                 {!tapOnlyMode && (
@@ -1175,6 +1228,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setConfirmRemoveStudentCode(false);
                           setTeacherStudentCodeMsg({ ok: true, text: `Code saved: ${saved}` });
                           refreshReport();
+                          setMicCheckMsg('');
+                          void checkMic(true); // S-600: the new code brings its own answer
                         } else {
                           sound.sfx('tap');
                           const wrongMsg =
@@ -1238,6 +1293,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 text: 'Code removed from this device.',
                               });
                               refreshReport();
+                              setMicCheckMsg('');
+                              void checkMic(true); // S-600
                             }}
                             className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer whitespace-nowrap"
                           >
@@ -1716,9 +1773,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {locksNote && <p className="text-xs font-medium text-amber-200">{locksNote}</p>}
                 </div>
 
-                {tapOnlyMode ? (
+                {noMic ? (
                   <p className="text-xs text-slate-300">
-                    Microphone settings are hidden while Tap only mode is on.
+                    Microphone settings are hidden while the mic is off.
                   </p>
                 ) : (
                   <>

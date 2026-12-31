@@ -6,7 +6,6 @@ import { sound } from '../lib/audio';
 import { checkPassage, PASSAGE_QUIET_MS, passageTokens, type PassageScore } from '../lib/passageCard';
 import { PhraseQuiet } from '../lib/phraseCard';
 import { canReadSealAloud, sealWcpm, startSealRead, type SealReader } from '../lib/sealReading';
-import { speech } from '../lib/speech';
 import { STORY_FREE_WORDS, STORY_HOLD_MS, storyClip, type StoryResult, type StoryTurn } from '../lib/storyCard';
 
 // S-522 (Claude, Dec 29): the story card in the Rune Forge. One part of a story, read once, then one question about what it means.
@@ -135,11 +134,6 @@ export const StoryCard: React.FC<StoryCardProps> = ({
     onBusy(busy);
   }, [busy, onBusy]);
 
-  useEffect(() => {
-    if (canMic) speech.prepareMic();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canMic]);
-
   const quietNow = () => {
     askSeqRef.current += 1;
     setAsking(-1);
@@ -245,7 +239,7 @@ export const StoryCard: React.FC<StoryCardProps> = ({
     setPhase('opening');
     setAt(0);
     setLevel(0);
-    onFeedback('Wait. The mic is opening.');
+    onFeedback('Get ready. The mic is opening.'); // S-599: the tap opens the mic; the card never does
     const quiet = new PhraseQuiet(PASSAGE_QUIET_MS);
     readerRef.current = startSealRead(
       [...part.sentences],
@@ -254,7 +248,7 @@ export const StoryCard: React.FC<StoryCardProps> = ({
           quiet.nextSentence();
           setAt(i);
           setPhase('reading');
-          onFeedback('Read the lit sentence. Then tap the button.');
+          onFeedback(i === 0 ? 'Read the lit sentence now. Then tap the button.' : 'Read the lit sentence. Then tap the button.');
         },
         onLevel: (rms) => {
           setLevel(Math.min(1, rms * 9));
@@ -562,7 +556,7 @@ export const StoryCard: React.FC<StoryCardProps> = ({
           onClick={readAloud}
           data-story-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
-            listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
+            phase === 'opening' ? 'border-amber-300 bg-slate-700 text-amber-100' : listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
           } ${off || !ready ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
@@ -575,12 +569,12 @@ export const StoryCard: React.FC<StoryCardProps> = ({
                 : phase === 'checking'
                 ? 'CHECKING...'
                 : phase === 'opening'
-                ? 'WAIT...'
+                ? 'GET READY...'
                 : 'READ IT ALOUD'}
             </span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{payFor({ mode: 'speak', tries, usedHelp, revealed })}</span>}
           </span>
-          {listening && (
+          {listening && phase !== 'opening' && (
             <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-rose-950/70">
               <span className="block h-full bg-amber-300" style={{ width: `${Math.max(6, Math.round(level * 100))}%` }} />
             </span>

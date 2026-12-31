@@ -14,12 +14,15 @@ import { sound } from '../lib/audio';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 
 interface EllSupportModalProps {
+  /** S-600: the student has no mic (Tap only mode, or the teacher's Sheet has not said yes). */
+  noMic: boolean;
   settings: GameSettings;
   onChange: (next: GameSettings) => void;
   onClose: () => void;
 }
 
 export const EllSupportModal: React.FC<EllSupportModalProps> = ({
+  noMic,
   settings,
   onChange,
   onClose,
@@ -131,9 +134,9 @@ export const EllSupportModal: React.FC<EllSupportModalProps> = ({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Adapts Speak Mode for common Spanish-to-English transfers (ch/sh, short i/ee, v/b, th/t/d, and opening s-blends like estop) while grading the rest of every word.
                 </p>
-                {settings.tapOnlyMode === true && (
+                {noMic && (
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Needs the microphone, so it has no effect while Tap only mode is on.
+                    Needs the microphone, so it has no effect while the mic is off.
                   </p>
                 )}
               </div>

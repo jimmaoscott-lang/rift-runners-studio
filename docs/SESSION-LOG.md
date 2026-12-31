@@ -2,6 +2,10 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-600): S-600: the mic follows the Mic on box in the teacher's Sheet (studio-code/S-600).
+
+## 2026-12-31 (S-599): S-599: the mic opens only on a tap, with a Get ready moment (studio-code/S-599).
+
 ## 2026-12-31 (S-598): S-598: Spanish voice reads Spanish only; English example words play their clips; no slash is read (studio-code/S-598).
 
 ## 2026-12-31 (S-597): S-597: 72 Spanish corrections, cognate marks, whole Spanish text in 11 scenes (studio-code/S-597).

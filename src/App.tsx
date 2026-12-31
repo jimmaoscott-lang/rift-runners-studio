@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { Gauge, Gem, ScanEye, ScrollText, SlidersHorizontal, Volume2, X } from 'lucide-react';
 import {
   ALL_DEFENDER_ORDER,
@@ -115,6 +115,7 @@ import { RiftScanScreen } from './components/RiftScanScreen';
 import { RunnerCodeCard } from './components/RunnerCodeCard';
 import type { SkinId } from './data/skins';
 import { scanDue } from './lib/riftScan';
+import { checkMic, micAllowed, onMicChange, startMicCheck } from './lib/micPermission'; // S-600
 import {
   cancelBattleLog,
   codeQuestionAnswered,
@@ -402,7 +403,7 @@ export default function App() {
     !bossVictoryVideoPath;
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
   const [azureStatus, setAzureStatus] = useState<'checking' | 'azure' | 'chrome' | 'off'>(
-    progress.settings.tapOnlyMode === true ? 'off' : 'checking'
+    progress.settings.tapOnlyMode === true || !micAllowed() ? 'off' : 'checking'
   );
   const [snap, setSnap] = useState<BattleSnapshot>(() => makeInitialSnapshot(LEVELS['w1-l1']));
   const [toast, setToast] = useState<string>('');
@@ -499,6 +500,7 @@ export default function App() {
   // S-217: the teacher report sender: sends waiting records now, when the device comes back online, and on retries.
   useEffect(() => {
     startReportSender();
+    startMicCheck(); // S-600
   }, []);
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
   difficultyDialsRef.current = difficultyDials;
@@ -512,6 +514,10 @@ export default function App() {
   teacherTriedEquippedRef.current = teacherTriedEquipped;
 
   const settings = progress.settings;
+  // S-600: no mic when Tap only mode is on, or when the teacher's Sheet has not said yes for this student's code.
+  const micOk = useSyncExternalStore(onMicChange, micAllowed);
+  const noMic = settings.tapOnlyMode === true || !micOk;
+  const playSettings = useMemo(() => ({ ...settings, tapOnlyMode: noMic }), [settings, noMic]); // for the Forge only; never saved
   const languageQuestionOpen =
     state.scene === 'title' && shouldAskLanguage(progress.settings);
   const runnerCodeCardOpen =
@@ -519,6 +525,11 @@ export default function App() {
     !languageQuestionOpen &&
     !runnerCodeAnswered &&
     !codeQuestionAnswered();
+
+  // S-600: ask the teacher's Sheet about the mic when the title screen shows and after the code card closes.
+  useEffect(() => {
+    if (state.scene === 'title' && !runnerCodeCardOpen) void checkMic();
+  }, [state.scene, runnerCodeCardOpen]);
 
   // S-220: Check whether a Rift Scan is due whenever the title screen shows
   // (after the Spanish question, runner code card, a battle, or Settings closing).
@@ -919,9 +930,9 @@ export default function App() {
   // Preload cutout sprites, audio manifests, and Azure voice verification once on startup
   useEffect(() => {
     sound.init();
-    speech.setTapOnly(settings.tapOnlyMode === true);
+    speech.setTapOnly(noMic);
     speech.setChromeBackup(settings.chromeBackup === true);
-    if (settings.tapOnlyMode === true) {
+    if (noMic) {
       setAzureStatus('off');
     } else {
       speech.initAzure().then((ok) => {
@@ -951,9 +962,9 @@ export default function App() {
     speech.setChromeBackup(settings.chromeBackup === true);
   }, [settings.chromeBackup]);
 
-  const lastTapOnlyRef = useRef(settings.tapOnlyMode === true);
+  const lastTapOnlyRef = useRef(noMic);
   useEffect(() => {
-    const nowOn = settings.tapOnlyMode === true;
+    const nowOn = noMic; // S-600
     if (nowOn === lastTapOnlyRef.current) return; // first run, or nothing changed: the startup effect owns it
     lastTapOnlyRef.current = nowOn;
     if (nowOn) {
@@ -968,7 +979,7 @@ export default function App() {
         else setAzureStatus(speech.engine());
       });
     }
-  }, [settings.tapOnlyMode]);
+  }, [noMic]);
 
   const showToast = useCallback((msg: string, speakId?: string) => {
     setToast(msg);
@@ -2074,7 +2085,7 @@ export default function App() {
                 <RuneForgePanel
                   key={`${activeLevel.id}-${state.battleKey}`}
                   level={activeLevel}
-                  settings={settings}
+                  settings={playSettings}
                   unlockedPatterns={locks.filter((l) => !l.done).map((l) => l.vowel)}
                   lockMisses={Object.fromEntries(
                     locks.filter((l) => !l.done).map((l) => [l.vowel, l.recentCount - l.recentCorrect])
@@ -2359,7 +2370,7 @@ export default function App() {
               totalSteps={TUTORIAL_STEPS.length}
               engineRef={engineRef}
               spanishCaptions={settings.spanishCaptions}
-              tapOnly={settings.tapOnlyMode === true}
+              tapOnly={noMic}
               buildSel={snap.buildSel}
               hasSelectedDef={snap.selectedDef !== null}
               canAdvanceNext={canAdvanceTutorialNext}
@@ -2534,6 +2545,7 @@ export default function App() {
           locks={locks}
           progress={progress}
           settings={settings}
+          noMic={noMic}
           azureStatus={azureStatus}
           teacherMode={teacherMode}
           builderMode={builderMode}
@@ -2606,6 +2618,7 @@ export default function App() {
 
       {ellOpen && (
         <EllSupportModal
+          noMic={noMic}
           settings={settings}
           onChange={handleSettingsChange}
           onClose={closeEllModal}

@@ -444,11 +444,6 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
     updateStoryMoreBelow();
   }, [started, scan.phase, scan.passageIndex, useAloudStory, storyStage, activeSentenceIdx, updateStoryMoreBelow]);
 
-  // S-510: the mic opens when the passage shows, so it is ready before the tap on Start.
-  useEffect(() => {
-    if (started && useAloudStory && storyStage === 'ready') speech.prepareMic();
-  }, [started, scan.passageIndex, useAloudStory, storyStage]);
-
   const handleStartStoryAloud = () => {
     if (!passage || storyStage !== 'ready') return;
     sound.stopSpeaking();
@@ -936,15 +931,30 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
             {/* Action bar: always pinned at the bottom of the card */}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 pt-1">
               {useAloudStory && storyStage === 'recording' ? (
-                <div
-                  aria-hidden="true"
-                  className="h-2.5 w-44 overflow-hidden rounded-full bg-slate-800"
-                >
+                <div className="flex items-center gap-3">
                   <div
-                    className="h-full w-full origin-left bg-cyan-400 transition-transform duration-75"
-                    style={{ transform: `scaleX(${Math.max(0.05, storyMicLevel)})` }}
-                  />
+                    aria-hidden="true"
+                    className="h-2.5 w-44 overflow-hidden rounded-full bg-slate-800"
+                  >
+                    <div
+                      className="h-full w-full origin-left bg-cyan-400 transition-transform duration-75"
+                      style={{ transform: `scaleX(${Math.max(0.05, storyMicLevel)})` }}
+                    />
+                  </div>
+                  {activeSentenceIdx === 0 && (
+                    <p className="text-base font-bold text-white">
+                      Read now.
+                      {spanishCaptions && <span className="ml-2 text-sm font-medium text-cyan-200">Lee ahora.</span>}
+                    </p>
+                  )}
                 </div>
+              ) : useAloudStory && storyStage === 'starting' ? (
+                <p data-testid="scan-story-get-ready" role="status" className="text-base font-bold text-amber-200">
+                  Get ready. The mic is opening.
+                  {spanishCaptions && (
+                    <span className="block text-sm font-medium text-cyan-200">Prepárate. El micrófono se está abriendo.</span>
+                  )}
+                </p>
               ) : (
                 <div />
               )}

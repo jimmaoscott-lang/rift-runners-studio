@@ -5,7 +5,6 @@ import { MARK_LINES, PHRASE_LINE, PHRASE_LINE_ES } from '../data/phrases';
 import { sound } from '../lib/audio';
 import { phraseClip, phraseMisses, PhraseQuiet, phraseTokens, phraseWords } from '../lib/phraseCard';
 import { canReadSealAloud, startSealRead, type SealReader } from '../lib/sealReading';
-import { speech } from '../lib/speech';
 
 // S-449 (Claude, Dec 25): the phrase card in the Rune Forge. The student reads a phrase of 3 to 5 words. With the mic: read it aloud,
 // and a missed word turns amber. By tap: read it, hear three phrases, pick the match. No timer and no speed number, ever.
@@ -99,12 +98,6 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     onBusy(listening || tries > 0);
   }, [listening, tries, onBusy]);
 
-  // S-463: the mic is opened when the card shows, so it is ready before SAY IT is pressed and no first word is lost.
-  useEffect(() => {
-    if (canMic) speech.prepareMic();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phrase.id, canMic]);
-
   // S-492: the recorded sentence is fetched while the student reads, so Hear plays it at once.
   useEffect(() => {
     if (phrase.mark) void sound.preloadWords([phraseClip(phrase.text)]);
@@ -168,12 +161,12 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
     sound.duck(2);
     setPhase('opening');
     setLevel(0);
-    onFeedback('Wait. The mic is opening.');
+    onFeedback('Get ready. The mic is opening.'); // S-599: the tap opens the mic; the card never does
     const quiet = new PhraseQuiet();
     readerRef.current = startSealRead([phrase.text], {
       onSentence: () => {
         setPhase('reading');
-        onFeedback(`Read the whole ${noun}. Tap the button when you are done.`);
+        onFeedback(`Read the whole ${noun} now. Tap the button when you are done.`);
       },
       onLevel: (rms) => {
         setLevel(Math.min(1, rms * 9));
@@ -321,15 +314,15 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
           onClick={sayIt}
           data-phrase-mic={phase}
           className={`mt-2 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-3 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition-colors ${
-            listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
+            phase === 'opening' ? 'border-amber-300 bg-slate-700 text-amber-100' : listening ? 'border-rose-300 bg-rose-600 text-white' : 'border-emerald-300/80 bg-emerald-600 text-white hover:bg-emerald-500'
           } ${off ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           <span className="flex items-center gap-2">
             <Mic className="h-4 w-4" />
-            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'WAIT...' : 'SAY IT'}</span>
+            <span>{phase === 'reading' ? 'READ IT (TAP WHEN DONE)' : phase === 'checking' ? 'CHECKING...' : phase === 'opening' ? 'GET READY...' : 'SAY IT'}</span>
             {!listening && <span className="font-tabular text-xs text-cyan-200">+{payFor({ mode: 'speak', tries, usedHelp, revealed })}</span>}
           </span>
-          {listening && (
+          {listening && phase !== 'opening' && (
             <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-rose-950/70">
               <span className="block h-full bg-amber-300" style={{ width: `${Math.max(6, Math.round(level * 100))}%` }} />
             </span>

@@ -3243,15 +3243,7 @@ class SpeechVerifier {
     };
   }
 
-  /** S-463: opens the mic when a phrase card shows, so it is ready before SAY IT is pressed. Does nothing in Tap only mode. */
-  prepareMic(): void {
-    if (this.tapOnly || this.busy || !this.canRecord) return;
-    this.ensureWarmPipeline()
-      .then(() => {
-        if (!this.busy) this.scheduleMicRelease();
-      })
-      .catch(() => {});
-  }
+  // S-599: prepareMic is gone. The mic opens only on the student's own tap (listen, lendMic), never when a card shows.
 
   private async openWarmPipeline(): Promise<{ sampleRate: number }> {
     if (this.tapOnly) throw new Error('Tap only mode');
