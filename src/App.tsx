@@ -113,6 +113,8 @@ import { TitleScreen } from './components/TitleScreen';
 import { LevelReportOverlay } from './components/LevelReportOverlay';
 import { RiftScanScreen } from './components/RiftScanScreen';
 import { RunnerCodeCard } from './components/RunnerCodeCard';
+import { SaveWarning } from './components/SaveWarning'; // S-605
+import { startDialogFocus } from './lib/dialogFocus'; // S-606
 import type { SkinId } from './data/skins';
 import { scanDue } from './lib/riftScan';
 import { checkMic, micAllowed, onMicChange, startMicCheck } from './lib/micPermission'; // S-600
@@ -501,6 +503,7 @@ export default function App() {
   useEffect(() => {
     startReportSender();
     startMicCheck(); // S-600
+    startDialogFocus(); // S-606
   }, []);
   const difficultyDialsRef = useRef<DifficultyDials>(difficultyDials);
   difficultyDialsRef.current = difficultyDials;
@@ -1470,12 +1473,22 @@ export default function App() {
     engineRef.current?.setPaused(sealWasPausedRef.current);
   }, []);
 
+  // S-606: Escape closes Settings on the title screen too, but not from under a window that is open on top of it.
+  useEffect(() => {
+    if (state.scene === 'battle' || !state.settingsOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !document.getElementById('quick-voice-check-title')) dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state.scene, state.settingsOpen]);
+
   // Global keyboard shortcuts during battle (Escape, P, S)
   useEffect(() => {
     if (state.scene !== 'battle') return;
     const onKey = (ev: KeyboardEvent) => {
       if (state.settingsOpen) {
-        if (ev.key === 'Escape') dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
+        if (ev.key === 'Escape' && !document.getElementById('quick-voice-check-title')) dispatch({ type: 'SET_SETTINGS_OPEN', open: false });
         return;
       }
       if (sealOpen) {
@@ -1914,6 +1927,9 @@ export default function App() {
           }
         />
       )}
+
+      {/* S-605: first of all the cards, so nobody types a code that cannot be kept */}
+      <SaveWarning show={state.scene === 'title'} spanishCaptions={settings.spanishCaptions} />
 
       {runnerCodeCardOpen && (
         <RunnerCodeCard
@@ -2619,6 +2635,9 @@ export default function App() {
           onClick={closeLoadoutModal}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Loadout"
             className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border-2 border-amber-400/75 bg-[#151030] p-5 text-slate-100 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >

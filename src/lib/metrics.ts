@@ -14,6 +14,7 @@ import {
 import { asSealLength, DEFAULT_SEAL_LENGTH, SealLength } from '../data/riftSeal';
 import { lockKeyFor } from './lockRule';
 import { fitLabel, fitsOn } from './voiceFits'; // S-602
+import { noteSaveFailed } from './saveCheck'; // S-605
 
 const STORAGE_KEY = 'rift_runners_gemini_w1l1_v1';
 
@@ -842,7 +843,7 @@ export function saveProgress(data: StoredProgress): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // ignore storage quota issues
+    noteSaveFailed(); // S-605: the student is told on the title screen
   }
 }
 

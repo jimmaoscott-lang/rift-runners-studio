@@ -2,6 +2,14 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-607): S-607: the browser tab says Rift Runners (studio-code/S-607).
+
+## 2026-12-31 (S-606): S-606: keyboard focus stays inside an open window; the sliders have names (studio-code/S-606).
+
+## 2026-12-31 (S-605): S-605: the title screen warns when this computer cannot save (studio-code/S-605).
+
+## 2026-12-31 (S-604): S-604: a message and a button show when the game breaks (studio-code/S-604).
+
 ## 2026-12-31 (S-603): S-603: voice fits show in the teacher's Sheet (studio-code/S-603).
 
 ## 2026-12-31 (S-602): S-602: voice fits stretch one close sound only (studio-code/S-602).

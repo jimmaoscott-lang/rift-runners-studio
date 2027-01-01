@@ -647,6 +647,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <span className="w-40 text-sm text-slate-200">{label}</span>
                 <input
                   type="range"
+                  aria-label={label}
                   min={0}
                   max={10}
                   value={settings[key]}
