@@ -8,6 +8,7 @@ import { decideTapCheck, decideEndingCheck, decidePrefixCheck, TapCheck, AIR_EAR
 import { endingOf, isEndingPattern, EndingWord, BEAT_ENDINGS } from '../data/endingWords'; // S-368
 import { isPrefixPattern, prefixOf, PREFIX_BASE_RULES, type Prefix, type PrefixWord } from '../data/prefixWords'; // S-395, S-404
 import { NoiseFloor } from './noiseFloor';
+import { easeOn, passesWithFit, readMiss, type MissReading } from './voiceFits'; // S-602
 
 const DIRECT_SPEECH_WORKER_URL = 'https://rift-runners-speech.jimmaoscott.workers.dev';
 
@@ -44,6 +45,8 @@ export interface ListenResult {
   diagnostic?: SpeechDiagnostic;
   // S-128: set only when outcome is 'tapcheck'.
   tapCheck?: TapCheck;
+  // S-602: on a miss, what kind of miss it was (a close sound, a soft voice, or too far) and where in the word.
+  miss?: MissReading;
 }
 
 export interface ListenOptions {
@@ -51,6 +54,8 @@ export interface ListenOptions {
   onReady?: () => void;
   // S-128: the level's lock patterns. Only the Forge passes this; it turns the tap check on.
   taughtPatterns?: string[];
+  // S-602: the Rift Scan counts only the voice fits a teacher approved.
+  approvedFitsOnly?: boolean;
 }
 
 export interface PatternVoiceProfile {
@@ -65,221 +70,11 @@ export interface PatternVoiceProfile {
   updatedAt: number;
 }
 
-export interface WordVoiceOverride {
-  word: string;
-  acceptedHeard: string[];
-  acceptedHeardIpa?: string[];
-  updatedAt: number;
-}
-
-export interface CalibrationOutcome {
-  adapted: boolean;
-  reason:
-    | 'already_clean'
-    | 'calibrated_floor'
-    | 'calibrated_signature'
-    | 'same_sound_swap'
-    | 'contrast_unclear'
-    | 'too_quiet';
-  profile?: PatternVoiceProfile;
-  summary: string;
-}
-
-const MIC_GRACE_KEY = 'rift_runners_mic_grace_v1';
-const VOICE_PROFILES_KEY = 'rift_runners_voice_profiles_v1';
-const WORD_VOICES_KEY = 'rift_runners_word_voices_v1';
-
 export function normalizePatternKey(pattern?: string): string {
   return String(pattern || '')
     .trim()
     .toLowerCase()
     .replace(/^[-_]+|[-_]+$/g, '');
-}
-
-function loadMicGraceSet(): Set<string> {
-  if (typeof window === 'undefined') return new Set();
-  try {
-    const raw = window.localStorage.getItem(MIC_GRACE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.map((item) => normalizePatternKey(String(item))).filter(Boolean));
-  } catch {
-    return new Set();
-  }
-}
-
-function saveMicGraceSet(set: Set<string>): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(MIC_GRACE_KEY, JSON.stringify(Array.from(set)));
-  } catch {
-    // ignore storage quota / private mode errors
-  }
-}
-
-function loadVoiceProfiles(): Record<string, PatternVoiceProfile> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(VOICE_PROFILES_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: Record<string, PatternVoiceProfile> = {};
-    for (const [k, val] of Object.entries(parsed)) {
-      const key = normalizePatternKey(k);
-      if (key && val && typeof val === 'object' && typeof (val as any).targetFloor === 'number') {
-        out[key] = { ...(val as PatternVoiceProfile), pattern: key };
-      }
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function saveVoiceProfiles(map: Record<string, PatternVoiceProfile>): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(VOICE_PROFILES_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage quota / private mode errors
-  }
-}
-
-function loadWordVoiceOverrides(): Record<string, WordVoiceOverride> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(WORD_VOICES_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: Record<string, WordVoiceOverride> = {};
-    for (const [k, val] of Object.entries(parsed)) {
-      const key = String(k || '').trim().toLowerCase();
-      if (key && val && typeof val === 'object' && Array.isArray((val as any).acceptedHeard)) {
-        out[key] = { ...(val as WordVoiceOverride), word: key };
-      }
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function saveWordVoiceOverrides(map: Record<string, WordVoiceOverride>): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(WORD_VOICES_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage quota / private mode errors
-  }
-}
-
-let micGraceCache: Set<string> | null = null;
-let voiceProfilesCache: Record<string, PatternVoiceProfile> | null = null;
-let wordVoicesCache: Record<string, WordVoiceOverride> | null = null;
-
-function getMicGraceStore(): Set<string> {
-  if (!micGraceCache) {
-    micGraceCache = loadMicGraceSet();
-  }
-  return micGraceCache;
-}
-
-function getVoiceProfileStore(): Record<string, PatternVoiceProfile> {
-  if (!voiceProfilesCache) {
-    voiceProfilesCache = loadVoiceProfiles();
-  }
-  return voiceProfilesCache;
-}
-
-function getWordVoiceStore(): Record<string, WordVoiceOverride> {
-  if (!wordVoicesCache) {
-    wordVoicesCache = loadWordVoiceOverrides();
-  }
-  return wordVoicesCache;
-}
-
-export function getWordVoiceOverride(word: string): WordVoiceOverride | null {
-  const key = String(word || '').trim().toLowerCase();
-  if (!key) return null;
-  return getWordVoiceStore()[key] || null;
-}
-
-export function saveWordVoiceOverride(
-  word: string,
-  heardText: string,
-  heardIpa?: string
-): WordVoiceOverride | null {
-  const key = String(word || '').trim().toLowerCase();
-  if (!key) return null;
-  const tokens = normTokens(heardText).filter((t) => t.length >= 2 && t !== key);
-  if (!tokens.length && !heardIpa) return null;
-  const store = getWordVoiceStore();
-  const prev = store[key];
-  const mergedHeard = Array.from(
-    new Set([...(prev?.acceptedHeard || []), ...tokens].filter((t) => t !== key))
-  );
-  const mergedIpa = Array.from(
-    new Set([...(prev?.acceptedHeardIpa || []), ...(heardIpa ? [heardIpa] : [])])
-  );
-  const next: WordVoiceOverride = {
-    word: key,
-    acceptedHeard: mergedHeard,
-    acceptedHeardIpa: mergedIpa.length ? mergedIpa : undefined,
-    updatedAt: Date.now(),
-  };
-  store[key] = next;
-  saveWordVoiceOverrides(store);
-  return next;
-}
-
-export function removeWordVoiceOverride(word: string): void {
-  const key = String(word || '').trim().toLowerCase();
-  if (!key) return;
-  const store = getWordVoiceStore();
-  delete store[key];
-  saveWordVoiceOverrides(store);
-}
-
-export function getAllWordVoiceOverrides(): WordVoiceOverride[] {
-  return Object.values(getWordVoiceStore());
-}
-
-export function clearAllWordVoiceOverrides(): void {
-  const store = getWordVoiceStore();
-  for (const k of Object.keys(store)) {
-    delete store[k];
-  }
-  saveWordVoiceOverrides(store);
-}
-
-export function matchesWordVoiceOverride(
-  word: string,
-  heardTexts: string[],
-  observedHeardIpa?: string,
-  diagnosticKind?: string
-): string | null {
-  if (diagnosticKind === 'consonant') return null;
-  const key = String(word || '').trim().toLowerCase();
-  const ov = getWordVoiceOverride(word);
-  if (!ov) return null;
-  for (const tx of heardTexts) {
-    for (const tok of normTokens(tx)) {
-      if (tok !== key && ov.acceptedHeard.includes(tok)) {
-        return tok;
-      }
-    }
-  }
-  if (observedHeardIpa && ov.acceptedHeardIpa?.includes(observedHeardIpa)) {
-    return (
-      ov.acceptedHeard.find((t) => t !== key) ||
-      ipaToPlainSound(observedHeardIpa) ||
-      observedHeardIpa
-    );
-  }
-  return null;
 }
 
 const SPANISH_L1_STORAGE_KEY = 'rift_runners_spanish_l1_v1';
@@ -326,327 +121,10 @@ export function matchesSpanishSBlendEpenthesis(target: string, heardTexts: strin
   return null;
 }
 
-export function getVoiceProfile(pattern: string): PatternVoiceProfile | null {
-  const key = normalizePatternKey(pattern);
-  if (!key) return null;
-  return getVoiceProfileStore()[key] || null;
-}
-
-export function saveVoiceProfile(profile: PatternVoiceProfile): void {
-  const key = normalizePatternKey(profile.pattern);
-  if (!key) return;
-  const store = getVoiceProfileStore();
-  store[key] = { ...profile, pattern: key };
-  saveVoiceProfiles(store);
-}
-
-export function removeVoiceProfile(pattern: string): void {
-  const key = normalizePatternKey(pattern);
-  if (!key) return;
-  const store = getVoiceProfileStore();
-  delete store[key];
-  saveVoiceProfiles(store);
-}
-
-export function getAllVoiceProfiles(): PatternVoiceProfile[] {
-  return Object.values(getVoiceProfileStore());
-}
-
-export function saveSpeechAccommodation(
-  pattern: string,
-  sample: ListenResult,
-  customNote?: string
-): PatternVoiceProfile {
-  const key = normalizePatternKey(pattern);
-  const obs = sample.diagnostic?.observed;
-  const cfg = DEFAULT_PATTERN_FLOOR[key] || { base: 55, min: 30, forbiddenSwaps: [] };
-  const prev = getVoiceProfile(key);
-  const heardSet = new Set<string>(prev?.allowedHeard || []);
-  if (obs?.heardIpa) {
-    heardSet.add(obs.heardIpa);
-  }
-  // If a student's ch sample came through as a sh-word transcript (e.g. Spanish L1 "ship" for "chip")
-  // or sh came through as s/st (e.g. "rust" for "rush"), include the matching IPA signature cleanly.
-  const heardLower = String(sample.heard || '').toLowerCase();
-  if (key === 'ch' && (heardLower.includes('sh') || sample.diagnostic?.heard === 'sh')) {
-    heardSet.add('ʃ');
-  }
-  if (key === 'sh' && (heardLower.endsWith('st') || heardLower.endsWith('s') || sample.diagnostic?.heard === 's')) {
-    heardSet.add('s');
-  }
-  const allowedHeard = Array.from(heardSet);
-  const plainList = allowedHeard.map((ipa) => ipaToPlainSound(ipa) || ipa).join('/');
-  const labelNote =
-    customNote ||
-    (plainList
-      ? `accepts "${plainList}" voice fit`
-      : 'adapted to student voice');
-
-  const rawScore = obs?.targetScore ?? sample.diagnostic?.score ?? 45;
-  const floor = Math.max(cfg.min, Math.min(cfg.base - 6, Math.round(rawScore - 10)));
-
-  const profile: PatternVoiceProfile = {
-    pattern: key,
-    mode: 'accommodation',
-    targetFloor: floor,
-    allowedHeard: allowedHeard.length ? allowedHeard : undefined,
-    allowContrastOverlap: true,
-    labelNote,
-    targetSampleScore: Math.round(rawScore),
-    updatedAt: Date.now(),
-  };
-  saveVoiceProfile(profile);
-  return profile;
-}
-
+/** S-602: easier grading for one lesson sound, from the student's own voice fits. */
 export function getPatternGrace(pattern: string): boolean {
   const key = normalizePatternKey(pattern);
-  if (!key) return false;
-  return getMicGraceStore().has(key) || Boolean(getVoiceProfileStore()[key]);
-}
-
-export function setPatternGrace(pattern: string, enabled: boolean): void {
-  const key = normalizePatternKey(pattern);
-  if (!key) return;
-  const store = getMicGraceStore();
-  if (enabled) {
-    store.add(key);
-  } else {
-    store.delete(key);
-    removeVoiceProfile(key);
-  }
-  saveMicGraceSet(store);
-}
-
-export function getAllPatternGrace(): string[] {
-  const keys = new Set<string>([
-    ...Array.from(getMicGraceStore()),
-    ...Object.keys(getVoiceProfileStore()),
-  ]);
-  return Array.from(keys);
-}
-
-export function clearAllPatternGrace(): void {
-  const store = getMicGraceStore();
-  store.clear();
-  saveMicGraceSet(store);
-  const profiles = getVoiceProfileStore();
-  for (const k of Object.keys(profiles)) {
-    delete profiles[k];
-  }
-  saveVoiceProfiles(profiles);
-  clearAllWordVoiceOverrides();
-}
-
-const DEFAULT_PATTERN_FLOOR: Record<string, { base: number; min: number; forbiddenSwaps: string[] }> = {
-  sh: { base: 70, min: 36, forbiddenSwaps: ['tʃ'] },
-  ch: { base: 70, min: 36, forbiddenSwaps: ['ʃ'] },
-  th: { base: 48, min: 28, forbiddenSwaps: ['t', 'd'] },
-  wh: { base: 50, min: 30, forbiddenSwaps: ['ɹ', 'r'] },
-  ck: { base: 55, min: 32, forbiddenSwaps: ['g', 'd'] },
-  bl: { base: 42, min: 26, forbiddenSwaps: [] },
-  cl: { base: 42, min: 26, forbiddenSwaps: [] },
-  fr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  gr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  sp: { base: 44, min: 26, forbiddenSwaps: [] },
-  st: { base: 44, min: 26, forbiddenSwaps: [] },
-  nd: { base: 42, min: 24, forbiddenSwaps: [] },
-  mp: { base: 42, min: 24, forbiddenSwaps: [] },
-  a: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɪ', 'ɑ', 'ɔ', 'ʌ', 'u', 'oʊ'].filter((x) => x !== 'æ') },
-  e: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɑ', 'ɔ', 'ʌ', 'u', 'oʊ'] },
-  i: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɑ', 'ɔ', 'ʌ', 'u', 'oʊ'] },
-  o: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɪ', 'ɛ', 'i', 'eɪ'] },
-  u: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɪ', 'ɛ', 'i', 'eɪ'] },
-  a_e: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɪ', 'ɛ', 'ɑ', 'ɔ', 'ʌ', 'aɪ', 'oʊ'] },
-  i_e: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'æ', 'ɛ', 'ɑ', 'ɔ', 'ʌ', 'eɪ', 'oʊ'] },
-  o_e: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'æ', 'ɪ', 'ɛ', 'ʌ', 'eɪ', 'aɪ'] },
-  u_e: { base: 52, min: 28, forbiddenSwaps: ['ʌ', 'æ', 'ɪ', 'ɛ', 'ɑ', 'eɪ', 'aɪ'] },
-  e_e: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'ɪ', 'æ', 'eɪ', 'aɪ', 'ɑ', 'ʌ', 'oʊ'] },
-  ng: { base: 50, min: 28, forbiddenSwaps: ['n', 'm'] },
-  nk: { base: 48, min: 26, forbiddenSwaps: ['n'] },
-  tch: { base: 70, min: 36, forbiddenSwaps: ['ʃ'] },
-  floss: { base: 50, min: 28, forbiddenSwaps: [] },
-  lp: { base: 42, min: 24, forbiddenSwaps: [] },
-  ft: { base: 42, min: 24, forbiddenSwaps: [] },
-  xt: { base: 42, min: 24, forbiddenSwaps: [] },
-  sk_end: { base: 42, min: 24, forbiddenSwaps: [] },
-  st_end: { base: 42, min: 24, forbiddenSwaps: [] },
-  soft_c: { base: 50, min: 28, forbiddenSwaps: ['k'] },
-  soft_g: { base: 50, min: 28, forbiddenSwaps: ['g'] },
-  blend3: { base: 42, min: 24, forbiddenSwaps: [] },
-  long_closed: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɑ', 'ɔ', 'ʌ', 'ɛ', 'æ'] },
-  br: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  cr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  dr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  tr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  pr: { base: 42, min: 26, forbiddenSwaps: ['w'] },
-  gl: { base: 42, min: 26, forbiddenSwaps: [] },
-  pl: { base: 42, min: 26, forbiddenSwaps: [] },
-  sl: { base: 42, min: 26, forbiddenSwaps: [] },
-  sm: { base: 42, min: 26, forbiddenSwaps: [] },
-  sn: { base: 42, min: 26, forbiddenSwaps: [] },
-  sw: { base: 42, min: 26, forbiddenSwaps: [] },
-  sk: { base: 42, min: 26, forbiddenSwaps: [] },
-  sc: { base: 42, min: 26, forbiddenSwaps: [] },
-  fl: { base: 42, min: 26, forbiddenSwaps: [] },
-  tw: { base: 42, min: 26, forbiddenSwaps: [] },
-  // S-159: vowel teams. ee and ea want long e (i); ai and ay want long a (eI).
-  ee: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɛ', 'eɪ', 'æ', 'aɪ'] },
-  ea: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'ɛ', 'eɪ', 'æ', 'aɪ'] },
-  ai: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
-  ay: { base: 52, min: 28, forbiddenSwaps: ['æ', 'ɛ', 'ɪ', 'i', 'aɪ'] },
-  // S-166: igh wants long i (aI); oa long o (oU); ou the ow sound (aU); ow long o or ow by the word (see VOWEL_TEAM_WANT).
-  igh: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'eɪ', 'æ'] },
-  // S-302: y at the end of a one-part word (fly) wants long i, like igh.
-  y_i: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'eɪ', 'æ'] },
-  oa: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'ʌ', 'aʊ', 'u'] },
-  ow: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ʌ', 'u'] },
-  ou: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'ʌ', 'u'] },
-  // S-175: oi and oy want oi; aw and au want aw (the cot vowel counts too: SAME); never long o.
-  oi: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'aɪ', 'i'] },
-  oy: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'aɪ', 'i'] },
-  aw: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'eɪ', 'æ'] },
-  au: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'eɪ', 'æ'] },
-  // S-186: oo wants either oo sound (moon or book), never long o or short o; ew and ue want oo or yoo; ea as in head
-  // wants short e, never long e.
-  oo: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ɑ', 'ʌ', 'aʊ'] },
-  ew: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'aʊ', 'i', 'ɛ'] },
-  ue: { base: 52, min: 28, forbiddenSwaps: ['oʊ', 'ʌ', 'i', 'ɛ'] },
-  ea_short: { base: 52, min: 28, forbiddenSwaps: ['i', 'eɪ', 'æ', 'ɪ'] },
-  // S-233: ar wants the ar sound, never or, er or short a; or wants the or sound, never ar or er.
-  ar: { base: 52, min: 28, forbiddenSwaps: ['ɔ', 'oʊ', 'ɝ', 'ɚ', 'æ'] },
-  or: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
-  // S-246: er, ir and ur want the one er sound, never ar, or or a short vowel.
-  er: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
-  ir: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
-  ur: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɔ', 'oʊ', 'æ', 'ʌ'] },
-  // S-253: ore and oar want the or sound. The w rule's sound comes from the word, so only never-right vowels are listed.
-  ore: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
-  oar: { base: 52, min: 28, forbiddenSwaps: ['ɑ', 'ɝ', 'ɚ', 'ʌ', 'aʊ'] },
-  w_rule: { base: 52, min: 28, forbiddenSwaps: ['æ', 'eɪ', 'aɪ'] },
-  // S-266: air and are want the air sound (as in chair), never the ear sound; ear and eer want the ear sound (near), never air.
-  air: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
-  are: { base: 52, min: 28, forbiddenSwaps: ['ɪ', 'i', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
-  ear: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'e', 'eɪ', 'æ', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
-  eer: { base: 52, min: 28, forbiddenSwaps: ['ɛ', 'e', 'eɪ', 'æ', 'ɑ', 'ɔ', 'ɝ', 'ɚ', 'ʌ'] },
-};
-
-export function calibratePatternFromSamples(
-  pattern: string,
-  targetWord: string,
-  contrastWord: string,
-  targetRes: ListenResult,
-  contrastRes: ListenResult,
-  label?: string
-): CalibrationOutcome {
-  const key = normalizePatternKey(pattern);
-  const displayLabel = label || key;
-
-  if (targetRes.outcome === 'match') {
-    return {
-      adapted: false,
-      reason: 'already_clean',
-      summary: `Your voice already passes cleanly on ${displayLabel}. No adjustment needed.`,
-    };
-  }
-
-  const tObs = targetRes.diagnostic?.observed;
-  const cObs = contrastRes.diagnostic?.observed;
-  const tScore = tObs?.targetScore ?? targetRes.diagnostic?.score ?? 0;
-  const tWordScore = tObs?.wordScore ?? 0;
-  const cWordScore = cObs?.wordScore ?? 0;
-
-  if (
-    targetRes.outcome === 'nothing' ||
-    targetRes.outcome === 'down' ||
-    targetRes.outcome === 'again' ||
-    (tWordScore < 32 && tScore < 22)
-  ) {
-    return {
-      adapted: false,
-      reason: 'too_quiet',
-      summary: `The mic barely caught "${targetWord}". Lean a bit closer and try again, or turn on Mic Grace manually below.`,
-    };
-  }
-
-  const cfg = DEFAULT_PATTERN_FLOOR[key] || { base: 55, min: 32, forbiddenSwaps: [] };
-  const tHeard = tObs?.heardIpa;
-  const cTarget = cObs?.targetIpa;
-  const cHeard = cObs?.heardIpa;
-
-  // Reject calibration if the student actually produced the contrast word's target sound
-  // (for example, saying "chip" /tʃ/ when asked to read "ship" /ʃ/, or saying short "a" for short "i").
-  const saidContrastSound =
-    Boolean(tHeard && cTarget && tHeard === cTarget && tHeard !== tObs?.targetIpa) ||
-    Boolean(tHeard && cfg.forbiddenSwaps.includes(tHeard) && tScore < 55);
-
-  if (saidContrastSound) {
-    return {
-      adapted: false,
-      reason: 'same_sound_swap',
-      summary: `To the mic, "${targetWord}" sounded just like "${contrastWord}". Listen to both words side by side, then try again.`,
-    };
-  }
-
-  const contrastReadable =
-    contrastRes.outcome === 'match' ||
-    cWordScore >= 38 ||
-    (cObs?.targetScore ?? 0) >= 35;
-
-  if (!contrastReadable) {
-    return {
-      adapted: false,
-      reason: 'contrast_unclear',
-      summary: `The mic did not clearly hear "${contrastWord}" for comparison. Try saying "${contrastWord}" once more, or toggle Mic Grace below.`,
-    };
-  }
-
-  // Also check that both words didn't collapse to the exact same heard phoneme
-  if (tHeard && cHeard && tHeard === cHeard && tObs?.targetIpa !== cObs?.targetIpa) {
-    return {
-      adapted: false,
-      reason: 'same_sound_swap',
-      summary: `Both "${targetWord}" and "${contrastWord}" sounded identical to the mic. Listen to the contrast above and try once more.`,
-    };
-  }
-
-  const effectiveTargetScore = Math.max(tScore, Math.round(tWordScore * 0.7));
-  const personalizedFloor = Math.max(
-    cfg.min,
-    Math.min(cfg.base - 4, Math.round(effectiveTargetScore - 10))
-  );
-
-  // If the student's voice consistently maps this target to a distinct non-contrast sound
-  // (e.g., a mild lisp producing 's' for 'sh' while keeping 'ch' clearly /tʃ/), learn that signature!
-  const allowedHeard: string[] = [];
-  if (
-    tHeard &&
-    tHeard !== tObs?.targetIpa &&
-    tHeard !== cTarget &&
-    tHeard !== cHeard &&
-    !cfg.forbiddenSwaps.includes(tHeard)
-  ) {
-    allowedHeard.push(tHeard);
-  }
-
-  const profile: PatternVoiceProfile = {
-    pattern: key,
-    mode: 'calibrated',
-    targetFloor: personalizedFloor,
-    allowedHeard: allowedHeard.length ? allowedHeard : undefined,
-    targetSampleScore: Math.round(tScore),
-    contrastSampleScore: Math.round(cObs?.targetScore ?? cWordScore),
-    updatedAt: Date.now(),
-  };
-
-  saveVoiceProfile(profile);
-
-  return {
-    adapted: true,
-    reason: allowedHeard.length ? 'calibrated_signature' : 'calibrated_floor',
-    profile,
-    summary: `Adapted Speak Mode to your voice for ${displayLabel}! Your reading clearly separates "${targetWord}" from "${contrastWord}", so scoring is now tuned for your voice while still catching sound swaps.`,
-  };
+  return Boolean(key) && easeOn(key);
 }
 
 export function inferWordPatterns(target: string, explicitPattern?: string): string[] {
@@ -1853,6 +1331,8 @@ export function scoreAzureWord(
     spanishL1?: boolean;
     // S-166: the word's vowelSound (ow words: o_e or ow_cow).
     vowelSound?: string;
+    // S-602: the Rift Scan counts only the voice fits a teacher approved.
+    approvedFitsOnly?: boolean;
   }
 ): {
   outcome: 'match' | 'miss' | 'nothing';
@@ -1904,17 +1384,12 @@ export function scoreAzureWord(
 
   const inferredPatterns = inferWordPatterns(target, opts?.pattern);
   const explicitKey = normalizePatternKey(opts?.pattern);
-  const activeProfile: PatternVoiceProfile | null =
-    opts?.profile !== undefined
-      ? opts.profile
-      : (explicitKey ? getVoiceProfile(explicitKey) : null) ||
-        inferredPatterns.map((k) => getVoiceProfile(k)).find(Boolean) ||
-        null;
+  const activeProfile: PatternVoiceProfile | null = opts?.profile ?? null; // S-602: a fit no longer loosens a whole word
 
   const graceActive =
     typeof opts?.grace === 'boolean'
       ? opts.grace
-      : Boolean(activeProfile) || inferredPatterns.some((k) => getMicGraceStore().has(k));
+      : Boolean(activeProfile) || inferredPatterns.some((k) => easeOn(k, opts?.approvedFitsOnly));
 
   const profileForVowel =
     activeProfile && ['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'u_e', 'e_e', 'long_closed', 'ee', 'ea', 'ai', 'ay', 'igh', 'y_i', 'oa', 'ow', 'ou', 'oi', 'oy', 'aw', 'au', 'oo', 'ew', 'ue', 'ea_short', 'ar', 'or', 'er', 'ir', 'ur', 'ore', 'oar', 'w_rule', 'air', 'are', 'ear', 'eer'].includes(activeProfile.pattern)
@@ -2145,7 +1620,7 @@ export function scoreAzureWord(
 
   const getDigraphProfile = (patKey: string): PatternVoiceProfile | null => {
     if (activeProfile && activeProfile.pattern === patKey) return activeProfile;
-    return opts?.profile !== undefined ? null : getVoiceProfile(patKey);
+    return null;
   };
 
   for (let ci = 0; ci < consPh.length; ci++) {
@@ -3429,6 +2904,26 @@ class SpeechVerifier {
     }
   }
 
+  private wakeRun = 0;
+
+  /**
+   * S-601: asks the speech checker if it is awake until it answers, so a slow first answer does not take the mic away for the
+   * whole visit. Waits 3, 8, 20 and then 45 seconds between questions. onChange runs after every question. A newer call, or the
+   * mic being turned off, ends it.
+   */
+  async wakeAzure(onChange: () => void): Promise<void> {
+    const run = ++this.wakeRun;
+    const waits = [3000, 8000, 20000, 45000];
+    for (let i = 0; ; i++) {
+      const ok = await this.initAzure();
+      if (run !== this.wakeRun || this.tapOnly) return;
+      onChange();
+      if (ok || !this.canRecord) return;
+      await new Promise((r) => window.setTimeout(r, waits[Math.min(i, waits.length - 1)]));
+      if (run !== this.wakeRun || this.tapOnly) return;
+    }
+  }
+
   async initAzure(): Promise<boolean> {
     if (this.tapOnly) {
       this.azureOnline = false;
@@ -3510,50 +3005,6 @@ class SpeechVerifier {
     this.busy = false;
   }
 
-  getVoiceProfile(pattern: string): PatternVoiceProfile | null {
-    return getVoiceProfile(pattern);
-  }
-
-  removeVoiceProfile(pattern: string): void {
-    removeVoiceProfile(pattern);
-  }
-
-  getAllVoiceProfiles(): PatternVoiceProfile[] {
-    return getAllVoiceProfiles();
-  }
-
-  saveSpeechAccommodation(
-    pattern: string,
-    sample: ListenResult,
-    customNote?: string
-  ): PatternVoiceProfile {
-    return saveSpeechAccommodation(pattern, sample, customNote);
-  }
-
-  getWordVoiceOverride(word: string): WordVoiceOverride | null {
-    return getWordVoiceOverride(word);
-  }
-
-  saveWordVoiceOverride(
-    word: string,
-    heardText: string,
-    heardIpa?: string
-  ): WordVoiceOverride | null {
-    return saveWordVoiceOverride(word, heardText, heardIpa);
-  }
-
-  removeWordVoiceOverride(word: string): void {
-    removeWordVoiceOverride(word);
-  }
-
-  getAllWordVoiceOverrides(): WordVoiceOverride[] {
-    return getAllWordVoiceOverrides();
-  }
-
-  clearAllWordVoiceOverrides(): void {
-    clearAllWordVoiceOverrides();
-  }
-
   getSpanishL1Mode(): boolean {
     return getSpanishL1Mode();
   }
@@ -3562,31 +3013,8 @@ class SpeechVerifier {
     setSpanishL1Mode(enabled);
   }
 
-  calibratePattern(
-    pattern: string,
-    targetWord: string,
-    contrastWord: string,
-    targetRes: ListenResult,
-    contrastRes: ListenResult,
-    label?: string
-  ): CalibrationOutcome {
-    return calibratePatternFromSamples(pattern, targetWord, contrastWord, targetRes, contrastRes, label);
-  }
-
   getPatternGrace(pattern: string): boolean {
     return getPatternGrace(pattern);
-  }
-
-  setPatternGrace(pattern: string, enabled: boolean): void {
-    setPatternGrace(pattern, enabled);
-  }
-
-  getAllPatternGrace(): string[] {
-    return getAllPatternGrace();
-  }
-
-  clearAllPatternGrace(): void {
-    clearAllPatternGrace();
   }
 
   listen(
@@ -3655,18 +3083,7 @@ class SpeechVerifier {
         } else if (!heard.length) {
           resolve({ outcome: 'nothing', engine: 'chrome', heard: '', note: why });
         } else {
-          const learnedMatch = matchesWordVoiceOverride(word.w, heard);
-          if (learnedMatch) {
-            resolve({
-              outcome: 'match',
-              engine: 'chrome',
-              heard: heard.join(', '),
-              note: `matched saved "${learnedMatch}" [word voice fit]`,
-              diagnostic: { kind: 'pass', usedProfile: true },
-            });
-          } else {
-            resolve({ outcome: 'miss', engine: 'chrome', heard: heard.join(', '), note: 'heard different word' });
-          }
+          resolve({ outcome: 'miss', engine: 'chrome', heard: heard.join(', '), note: 'heard different word' });
         }
       };
 
@@ -3687,7 +3104,6 @@ class SpeechVerifier {
         }
         if (
           matchesChromeTranscript(word.w, heard, word.sayAlso) ||
-          matchesWordVoiceOverride(word.w, heard) ||
           (getSpanishL1Mode() && matchesSpanishSBlendEpenthesis(word.w, heard))
         ) {
           finish('matched', true);
@@ -3819,10 +3235,13 @@ class SpeechVerifier {
             return;
           }
           const json = await res.json();
-          const scored = scoreAzureWord(json, word.w, word.kind === 'rune', {
-            pattern: word.pattern,
-            vowelSound: word.vowelSound,
-          });
+          const approvedFitsOnly = options?.approvedFitsOnly === true;
+          const grade = (answer: any, ease?: boolean) =>
+            scoreAzureWord(answer, word.w, word.kind === 'rune', { pattern: word.pattern, vowelSound: word.vowelSound, approvedFitsOnly, ...(ease ? { grace: true } : {}) });
+          const scored = grade(json);
+          // S-602: one of the student's own voice fits may forgive one close sound. Every other sound is graded as always.
+          const fitPassed =
+            word.kind !== 'rune' && scored.outcome === 'miss' && passesWithFit(json, word.w, approvedFitsOnly, (answer) => grade(answer).outcome === 'match');
           const heardText = json.heard || chromeHeard.join(', ');
           // S-406: the word passed with one doubtful sound (Forge only). The partner is empty, so the Sound check shows the
           // word's own three choices.
@@ -3830,12 +3249,6 @@ class SpeechVerifier {
             scored.outcome === 'match' && scored.diagnostic.doubt && Array.isArray(options?.taughtPatterns)
               ? { target: word.w, partner: '', reason: 'unsure', expected: scored.diagnostic.doubt.expected, heard: scored.diagnostic.doubt.heard }
               : null;
-          const learnedWordMatch = matchesWordVoiceOverride(
-            word.w,
-            [json.heard || '', ...chromeHeard],
-            scored.diagnostic?.observed?.heardIpa,
-            scored.diagnostic?.kind
-          );
           const spanishSBlendMatch = getSpanishL1Mode()
             ? matchesSpanishSBlendEpenthesis(word.w, [json.heard || '', ...chromeHeard])
             : null;
@@ -3843,7 +3256,7 @@ class SpeechVerifier {
           const spanishFitDecided =
             scored.outcome === 'match' &&
             getSpanishL1Mode() &&
-            scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound }).outcome !==
+            scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound, approvedFitsOnly }).outcome !==
               'match';
           // S-128: tap check (Spanish voice fit on, Forge only).
           // S-415: inspection read as "inspect": the base was clear and the ending was not heard, so it is a Sound check.
@@ -3894,7 +3307,7 @@ class SpeechVerifier {
                   fitScore: scored,
                   plainScore:
                     scored.outcome === 'match'
-                      ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound })
+                      ? scoreAzureWord(json, word.w, word.kind === 'rune', { pattern: word.pattern, spanishL1: false, vowelSound: word.vowelSound, approvedFitsOnly })
                       : null,
                 })
               : null) ||
@@ -3923,13 +3336,13 @@ class SpeechVerifier {
                 ? { ...scored.diagnostic, kind: 'pass', usedSpanishFit: true }
                 : scored.diagnostic,
             });
-          } else if (learnedWordMatch) {
+          } else if (fitPassed) {
             this.azureFailures = 0;
             finish({
               outcome: 'match',
               engine: 'azure',
               heard: heardText,
-              note: `matched saved "${learnedWordMatch}" [word voice fit] (${scored.note})`,
+              note: `voice fit (${scored.note})`,
               diagnostic: { ...scored.diagnostic, kind: 'pass', usedProfile: true },
             });
           } else if (spanishSBlendMatch) {
@@ -4006,6 +3419,7 @@ class SpeechVerifier {
               heard: heardText,
               note: scored.note,
               diagnostic: scored.diagnostic,
+              miss: word.kind === 'rune' ? undefined : readMiss(json, word.w, normalizePatternKey(word.pattern), (answer, ease) => grade(answer, ease).outcome === 'match'),
             });
           }
         } catch {

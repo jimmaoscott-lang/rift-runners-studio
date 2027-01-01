@@ -115,8 +115,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     () =>
       buildAccommodationSnapshot(
         progress.settings,
-        speech.getAllVoiceProfiles(),
-        speech.getAllWordVoiceOverrides(),
         {
           slowBlendUsed: forgeStats.slowBlendUsed,
           meaningTapped: forgeStats.meaningTapped,

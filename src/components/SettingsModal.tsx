@@ -44,7 +44,7 @@ import {
   PatternLockStatus,
   StoredProgress,
 } from '../lib/metrics';
-import { PatternVoiceProfile, speech, WordVoiceOverride } from '../lib/speech';
+import { speech } from '../lib/speech';
 import { SHOP_TEXT } from '../lib/shop';
 import {
   checkTeacherCodeChange,
@@ -53,6 +53,7 @@ import {
   usesStartingCode,
 } from '../lib/teacherCode';
 import { checkMic, micAnswer, setMicHere } from '../lib/micPermission'; // S-600
+import { allFits, fitLabel, removeFit, saveFit, type VoiceFit } from '../lib/voiceFits'; // S-602
 import {
   requestTeacherScan,
   scanDue,
@@ -137,18 +138,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [micMessage, setMicMessage] = useState<string>('');
   const [locksNote, setLocksNote] = useState<string>('');
   const [voiceCheckPattern, setVoiceCheckPattern] = useState<PatternKey | null>(null);
-  const [graceList, setGraceList] = useState<string[]>(() => speech.getAllPatternGrace());
-  const [voiceProfiles, setVoiceProfiles] = useState<PatternVoiceProfile[]>(() =>
-    speech.getAllVoiceProfiles()
-  );
-  const [wordOverrides, setWordOverrides] = useState<WordVoiceOverride[]>(() =>
-    speech.getAllWordVoiceOverrides()
-  );
-  const [lastMicMiss, setLastMicMiss] = useState<{
-    word: string;
-    heard: string;
-    heardIpa?: string;
-  } | null>(null);
+  const [fits, setFits] = useState<VoiceFit[]>(() => allFits()); // S-602
+  const [lastMicMiss, setLastMicMiss] = useState<{ word: string; key: string } | null>(null);
   const tapOnlyMode = settings.tapOnlyMode === true;
   const [showTeacherPrompt, setShowTeacherPrompt] = useState(false);
   const [codeInput, setCodeInput] = useState('');
@@ -189,6 +180,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const refreshReport = () => {
     setStudentCodeState(getStudentCode());
     setRepStatus(reportStatus());
+    setFits(allFits()); // S-602: another code has its own fits
     setScanDueReason(scanDue(progress.levelDifficultyStars, battlesPlayed));
     setScansOnDevice(loadReportStore().scans);
   };
@@ -217,14 +209,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [teacherMode, repStatus.paused, repStatus.waiting]);
 
   const refreshVoiceAdaptations = () => {
-    setGraceList(speech.getAllPatternGrace());
-    setVoiceProfiles(speech.getAllVoiceProfiles());
-    setWordOverrides(speech.getAllWordVoiceOverrides());
+    setFits(allFits());
   };
 
   const currentSnapshot = useMemo(
-    () => buildAccommodationSnapshot(settings, voiceProfiles, wordOverrides),
-    [settings, voiceProfiles, wordOverrides]
+    () => buildAccommodationSnapshot(settings),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [settings, fits, studentCode]
   );
 
   const recentBattles = useMemo(() => [...progress.battles].slice(-5).reverse(), [progress.battles]);
@@ -375,15 +366,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     } else if (res.outcome === 'nothing') {
       setMicMessage(`No word heard for "${wordToTest}". Speak right after pressing Test.`);
     } else {
-      if (res.outcome === 'miss' && res.heard) {
-        setLastMicMiss({
-          word: wordToTest,
-          heard: res.heard,
-          heardIpa: res.diagnostic?.observed?.heardIpa,
-        });
-      }
+      // S-602: a teacher can save a close sound after one reading. A reading that is too far can never be saved.
+      if (res.outcome === 'miss' && res.miss && res.miss.kind !== 'far') setLastMicMiss({ word: wordToTest, key: res.miss.key });
       setMicMessage(
-        `MISS on "${wordToTest}" (${res.engine}). Heard "${res.heard || 'other'}" · ${res.note}`
+        `MISS on "${wordToTest}" (${res.engine}). ${
+          !res.miss || res.miss.kind === 'far' ? `The ${res.miss?.where || 'start'} of the word did not match.` : `One thing was off: ${fitLabel(res.miss.key)}.`
+        } ${res.note}`
       );
     }
   };
@@ -391,17 +379,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleSaveTesterWordFit = () => {
     if (!lastMicMiss) return;
     sound.sfx('select');
-    const saved = speech.saveWordVoiceOverride(
-      lastMicMiss.word,
-      lastMicMiss.heard,
-      lastMicMiss.heardIpa
-    );
+    const saved = saveFit(lastMicMiss.key, lastMicMiss.word, 'teacher');
     refreshVoiceAdaptations();
-    if (saved) {
-      setMicMessage(
-        `Saved to voice profile: "${lastMicMiss.heard}" now counts as correct for "${lastMicMiss.word}". Press Test "${lastMicMiss.word}" again to verify.`
-      );
-    }
+    setMicMessage(
+      saved
+        ? `Saved and approved: ${fitLabel(lastMicMiss.key)}. Press Test "${lastMicMiss.word}" again to check it.`
+        : `That voice fit is not allowed on "${lastMicMiss.word}".`
+    );
     setLastMicMiss(null);
   };
 
@@ -696,14 +680,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Check a sound</span>
                   </div>
                   <p className="mt-0.5 text-sm text-slate-300">
-                    Pick a sound and say it to see if the mic hears you. You can save a voice fit for your accent or speech.
+                    Pick a sound and say it to see how the mic hears you. If your accent or your speech makes one sound different, the game can learn it.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {level.vowels.map((pat) => {
                     const rule = getPatternRule(pat);
-                    const vp = speech.getVoiceProfile(pat);
                     const hasGrace = speech.getPatternGrace(pat);
                     return (
                       <button
@@ -722,23 +705,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       >
                         {hasGrace && <ShieldCheck className="h-4 w-4 text-emerald-300" />}
                         <span>Check {rule.label}</span>
-                        {vp || hasGrace ? (
-                          !teacherMode ? (
-                            <span className="text-sm font-semibold text-emerald-300">
-                              (Voice fit on)
-                            </span>
-                          ) : vp?.mode === 'accommodation' ? (
-                            <span className="text-sm font-semibold text-emerald-300">
-                              (Voice fit)
-                            </span>
-                          ) : vp ? (
-                            <span className="text-sm font-semibold text-emerald-300">
-                              (Adapted · {vp.targetFloor})
-                            </span>
-                          ) : (
-                            <span className="text-sm font-semibold text-emerald-300">(Grace on)</span>
-                          )
-                        ) : null}
+                        {hasGrace && <span className="text-sm font-semibold text-emerald-300">(Voice fit on)</span>}
                       </button>
                     );
                   })}
@@ -1868,7 +1835,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {lastMicMiss && (
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/45 bg-amber-500/12 px-3 py-2">
                           <span className="text-xs text-amber-100">
-                            Accent or speech difference? Save how you say &ldquo;{lastMicMiss.word}&rdquo;.
+                            Accent or speech difference on &ldquo;{lastMicMiss.word}&rdquo;?
                           </span>
                           <button
                             type="button"
@@ -1876,97 +1843,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
-                            Save &ldquo;{lastMicMiss.heard}&rdquo; for &ldquo;{lastMicMiss.word}&rdquo;
+                            Save: {fitLabel(lastMicMiss.key)}
                           </button>
                         </div>
                       )}
                     </div>
 
-                    {/* Saved voice fits list with Reset All Voice Fits */}
-                    {(graceList.length > 0 || voiceProfiles.length > 0 || wordOverrides.length > 0) && (
-                      <div className="rounded-xl border border-amber-400/30 bg-slate-900/60 p-3.5 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
-                            <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
-                            <span>Saved Voice Adaptations (Active Across Levels)</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              sound.sfx('tap');
-                              speech.clearAllPatternGrace();
-                              refreshVoiceAdaptations();
-                            }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400 hover:text-white cursor-pointer"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            Reset All Voice Fits
-                          </button>
+                    {/* S-602: the voice fits of the student code on this computer */}
+                    {fits.length > 0 && (
+                      <div data-testid="teacher-voice-fits" className="rounded-xl border border-amber-400/30 bg-slate-900/60 p-3.5 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                          <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+                          <span>Voice fits for {studentCode || 'a student with no code'}</span>
                         </div>
-                        {(voiceProfiles.length > 0 || wordOverrides.length > 0) && (
-                          <div className="space-y-1.5">
-                            {voiceProfiles.map((vp) => (
-                              <div
-                                key={`vp-${vp.pattern}`}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-slate-700/80 bg-[#0e1729] px-2.5 py-1.5 text-xs"
-                              >
-                                <div className="min-w-0 text-slate-200">
-                                  <span className="font-bold text-amber-200">
-                                    {getPatternRule(vp.pattern as PatternKey).label}
-                                  </span>
-                                  <span className="text-slate-400"> · </span>
-                                  <span className="text-slate-300">
-                                    {vp.labelNote
-                                      ? vp.labelNote
-                                      : vp.mode === 'accommodation'
-                                      ? `Speech fit (accepts ${vp.allowedHeard?.join(', ') || 'custom pronunciation'})`
-                                      : `Calibrated floor ${vp.targetFloor}`}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    sound.sfx('tap');
-                                    speech.setPatternGrace(vp.pattern, false);
-                                    refreshVoiceAdaptations();
-                                  }}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:border-amber-400 hover:text-amber-200 cursor-pointer"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
-                            {wordOverrides.map((wo) => (
-                              <div
-                                key={`wo-${wo.word}`}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-slate-700/80 bg-[#0e1729] px-2.5 py-1.5 text-xs"
-                              >
-                                <div className="min-w-0 text-slate-200">
-                                  <span className="font-reading font-bold text-amber-200">
-                                    &ldquo;{wo.word}&rdquo;
-                                  </span>
-                                  <span className="text-slate-400"> · </span>
-                                  <span className="text-slate-300">
-                                    counts {wo.acceptedHeard.map((h) => `"${h}"`).join(', ')} as correct
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    sound.sfx('tap');
-                                    speech.removeWordVoiceOverride(wo.word);
-                                    refreshVoiceAdaptations();
-                                  }}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:border-amber-400 hover:text-amber-200 cursor-pointer"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
+                        {fits.map((f) => (
+                          <div
+                            key={f.key}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-700/80 bg-[#0e1729] px-2.5 py-1.5 text-xs text-slate-200"
+                          >
+                            <span>
+                              <strong className="text-amber-200">{fitLabel(f.key)}</strong>
+                              {`, saved on "${f.word}", ${new Date(f.at).toLocaleDateString()}. `}
+                              {f.state === 'ok' ? 'Approved: counts in the Rift Scan.' : f.state === 'off' ? 'Turned off.' : 'Saved by the student.'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.sfx('tap');
+                                removeFit(f.key, 'teacher');
+                                refreshVoiceAdaptations();
+                              }}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:border-amber-400 hover:text-amber-200 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Remove
+                            </button>
                           </div>
-                        )}
+                        ))}
                       </div>
                     )}
                   </>

@@ -284,7 +284,7 @@ export function sendAddressFor(store: ReportStore, code: string | null): string 
 
 // ---------- the record format (version 1) ----------
 
-export type RecordKind = 'level' | 'scan';
+export type RecordKind = 'level' | 'scan' | 'fit';
 export type CheckerId = 'azure' | 'chrome' | 'tap';
 
 /** One missed word: the word from our lists, its pattern, and how the student answered. */
@@ -453,7 +453,20 @@ export interface ScanRecord extends RecordBase {
   pieces?: ScanPiece[];
 }
 
-export type ReportRecord = LevelRecord | ScanRecord;
+/** S-603: a voice fit was saved or removed. The teacher's Sheet shows it by name and can turn it off. */
+export interface FitRecord extends RecordBase {
+  kind: 'fit';
+  /** The fit, such as 'θ>t' or 'ease>sh' (src/lib/voiceFits.ts). */
+  fit: string;
+  /** In plain words: "t for th (thin)". */
+  label: string;
+  /** The game word it was saved on. */
+  word: string;
+  act: 'save' | 'remove';
+  by: 'student' | 'teacher';
+}
+
+export type ReportRecord = LevelRecord | ScanRecord | FitRecord;
 
 function newBase(store: ReportStore, kind: RecordKind, now: Date): RecordBase {
   store.seq += 1;
@@ -815,6 +828,13 @@ export function finishScan(
   return rec;
 }
 
+/** S-603: tells the teacher's Sheet about a voice fit. Nothing is kept or sent without a student code. */
+export function reportFit(fit: Pick<FitRecord, 'fit' | 'label' | 'word' | 'act' | 'by'>, now: Date = new Date()): void {
+  const store = loadReportStore();
+  if (!store.code) return;
+  queueRecord({ ...(newBase(store, 'fit', now) as RecordBase & { kind: 'fit' }), ...fit }, store);
+}
+
 /** Adds a record to the queue. A full queue drops the oldest level records first; scans are kept. */
 export function queueRecord(rec: ReportRecord, store: ReportStore = loadReportStore()): void {
   store.queue.push(rec);
@@ -1015,6 +1035,8 @@ export function copyReportText(): string {
     const day = r.at.slice(0, 10);
     if (r.kind === 'level') {
       lines.push(`${day} ${r.level} ${r.win ? 'win' : 'try'}: ${r.firstTry} of ${r.words} first try`);
+    } else if (r.kind === 'fit') {
+      lines.push(`${day} voice fit ${r.act === 'save' ? 'saved' : 'removed'}: ${r.label}`);
     } else {
       lines.push(`${day} Rift Scan ${r.scanNo}: ${r.wcpmMiddle === null ? 'tap' : `${r.wcpmMiddle} words a minute`}`);
     }

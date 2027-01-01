@@ -2,6 +2,12 @@
 
 Chronological log of major milestones, design decisions, bug fixes, speech calibrations, and next steps. Add a new entry at the top after every major build or change.
 
+## 2026-12-31 (S-603): S-603: voice fits show in the teacher's Sheet (studio-code/S-603).
+
+## 2026-12-31 (S-602): S-602: voice fits stretch one close sound only (studio-code/S-602).
+
+## 2026-12-31 (S-601): S-601: the game asks the speech checker again until it answers (studio-code/S-601).
+
 ## 2026-12-31 (S-600): S-600: the mic follows the Mic on box in the teacher's Sheet (studio-code/S-600).
 
 ## 2026-12-31 (S-599): S-599: the mic opens only on a tap, with a Get ready moment (studio-code/S-599).

@@ -23,6 +23,7 @@ import { isMultiPartPattern, isSilentETile, isSyllablePattern, sound, tileSoundK
 import { ComebackQueue, focusCandidates, lockKeyFor, usesComeback } from '../lib/lockRule';
 import { countActiveEllSupports, GameSettings } from '../lib/metrics';
 import { speech } from '../lib/speech';
+import { fitsOn } from '../lib/voiceFits'; // S-602
 import { TapCheck, tapCheckChoices } from '../lib/tapCheck';
 import { endingOf, isEndingPattern } from '../data/endingWords'; // S-368
 import { isPrefixPattern, PREFIX_CARD } from '../data/prefixWords'; // S-395
@@ -491,22 +492,11 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
   }, [azureStatus, liveEngine, cur, settings.speakRunes]);
 
   const activePattern = getWordPattern(cur, level.vowels[0]);
-  const activePatternHasGrace = useMemo(
-    () => speech.getPatternGrace(activePattern),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activePattern, graceVersion]
-  );
-  const activeVoiceProfile = useMemo(
-    () => speech.getVoiceProfile(activePattern),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activePattern, graceVersion]
-  );
-  const activeWordOverride = useMemo(
-    () => speech.getWordVoiceOverride(cur.w),
+  const hasActiveVoiceFit = useMemo(
+    () => fitsOn().length > 0, // S-602
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cur.w, graceVersion]
   );
-  const hasActiveVoiceFit = activePatternHasGrace || Boolean(activeWordOverride);
 
   const hideTapChoices =
     canUseMic && !revealed && !sessionShowChoices && !tapCheck && speakTries < settings.speakFirst;
@@ -1131,7 +1121,8 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
     // Cumulative genuine spoken misses for this sound in the current level (real words only; runes and consonant swaps never open Voice Check)
     // S-432: the mic heard the ending and placed the slip before it, so it hears this voice. That miss is a reading slip and
     // does not count toward the mic check.
-    if (cur.kind !== 'rune' && res.diagnostic?.kind !== 'consonant' && !(isPartPattern(pat) && res.diagnostic?.firstPart)) {
+    // S-602: a consonant one close sound away (w for r) is how some students talk, so it counts.
+    if (cur.kind !== 'rune' && (res.diagnostic?.kind !== 'consonant' || res.miss?.kind === 'sound') && !(isPartPattern(pat) && res.diagnostic?.firstPart)) {
       const nextPatMisses = (spokenMissCountRef.current[pat] || 0) + 1;
       spokenMissCountRef.current[pat] = nextPatMisses;
 
@@ -1609,13 +1600,7 @@ export const RuneForgePanel: React.FC<RuneForgePanelProps> = ({
               className="text-emerald-300 hover:text-emerald-200 font-semibold cursor-pointer disabled:opacity-50"
               title="Speak Mode is adapted for your voice. Click to review."
             >
-              {activeWordOverride
-                ? 'Word voice fit on'
-                : activeVoiceProfile?.mode === 'accommodation'
-                ? 'Voice fit on'
-                : activeVoiceProfile
-                ? 'Voice adapted'
-                : 'Mic grace on'}
+              Voice fit on
             </button>
           ) : canUseMic && settings.spanishL1Voice ? (
             <button

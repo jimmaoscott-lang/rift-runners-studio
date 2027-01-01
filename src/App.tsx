@@ -935,11 +935,7 @@ export default function App() {
     if (noMic) {
       setAzureStatus('off');
     } else {
-      speech.initAzure().then((ok) => {
-        if (speech.isTapOnly()) return;
-        if (ok) setAzureStatus('azure');
-        else setAzureStatus(speech.engine());
-      });
+      void speech.wakeAzure(() => setAzureStatus(speech.azureOnline ? 'azure' : speech.engine())); // S-601
     }
     loadGameSprites()
       .then((bank) => {
@@ -973,11 +969,7 @@ export default function App() {
     } else {
       speech.setTapOnly(false);
       setAzureStatus('checking');
-      speech.initAzure().then((ok) => {
-        if (speech.isTapOnly()) return;
-        if (ok) setAzureStatus('azure');
-        else setAzureStatus(speech.engine());
-      });
+      void speech.wakeAzure(() => setAzureStatus(speech.azureOnline ? 'azure' : speech.engine())); // S-601
     }
   }, [noMic]);
 
@@ -1178,8 +1170,6 @@ export default function App() {
                 anchor: res.anchor,
                 accommodations: buildAccommodationSnapshot(
                   prev.settings,
-                  speech.getAllVoiceProfiles(),
-                  speech.getAllWordVoiceOverrides(),
                   {
                     slowBlendUsed: forgeStatsRef.current.slowBlendUsed,
                     meaningTapped: forgeStatsRef.current.meaningTapped,
@@ -1249,8 +1239,6 @@ export default function App() {
             runeFirst: forgeStatsRef.current.runeFirst,
             supports: buildAccommodationSnapshot(
               curProg.settings,
-              speech.getAllVoiceProfiles(),
-              speech.getAllWordVoiceOverrides()
             ),
             use: {
               slowBlendUsed: forgeStatsRef.current.slowBlendUsed,

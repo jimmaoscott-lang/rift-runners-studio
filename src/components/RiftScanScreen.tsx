@@ -314,6 +314,7 @@ export const RiftScanScreen: React.FC<RiftScanScreenProps> = ({
           pattern: word.pattern as PatternKey,
         },
         {
+          approvedFitsOnly: true, // S-602: a fit the student saved does not count here until a teacher approves it
           onLevel: (lvl) => {
             if (mountedRef.current) setWordMicLevel(lvl);
           },

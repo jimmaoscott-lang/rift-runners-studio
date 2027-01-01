@@ -4,20 +4,13 @@ import {
   Mic,
   RotateCcw,
   ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import { getPatternRule, PatternKey } from '../data/level1';
 import { sound } from '../lib/audio';
-import {
-  ListenResult,
-  normalizePatternKey,
-  PatternVoiceProfile,
-  speech,
-  WordVoiceOverride,
-} from '../lib/speech';
+import { ListenResult, normalizePatternKey, speech } from '../lib/speech';
+import { allFits, FIT_READINGS, fitLabel, fitState, removeFit, saveFit, type VoiceFit } from '../lib/voiceFits'; // S-602
 
 interface VoiceCheckProfile {
   label: string;
@@ -622,15 +615,12 @@ function getProfile(pattern: PatternKey): VoiceCheckProfile {
   };
 }
 
-function buildStep1Coaching(
-  res: ListenResult,
-  targetWord: string,
-  profile: VoiceCheckProfile
-): string {
+/** S-602: what the game says after a reading. It never claims to have heard a word it was only told to expect. */
+function coachLine(res: ListenResult, targetWord: string, count: number): string {
   if (res.outcome === 'match') {
     return res.diagnostic?.usedProfile
-      ? `Matched "${targetWord}" using your saved voice profile! Future words with this sound will adapt automatically.`
-      : `Clean match! Speak Mode heard "${targetWord}" clearly. You are ready to jump back in.`;
+      ? `"${targetWord}" passed with your voice fit.`
+      : `Yes. "${targetWord}" passed. You are ready to jump back in.`;
   }
   if (res.outcome === 'down') {
     return res.reason || 'Your microphone is unavailable right now. Listen & Pick works for every word.';
@@ -641,11 +631,20 @@ function buildStep1Coaching(
   if (res.outcome === 'nothing' || res.diagnostic?.kind === 'quiet') {
     return 'The mic barely picked up your voice. Lean a bit closer and read at a steady, normal volume.';
   }
-  const heardLabel = res.heard ? `"${res.heard}"` : 'a nearby sound';
-  if (profile.contrast) {
-    return `The mic heard ${heardLabel} for "${targetWord}". Say "${profile.contrast}" next so the game can check your contrast, or save this pronunciation below as your personal voice fit.`;
+  const m = res.miss;
+  if (!m || m.kind === 'far') {
+    return `The ${m?.where || 'start'} of "${targetWord}" did not match. Listen to "${targetWord}", then try again.`;
   }
-  return `The mic heard ${heardLabel} for "${targetWord}". Try again or save this pronunciation below as your personal voice fit.`;
+  if (fitState(m.key) === 'off') {
+    return `Your teacher turned off this voice fit (${fitLabel(m.key)}). Listen to "${targetWord}", then try again.`;
+  }
+  const more = FIT_READINGS - count;
+  const close =
+    m.kind === 'sound'
+      ? `Close. One sound was different (${fitLabel(m.key)}), and the rest was right.`
+      : 'Your sounds were right, but the mic had trouble with them.';
+  if (more <= 0) return `${close} You said it the same way ${FIT_READINGS} times. If this is how you talk, you can save it below.`;
+  return `${close} Listen to "${targetWord}", then say it again. If this is how you talk, say it the same way ${more} more ${more === 1 ? 'time' : 'times'} to save it.`;
 }
 
 interface QuickVoiceCheckModalProps {
@@ -665,37 +664,24 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
   onGraceChange,
   onClose,
 }) => {
-  const normKey = normalizePatternKey(pattern);
   const profile = getProfile(pattern);
   const targetWord = missedWord || profile.anchor;
 
-  const [step, setStep] = useState<'target' | 'contrast' | 'adapted'>('target');
   const [listening, setListening] = useState(false);
   const [micReady, setMicReady] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
-  const [tries, setTries] = useState(0);
   const [passed, setPassed] = useState(false);
-  const [targetSample, setTargetSample] = useState<ListenResult | null>(null);
-  const [lastMissSample, setLastMissSample] = useState<ListenResult | null>(null);
-  const [voiceProfile, setVoiceProfile] = useState<PatternVoiceProfile | null>(() =>
-    speech.getVoiceProfile(normKey)
-  );
-  const [wordOverride, setWordOverride] = useState<WordVoiceOverride | null>(() =>
-    speech.getWordVoiceOverride(targetWord)
-  );
-  const [graceOn, setGraceOn] = useState<boolean>(() => speech.getPatternGrace(normKey));
+  // S-602: the same kind of close reading, counted in a row. A different reading starts the count again.
+  const [same, setSame] = useState<{ key: string; count: number }>({ key: '', count: 0 });
+  const [fits, setFits] = useState<VoiceFit[]>(() => allFits());
+  const [savedNow, setSavedNow] = useState(false);
   const [savedBanner, setSavedBanner] = useState<string>('');
-  const [coachText, setCoachText] = useState<string>(
-    profile.contrast
-      ? `Say "${targetWord}" first. If the mic misses your pronunciation, you can compare with "${profile.contrast}" or save a voice fit for your accent or speech style.`
-      : 'Tap the sound or anchor word to listen, then test your mic with one quick read.'
-  );
-  const [techNote, setTechNote] = useState<string>('');
+  const [coachText, setCoachText] = useState<string>(`Listen to "${targetWord}", then say it into the mic.`);
 
   const listeningRef = useRef(false);
   listeningRef.current = listening;
-  const closeStateRef = useRef({ passed, graceOn, voiceProfile, wordOverride, onClose });
-  closeStateRef.current = { passed, graceOn, voiceProfile, wordOverride, onClose };
+  const closeStateRef = useRef({ passed, savedNow, onClose });
+  closeStateRef.current = { passed, savedNow, onClose };
 
   // Unmount-only cleanup so toggling `listening` never cancels an active recording
   useEffect(() => {
@@ -710,84 +696,19 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
       if (ev.key === 'Escape' && !listeningRef.current) {
         ev.preventDefault();
         sound.stopSpeaking();
-        const {
-          passed: p,
-          graceOn: g,
-          voiceProfile: vp,
-          wordOverride: wo,
-          onClose: closeFn,
-        } = closeStateRef.current;
-        closeFn(p || g || Boolean(vp) || Boolean(wo));
+        const s = closeStateRef.current;
+        s.onClose(s.passed || s.savedNow);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleToggleGrace = (next: boolean) => {
-    sound.sfx('tap');
-    speech.setPatternGrace(normKey, next);
-    if (!next) {
-      speech.removeWordVoiceOverride(targetWord);
-      setWordOverride(null);
-      setSavedBanner('');
-    }
-    setGraceOn(next);
-    setVoiceProfile(speech.getVoiceProfile(normKey));
-    onGraceChange?.(pattern, next);
-    if (next) {
-      setCoachText(
-        `Mic Grace is active for ${profile.label}. Borderline mic reads get extra room while clear wrong-sound swaps still get flagged.`
-      );
-    } else {
-      setStep('target');
-      setTargetSample(null);
-      setCoachText(`Standard mic sensitivity restored for ${profile.label}.`);
-    }
-  };
-
-  const handleSaveWordFit = () => {
-    if (!lastMissSample) return;
-    sound.sfx('hit');
-    const saved = speech.saveWordVoiceOverride(
-      targetWord,
-      lastMissSample.heard,
-      lastMissSample.diagnostic?.observed?.heardIpa
-    );
-    if (saved) {
-      setWordOverride(saved);
-      setStep('adapted');
-      const heardLabel = saved.acceptedHeard.join('", "');
-      setSavedBanner(
-        `Saved to your voice profile: "${heardLabel}" now counts as correct whenever you read "${targetWord}" in future gameplay.`
-      );
-      setCoachText(`Try saying "${targetWord}" right now to see your saved voice fit pass.`);
-      onGraceChange?.(pattern, true);
-    }
-  };
-
-  const handleSaveSoundAccommodation = () => {
-    if (!lastMissSample) return;
-    sound.sfx('hit');
-    const saved = speech.saveSpeechAccommodation(pattern, lastMissSample);
-    setVoiceProfile(saved);
-    setGraceOn(true);
-    setStep('adapted');
-    setSavedBanner(
-      `Saved to your voice profile for ${profile.label} (${saved.labelNote || 'voice fit'}). Future ${profile.label} words will adapt to your pronunciation while still checking the rest of each word.`
-    );
-    setCoachText(`Try saying "${targetWord}" right now to verify your adapted ${profile.label} profile.`);
-    onGraceChange?.(pattern, true);
-  };
-
-  const handleRecordWord = async (mode: 'target' | 'contrast') => {
+  const handleRecordWord = async () => {
     if (listening) {
       speech.submitNow();
       return;
     }
-    const wordToSay = mode === 'contrast' ? profile.contrast : targetWord;
-    const patToUse = mode === 'contrast' ? profile.contrastPattern : pattern;
-
     sound.stopSpeaking();
     sound.duck(2);
     setListening(true);
@@ -796,15 +717,11 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
     setCoachText('Opening mic...');
 
     const res = await speech.listen(
-      {
-        w: wordToSay,
-        kind: 'real',
-        pattern: patToUse,
-      },
+      { w: targetWord, kind: 'real', pattern },
       {
         onReady: () => {
           setMicReady(true);
-          setCoachText(`Speak now: say "${wordToSay}". Tap again when done.`);
+          setCoachText(`Speak now: say "${targetWord}". Tap again when done.`);
         },
         onLevel: (lvl) => setMicLevel(lvl),
       }
@@ -814,70 +731,54 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
     setListening(false);
     setMicReady(false);
     setMicLevel(0);
-    setTries((prev) => prev + 1);
-    setTechNote(
-      res.heard ? `Heard "${res.heard}" · ${res.note}` : `${res.engine}: ${res.note}`
-    );
 
-    if (mode === 'target') {
-      if (res.outcome === 'match') {
-        sound.sfx('hit');
-        setPassed(true);
-        setTargetSample(null);
-        setCoachText(buildStep1Coaching(res, targetWord, profile));
-        return;
-      }
-
-      if (res.outcome === 'miss') {
-        sound.sfx('soft');
-        setTargetSample(res);
-        setLastMissSample(res);
-        setCoachText(buildStep1Coaching(res, targetWord, profile));
-        if (profile.contrast) {
-          setStep('contrast');
-        }
-        return;
-      }
-
-      setCoachText(buildStep1Coaching(res, targetWord, profile));
-      return;
-    }
-
-    // Step 2: Compare target sample against contrast sample to adapt to the student's voice
-    if (!targetSample) {
-      setStep('target');
-      return;
-    }
-
-    const cal = speech.calibratePattern(
-      pattern,
-      targetWord,
-      profile.contrast,
-      targetSample,
-      res,
-      profile.label
-    );
-    setCoachText(cal.summary);
-
-    if (cal.adapted && cal.profile) {
+    let count = same.count;
+    if (res.outcome === 'match') {
       sound.sfx('hit');
-      setVoiceProfile(cal.profile);
-      setGraceOn(true);
-      setStep('adapted');
-      setSavedBanner(
-        `Saved Personal Voice Profile for ${profile.label} (floor ${cal.profile.targetFloor}). Future ${profile.label} words now adapt to your voice.`
-      );
-      onGraceChange?.(pattern, true);
-    } else {
+      setPassed(true);
+      count = 0;
+      setSame({ key: '', count: 0 });
+    } else if (res.outcome === 'miss') {
       sound.sfx('soft');
-      setStep('target');
-      setTargetSample(null);
+      setPassed(false);
+      const key = res.miss && res.miss.kind !== 'far' && fitState(res.miss.key) !== 'off' ? res.miss.key : '';
+      count = key ? (key === same.key ? same.count + 1 : 1) : 0;
+      setSame({ key, count });
     }
+    setCoachText(coachLine(res, targetWord, count));
   };
 
-  const activeWord = step === 'contrast' ? profile.contrast : targetWord;
-  const showManualGrace = graceOn || tries >= 1 || source === 'settings';
-  const hasAnyAdaptation = Boolean(voiceProfile || wordOverride);
+  const canSave = same.key !== '' && same.count >= FIT_READINGS;
+
+  const handleSave = () => {
+    if (!canSave) return;
+    if (!saveFit(same.key, targetWord)) {
+      sound.sfx('soft');
+      setCoachText('That voice fit cannot be saved on this word. Use Listen & Pick, and tell your teacher.');
+      setSame({ key: '', count: 0 });
+      return;
+    }
+    sound.sfx('hit');
+    setFits(allFits());
+    setSavedNow(true);
+    setSavedBanner(`Saved: ${fitLabel(same.key)}. The game still checks every other sound. Your teacher can see this.`);
+    setCoachText(`Say "${targetWord}" once more to hear it pass.`);
+    setSame({ key: '', count: 0 });
+    onGraceChange?.(pattern, true);
+  };
+
+  const handleRemove = (key: string) => {
+    sound.sfx('tap');
+    removeFit(key);
+    setFits(allFits());
+    setSavedBanner('');
+    onGraceChange?.(pattern, false);
+  };
+
+  const close = () => {
+    sound.stopSpeaking();
+    onClose(passed || savedNow);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3">
@@ -900,24 +801,15 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
               <span className="rounded-md border border-amber-400/60 bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-200">
                 {profile.label}
               </span>
-              {hasAnyAdaptation && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
-                  <Sparkles className="h-3 w-3" />
-                  Voice Fit Saved
-                </span>
-              )}
             </div>
             <p className="mt-1 text-xs text-slate-300 leading-snug">
-              Checks how the mic hears your voice and lets Speak Mode adapt for accents, speech differences, or quiet mics.
+              Checks how the mic hears you. If your accent or your speech makes one sound different, the game can learn it.
             </p>
           </div>
           <button
             type="button"
             disabled={listening}
-            onClick={() => {
-              sound.stopSpeaking();
-              onClose(passed || graceOn || hasAnyAdaptation);
-            }}
+            onClick={close}
             aria-label="Close Quick Sound Check"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer disabled:opacity-40"
           >
@@ -925,7 +817,6 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
           </button>
         </div>
 
-        {/* Saved Profile Notification Banner */}
         {savedBanner && (
           <div
             role="status"
@@ -936,7 +827,7 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
           </div>
         )}
 
-        {/* Step 1: Listen & Articulation Cue */}
+        {/* Listen */}
         <div className="mt-3 rounded-xl border border-slate-700/80 bg-slate-900/70 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
@@ -954,11 +845,7 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
               type="button"
               disabled={listening}
               onClick={() => sound.speakWord(targetWord)}
-              className={`flex h-12 items-center gap-2 rounded-xl border-2 px-3.5 font-reading text-xl font-bold transition-colors cursor-pointer disabled:opacity-50 ${
-                step === 'target' || step === 'adapted'
-                  ? 'border-cyan-400 bg-cyan-500/20 text-white'
-                  : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:border-cyan-400'
-              }`}
+              className="flex h-12 items-center gap-2 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 px-3.5 font-reading text-xl font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
               title="Hear the target word"
             >
               <Volume2 className="h-4 w-4 text-cyan-300" />
@@ -970,79 +857,42 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
                 type="button"
                 disabled={listening}
                 onClick={() => sound.speakWord(profile.contrast)}
-                className={`flex h-12 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                  step === 'contrast'
-                    ? 'border-amber-300 bg-amber-500/20 text-white'
-                    : 'border-slate-700 bg-slate-800/90 text-slate-200 hover:border-cyan-400'
-                }`}
+                className="flex h-12 items-center gap-1.5 rounded-xl border-2 border-slate-700 bg-slate-800/90 px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-cyan-400 cursor-pointer disabled:opacity-50"
                 title="Compare with a nearby sound"
               >
                 <Volume2 className="h-3.5 w-3.5 text-slate-400" />
                 <span>Compare:</span>
-                <span className="font-reading text-base font-bold text-slate-100">
-                  {profile.contrast}
-                </span>
+                <span className="font-reading text-base font-bold text-slate-100">{profile.contrast}</span>
               </button>
             )}
           </div>
 
-          <p className="text-center text-xs leading-snug text-slate-300">
-            {profile.tip}
-          </p>
+          <p className="text-center text-xs leading-snug text-slate-300">{profile.tip}</p>
         </div>
 
-        {/* Step 2: Live Voice Calibration Action */}
+        {/* Say it */}
         <div className="mt-3 space-y-2.5">
-          {step === 'contrast' && (
-            <div className="flex items-center justify-between rounded-lg border border-amber-400/50 bg-amber-500/12 px-3 py-1.5 text-xs text-amber-100">
-              <span>
-                Step 2 of 2: Now say <strong className="font-reading text-amber-200">{profile.contrast}</strong> to check your contrast.
-              </span>
-              <button
-                type="button"
-                disabled={listening}
-                onClick={() => {
-                  setStep('target');
-                  setTargetSample(null);
-                  setCoachText(`Ready to retry "${targetWord}".`);
-                }}
-                className="ml-2 shrink-0 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
-              >
-                Retry {targetWord}
-              </button>
-            </div>
-          )}
-
           <button
             type="button"
-            onClick={() => handleRecordWord(step === 'contrast' ? 'contrast' : 'target')}
+            data-testid="voice-check-say"
+            onClick={handleRecordWord}
             className={`relative flex w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 px-4 py-2.5 text-sm font-extrabold tracking-wide transition-colors cursor-pointer shadow-lg ${
               listening
                 ? 'border-rose-300 bg-rose-600 text-white'
-                : step === 'contrast'
-                ? 'border-amber-300 bg-amber-400 text-slate-950 hover:bg-amber-300'
-                : passed || step === 'adapted'
+                : passed
                 ? 'border-emerald-300 bg-emerald-600 text-white hover:bg-emerald-500'
                 : 'border-cyan-300/80 bg-cyan-500 text-slate-950 hover:bg-cyan-400'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
-              {(passed || step === 'adapted') && !listening ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
+              {passed && !listening ? <CheckCircle2 className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               <span>
                 {listening
                   ? micReady
-                    ? `LISTENING FOR "${activeWord.toUpperCase()}" (TAP TO SEND)`
+                    ? `LISTENING FOR "${targetWord.toUpperCase()}" (TAP TO SEND)`
                     : 'STARTING MIC...'
-                  : step === 'contrast'
-                  ? `STEP 2: SAY "${profile.contrast.toUpperCase()}"`
-                  : step === 'adapted'
-                  ? `TEST "${targetWord.toUpperCase()}" WITH YOUR VOICE FIT`
                   : passed
-                  ? `TEST "${targetWord.toUpperCase()}" AGAIN`
+                  ? `SAY "${targetWord.toUpperCase()}" AGAIN`
                   : `SAY "${targetWord.toUpperCase()}"`}
               </span>
             </div>
@@ -1057,112 +907,55 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
             )}
           </button>
 
-          {/* Plain-English Coaching Feedback */}
           <div
-            className={`rounded-xl border px-3 py-2 text-xs leading-snug ${
-              passed || step === 'adapted'
+            role="status"
+            data-testid="voice-check-coach"
+            className={`rounded-xl border px-3 py-2 text-sm leading-snug ${
+              passed
                 ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
                 : 'border-slate-700 bg-slate-900/80 text-slate-200'
             }`}
           >
             <p className="font-medium">{coachText}</p>
-            {techNote && (
-              <p className="mt-1 font-tabular text-[10px] text-cyan-200/80 break-words">
-                {techNote}
-              </p>
-            )}
           </div>
         </div>
 
-        {/* Speech / Accent Voice Fit Accommodation Buttons (shown after a missed sample) */}
-        {lastMissSample && !passed && (
-          <div className="mt-3 rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 space-y-2">
-            <div className="text-xs font-bold text-amber-200">
-              Accent or speech difference? Save how you say this:
-            </div>
-            <p className="text-[11px] leading-snug text-slate-300">
-              For accents (such as Spanish ch/sh transfer) or speech patterns (such as final -sh sounding like -st), you can teach the game to count your pronunciation as correct in future battles.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-0.5">
-              {lastMissSample.heard && (
-                <button
-                  type="button"
-                  disabled={listening}
-                  onClick={handleSaveWordFit}
-                  className="rounded-lg border border-amber-300/75 bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/35 cursor-pointer disabled:opacity-40"
-                >
-                  Count &quot;{lastMissSample.heard}&quot; for &quot;{targetWord}&quot;
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={listening}
-                onClick={handleSaveSoundAccommodation}
-                className="rounded-lg border border-emerald-400/70 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 cursor-pointer disabled:opacity-40"
-              >
-                Adapt all {profile.label} words to my voice
-              </button>
-            </div>
-          </div>
+        {/* S-602: save, only after the same close reading three times in a row */}
+        {canSave && !listening && (
+          <button
+            type="button"
+            data-testid="voice-fit-save"
+            onClick={handleSave}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-400/70 bg-emerald-500/20 px-3 py-2.5 text-sm font-bold text-emerald-100 hover:bg-emerald-500/35 cursor-pointer"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <span>Save my voice fit: {fitLabel(same.key)}</span>
+          </button>
         )}
 
-        {/* Active Voice Profile / Manual Mic Grace Card */}
-        {(voiceProfile || wordOverride || showManualGrace) && (
-          <div className="mt-3 rounded-xl border border-purple-500/40 bg-[#171233] p-3">
-            {voiceProfile || wordOverride ? (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-200">
-                    <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
-                    <span>
-                      {voiceProfile
-                        ? `${profile.label}: ${voiceProfile.labelNote || `adapted floor ${voiceProfile.targetFloor}`}`
-                        : `"${targetWord}" accepts "${wordOverride?.acceptedHeard.join('", "')}"`}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
-                    Saved on this device. Speak Mode uses this automatically on future words.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={listening}
-                  onClick={() => handleToggleGrace(false)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-rose-400 hover:text-white cursor-pointer disabled:opacity-40"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </button>
+        {/* The student's own fits */}
+        {fits.length > 0 && (
+          <div data-testid="voice-fit-list" className="mt-3 space-y-1.5 rounded-xl border border-purple-500/40 bg-[#171233] p-3">
+            <div className="text-xs font-bold text-purple-100">My voice fits</div>
+            {fits.map((f) => (
+              <div key={f.key} className="flex items-center justify-between gap-3 text-xs text-slate-200">
+                <span>
+                  {fitLabel(f.key)}
+                  {f.state === 'off' && <span className="text-slate-400"> (turned off by your teacher)</span>}
+                </span>
+                {f.state !== 'off' && (
+                  <button
+                    type="button"
+                    disabled={listening}
+                    onClick={() => handleRemove(f.key)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-rose-400 hover:text-white cursor-pointer disabled:opacity-40"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Remove
+                  </button>
+                )}
               </div>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-purple-100">
-                    {graceOn ? (
-                      <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
-                    ) : (
-                      <SlidersHorizontal className="h-4 w-4 text-cyan-300 shrink-0" />
-                    )}
-                    <span>Ease mic strictness for {profile.label}</span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
-                    Gives extra room for quiet mics, accents, or speech differences while still checking for clear sound swaps.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={listening}
-                  onClick={() => handleToggleGrace(!graceOn)}
-                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 ${
-                    graceOn
-                      ? 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'
-                      : 'border border-cyan-400/60 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/30'
-                  }`}
-                >
-                  {graceOn ? 'Grace On' : 'Turn On'}
-                </button>
-              </div>
-            )}
+            ))}
           </div>
         )}
 
@@ -1181,18 +974,15 @@ export const QuickVoiceCheckModal: React.FC<QuickVoiceCheckModalProps> = ({
               Use Listen &amp; Pick for now
             </button>
           ) : (
-            <span className="text-[11px] text-slate-400">
-              Voice adaptations are saved on this device.
-            </span>
+            <span className="text-[11px] text-slate-400">Voice fits go with your runner code on this computer.</span>
           )}
 
           <button
             type="button"
             disabled={listening}
             onClick={() => {
-              sound.stopSpeaking();
               if (source === 'settings') sound.sfx('select');
-              onClose(passed || graceOn || hasAnyAdaptation);
+              close();
             }}
             className="rounded-lg bg-cyan-400 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer disabled:opacity-40"
           >

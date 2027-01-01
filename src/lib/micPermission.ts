@@ -6,8 +6,10 @@
 //  - The Sheet wins every time it answers. A teacher can also allow the mic on one computer (Settings, Teacher Mode), for a
 //    computer that cannot reach the Sheet or has no student code.
 //  - "Tap only mode" in Teacher settings still turns the mic off for everyone on the device, whatever the Sheet says.
-//  - Only the student code is sent. The answer is "on" or "off" and nothing else.
+//  - Only the student code is sent, and the names of the voice fits saved on this computer for it (S-603). The answer is "on" or
+//    "off" for the mic, and for each of those fits whether the teacher turned it off or approved it.
 import { getStudentCode, loadReportStore, sendAddressFor } from './teacherReport';
+import { allFits, setFitStates } from './voiceFits'; // S-603
 
 const STORE_KEY = 'rift_runners_mic_v1';
 /** The entry for a device with no student code. */
@@ -109,7 +111,8 @@ export async function checkMic(now = false, fetchImpl: typeof fetch = fetch): Pr
   const mine: Ask = { key: code, at: Date.now(), answered: false };
   tried = mine;
   try {
-    const res = await fetchImpl(`${address}?mic=${encodeURIComponent(code)}`, {
+    const fits = allFits().map((f) => f.key).join(',');
+    const res = await fetchImpl(`${address}?mic=${encodeURIComponent(code)}${fits ? `&fits=${encodeURIComponent(fits)}` : ''}`, {
       redirect: 'follow',
       cache: 'no-store',
       signal: AbortSignal.timeout(WAIT_MS),
@@ -119,6 +122,7 @@ export async function checkMic(now = false, fetchImpl: typeof fetch = fetch): Pr
     if (!reply || reply.ok !== true || reply.code !== code || (reply.mic !== 'on' && reply.mic !== 'off')) return false;
     mine.answered = true;
     saveAnswer(code, { on: reply.mic === 'on', by: 'sheet', at: Date.now() });
+    if (reply.fits && typeof reply.fits === 'object') setFitStates(code, reply.fits); // S-603
     tellAll();
     return true;
   } catch {

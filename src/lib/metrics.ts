@@ -13,6 +13,7 @@ import {
 } from '../data/level1';
 import { asSealLength, DEFAULT_SEAL_LENGTH, SealLength } from '../data/riftSeal';
 import { lockKeyFor } from './lockRule';
+import { fitLabel, fitsOn } from './voiceFits'; // S-602
 
 const STORAGE_KEY = 'rift_runners_gemini_w1l1_v1';
 
@@ -368,14 +369,6 @@ export function countActiveEllSupports(s: GameSettings): number {
 
 export function buildAccommodationSnapshot(
   settings: GameSettings,
-  voiceProfiles: Array<{
-    pattern: string;
-    mode?: string;
-    labelNote?: string;
-    targetFloor?: number;
-    allowedHeard?: string[];
-  }> = [],
-  wordOverrides: Array<{ word: string; acceptedHeard: string[] }> = [],
   usage?: {
     slowBlendUsed?: number;
     meaningTapped?: number;
@@ -405,24 +398,7 @@ export function buildAccommodationSnapshot(
   if (settings.sealLength === 'short') readingSupports.push('Rift Seal length: short');
   if (settings.sealLength === 'long') readingSupports.push('Rift Seal length: long');
 
-  const voiceAdaptations: string[] = [];
-  for (const vp of voiceProfiles) {
-    const label = getPatternRule(vp.pattern as PatternKey).label;
-    if (vp.labelNote) {
-      voiceAdaptations.push(`${label}: ${vp.labelNote}`);
-    } else if (vp.mode === 'accommodation') {
-      voiceAdaptations.push(
-        `${label}: accepts ${vp.allowedHeard?.join(', ') || 'adapted sound'}`
-      );
-    } else {
-      voiceAdaptations.push(`${label}: calibrated floor ${vp.targetFloor ?? 50}`);
-    }
-  }
-  for (const wo of wordOverrides) {
-    const variants = wo.acceptedHeard.map((h) => `"${h}"`).join(', ');
-    voiceAdaptations.push(`Word "${wo.word}": counts ${variants}`);
-  }
-
+  const voiceAdaptations: string[] = fitsOn().map((f) => `${fitLabel(f.key)}${f.state === 'ok' ? ' (approved)' : ''}`); // S-602
   return {
     ellSupports,
     readingSupports,
